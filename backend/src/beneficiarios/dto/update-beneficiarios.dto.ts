@@ -1,0 +1,65 @@
+import { IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+
+export class UpdateBeneficiariosDto{
+
+    @IsNotEmpty()
+    idClienteBaseB:number;
+    
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'El nombre debe tener minimo 1 caracteres'})
+    @MaxLength(60,{message: 'El nombre debe tener maximo 60 caracteres'})
+    nomBeneficiario:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(13,{message: 'El RFC debe tener minimo 13 caracteres'})
+    @MaxLength(13,{message: 'El RFC debe tener maximo 13 caracteres'})
+    rfcB:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'El codigo postal debe tener minimo 1 caracteres'})
+    @MaxLength(5,{message: 'El codigo postal debe tener maximo 5 caracteres'})
+    codigoPostalB:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
+    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
+    paisB:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
+    @MaxLength(50,{message: 'El estado debe tener minimo 50 caracteres'})
+    estadoB:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
+    @MaxLength(50,{message: 'El municipio debe tener minimo 50 caracteres'})
+    municipioB:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'La colonia debe tener minimo 1 caracteres'})
+    @MaxLength(60,{message: 'La colonia debe tener maximo 60 caracteres'})
+    coloniaB:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'La calle debe tener minimo 1 caracteres'})
+    @MaxLength(60,{message: 'La calle debe tener maximo 60 caracteres'})
+    calleB:string;
+
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(1,{message: 'El num exterior debe tener minimo 1 caracteres'})
+    @MaxLength(10,{message: 'El num exterior debe tener maximo 10 caracteres'})
+    numExteriorB:string;
+
+    @IsString()
+    @MaxLength(10,{message: 'El num interior debe tener maximo 10 caracteres'})
+    numInteriorB?:string;
+}

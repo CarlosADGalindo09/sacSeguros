@@ -1,0 +1,83 @@
+//AXIOS FUNCTIONS
+import axios from 'axios';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+const getAxios = (url:any) => axios.get(url,{withCredentials:true})
+.then((res) => {
+    return res;
+})
+.catch(error => {
+  return "error";
+});
+
+
+const postAxios = (url:string,arg:any) => axios.post(url,arg,{withCredentials:true})
+.then((res) => {
+return res.data;
+})
+.catch(error => {
+  return "error";
+});
+
+const putAxios = (url:string,arg:any) => axios.put(url,arg,{withCredentials:true})
+.then((res) => {
+    return res.data;
+})
+.catch(error => {
+  return "error";
+});
+
+const patchAxios = (url:string,arg:any) => axios.put(url,arg,{withCredentials:true})
+.then((res) => {
+    return res.data;
+})
+.catch(error => {
+  return "error";
+});
+
+const deleteAxios = (url:string) => axios.delete(url,{withCredentials:true})
+.then((res) => {
+    return res.data;
+})
+.catch(error => {
+  return "error";
+})
+
+const formatearComoPesos=(valor: number): string =>{
+  const formateador = new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+    minimumFractionDigits: 2, // Muestra siempre dos decimales
+  });
+  return formateador.format(valor);
+}
+
+const formatToDate=(dateString:any)=>{
+  try {
+    const date= new Date(dateString);
+    return format(date,'dd/MM/yyyy',{locale:es});
+  } catch (error) {
+    return 'Fechainvalida';
+  }
+}
+
+const formatToTime=(dateString:any)=>{
+  try {
+    const date= new Date(dateString);
+    return format(date,'HH:mm:ss',{locale:es});
+  } catch (error) {
+    return 'Fechainvalida';
+  }
+}
+
+const formatToDateTime=(dateString:any)=>{
+  try {
+    const date= new Date(dateString);
+    return format(date,'dd/MM/yyyy HH:mm:ss',{locale:es});
+  } catch (error) {
+    return 'Fechainvalida';
+  }
+}
+
+export {getAxios,postAxios,putAxios,deleteAxios,patchAxios,formatearComoPesos,formatToDate,formatToTime,formatToDateTime}
