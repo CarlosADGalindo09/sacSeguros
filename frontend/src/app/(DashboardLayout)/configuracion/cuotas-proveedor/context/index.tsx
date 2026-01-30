@@ -32,7 +32,7 @@ export const useCuotasProveedorStore=create<CuotasProveedorStore>((set)=>({
     getCuotasProveedor:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCuotasProveedor[]>(`${host.secret}/api/cuotas-proveedor`,{withCredentials:true});
+            const response = await axios.get<tipoDataCuotasProveedor[]>(`${host.secret}/cuotas-proveedor`,{withCredentials:true});
             set({
                 cuotasProveedor:response.data,
                 loading:false
@@ -67,7 +67,7 @@ export const useCuotasProveedorStore=create<CuotasProveedorStore>((set)=>({
                 cuotaExpedicionContenedoresProvCP:formCuotasProveedor.cuotaExpedicionContenedoresProvCP,
                 cuotaMinimaCargaProvCP:formCuotasProveedor.cuotaMinimaCargaProvCP,
             };
-            const response = await axios.post<tipoDataCuotasProveedor>(`${host.secret}/api/cuotas-proveedor`,addCuotasProveedor,{withCredentials:true});
+            const response = await axios.post<tipoDataCuotasProveedor>(`${host.secret}/cuotas-proveedor`,addCuotasProveedor,{withCredentials:true});
             set((state)=>({
                 cuotasProveedor:[...state.cuotasProveedor,response.data],
                 loading:false,
@@ -103,7 +103,7 @@ export const useCuotasProveedorStore=create<CuotasProveedorStore>((set)=>({
                 cuotaExpedicionContenedoresProvCP:formCuotasProveedor.cuotaExpedicionContenedoresProvCP,
                 cuotaMinimaCargaProvCP:formCuotasProveedor.cuotaMinimaCargaProvCP,
             };
-            const response = await axios.patch<tipoDataCuotasProveedor>(`${host.secret}/api/cuotas-proveedor/${id}`,updateCuotasProveedor,{withCredentials:true});
+            const response = await axios.patch<tipoDataCuotasProveedor>(`${host.secret}/cuotas-proveedor/${id}`,updateCuotasProveedor,{withCredentials:true});
             set((state)=>({
                 cuotasProveedor:state.cuotasProveedor.map((cuotasProveedor)=>(cuotasProveedor.idCuotaProveedor===id ? response.data:cuotasProveedor)),
                 loading:false,
@@ -117,7 +117,7 @@ export const useCuotasProveedorStore=create<CuotasProveedorStore>((set)=>({
     deleteCuotasProveedor: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/cuotas-proveedor/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/cuotas-proveedor/${id}`,{withCredentials:true});
             set((state)=>({
                 cuotasProveedor:state.cuotasProveedor.filter((cuotasProveedor)=>(cuotasProveedor.idCuotaProveedor!==id)),
                 loading:false,

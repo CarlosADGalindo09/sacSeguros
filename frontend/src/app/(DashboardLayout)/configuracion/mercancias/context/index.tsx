@@ -35,7 +35,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
     getMercancia:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMercancia[]>(`${host.secret}/api/mercancias`,{withCredentials:true});
+            const response = await axios.get<tipoDataMercancia[]>(`${host.secret}/mercancias`,{withCredentials:true});
             set({
                 mercancias:response.data,
                 loading:false
@@ -53,7 +53,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
                 idTipoMercanciaM:formMercancia.idTipoMercanciaM
             };
 
-            const response = await axios.post<tipoDataMercancia>(`${host.secret}/api/mercancias`,addMercancia,{withCredentials:true});
+            const response = await axios.post<tipoDataMercancia>(`${host.secret}/mercancias`,addMercancia,{withCredentials:true});
             set((state)=>({
                 mercancias:[...state.mercancias,response.data],
                 loading:false,
@@ -72,7 +72,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
                 idTipoMercanciaM:formMercancia.idTipoMercanciaM
             };
 
-            const response = await axios.patch<tipoDataMercancia>(`${host.secret}/api/mercancias/${id}`,updateMercancia,{withCredentials:true});
+            const response = await axios.patch<tipoDataMercancia>(`${host.secret}/mercancias/${id}`,updateMercancia,{withCredentials:true});
             set((state)=>({
                 mercancias:state.mercancias.map((mercancia)=>(mercancia.idMercancia===id ? response.data:mercancia)),
                 loading:false,
@@ -86,7 +86,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
     deleteMercancia: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/mercancias/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/mercancias/${id}`,{withCredentials:true});
             set((state)=>({
                 mercancias:state.mercancias.filter((mercancia)=>(mercancia.idMercancia!==id)),
                 loading:false,
@@ -101,7 +101,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
     getTipoMercancia:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataTipoMercancia[]>(`${host.secret}/api/tipo-mercancia`,{withCredentials:true});
+            const response = await axios.get<tipoDataTipoMercancia[]>(`${host.secret}/tipo-mercancia`,{withCredentials:true});
             set({
                 tipoMercancia:response.data,
                 loading:false

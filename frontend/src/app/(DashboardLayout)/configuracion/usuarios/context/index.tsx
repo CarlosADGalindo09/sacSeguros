@@ -35,7 +35,7 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
     getUsuario:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataUsuario[]>(`${host.secret}/api/usuarios`,{withCredentials:true});
+            const response = await axios.get<tipoDataUsuario[]>(`${host.secret}/usuarios`,{withCredentials:true});
             set({
                 usuarios:response.data,
                 loading:false
@@ -55,7 +55,7 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
                 idPerfilU:formUsuario.idPerfilU,
                 idEmpresaU:formUsuario.idEmpresaU,
             };
-            const response = await axios.post<tipoDataUsuario>(`${host.secret}/api/usuarios`,addUsuario,{withCredentials:true});
+            const response = await axios.post<tipoDataUsuario>(`${host.secret}/usuarios`,addUsuario,{withCredentials:true});
             set((state)=>({
                 usuarios:[...state.usuarios,response.data],
                 loading:false,
@@ -76,7 +76,7 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
                 idPerfilU:formUsuario.idPerfilU,
                 idEmpresaU:formUsuario.idEmpresaU,
             };
-            const response = await axios.patch<tipoDataUsuario>(`${host.secret}/api/usuarios/${id}`,updateUsuario,{withCredentials:true});
+            const response = await axios.patch<tipoDataUsuario>(`${host.secret}/usuarios/${id}`,updateUsuario,{withCredentials:true});
             set((state)=>({
                 usuarios:state.usuarios.map((usuario)=>(usuario.idUsuario===id ? response.data:usuario)),
                 loading:false,
@@ -90,7 +90,7 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
     deleteUsuario: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/usuarios/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/usuarios/${id}`,{withCredentials:true});
             set((state)=>({
                 usuarios:state.usuarios.filter((usuario)=>(usuario.idUsuario!==id)),
                 loading:false,
@@ -106,7 +106,7 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
     getEmpresas:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/api/cliente-base`,{withCredentials:true});
+            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/cliente-base`,{withCredentials:true});
             set({
                 empresas:response.data,
                 loading:false

@@ -52,7 +52,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
     getComision:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataComision[]>(`${host.secret}/api/comisiones`,{withCredentials:true});
+            const response = await axios.get<tipoDataComision[]>(`${host.secret}/comisiones`,{withCredentials:true});
             set({
                 comisiones:response.data,
                 loading:false
@@ -75,7 +75,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 comisionContenedorRefrigerado:formComision.comisionContenedorRefrigerado,
                 porcentajeContenedorRefrigerado:formComision.porcentajeContenedorRefrigerado,
             };
-            const response = await axios.post<tipoDataComision>(`${host.secret}/api/comisiones`,addComision,{withCredentials:true});
+            const response = await axios.post<tipoDataComision>(`${host.secret}/comisiones`,addComision,{withCredentials:true});
             set((state)=>({
                 comisiones:[...state.comisiones,response.data],
                 loading:false,
@@ -99,7 +99,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 comisionContenedorRefrigerado:formComision.comisionContenedorRefrigerado,
                 porcentajeContenedorRefrigerado:formComision.porcentajeContenedorRefrigerado,
             };
-            const response = await axios.patch<tipoDataComision>(`${host.secret}/api/comisiones/${id}`,updateComision,{withCredentials:true});
+            const response = await axios.patch<tipoDataComision>(`${host.secret}/comisiones/${id}`,updateComision,{withCredentials:true});
             set((state)=>({
                 comisiones:state.comisiones.map((comision)=>(comision.idComision===id ? response.data:comision)),
                 loading:false,
@@ -113,7 +113,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
     deleteComision: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/comisiones/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/comisiones/${id}`,{withCredentials:true});
             set((state)=>({
                 comisiones:state.comisiones.filter((comision)=>(comision.idComision!==id)),
                 loading:false,
@@ -129,7 +129,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
     getRangoComision:async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataRangoComision[]>(`${host.secret}/api/rango-comision/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataRangoComision[]>(`${host.secret}/rango-comision/${id}`,{withCredentials:true});
             set({
                 rangoComision:response.data,
                 loading:false
@@ -142,7 +142,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
     getRangoComisionAdd:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataRangoComision[]>(`${host.secret}/api/rango-comision`,{withCredentials:true});
+            const response = await axios.get<tipoDataRangoComision[]>(`${host.secret}/rango-comision`,{withCredentials:true});
             set({
                 rangoComision:response.data,
                 loading:false
@@ -164,7 +164,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 porcentajeRangoRC:formRangoComision.porcentajeRangoRC,
                 idUsuarioRC:0,
             };
-            const response = await axios.post<tipoDataRangoComision>(`${host.secret}/api/rango-comision`,addRangoComision,{withCredentials:true});
+            const response = await axios.post<tipoDataRangoComision>(`${host.secret}/rango-comision`,addRangoComision,{withCredentials:true});
             set((state)=>({
                 rangoComision:[...state.rangoComision,response.data],
                 loading:false,
@@ -187,7 +187,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 porcentajeRangoRC:formRangoComision.porcentajeRangoRC,
                 idUsuarioRC:0,
             };
-            const response = await axios.post<tipoDataRangoComision>(`${host.secret}/api/rango-comision/update`,addRangoComision,{withCredentials:true});
+            const response = await axios.post<tipoDataRangoComision>(`${host.secret}/rango-comision/update`,addRangoComision,{withCredentials:true});
             set((state)=>({
                 rangoComision:[...state.rangoComision,response.data],
                 loading:false,
@@ -208,7 +208,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 comisionRangoRC:formRangoComision.comisionRangoRC,
                 porcentajeRangoRC:formRangoComision.porcentajeRangoRC,
             };
-            const response = await axios.patch<tipoDataRangoComision>(`${host.secret}/api/rango-comision/${id}`,updateRangoComision,{withCredentials:true});
+            const response = await axios.patch<tipoDataRangoComision>(`${host.secret}/rango-comision/${id}`,updateRangoComision,{withCredentials:true});
             set((state)=>({
                 rangoComision:state.rangoComision.map((rangoComision)=>(rangoComision.idRangoComision===id ? response.data:rangoComision)),
                 loading:false,
@@ -222,7 +222,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
     deleteRangoComision: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/rango-comision/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/rango-comision/${id}`,{withCredentials:true});
             set((state)=>({
                 rangoComision:state.rangoComision.filter((comision)=>(comision.idRangoComision!==id)),
                 loading:false,
@@ -241,7 +241,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 nomMoneda:formMoneda.nomMoneda?.trim(),
                 codigoM:formMoneda.codigoM?.trim()
             };
-            const response = await axios.post<tipoDataMoneda>(`${host.secret}/api/monedas`,addMoneda,{withCredentials:true});
+            const response = await axios.post<tipoDataMoneda>(`${host.secret}/monedas`,addMoneda,{withCredentials:true});
             set((state)=>({
                 /* monedas:[...state.monedas,response.data], */
                 loading:false,
@@ -255,7 +255,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
     getMonedas:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/api/monedas`,{withCredentials:true});
+            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/monedas`,{withCredentials:true});
             set({
                 monedas:response.data,
                 loading:false

@@ -34,7 +34,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getSeguro:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/api/seguros`,{withCredentials:true});
+            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/seguros`,{withCredentials:true});
             set({
                 seguros:response.data,
                 loading:false
@@ -69,14 +69,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idEmbarqueSeg:formSeguro.idEmbarqueSeg,
                 tieneGpsSeg:formSeguro.tieneGpsSeg,
                 idTrasladoSeg:formSeguro.idTrasladoSeg,
-                idPaisOrigenSeg:formSeguro.idPaisOrigenSeg,
                 referenciaSeg:formSeguro.referenciaSeg,
-                idPaisOrigenCoberturaSeg:formSeguro.idPaisOrigenCoberturaSeg,
-                idPaisDestinoCoberturaSeg:formSeguro.idPaisDestinoCoberturaSeg,
-                idEstadoOrigenCoberturaSeg:formSeguro.idEstadoOrigenCoberturaSeg,
-                idEstadoDestinoCoberturaSeg:formSeguro.idEstadoDestinoCoberturaSeg,
-                idMunicipioOrigenCoberturaSeg:formSeguro.idMunicipioOrigenCoberturaSeg,
-                idMunicipioDestinoCoberturaSeg:formSeguro.idMunicipioDestinoCoberturaSeg,
                 mercanciaSeg:formSeguro.mercanciaSeg,
                 idMercanciaSeg:formSeguro.idMercanciaSeg,
                 idEmpaqueSeg:formSeguro.idEmpaqueSeg,
@@ -89,7 +82,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idClienteSeg:formSeguro.idClienteSeg,
                 idDomicilioClienteSeg:formSeguro.idDomicilioClienteSeg,
             };
-            const response = await axios.patch<tipoDataSeguro>(`${host.secret}/api/seguros/${id}`,updateSeguro,{withCredentials:true});
+            const response = await axios.patch<tipoDataSeguro>(`${host.secret}/seguros/${id}`,updateSeguro,{withCredentials:true});
             set((state)=>({
                 seguros:state.seguros.map((seguro)=>(seguro.idSeguro===id ? response.data:seguro)),
                 loading:false,

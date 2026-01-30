@@ -32,7 +32,7 @@ export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
     getDistribuidor:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataDistribuidor[]>(`${host.secret}/api/distribuidores`,{withCredentials:true});
+            const response = await axios.get<tipoDataDistribuidor[]>(`${host.secret}/distribuidores`,{withCredentials:true});
             set({
                 distribuidores:response.data,
                 loading:false
@@ -58,7 +58,7 @@ export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
                 cuotaTodoRiesgoVidrioD:formDistribuidor.cuotaTodoRiesgoVidrioD,
                 cuotaTodoRiesgoMineralesD:formDistribuidor.cuotaTodoRiesgoMineralesD,
             };
-            const response = await axios.post<tipoDataDistribuidor>(`${host.secret}/api/distribuidores`,addDistribuidor,{withCredentials:true});
+            const response = await axios.post<tipoDataDistribuidor>(`${host.secret}/distribuidores`,addDistribuidor,{withCredentials:true});
             set((state)=>({
                 distribuidores:[...state.distribuidores,response.data],
                 loading:false,
@@ -85,7 +85,7 @@ export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
                 cuotaTodoRiesgoVidrioD:formDistribuidor.cuotaTodoRiesgoVidrioD,
                 cuotaTodoRiesgoMineralesD:formDistribuidor.cuotaTodoRiesgoMineralesD,
             };
-            const response = await axios.patch<tipoDataDistribuidor>(`${host.secret}/api/distribuidores/${id}`,updateDistribuidor,{withCredentials:true});
+            const response = await axios.patch<tipoDataDistribuidor>(`${host.secret}/distribuidores/${id}`,updateDistribuidor,{withCredentials:true});
             set((state)=>({
                 distribuidores:state.distribuidores.map((distribuidor)=>(distribuidor.idDistribuidor===id ? response.data:distribuidor)),
                 loading:false,
@@ -99,7 +99,7 @@ export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
     deleteDistribuidor: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/distribuidores/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/distribuidores/${id}`,{withCredentials:true});
             set((state)=>({
                 distribuidores:state.distribuidores.filter((distribuidor)=>(distribuidor.idDistribuidor!==id)),
                 loading:false,

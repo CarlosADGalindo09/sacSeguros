@@ -83,7 +83,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getClienteDetalles:async(id:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCliente>(`${host.secret}/api/clientes/detalles/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente>(`${host.secret}/clientes/detalles/${id}`,{withCredentials:true});
             set({
                 clienteDetalles:response.data,
                 loading:false
@@ -97,7 +97,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getCliente:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/api/clientes`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/clientes`,{withCredentials:true});
             set({
                 clientes:response.data,
                 loading:false
@@ -110,7 +110,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getMisCliente:async(id:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/api/clientes/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/clientes/${id}`,{withCredentials:true});
             set({
                 clientes:response.data,
                 loading:false
@@ -158,7 +158,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 defaultC:true,
                 idUsuarioC:0
             };
-            const response = await axios.post<tipoDataCliente>(`${host.secret}/api/clientes`,addCliente,{withCredentials:true});
+            const response = await axios.post<tipoDataCliente>(`${host.secret}/clientes`,addCliente,{withCredentials:true});
             set((state)=>({
                 clientes:[...state.clientes,response.data],
                 loading:false,
@@ -205,7 +205,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 cuotaContenedorDosC:formCliente.cuotaContenedorDosC,
                 calculoCuotaBasica:formCliente.calculoCuotaBasica,
             };
-            const response = await axios.patch<tipoDataCliente>(`${host.secret}/api/clientes/${id}`,updateCliente,{withCredentials:true});
+            const response = await axios.patch<tipoDataCliente>(`${host.secret}/clientes/${id}`,updateCliente,{withCredentials:true});
             set((state)=>({
                 clientes:state.clientes.map((cliente)=>(cliente.idCliente===id ? response.data:cliente)),
                 loading:false,
@@ -219,7 +219,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     deleteCliente: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/clientes/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/clientes/${id}`,{withCredentials:true});
             set((state)=>({
                 clientes:state.clientes.filter((cliente)=>(cliente.idCliente!==id)),
                 loading:false,
@@ -236,7 +236,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addComisionista={nomComisionista:nomComisionista?.trim()};
-            const response = await axios.post<tipoDataComisionista>(`${host.secret}/api/comisionistas`,addComisionista,{withCredentials:true});
+            const response = await axios.post<tipoDataComisionista>(`${host.secret}/comisionistas`,addComisionista,{withCredentials:true});
             set((state)=>({
                 /* comisionistas:[...state.comisionistas,response.data], */
                 loading:false,
@@ -250,7 +250,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getComisionistas:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataComisionista[]>(`${host.secret}/api/comisionistas`,{withCredentials:true});
+            const response = await axios.get<tipoDataComisionista[]>(`${host.secret}/comisionistas`,{withCredentials:true});
             set({
                 comisionistas:response.data,
                 loading:false
@@ -264,7 +264,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getComisionistaC:async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataComisionistaCliente[]>(`${host.secret}/api/comisionista-cliente/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataComisionistaCliente[]>(`${host.secret}/comisionista-cliente/${id}`,{withCredentials:true});
             set({
                 comisionistasClientes:response.data,
                 loading:false
@@ -282,7 +282,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 idComisionistaCC:formComisionista.idComisionistaCC,
                 idEsquemaComisionCC:formComisionista.idEsquemaComisionCC
             };
-            const response = await axios.post<tipoDataComisionistaCliente>(`${host.secret}/api/comisionista-cliente`,addComisionista,{withCredentials:true});
+            const response = await axios.post<tipoDataComisionistaCliente>(`${host.secret}/comisionista-cliente`,addComisionista,{withCredentials:true});
             set((state)=>({
                 comisionistasClientes:[...state.comisionistasClientes,response.data],
                 loading:false,
@@ -296,7 +296,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     deleteComisionistaC: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/comisionista-cliente/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/comisionista-cliente/${id}`,{withCredentials:true});
             set((state)=>({
                 comisionistasClientes:state.comisionistasClientes.filter((Comisionista)=>(Comisionista.idComisionistaCliente!==id)),
                 loading:false,
@@ -324,7 +324,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 cuotaTodoRiesgoVidrioD:formDistribuidor.cuotaTodoRiesgoVidrioD,
                 cuotaTodoRiesgoMineralesD:formDistribuidor.cuotaTodoRiesgoMineralesD,
             };
-            const response = await axios.post<tipoDataDistribuidor>(`${host.secret}/api/distribuidores`,addDistribuidor,{withCredentials:true});
+            const response = await axios.post<tipoDataDistribuidor>(`${host.secret}/distribuidores`,addDistribuidor,{withCredentials:true});
             set((state)=>({
                 /* distribuidores:[...state.distribuidores,response.data], */
                 loading:false,
@@ -338,7 +338,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getDistribuidores:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataDistribuidor[]>(`${host.secret}/api/distribuidores`,{withCredentials:true});
+            const response = await axios.get<tipoDataDistribuidor[]>(`${host.secret}/distribuidores`,{withCredentials:true});
             set({
                 distribuidores:response.data,
                 loading:false
@@ -352,7 +352,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getDistribuidorC:async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataDistribuidorCliente[]>(`${host.secret}/api/distribuidor-cliente/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataDistribuidorCliente[]>(`${host.secret}/distribuidor-cliente/${id}`,{withCredentials:true});
             set({
                 distribuidoresClientes:response.data,
                 loading:false
@@ -369,7 +369,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 idClienteDC:formDistribuidor.idClienteDC,
                 idDistribuidorDC:formDistribuidor.idDistribuidorDC,
             };
-            const response = await axios.post<tipoDataDistribuidorCliente>(`${host.secret}/api/distribuidor-cliente`,addDistribuidor,{withCredentials:true});
+            const response = await axios.post<tipoDataDistribuidorCliente>(`${host.secret}/distribuidor-cliente`,addDistribuidor,{withCredentials:true});
             set((state)=>({
                 distribuidoresClientes:[...state.distribuidoresClientes,response.data],
                 loading:false,
@@ -383,7 +383,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     deleteDistribuidorC: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/distribuidor-cliente/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/distribuidor-cliente/${id}`,{withCredentials:true});
             set((state)=>({
                 distribuidoresClientes:state.distribuidoresClientes.filter((distribuidor)=>(distribuidor.idDistribuidorCliente!==id)),
                 loading:false,
@@ -398,7 +398,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getDomicilioClienteC:async(idCliente)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataDomicilioCliente[]>(`${host.secret}/api/domicilio-cliente/${idCliente}`,{withCredentials:true});
+            const response = await axios.get<tipoDataDomicilioCliente[]>(`${host.secret}/domicilio-cliente/${idCliente}`,{withCredentials:true});
             set({
                 domiciliosClientes:response.data,
                 loading:false
@@ -424,7 +424,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 diasVencimientoDC:formDomicilioCliente.diasVencimientoDC,
                 defaultDC:formDomicilioCliente.defaultDC
             };
-            const response = await axios.post<tipoDataDomicilioCliente>(`${host.secret}/api/domicilio-cliente`,addDomicilioCliente,{withCredentials:true});
+            const response = await axios.post<tipoDataDomicilioCliente>(`${host.secret}/domicilio-cliente`,addDomicilioCliente,{withCredentials:true});
             set((state)=>({
                 domiciliosClientes:[...state.domiciliosClientes,response.data],
                 loading:false,
@@ -451,7 +451,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 diasVencimientoDC:formDomicilioCliente.diasVencimientoDC,
                 defaultDC:formDomicilioCliente.defaultDC
             };
-            const response = await axios.patch<tipoDataDomicilioCliente>(`${host.secret}/api/domicilio-cliente/${id}`,updateCliente,{withCredentials:true});
+            const response = await axios.patch<tipoDataDomicilioCliente>(`${host.secret}/domicilio-cliente/${id}`,updateCliente,{withCredentials:true});
             set((state)=>({
                 domiciliosClientes:state.domiciliosClientes.map((domicilioCliente)=>(domicilioCliente.idDomicilioCliente===id ? response.data:domicilioCliente)),
                 loading:false,
@@ -465,7 +465,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     deleteDomicilioClienteC: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/domicilio-cliente/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/domicilio-cliente/${id}`,{withCredentials:true});
             set((state)=>({
                 domiciliosClientes:state.domiciliosClientes.filter((domicilioCliente)=>(domicilioCliente.idDomicilioCliente!==id)),
                 loading:false,
@@ -480,7 +480,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getClientesBase:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/api/cliente-base`,{withCredentials:true});
+            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/cliente-base`,{withCredentials:true});
             set({
                 clientesBase:response.data,
                 loading:false
@@ -496,7 +496,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             const addClienteBase={
                 nomClienteBase:formClienteBase.nomClienteBase?.trim(),
             };
-            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/api/cliente-base`,addClienteBase,{withCredentials:true});
+            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/cliente-base`,addClienteBase,{withCredentials:true});
             set((state)=>({
                 /* clientesBase:[...state.clientesBase,response.data], */
                 loading:false,
@@ -511,7 +511,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getRegimenesFiscal:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataRegimenFiscal[]>(`${host.secret}/api/regimen-fiscal`,{withCredentials:true});
+            const response = await axios.get<tipoDataRegimenFiscal[]>(`${host.secret}/regimen-fiscal`,{withCredentials:true});
             set({
                 regimenesFiscal:response.data,
                 loading:false
@@ -525,7 +525,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getFormasPago:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/api/forma-pago`,{withCredentials:true});
+            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/forma-pago`,{withCredentials:true});
             set({
                 formasPago:response.data,
                 loading:false
@@ -539,7 +539,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getPaises:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataPais[]>(`${host.secret}/api/paises`,{withCredentials:true});
+            const response = await axios.get<tipoDataPais[]>(`${host.secret}/paises`,{withCredentials:true});
             set({
                 paises:response.data,
                 loading:false
@@ -553,7 +553,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getEstados:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/api/estados`,{withCredentials:true});
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados`,{withCredentials:true});
             set({
                 estados:response.data,
                 loading:false
@@ -567,7 +567,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getMunicipios:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/api/municipios`,{withCredentials:true});
+            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios`,{withCredentials:true});
             set({
                 municipios:response.data,
                 loading:false
@@ -581,7 +581,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getCodigosPostal:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/api/codigo-postal`,{withCredentials:true});
+            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/codigo-postal`,{withCredentials:true});
             set({
                 codigosPostal:response.data,
                 loading:false
@@ -595,7 +595,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     getEsquemasComisiones:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataComision[]>(`${host.secret}/api/comisiones`,{withCredentials:true});
+            const response = await axios.get<tipoDataComision[]>(`${host.secret}/comisiones`,{withCredentials:true});
             set({
                 esquemasComisiones:response.data,
                 loading:false

@@ -51,7 +51,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     getProveedor:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataProveedor[]>(`${host.secret}/api/proveedores`,{withCredentials:true});
+            const response = await axios.get<tipoDataProveedor[]>(`${host.secret}/proveedores`,{withCredentials:true});
             set({
                 proveedores:response.data,
                 loading:false
@@ -79,7 +79,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
                 numExteriorP:formProveedor.numExteriorP?.trim(),
                 numInteriorP:formProveedor.numInteriorP?.trim(),
             };
-            const response = await axios.post<tipoDataProveedor>(`${host.secret}/api/proveedores`,addProveedor,{withCredentials:true});
+            const response = await axios.post<tipoDataProveedor>(`${host.secret}/proveedores`,addProveedor,{withCredentials:true});
             set((state)=>({
                 proveedores:[...state.proveedores,response.data],
                 loading:false,
@@ -108,7 +108,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
                 numExteriorP:formProveedor.numExteriorP?.trim(),
                 numInteriorP:formProveedor.numInteriorP?.trim(),
             };
-            const response = await axios.patch<tipoDataProveedor>(`${host.secret}/api/proveedores/${id}`,updateProveedor,{withCredentials:true});
+            const response = await axios.patch<tipoDataProveedor>(`${host.secret}/proveedores/${id}`,updateProveedor,{withCredentials:true});
             set((state)=>({
                 proveedores:state.proveedores.map((proveedor)=>(proveedor.idProveedor===id ? response.data:proveedor)),
                 loading:false,
@@ -122,7 +122,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     deleteProveedor: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/proveedores/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/proveedores/${id}`,{withCredentials:true});
             set((state)=>({
                 proveedores:state.proveedores.filter((proveedor)=>(proveedor.idProveedor!==id)),
                 loading:false,
@@ -138,7 +138,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     getRegimenesFiscal:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataRegimenFiscal[]>(`${host.secret}/api/regimen-fiscal`,{withCredentials:true});
+            const response = await axios.get<tipoDataRegimenFiscal[]>(`${host.secret}/regimen-fiscal`,{withCredentials:true});
             set({
                 regimenesFiscal:response.data,
                 loading:false
@@ -152,7 +152,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     getFormasPago:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/api/forma-pago`,{withCredentials:true});
+            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/forma-pago`,{withCredentials:true});
             set({
                 formasPago:response.data,
                 loading:false
@@ -166,7 +166,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     getPaises:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataPais[]>(`${host.secret}/api/paises`,{withCredentials:true});
+            const response = await axios.get<tipoDataPais[]>(`${host.secret}/paises`,{withCredentials:true});
             set({
                 paises:response.data,
                 loading:false
@@ -180,7 +180,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     getEstados:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/api/estados`,{withCredentials:true});
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados`,{withCredentials:true});
             set({
                 estados:response.data,
                 loading:false
@@ -194,7 +194,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     getMunicipios:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/api/municipios`,{withCredentials:true});
+            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios`,{withCredentials:true});
             set({
                 municipios:response.data,
                 loading:false
@@ -208,7 +208,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
     getCodigosPostal:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/api/codigo-postal`,{withCredentials:true});
+            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/codigo-postal`,{withCredentials:true});
             set({
                 codigosPostal:response.data,
                 loading:false

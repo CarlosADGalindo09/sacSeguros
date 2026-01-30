@@ -33,7 +33,7 @@ export const useMonedaStore=create<MonedaStore>((set)=>({
     getMoneda:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/api/monedas`,{withCredentials:true});
+            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/monedas`,{withCredentials:true});
             set({
                 monedas:response.data,
                 loading:false
@@ -50,7 +50,7 @@ export const useMonedaStore=create<MonedaStore>((set)=>({
                 nomMoneda:formMoneda.nomMoneda?.trim(),
                 codigoM:formMoneda.codigoM?.trim()
             };
-            const response = await axios.post<tipoDataMoneda>(`${host.secret}/api/monedas`,addMoneda,{withCredentials:true});
+            const response = await axios.post<tipoDataMoneda>(`${host.secret}/monedas`,addMoneda,{withCredentials:true});
             set((state)=>({
                 monedas:[...state.monedas,response.data],
                 loading:false,
@@ -68,7 +68,7 @@ export const useMonedaStore=create<MonedaStore>((set)=>({
                 nomMoneda:formMoneda.nomMoneda?.trim(),
                 codigoM:formMoneda.codigoM?.trim()
             };
-            const response = await axios.patch<tipoDataMoneda>(`${host.secret}/api/monedas/${id}`,updateMoneda,{withCredentials:true});
+            const response = await axios.patch<tipoDataMoneda>(`${host.secret}/monedas/${id}`,updateMoneda,{withCredentials:true});
             set((state)=>({
                 monedas:state.monedas.map((moneda)=>(moneda.idMoneda===id ? response.data:moneda)),
                 loading:false,
@@ -82,7 +82,7 @@ export const useMonedaStore=create<MonedaStore>((set)=>({
     deleteMoneda: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/monedas/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/monedas/${id}`,{withCredentials:true});
             set((state)=>({
                 monedas:state.monedas.filter((moneda)=>(moneda.idMoneda!==id)),
                 loading:false,

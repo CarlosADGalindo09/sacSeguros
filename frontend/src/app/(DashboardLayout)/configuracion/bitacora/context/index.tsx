@@ -29,7 +29,7 @@ export const useBitacoraStore=create<BitacoraStore>((set)=>({
     getBitacora:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataBitacora[]>(`${host.secret}/api/bitacora`,{withCredentials:true});
+            const response = await axios.get<tipoDataBitacora[]>(`${host.secret}/bitacora`,{withCredentials:true});
             set({
                 bitacoras:response.data,
                 loading:false

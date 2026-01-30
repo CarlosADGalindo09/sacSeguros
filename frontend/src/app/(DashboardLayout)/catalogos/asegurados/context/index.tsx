@@ -32,7 +32,7 @@ export const useAseguradoStore=create<AseguradoStore>((set)=>({
     getAsegurado:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataAsegurado[]>(`${host.secret}/api/asegurados`,{withCredentials:true});
+            const response = await axios.get<tipoDataAsegurado[]>(`${host.secret}/asegurados`,{withCredentials:true});
             set({
                 asegurados:response.data,
                 loading:false
@@ -49,7 +49,7 @@ export const useAseguradoStore=create<AseguradoStore>((set)=>({
                 nomAsegurado:formAsegurado.nomAsegurado?.trim(),
                 defaultA:formAsegurado.defaultA,
             };
-            const response = await axios.post<tipoDataAsegurado>(`${host.secret}/api/asegurados`,addAsegurado,{withCredentials:true});
+            const response = await axios.post<tipoDataAsegurado>(`${host.secret}/asegurados`,addAsegurado,{withCredentials:true});
             set((state)=>({
                 asegurados:[...state.asegurados,response.data],
                 loading:false,
@@ -67,7 +67,7 @@ export const useAseguradoStore=create<AseguradoStore>((set)=>({
                 nomAsegurado:formAsegurado.nomAsegurado?.trim(),
                 defaultA:formAsegurado.defaultA,
             };
-            const response = await axios.patch<tipoDataAsegurado>(`${host.secret}/api/asegurados/${id}`,updateAsegurado,{withCredentials:true});
+            const response = await axios.patch<tipoDataAsegurado>(`${host.secret}/asegurados/${id}`,updateAsegurado,{withCredentials:true});
             set((state)=>({
                 asegurados:state.asegurados.map((asegurado)=>(asegurado.idAsegurado===id ? response.data:asegurado)),
                 loading:false,
@@ -81,7 +81,7 @@ export const useAseguradoStore=create<AseguradoStore>((set)=>({
     deleteAsegurado: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/asegurados/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/asegurados/${id}`,{withCredentials:true});
             set((state)=>({
                 asegurados:state.asegurados.filter((asegurado)=>(asegurado.idAsegurado!==id)),
                 loading:false,

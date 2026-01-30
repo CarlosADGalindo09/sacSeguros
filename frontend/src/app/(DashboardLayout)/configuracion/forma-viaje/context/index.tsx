@@ -32,7 +32,7 @@ export const useFormaViajaStore=create<FormaViajaStore>((set)=>({
     getFormaViaja:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataFormaViaja[]>(`${host.secret}/api/forma-viaja`,{withCredentials:true});
+            const response = await axios.get<tipoDataFormaViaja[]>(`${host.secret}/forma-viaja`,{withCredentials:true});
             set({
                 formasViaja:response.data,
                 loading:false
@@ -46,7 +46,7 @@ export const useFormaViajaStore=create<FormaViajaStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addFormaViaja={nomFormaViaja:nomFormaViaja?.trim()};
-            const response = await axios.post<tipoDataFormaViaja>(`${host.secret}/api/forma-viaja`,addFormaViaja,{withCredentials:true});
+            const response = await axios.post<tipoDataFormaViaja>(`${host.secret}/forma-viaja`,addFormaViaja,{withCredentials:true});
             set((state)=>({
                 formasViaja:[...state.formasViaja,response.data],
                 loading:false,
@@ -61,7 +61,7 @@ export const useFormaViajaStore=create<FormaViajaStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateFormaViaja={nomFormaViaja:nomFormaViaja?.trim()};
-            const response = await axios.patch<tipoDataFormaViaja>(`${host.secret}/api/forma-viaja/${id}`,updateFormaViaja,{withCredentials:true});
+            const response = await axios.patch<tipoDataFormaViaja>(`${host.secret}/forma-viaja/${id}`,updateFormaViaja,{withCredentials:true});
             set((state)=>({
                 formasViaja:state.formasViaja.map((formaViaja)=>(formaViaja.idFormaViaja===id ? response.data:formaViaja)),
                 loading:false,
@@ -75,7 +75,7 @@ export const useFormaViajaStore=create<FormaViajaStore>((set)=>({
     deleteFormaViaja: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/forma-viaja/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/forma-viaja/${id}`,{withCredentials:true});
             set((state)=>({
                 formasViaja:state.formasViaja.filter((formaViaja)=>(formaViaja.idFormaViaja!==id)),
                 loading:false,

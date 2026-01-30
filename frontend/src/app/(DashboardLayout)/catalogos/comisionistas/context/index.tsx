@@ -32,7 +32,7 @@ export const useComisionistaStore=create<ComisionistaStore>((set)=>({
     getComisionista:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataComisionista[]>(`${host.secret}/api/comisionistas`,{withCredentials:true});
+            const response = await axios.get<tipoDataComisionista[]>(`${host.secret}/comisionistas`,{withCredentials:true});
             set({
                 comisionistas:response.data,
                 loading:false
@@ -46,7 +46,7 @@ export const useComisionistaStore=create<ComisionistaStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addComisionista={nomComisionista:nomComisionista?.trim()};
-            const response = await axios.post<tipoDataComisionista>(`${host.secret}/api/comisionistas`,addComisionista,{withCredentials:true});
+            const response = await axios.post<tipoDataComisionista>(`${host.secret}/comisionistas`,addComisionista,{withCredentials:true});
             set((state)=>({
                 comisionistas:[...state.comisionistas,response.data],
                 loading:false,
@@ -61,7 +61,7 @@ export const useComisionistaStore=create<ComisionistaStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateComisionista={nomComisionista:nomComisionista?.trim()};
-            const response = await axios.patch<tipoDataComisionista>(`${host.secret}/api/comisionistas/${id}`,updateComisionista,{withCredentials:true});
+            const response = await axios.patch<tipoDataComisionista>(`${host.secret}/comisionistas/${id}`,updateComisionista,{withCredentials:true});
             set((state)=>({
                 comisionistas:state.comisionistas.map((comisionista)=>(comisionista.idComisionista===id ? response.data:comisionista)),
                 loading:false,
@@ -75,7 +75,7 @@ export const useComisionistaStore=create<ComisionistaStore>((set)=>({
     deleteComisionista: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/comisionistas/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/comisionistas/${id}`,{withCredentials:true});
             set((state)=>({
                 comisionistas:state.comisionistas.filter((comisionista)=>(comisionista.idComisionista!==id)),
                 loading:false,

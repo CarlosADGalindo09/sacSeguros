@@ -32,7 +32,7 @@ export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
     getEmpaque:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataEmpaque[]>(`${host.secret}/api/empaques`,{withCredentials:true});
+            const response = await axios.get<tipoDataEmpaque[]>(`${host.secret}/empaques`,{withCredentials:true});
             set({
                 empaques:response.data,
                 loading:false
@@ -46,7 +46,7 @@ export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addEmpaque={nomEmpaque:nomEmpaque?.trim()};
-            const response = await axios.post<tipoDataEmpaque>(`${host.secret}/api/empaques`,addEmpaque,{withCredentials:true});
+            const response = await axios.post<tipoDataEmpaque>(`${host.secret}/empaques`,addEmpaque,{withCredentials:true});
             set((state)=>({
                 empaques:[...state.empaques,response.data],
                 loading:false,
@@ -61,7 +61,7 @@ export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateEmpaque={nomEmpaque:nomEmpaque?.trim()};
-            const response = await axios.patch<tipoDataEmpaque>(`${host.secret}/api/empaques/${id}`,updateEmpaque,{withCredentials:true});
+            const response = await axios.patch<tipoDataEmpaque>(`${host.secret}/empaques/${id}`,updateEmpaque,{withCredentials:true});
             set((state)=>({
                 empaques:state.empaques.map((empaque)=>(empaque.idEmpaque===id ? response.data:empaque)),
                 loading:false,
@@ -76,7 +76,7 @@ export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
     deleteEmpaque: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/empaques/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/empaques/${id}`,{withCredentials:true});
             set((state)=>({
                 empaques:state.empaques.filter((empaque)=>(empaque.idEmpaque!==id)),
                 loading:false,

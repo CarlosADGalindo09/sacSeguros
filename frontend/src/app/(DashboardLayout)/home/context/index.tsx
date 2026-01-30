@@ -40,7 +40,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
     getImagen:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataImagen[]>(`${host.secret}/api/home/img`,{withCredentials:true});
+            const response = await axios.get<tipoDataImagen[]>(`${host.secret}/home/img`,{withCredentials:true});
             set({
                 imagenes:response.data,
                 loading:false
@@ -53,7 +53,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
     getPdf:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataPdf[]>(`${host.secret}/api/home/pdf`,{withCredentials:true});
+            const response = await axios.get<tipoDataPdf[]>(`${host.secret}/home/pdf`,{withCredentials:true});
             set({
                 pdfs:response.data,
                 loading:false
@@ -67,7 +67,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addImagen={fileImagen:formImagen.fileImagen,nomImagen:formImagen.nomImagen?.trim()};
-            const response = await axios.post<tipoDataImagen>(`${host.secret}/api/home/img`,addImagen,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
+            const response = await axios.post<tipoDataImagen>(`${host.secret}/home/img`,addImagen,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
 
             set((state)=>({
                 imagenes:[...state.imagenes,response.data],
@@ -84,7 +84,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addPdf={filePdf:formPdf.filePdf,nomPdf:formPdf.nomPdf?.trim()};
-            const response = await axios.post<tipoDataPdf>(`${host.secret}/api/home/pdf`,addPdf,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
+            const response = await axios.post<tipoDataPdf>(`${host.secret}/home/pdf`,addPdf,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
             set((state)=>({
                 pdfs:[...state.pdfs,response.data],
                 loading:false,
@@ -98,7 +98,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
     deleteImagen: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/home/img/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/home/img/${id}`,{withCredentials:true});
             set((state)=>({
                 imagenes:state.imagenes.filter((imagen)=>(imagen.idImagen!==id)),
                 loading:false,
@@ -112,7 +112,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
     deletePdf: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/home/pdf/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/home/pdf/${id}`,{withCredentials:true});
             set((state)=>({
                 pdfs:state.pdfs.filter((pdf)=>(pdf.idPdf!==id)),
                 loading:false,
@@ -127,7 +127,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
     verifyConfirmTermino: async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataUsuario>(`${host.secret}/api/usuarios/verifyConfirm/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataUsuario>(`${host.secret}/usuarios/verifyConfirm/${id}`,{withCredentials:true});
             set(()=>({
                 confirmado:response.data,
                 loading:false,
@@ -143,7 +143,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateUser={primeraVezU:0};
-            await axios.patch<tipoDataUsuario>(`${host.secret}/api/usuarios/confirm/${id}`,updateUser,{withCredentials:true});
+            await axios.patch<tipoDataUsuario>(`${host.secret}/usuarios/confirm/${id}`,updateUser,{withCredentials:true});
             set(()=>({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Aceptaste los terminos con exito!'}

@@ -50,7 +50,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     getBeneficiario:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/api/beneficiarios`,{withCredentials:true});
+            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/beneficiarios`,{withCredentials:true});
             set({
                 beneficiarios:response.data,
                 loading:false
@@ -63,7 +63,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     getMisBeneficiario:async(id:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/api/beneficiarios/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/beneficiarios/${id}`,{withCredentials:true});
             set({
                 beneficiarios:response.data,
                 loading:false
@@ -90,7 +90,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
                 numInteriorB:formBeneficiario.numInteriorB?.trim(),
                 idUsuarioB:0
             };
-            const response = await axios.post<tipoDataBeneficiario>(`${host.secret}/api/beneficiarios`,addBeneficiario,{withCredentials:true});
+            const response = await axios.post<tipoDataBeneficiario>(`${host.secret}/beneficiarios`,addBeneficiario,{withCredentials:true});
             set((state)=>({
                 beneficiarios:[...state.beneficiarios,response.data],
                 loading:false,
@@ -118,7 +118,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
                 numExteriorB:formBeneficiario.numExteriorB?.trim(),
                 numInteriorB:formBeneficiario.numInteriorB?.trim(),
             };
-            const response = await axios.patch<tipoDataBeneficiario>(`${host.secret}/api/beneficiarios/${id}`,updateBeneficiario,{withCredentials:true});
+            const response = await axios.patch<tipoDataBeneficiario>(`${host.secret}/beneficiarios/${id}`,updateBeneficiario,{withCredentials:true});
             set((state)=>({
                 beneficiarios:state.beneficiarios.map((beneficiario)=>(beneficiario.idBeneficiario===id ? response.data:beneficiario)),
                 loading:false,
@@ -132,7 +132,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     deleteBeneficiario: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/beneficiarios/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/beneficiarios/${id}`,{withCredentials:true});
             set((state)=>({
                 beneficiarios:state.beneficiarios.filter((beneficiario)=>(beneficiario.idBeneficiario!==id)),
                 loading:false,
@@ -148,7 +148,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     getClientesBase:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/api/cliente-base`,{withCredentials:true});
+            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/cliente-base`,{withCredentials:true});
             set({
                 clientesBase:response.data,
                 loading:false
@@ -164,7 +164,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
             const addClienteBase={
                 nomClienteBase:formClienteBase.nomClienteBase?.trim(),
             };
-            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/api/cliente-base`,addClienteBase,{withCredentials:true});
+            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/cliente-base`,addClienteBase,{withCredentials:true});
             set((state)=>({
                 /* clientesBase:[...state.clientesBase,response.data], */
                 loading:false,
@@ -179,7 +179,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     getPaises:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataPais[]>(`${host.secret}/api/paises`,{withCredentials:true});
+            const response = await axios.get<tipoDataPais[]>(`${host.secret}/paises`,{withCredentials:true});
             set({
                 paises:response.data,
                 loading:false
@@ -193,7 +193,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     getEstados:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/api/estados`,{withCredentials:true});
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados`,{withCredentials:true});
             set({
                 estados:response.data,
                 loading:false
@@ -207,7 +207,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     getMunicipios:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/api/municipios`,{withCredentials:true});
+            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios`,{withCredentials:true});
             set({
                 municipios:response.data,
                 loading:false
@@ -221,7 +221,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     getCodigosPostal:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/api/codigo-postal`,{withCredentials:true});
+            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/codigo-postal`,{withCredentials:true});
             set({
                 codigosPostal:response.data,
                 loading:false

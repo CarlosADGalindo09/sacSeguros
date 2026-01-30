@@ -32,7 +32,7 @@ export const useVehiculoStore=create<VehiculoStore>((set)=>({
     getVehiculo:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataTipoVehiculo[]>(`${host.secret}/api/vehiculos`,{withCredentials:true});
+            const response = await axios.get<tipoDataTipoVehiculo[]>(`${host.secret}/vehiculos`,{withCredentials:true});
             set({
                 vehiculos:response.data,
                 loading:false
@@ -46,7 +46,7 @@ export const useVehiculoStore=create<VehiculoStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addVehiculo={nomVehiculo:nomVehiculo?.trim()};
-            const response = await axios.post<tipoDataTipoVehiculo>(`${host.secret}/api/vehiculos`,addVehiculo,{withCredentials:true});
+            const response = await axios.post<tipoDataTipoVehiculo>(`${host.secret}/vehiculos`,addVehiculo,{withCredentials:true});
             set((state)=>({
                 vehiculos:[...state.vehiculos,response.data],
                 loading:false,
@@ -61,7 +61,7 @@ export const useVehiculoStore=create<VehiculoStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateVehiculo={nomVehiculo:nomVehiculo?.trim()};
-            const response = await axios.patch<tipoDataTipoVehiculo>(`${host.secret}/api/vehiculos/${id}`,updateVehiculo,{withCredentials:true});
+            const response = await axios.patch<tipoDataTipoVehiculo>(`${host.secret}/vehiculos/${id}`,updateVehiculo,{withCredentials:true});
             set((state)=>({
                 vehiculos:state.vehiculos.map((vehiculo)=>(vehiculo.idVehiculo===id ? response.data:vehiculo)),
                 loading:false,
@@ -75,7 +75,7 @@ export const useVehiculoStore=create<VehiculoStore>((set)=>({
     deleteVehiculo: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/vehiculos/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/vehiculos/${id}`,{withCredentials:true});
             set((state)=>({
                 vehiculos:state.vehiculos.filter((vehiculo)=>(vehiculo.idVehiculo!==id)),
                 loading:false,

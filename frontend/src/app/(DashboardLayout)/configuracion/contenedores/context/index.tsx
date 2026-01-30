@@ -32,7 +32,7 @@ export const useContenedorStore=create<ContenedorStore>((set)=>({
     getContenedor:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataContenedor[]>(`${host.secret}/api/contenedores`,{withCredentials:true});
+            const response = await axios.get<tipoDataContenedor[]>(`${host.secret}/contenedores`,{withCredentials:true});
             set({
                 contenedores:response.data,
                 loading:false
@@ -49,7 +49,7 @@ export const useContenedorStore=create<ContenedorStore>((set)=>({
                 nomContenedor:formContenedor.nomContenedor?.trim(),
                 idTipoContenedorC:formContenedor.idTipoContenedorC
             };
-            const response = await axios.post<tipoDataContenedor>(`${host.secret}/api/contenedores`,addContenedor,{withCredentials:true});
+            const response = await axios.post<tipoDataContenedor>(`${host.secret}/contenedores`,addContenedor,{withCredentials:true});
             set((state)=>({
                 contenedores:[...state.contenedores,response.data],
                 loading:false,
@@ -67,7 +67,7 @@ export const useContenedorStore=create<ContenedorStore>((set)=>({
                 nomContenedor:formContenedor.nomContenedor?.trim(),
                 idTipoContenedorC:formContenedor.idTipoContenedorC
             };
-            const response = await axios.patch<tipoDataContenedor>(`${host.secret}/api/contenedores/${id}`,updateContenedor,{withCredentials:true});
+            const response = await axios.patch<tipoDataContenedor>(`${host.secret}/contenedores/${id}`,updateContenedor,{withCredentials:true});
             set((state)=>({
                 contenedores:state.contenedores.map((contenedor)=>(contenedor.idContenedor===id ? response.data:contenedor)),
                 loading:false,
@@ -81,7 +81,7 @@ export const useContenedorStore=create<ContenedorStore>((set)=>({
     deleteContenedor: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/contenedores/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/contenedores/${id}`,{withCredentials:true});
             set((state)=>({
                 contenedores:state.contenedores.filter((contenedor)=>(contenedor.idContenedor!==id)),
                 loading:false,

@@ -145,7 +145,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getSeguro:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/api/seguros`,{withCredentials:true});
+            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/seguros`,{withCredentials:true});
 
             set({
                 seguros:response.data,
@@ -159,7 +159,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getMisSeguro:async(id:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/api/seguros/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/seguros/${id}`,{withCredentials:true});
             set({
                 seguros:response.data,
                 loading:false
@@ -287,7 +287,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
                 }
 
-                const response = await axios.post<tipoDataSeguro>(`${host.secret}/api/seguros`,addSeguro,{withCredentials:true});
+                const response = await axios.post<tipoDataSeguro>(`${host.secret}/seguros`,addSeguro,{withCredentials:true});
 
                 set((state)=>({
                     seguros:[...state.seguros,response.data],
@@ -350,7 +350,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idClienteSeg:formSeguro.idClienteSeg,
                 idDomicilioClienteSeg:formSeguro.idDomicilioClienteSeg,
             };
-            const response = await axios.patch<tipoDataSeguro>(`${host.secret}/api/seguros/${id}`,updateSeguro,{withCredentials:true});
+            const response = await axios.patch<tipoDataSeguro>(`${host.secret}/seguros/${id}`,updateSeguro,{withCredentials:true});
             set((state)=>({
                 seguros:state.seguros.map((seguro)=>(seguro.idSeguro===id ? response.data:seguro)),
                 loading:false,
@@ -364,7 +364,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     deleteSeguro: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/seguros/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/seguros/${id}`,{withCredentials:true});
             set((state)=>({
                 seguros:state.seguros.filter((seguro)=>(seguro.idSeguro!==id)),
                 loading:false,
@@ -380,7 +380,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getContenedoresSeguroMer:async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataContenedorSeguroMer[]>(`${host.secret}/api/contenedor-mercancia/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataContenedorSeguroMer[]>(`${host.secret}/contenedor-mercancia/${id}`,{withCredentials:true});
             set({
                 contenedoresSeguroMer:response.data,
                 loading:false
@@ -393,7 +393,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getContenedoresSeguroMerAdd:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataContenedorSeguroMer[]>(`${host.secret}/api/contenedor-mercancia`,{withCredentials:true});
+            const response = await axios.get<tipoDataContenedorSeguroMer[]>(`${host.secret}/contenedor-mercancia`,{withCredentials:true});
             set({
                 contenedoresSeguroMer:response.data,
                 loading:false
@@ -413,7 +413,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idContenedorCSM:formContenedoresSeguroMer.idContenedorCSM,
                 idUsuarioCSM:0,
             };
-            const response = await axios.post<tipoDataContenedorSeguroMer>(`${host.secret}/api/contenedor-mercancia`,addContenedoresSeguroMer,{withCredentials:true});
+            const response = await axios.post<tipoDataContenedorSeguroMer>(`${host.secret}/contenedor-mercancia`,addContenedoresSeguroMer,{withCredentials:true});
             set((state)=>({
                 contenedoresSeguroMer:[...state.contenedoresSeguroMer,response.data],
                 loading:false,
@@ -431,7 +431,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 numContenedorCSM:formContenedoresSeguroMer.numContenedorCSM,
                 idContenedorCSM:formContenedoresSeguroMer.idContenedorCSM,
             };
-            const response = await axios.patch<tipoDataContenedorSeguroMer>(`${host.secret}/api/contenedor-mercancia/${id}`,updateContenedoresSeguroMer,{withCredentials:true});
+            const response = await axios.patch<tipoDataContenedorSeguroMer>(`${host.secret}/contenedor-mercancia/${id}`,updateContenedoresSeguroMer,{withCredentials:true});
             set((state)=>({
                 contenedoresSeguroMer:state.contenedoresSeguroMer.map((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroMer===id ? response.data:contenedorSeguroMer)),
                 loading:false,
@@ -445,7 +445,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     deleteContenedoresSeguroMer: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/contenedor-mercancia/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/contenedor-mercancia/${id}`,{withCredentials:true});
             set((state)=>({
                 contenedoresSeguroMer:state.contenedoresSeguroMer.filter((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroMer!==id)),
                 loading:false,
@@ -459,7 +459,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getCajasSeguroMer:async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCajaSeguroMer[]>(`${host.secret}/api/caja-mercancia/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCajaSeguroMer[]>(`${host.secret}/caja-mercancia/${id}`,{withCredentials:true});
             set({
                 cajasSeguroMer:response.data,
                 loading:false
@@ -472,7 +472,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getCajasSeguroMerAdd:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCajaSeguroMer[]>(`${host.secret}/api/caja-mercancia`,{withCredentials:true});
+            const response = await axios.get<tipoDataCajaSeguroMer[]>(`${host.secret}/caja-mercancia`,{withCredentials:true});
             set({
                 cajasSeguroMer:response.data,
                 loading:false
@@ -492,7 +492,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 tipoCajaCSM:formCajasSeguroMer.tipoCajaCSM,
                 idUsuarioCSM:0
             };
-            const response = await axios.post<tipoDataCajaSeguroMer>(`${host.secret}/api/caja-mercancia`,addCajasSeguroMer,{withCredentials:true});
+            const response = await axios.post<tipoDataCajaSeguroMer>(`${host.secret}/caja-mercancia`,addCajasSeguroMer,{withCredentials:true});
             set((state)=>({
                 cajasSeguroMer:[...state.cajasSeguroMer,response.data],
                 loading:false,
@@ -510,7 +510,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 numCajaCSM:formCajasSeguroMer.numCajaCSM,
                 tipoCajaCSM:formCajasSeguroMer.tipoCajaCSM,
             };
-            const response = await axios.patch<tipoDataCajaSeguroMer>(`${host.secret}/api/caja-mercancia/${id}`,updateCajasSeguroMer,{withCredentials:true});
+            const response = await axios.patch<tipoDataCajaSeguroMer>(`${host.secret}/caja-mercancia/${id}`,updateCajasSeguroMer,{withCredentials:true});
             set((state)=>({
                 cajasSeguroMer:state.cajasSeguroMer.map((cajaSeguroMer)=>(cajaSeguroMer.idCajaSeguroMer===id ? response.data:cajaSeguroMer)),
                 loading:false,
@@ -524,7 +524,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     deleteCajaSeguroMer: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/caja-mercancia/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/caja-mercancia/${id}`,{withCredentials:true});
             set((state)=>({
                 cajasSeguroMer:state.cajasSeguroMer.filter((contenedorSeguroMer)=>(contenedorSeguroMer.idCajaSeguroMer!==id)),
                 loading:false,
@@ -538,7 +538,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     /* getContenedoresSegurosCon:async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataContenedorSeguroCon[]>(`${host.secret}/api/contenedor-contenedor/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataContenedorSeguroCon[]>(`${host.secret}/contenedor-contenedor/${id}`,{withCredentials:true});
             set({
                 contenedoresSegurosCon:response.data,
                 loading:false
@@ -551,7 +551,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getContenedoresSegurosConAdd:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataContenedorSeguroCon[]>(`${host.secret}/api/contenedor-contenedor`,{withCredentials:true});
+            const response = await axios.get<tipoDataContenedorSeguroCon[]>(`${host.secret}/contenedor-contenedor`,{withCredentials:true});
             set({
                 contenedoresSegurosCon:response.data,
                 loading:false
@@ -581,7 +581,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 observacionCSC:formContenedorSeguroCon.observacionCSC,
                 idUsuarioCSC:0
             };
-            const response = await axios.post<tipoDataContenedorSeguroCon>(`${host.secret}/api/contenedor-contenedor`,addContenedorSeguroCon,{withCredentials:true});
+            const response = await axios.post<tipoDataContenedorSeguroCon>(`${host.secret}/contenedor-contenedor`,addContenedorSeguroCon,{withCredentials:true});
             set((state)=>({
                 contenedoresSegurosCon:[...state.contenedoresSegurosCon,response.data],
                 loading:false,
@@ -610,7 +610,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 medidaSeguridadCSC:formContenedorSeguroCon.medidaSeguridadCSC,
                 observacionCSC:formContenedorSeguroCon.observacionCSC,
             };
-            const response = await axios.patch<tipoDataContenedorSeguroCon>(`${host.secret}/api/contenedor-contenedor/${id}`,updateContenedorSeguroCon,{withCredentials:true});
+            const response = await axios.patch<tipoDataContenedorSeguroCon>(`${host.secret}/contenedor-contenedor/${id}`,updateContenedorSeguroCon,{withCredentials:true});
             set((state)=>({
                 contenedoresSegurosCon:state.contenedoresSegurosCon.map((contenedorSegurosCon)=>(contenedorSegurosCon.idContenedorSeguroCon===id ? response.data:contenedorSegurosCon)),
                 loading:false,
@@ -624,7 +624,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     deleteContenedorSeguroCon: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/contenedor-contenedor/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/contenedor-contenedor/${id}`,{withCredentials:true});
             set((state)=>({
                 contenedoresSegurosCon:state.contenedoresSegurosCon.filter((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroCon!==id)),
                 loading:false,
@@ -639,7 +639,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getBeneficiariosClienteBase:async(idClienteBase:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/api/beneficiarios/seguros/${idClienteBase}`,{withCredentials:true});
+            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/beneficiarios/seguros/${idClienteBase}`,{withCredentials:true});
             set({
                 beneficiarios:response.data,
                 loading:false
@@ -652,7 +652,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getBeneficiarios:async(idUsuario:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/api/beneficiarios/${idUsuario}`,{withCredentials:true});
+            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/beneficiarios/${idUsuario}`,{withCredentials:true});
             set({
                 beneficiarios:response.data,
                 loading:false
@@ -679,7 +679,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 numInteriorB:formBeneficiario.numInteriorB,
                 idUsuarioB:0
             };
-            const response = await axios.post<tipoDataBeneficiario>(`${host.secret}/api/beneficiarios`,addBeneficiario,{withCredentials:true});
+            const response = await axios.post<tipoDataBeneficiario>(`${host.secret}/beneficiarios`,addBeneficiario,{withCredentials:true});
             set((state)=>({
                 beneficiarios:[...state.beneficiarios,response.data],
                 loading:false,
@@ -694,7 +694,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getLineasTransporte:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataLineaTransporte[]>(`${host.secret}/api/linea-transporte`,{withCredentials:true});
+            const response = await axios.get<tipoDataLineaTransporte[]>(`${host.secret}/linea-transporte`,{withCredentials:true});
             set({
                 lineasTransporte:response.data,
                 loading:false
@@ -708,7 +708,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addLineaTransporte={nomLineaTransporte:nomLineaTransporte};
-            const response = await axios.post<tipoDataLineaTransporte>(`${host.secret}/api/linea-transporte`,addLineaTransporte,{withCredentials:true});
+            const response = await axios.post<tipoDataLineaTransporte>(`${host.secret}/linea-transporte`,addLineaTransporte,{withCredentials:true});
             set((state)=>({
                 lineasTransporte:[...state.lineasTransporte,response.data],
                 loading:false,
@@ -723,7 +723,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getVehiculos:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataTipoVehiculo[]>(`${host.secret}/api/vehiculos`,{withCredentials:true});
+            const response = await axios.get<tipoDataTipoVehiculo[]>(`${host.secret}/vehiculos`,{withCredentials:true});
             set({
                 vehiculos:response.data,
                 loading:false
@@ -737,7 +737,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addVehiculo={nomVehiculo:nomVehiculo};
-            const response = await axios.post<tipoDataTipoVehiculo>(`${host.secret}/api/vehiculos`,addVehiculo,{withCredentials:true});
+            const response = await axios.post<tipoDataTipoVehiculo>(`${host.secret}/vehiculos`,addVehiculo,{withCredentials:true});
             set((state)=>({
                 vehiculos:[...state.vehiculos,response.data],
                 loading:false,
@@ -752,7 +752,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getTransportes:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataTransporte[]>(`${host.secret}/api/transportes`,{withCredentials:true});
+            const response = await axios.get<tipoDataTransporte[]>(`${host.secret}/transportes`,{withCredentials:true});
             set({
                 transportes:response.data,
                 loading:false
@@ -766,7 +766,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getEmbarques:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataEmbarque[]>(`${host.secret}/api/embarques`,{withCredentials:true});
+            const response = await axios.get<tipoDataEmbarque[]>(`${host.secret}/embarques`,{withCredentials:true});
             set({
                 embarques:response.data,
                 loading:false
@@ -780,7 +780,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getTraslados:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataTraslado[]>(`${host.secret}/api/traslados`,{withCredentials:true});
+            const response = await axios.get<tipoDataTraslado[]>(`${host.secret}/traslados`,{withCredentials:true});
             set({
                 traslados:response.data,
                 loading:false
@@ -794,7 +794,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addTraslado={nomTraslado:nomTraslado};
-            const response = await axios.post<tipoDataTraslado>(`${host.secret}/api/traslados`,addTraslado,{withCredentials:true});
+            const response = await axios.post<tipoDataTraslado>(`${host.secret}/traslados`,addTraslado,{withCredentials:true});
             set((state)=>({
                 traslados:[...state.traslados,response.data],
                 loading:false,
@@ -809,7 +809,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getPaises:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataPais[]>(`${host.secret}/api/paises`,{withCredentials:true});
+            const response = await axios.get<tipoDataPais[]>(`${host.secret}/paises`,{withCredentials:true});
             set({
                 paises:response.data,
                 loading:false
@@ -823,7 +823,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getEstados:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/api/estados`,{withCredentials:true});
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados`,{withCredentials:true});
             set({
                 estados:response.data,
                 loading:false
@@ -837,7 +837,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getMunicipios:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/api/municipios`,{withCredentials:true});
+            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios`,{withCredentials:true});
             set({
                 municipios:response.data,
                 loading:false
@@ -851,7 +851,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getMercancias:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMercancia[]>(`${host.secret}/api/mercancias`,{withCredentials:true});
+            const response = await axios.get<tipoDataMercancia[]>(`${host.secret}/mercancias`,{withCredentials:true});
             set({
                 mercancias:response.data,
                 loading:false
@@ -865,7 +865,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getEmpaques:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataEmpaque[]>(`${host.secret}/api/empaques`,{withCredentials:true});
+            const response = await axios.get<tipoDataEmpaque[]>(`${host.secret}/empaques`,{withCredentials:true});
             set({
                 empaques:response.data,
                 loading:false
@@ -879,7 +879,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addEmpaque={nomEmpaque:nomEmpaque};
-            const response = await axios.post<tipoDataEmpaque>(`${host.secret}/api/empaques`,addEmpaque,{withCredentials:true});
+            const response = await axios.post<tipoDataEmpaque>(`${host.secret}/empaques`,addEmpaque,{withCredentials:true});
             set((state)=>({
                 empaques:[...state.empaques,response.data],
                 loading:false,
@@ -894,7 +894,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getMonedas:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/api/monedas`,{withCredentials:true});
+            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/monedas`,{withCredentials:true});
             set({
                 monedas:response.data,
                 loading:false
@@ -911,7 +911,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 nomMoneda:formMoneda.nomMoneda,
                 codigoM:formMoneda.codigoM
             };
-            const response = await axios.post<tipoDataMoneda>(`${host.secret}/api/monedas`,addMoneda,{withCredentials:true});
+            const response = await axios.post<tipoDataMoneda>(`${host.secret}/monedas`,addMoneda,{withCredentials:true});
             set((state)=>({
                 monedas:[...state.monedas,response.data],
                 loading:false,
@@ -926,7 +926,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getClientesClienteBase:async(idClienteBase:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/api/clientes/seguros/${idClienteBase}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/clientes/seguros/${idClienteBase}`,{withCredentials:true});
             set({
                 clientes:response.data,
                 loading:false
@@ -939,7 +939,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getClientes:async(idUsuario:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/api/clientes/${idUsuario}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/clientes/${idUsuario}`,{withCredentials:true});
             set({
                 clientes:response.data,
                 loading:false
@@ -952,7 +952,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getClienteCertificado:async(idCliente:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCliente>(`${host.secret}/api/clientes/certificado/${idCliente}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente>(`${host.secret}/clientes/certificado/${idCliente}`,{withCredentials:true});
 
             set({
                 clienteCertificado:response.data,
@@ -1001,7 +1001,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 defaultC:true,
                 idUsuarioC:0
             };
-            const response = await axios.post<tipoDataCliente>(`${host.secret}/api/clientes`,addCliente,{withCredentials:true});
+            const response = await axios.post<tipoDataCliente>(`${host.secret}/clientes`,addCliente,{withCredentials:true});
             set((state)=>({
                 clientes:[...state.clientes,response.data],
                 loading:false,
@@ -1017,7 +1017,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getDomiciliosClientes:async(idCliente:number)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataDomicilioCliente[]>(`${host.secret}/api/domicilio-cliente/${idCliente}`,{withCredentials:true});
+            const response = await axios.get<tipoDataDomicilioCliente[]>(`${host.secret}/domicilio-cliente/${idCliente}`,{withCredentials:true});
             set({
                 domiciliosClientes:response.data,
                 loading:false
@@ -1043,7 +1043,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 diasVencimientoDC:formDomicilioCliente.diasVencimientoDC,
                 defaultDC:formDomicilioCliente.defaultDC
             };
-            const response = await axios.post<tipoDataDomicilioCliente>(`${host.secret}/api/domicilio-cliente`,addDomicilioCliente,{withCredentials:true});
+            const response = await axios.post<tipoDataDomicilioCliente>(`${host.secret}/domicilio-cliente`,addDomicilioCliente,{withCredentials:true});
             set((state)=>({
                 domiciliosClientes:[...state.domiciliosClientes,response.data],
                 loading:false,
@@ -1058,7 +1058,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getContenedores:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataContenedor[]>(`${host.secret}/api/contenedores`,{withCredentials:true});
+            const response = await axios.get<tipoDataContenedor[]>(`${host.secret}/contenedores`,{withCredentials:true});
             set({
                 contenedores:response.data,
                 loading:false
@@ -1072,7 +1072,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getCarreteras:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCarretera[]>(`${host.secret}/api/carreteras`,{withCredentials:true});
+            const response = await axios.get<tipoDataCarretera[]>(`${host.secret}/carreteras`,{withCredentials:true});
             set({
                 carreteras:response.data,
                 loading:false
@@ -1086,7 +1086,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getClientesBase:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/api/cliente-base`,{withCredentials:true});
+            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/cliente-base`,{withCredentials:true});
             set({
                 clientesBase:response.data,
                 loading:false
@@ -1101,16 +1101,8 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         try {
             const addClienteBase={
                 nomClienteBase:formClienteBase.nomClienteBase,
-                diasVencimientoCB:formClienteBase.diasVencimientoCB,
-                cuotaBasicaCB:formClienteBase.cuotaBasicaCB,
-                cuotaTodoRiesgoCB:formClienteBase.cuotaTodoRiesgoCB,
-                cuotaContenedorSecoCB:formClienteBase.cuotaContenedorSecoCB,
-                cuotaContenedorRefrigeradoCB:formClienteBase.cuotaContenedorRefrigeradoCB,
-                cuotaContenedorUnoCB:formClienteBase.cuotaContenedorUnoCB,
-                cuotaContenedorDosCB:formClienteBase.cuotaContenedorDosCB,
-                calculoCuotaBasicaCB:formClienteBase.calculoCuotaBasicaCB,
             };
-            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/api/cliente-base`,addClienteBase,{withCredentials:true});
+            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/cliente-base`,addClienteBase,{withCredentials:true});
             set((state)=>({
                 clientesBase:[...state.clientesBase,response.data],
                 loading:false,
@@ -1125,7 +1117,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getCodigosPostal:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/api/codigo-postal`,{withCredentials:true});
+            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/codigo-postal`,{withCredentials:true});
             set({
                 codigosPostal:response.data,
                 loading:false
@@ -1139,7 +1131,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getRegimenesFiscal:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataRegimenFiscal[]>(`${host.secret}/api/regimen-fiscal`,{withCredentials:true});
+            const response = await axios.get<tipoDataRegimenFiscal[]>(`${host.secret}/regimen-fiscal`,{withCredentials:true});
             set({
                 regimenesFiscal:response.data,
                 loading:false
@@ -1153,7 +1145,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getFormasPago:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/api/forma-pago`,{withCredentials:true});
+            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/forma-pago`,{withCredentials:true});
             set({
                 formasPago:response.data,
                 loading:false
@@ -1167,7 +1159,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getProveedores:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataProveedor[]>(`${host.secret}/api/proveedores`,{withCredentials:true});
+            const response = await axios.get<tipoDataProveedor[]>(`${host.secret}/proveedores`,{withCredentials:true});
             set({
                 proveedores:response.data,
                 loading:false
@@ -1182,7 +1174,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getCertificadoSeguro:async(id)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataCertificadoSeguro[]>(`${host.secret}/api/certificado-seguro/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCertificadoSeguro[]>(`${host.secret}/certificado-seguro/${id}`,{withCredentials:true});
             set({
                 certificadoSeguro:response.data,
                 loading:false
@@ -1207,7 +1199,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idUsuarioCS:0,
                 fechaAltaCS:today,
             };
-            const response = await axios.post<tipoDataCertificadoSeguro>(`${host.secret}/api/certificado-seguro`,addCertificadoSeguro,{withCredentials:true});
+            const response = await axios.post<tipoDataCertificadoSeguro>(`${host.secret}/certificado-seguro`,addCertificadoSeguro,{withCredentials:true});
             
             set((state)=>({
                 certificadoSeguro:[...state.certificadoSeguro,response.data],
@@ -1235,7 +1227,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 fechaSubioCertificadoCS:today,
                 idEstatusCS:1
             };
-            const response = await axios.patch<tipoDataCertificadoSeguro>(`${host.secret}/api/certificado-seguro/certificados/${id}`,updateCertificadoSeguro,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
+            const response = await axios.patch<tipoDataCertificadoSeguro>(`${host.secret}/certificado-seguro/certificados/${id}`,updateCertificadoSeguro,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
 
             set((state)=>({
                 /* certificadoSeguro:state.certificadoSeguro.map((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroMer===id ? response.data:contenedorSeguroMer)), */
@@ -1255,7 +1247,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 fechaSubioCertificadoCS:'1',
                 idEstatusCS:2,
             };
-            const response = await axios.patch<tipoDataCertificadoSeguro>(`${host.secret}/api/certificado-seguro/delete/${id}`,updateCertificadoSeguro,{withCredentials:true});
+            const response = await axios.patch<tipoDataCertificadoSeguro>(`${host.secret}/certificado-seguro/delete/${id}`,updateCertificadoSeguro,{withCredentials:true});
             set((state)=>({
                 /* certificadoSeguro:state.certificadoSeguro.map((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroMer===id ? response.data:contenedorSeguroMer)), */
                 loading:false,
@@ -1278,7 +1270,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 certificadoTresCS:formCertificadoSeguro.certificadoTresCS,
                 archivoTresCS:formCertificadoSeguro.archivoTresCS,
             };
-            const response = await axios.patch<tipoDataCertificadoSeguro>(`${host.secret}/api/certificado-seguro/facturas/${id}`,updateCertificadoSeguro,{withCredentials:true});
+            const response = await axios.patch<tipoDataCertificadoSeguro>(`${host.secret}/certificado-seguro/facturas/${id}`,updateCertificadoSeguro,{withCredentials:true});
             set((state)=>({
                 /* certificadoSeguro:state.certificadoSeguro.map((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroMer===id ? response.data:contenedorSeguroMer)), */
                 loading:false,
@@ -1292,7 +1284,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     verifyNumContenedorMercancia:async(numContenedor)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get(`${host.secret}/api/contenedor-mercancia/verify-contenedor/${numContenedor}`,{withCredentials:true});
+            const response = await axios.get(`${host.secret}/contenedor-mercancia/verify-contenedor/${numContenedor}`,{withCredentials:true});
             
             if(response.data!==false){
                 set({
@@ -1308,7 +1300,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     verifyNumContenedorContenedor:async(numContenedor)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get(`${host.secret}/api/seguros/verify-contenedor/${numContenedor}`,{withCredentials:true});
+            const response = await axios.get(`${host.secret}/seguros/verify-contenedor/${numContenedor}`,{withCredentials:true});
 
             if(response.data!==false){
                 set({
@@ -1325,7 +1317,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     verifyCertificadoSeguro:async(certificadoSeguro:string)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get(`${host.secret}/api/certificado-seguro/verify-certificado/${certificadoSeguro}`,{withCredentials:true});
+            const response = await axios.get(`${host.secret}/certificado-seguro/verify-certificado/${certificadoSeguro}`,{withCredentials:true});
 
             if(response.data==true){
                 set({

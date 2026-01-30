@@ -32,7 +32,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set)=>({
     getClienteBase:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/api/cliente-base`,{withCredentials:true});
+            const response = await axios.get<tipoDataClienteBase[]>(`${host.secret}/cliente-base`,{withCredentials:true});
             set({
                 clientesBase:response.data,
                 loading:false
@@ -48,7 +48,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set)=>({
             const addClienteBase={
                 nomClienteBase:formClienteBase.nomClienteBase?.trim(),
             };
-            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/api/cliente-base`,addClienteBase,{withCredentials:true});
+            const response = await axios.post<tipoDataClienteBase>(`${host.secret}/cliente-base`,addClienteBase,{withCredentials:true});
             set((state)=>({
                 clientesBase:[...state.clientesBase,response.data],
                 loading:false,
@@ -65,7 +65,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set)=>({
             const updateClienteBase={
                 nomClienteBase:formClienteBase.nomClienteBase?.trim(),
             };
-            const response = await axios.patch<tipoDataClienteBase>(`${host.secret}/api/cliente-base/${id}`,updateClienteBase,{withCredentials:true});
+            const response = await axios.patch<tipoDataClienteBase>(`${host.secret}/cliente-base/${id}`,updateClienteBase,{withCredentials:true});
             set((state)=>({
                 clientesBase:state.clientesBase.map((clienteBase)=>(clienteBase.idClienteBase===id ? response.data:clienteBase)),
                 loading:false,
@@ -79,7 +79,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set)=>({
     deleteClienteBase: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/cliente-base/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/cliente-base/${id}`,{withCredentials:true});
             set((state)=>({
                 clientesBase:state.clientesBase.filter((clienteBase)=>(clienteBase.idClienteBase!==id)),
                 loading:false,

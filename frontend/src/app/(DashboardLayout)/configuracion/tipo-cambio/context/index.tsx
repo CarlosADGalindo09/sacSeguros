@@ -35,7 +35,7 @@ export const useTipoCambioStore=create<TipoCambioStore>((set)=>({
     getTipoCambio:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataTipoCambio[]>(`${host.secret}/api/tipo-cambio`,{withCredentials:true});
+            const response = await axios.get<tipoDataTipoCambio[]>(`${host.secret}/tipo-cambio`,{withCredentials:true});
             set({
                 tiposCambio:response.data,
                 loading:false
@@ -52,7 +52,7 @@ export const useTipoCambioStore=create<TipoCambioStore>((set)=>({
                 idMonedaTC:formTipoCambio.idMonedaTC,
                 importeTC:formTipoCambio.importeTC,
             };
-            const response = await axios.post<tipoDataTipoCambio>(`${host.secret}/api/tipo-cambio`,addTipoCambio,{withCredentials:true});
+            const response = await axios.post<tipoDataTipoCambio>(`${host.secret}/tipo-cambio`,addTipoCambio,{withCredentials:true});
             set((state)=>({
                 tiposCambio:[...state.tiposCambio,response.data],
                 loading:false,
@@ -66,7 +66,7 @@ export const useTipoCambioStore=create<TipoCambioStore>((set)=>({
     deleteTipoCambio: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/tipo-cambio/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/tipo-cambio/${id}`,{withCredentials:true});
             set((state)=>({
                 tiposCambio:state.tiposCambio.filter((tipoCambio)=>(tipoCambio.idTipoCambio!==id)),
                 loading:false,
@@ -82,7 +82,7 @@ export const useTipoCambioStore=create<TipoCambioStore>((set)=>({
     getMonedas:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/api/monedas`,{withCredentials:true});
+            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/monedas`,{withCredentials:true});
             set({
                 monedas:response.data,
                 loading:false
@@ -99,7 +99,7 @@ export const useTipoCambioStore=create<TipoCambioStore>((set)=>({
                 nomMoneda:formMoneda.nomMoneda?.trim(),
                 codigoM:formMoneda.codigoM?.trim()
             };
-            const response = await axios.post<tipoDataMoneda>(`${host.secret}/api/monedas`,addMoneda,{withCredentials:true});
+            const response = await axios.post<tipoDataMoneda>(`${host.secret}/monedas`,addMoneda,{withCredentials:true});
             set((state)=>({
                 /* monedas:[...state.monedas,response.data], */
                 loading:false,

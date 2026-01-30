@@ -32,7 +32,7 @@ export const useTrasladoStore=create<TrasladoStore>((set)=>({
     getTraslado:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataTraslado[]>(`${host.secret}/api/traslados`,{withCredentials:true});
+            const response = await axios.get<tipoDataTraslado[]>(`${host.secret}/traslados`,{withCredentials:true});
             set({
                 traslados:response.data,
                 loading:false
@@ -46,7 +46,7 @@ export const useTrasladoStore=create<TrasladoStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addTraslado={nomTraslado:nomTraslado?.trim()};
-            const response = await axios.post<tipoDataTraslado>(`${host.secret}/api/traslados`,addTraslado,{withCredentials:true});
+            const response = await axios.post<tipoDataTraslado>(`${host.secret}/traslados`,addTraslado,{withCredentials:true});
             set((state)=>({
                 traslados:[...state.traslados,response.data],
                 loading:false,
@@ -61,7 +61,7 @@ export const useTrasladoStore=create<TrasladoStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateTraslado={nomTraslado:nomTraslado?.trim()};
-            const response = await axios.patch<tipoDataTraslado>(`${host.secret}/api/traslados/${id}`,updateTraslado,{withCredentials:true});
+            const response = await axios.patch<tipoDataTraslado>(`${host.secret}/traslados/${id}`,updateTraslado,{withCredentials:true});
             set((state)=>({
                 traslados:state.traslados.map((traslado)=>(traslado.idTraslado===id ? response.data:traslado)),
                 loading:false,
@@ -75,7 +75,7 @@ export const useTrasladoStore=create<TrasladoStore>((set)=>({
     deleteTraslado: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/traslados/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/traslados/${id}`,{withCredentials:true});
             set((state)=>({
                 traslados:state.traslados.filter((traslado)=>(traslado.idTraslado!==id)),
                 loading:false,

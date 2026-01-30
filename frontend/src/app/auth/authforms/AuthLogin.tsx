@@ -6,6 +6,7 @@ import { postAxios, getAxios,patchAxios,deleteAxios } from "@/app/api/globalFetc
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { redirect } from "next/navigation";
 import { useSessionStore } from "../context"; 
+import { host } from '@/app/(DashboardLayout)/host.constants';
 
 
 const AuthLogin = () => {
@@ -30,7 +31,7 @@ const AuthLogin = () => {
   const handleSubmit = async (e : { preventDefault: () => void })=>{
     e.preventDefault();
     setIsLoading(true);
-    const response = await postAxios(`http://localhost:4000/api/auth/login`,credenciales);
+    const response = await postAxios(`${host.secret}/auth/login`,credenciales);
     if (response=="error") {
       // Handle successful sign-in
       setError(response);

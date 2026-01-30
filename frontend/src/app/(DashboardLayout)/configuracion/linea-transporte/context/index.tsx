@@ -32,7 +32,7 @@ export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
     getLineaTransporte:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataLineaTransporte[]>(`${host.secret}/api/linea-transporte`,{withCredentials:true});
+            const response = await axios.get<tipoDataLineaTransporte[]>(`${host.secret}/linea-transporte`,{withCredentials:true});
             set({
                 lineasTransporte:response.data,
                 loading:false
@@ -46,7 +46,7 @@ export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addLineaTransporte={nomLineaTransporte:nomLineaTransporte?.trim()};
-            const response = await axios.post<tipoDataLineaTransporte>(`${host.secret}/api/linea-transporte`,addLineaTransporte,{withCredentials:true});
+            const response = await axios.post<tipoDataLineaTransporte>(`${host.secret}/linea-transporte`,addLineaTransporte,{withCredentials:true});
             set((state)=>({
                 lineasTransporte:[...state.lineasTransporte,response.data],
                 loading:false,
@@ -61,7 +61,7 @@ export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateLineaTransporte={nomLineaTransporte:nomLineaTransporte?.trim()};
-            const response = await axios.patch<tipoDataLineaTransporte>(`${host.secret}/api/linea-transporte/${id}`,updateLineaTransporte,{withCredentials:true});
+            const response = await axios.patch<tipoDataLineaTransporte>(`${host.secret}/linea-transporte/${id}`,updateLineaTransporte,{withCredentials:true});
             set((state)=>({
                 lineasTransporte:state.lineasTransporte.map((lineaTransporte)=>(lineaTransporte.idLineaTransporte===id ? response.data:lineaTransporte)),
                 loading:false,
@@ -76,7 +76,7 @@ export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
     deleteLineaTransporte: async(id)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/api/linea-transporte/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/linea-transporte/${id}`,{withCredentials:true});
             set((state)=>({
                 lineasTransporte:state.lineasTransporte.filter((lineaTransporte)=>(lineaTransporte.idLineaTransporte!==id)),
                 loading:false,

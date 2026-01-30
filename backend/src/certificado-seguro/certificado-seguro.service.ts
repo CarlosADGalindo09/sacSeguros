@@ -41,8 +41,13 @@ export class CertificadoSeguroService {
     return `This action returns all certificadoSeguro`;
   }
 
-  findAllByIdSeguro(idSeguro: number) {
-    return this.certificadoSeguroRepository.query(`SELECT *,nomProveedor,nomMoneda,nomUsuario FROM certificado_seguro LEFT JOIN proveedores ON certificado_seguro.idProveedorCS=proveedores.idProveedor LEFT JOIN monedas ON certificado_seguro.idMonedaCS=monedas.idMoneda LEFT JOIN usuarios ON certificado_seguro.idUsuarioCS=usuarios.idUsuario WHERE idSeguroCS=${idSeguro}`);
+  async findAllByIdSeguro(idSeguro: number) {
+    const certificadosFound = await this.certificadoSeguroRepository.query(`SELECT *,nomProveedor,nomMoneda,nomUsuario FROM certificado_seguro LEFT JOIN proveedores ON certificado_seguro.idProveedorCS=proveedores.idProveedor LEFT JOIN monedas ON certificado_seguro.idMonedaCS=monedas.idMoneda LEFT JOIN usuarios ON certificado_seguro.idUsuarioCS=usuarios.idUsuario WHERE idSeguroCS=${idSeguro}`);
+
+    return certificadosFound.map(certificado => ({
+      ...certificado,
+      urlArchivoUnoCS:`${process.env.HOST_BACKEND}${certificado.urlArchivoUnoCS}`
+    }));
   }
 
   async findOneCertificado(certificado: string) {
