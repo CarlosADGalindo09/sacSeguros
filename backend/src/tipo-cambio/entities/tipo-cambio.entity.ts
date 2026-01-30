@@ -11,7 +11,7 @@ export class TipoCambio {
     @Column({ type: "float"})
     importeTC:number
 
-    @Column({ type: "date", default: () => 'CURDATE()' })
+    @Column({ type: "date", default: () => '(CURRENT_DATE)' })
     fechaAltaTC:string
 
     @Column()
