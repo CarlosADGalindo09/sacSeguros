@@ -152,7 +152,7 @@ export class Seguros {
     @Column({type: 'int'})
     idUsuarioSeg: number;
 
-    @Column({ type: "datetime", default: () => 'CURRENT_TIMESTAMP()' })
+    @Column({ type: "datetime", default: () => 'CURRENT_TIMESTAMP' })
     fechaAltaSeg:string;
 
     @Column({type: 'int', default: 0})

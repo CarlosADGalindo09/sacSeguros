@@ -17,7 +17,7 @@ export class Bitacora {
     @Column({type:'int'})
     idRegistroB:number
 
-    @Column({ type: "date", default: () => 'CURDATE()' })
+    @Column({ type: "date", default: () => 'CURRENT_DATE' })
     fechaB:string
 
     @Column({ type: "time", default: () => 'CURRENT_TIME' })
