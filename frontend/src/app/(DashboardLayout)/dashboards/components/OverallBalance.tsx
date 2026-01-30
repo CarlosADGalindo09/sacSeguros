@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import CardBox from "../shared/CardBox";
+import CardBox from "../../../components/shared/CardBox";
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 import { Badge } from "flowbite-react";

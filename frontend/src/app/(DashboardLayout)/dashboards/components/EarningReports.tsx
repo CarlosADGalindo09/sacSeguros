@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import CardBox from "../shared/CardBox";
+import CardBox from "../../../components/shared/CardBox";
 import { Icon } from "@iconify/react";
 import { Badge, Dropdown } from "flowbite-react";
 import { HiOutlineDotsVertical  } from "react-icons/hi";
