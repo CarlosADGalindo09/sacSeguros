@@ -18,10 +18,8 @@ import { EmpaquesModule } from './empaques/empaques.module';
 import { MercanciasModule } from './mercancias/mercancias.module';
 import { CodigoPostalModule } from './codigo-postal/codigo-postal.module';
 import { BitacoraModule } from './bitacora/bitacora.module';
-import { RolesModule } from './roles/roles.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { EmpresaModule } from './empresa/empresa.module';
-import { PerfilesModule } from './perfiles/perfiles.module';
 import { AuthModule } from './auth/auth.module';
 import { ConceptosBitacoraModule } from './conceptos-bitacora/conceptos-bitacora.module';
 import { HomeModule } from './home/home.module';
@@ -84,10 +82,8 @@ import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.modul
     MercanciasModule,
     CodigoPostalModule,
     BitacoraModule,
-    RolesModule,
     UsuariosModule,
     EmpresaModule,
-    PerfilesModule,
     AuthModule,
     ConceptosBitacoraModule,
     HomeModule,
