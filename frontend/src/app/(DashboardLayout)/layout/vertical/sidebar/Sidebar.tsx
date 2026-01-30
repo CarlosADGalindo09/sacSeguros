@@ -29,7 +29,7 @@ export interface MenuItem {
 
 import { uniqueId } from "lodash";
 
-const rol:{ [key: number]: any } = {
+/* const rol:{ [key: number]: any } = {
   1: [
       {
       heading: "SAC - Seguros",
@@ -484,8 +484,354 @@ const rol:{ [key: number]: any } = {
       ],
     },
   ],
-};
+}; */
 
+const rol:{ [key: number]: any } = {
+  1: [
+      {
+      heading: "SAC - Seguros",
+      children: [
+        {
+          name: "Catálogos",
+          id: uniqueId(),
+          icon: "solar:layers-bold",
+          children: [
+            {
+              name: "Clientes base",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/cliente-base",
+            },
+            {
+              name: "Clientes",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/clientes",
+            },
+            {
+              name: "Proveedores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/proveedores",
+            },
+            {
+              name: "Distribuidores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/distribuidores",
+            },
+            {
+              name: "Comisionistas",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/comisionistas",
+            },
+            {
+              name: "Beneficiarios",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/beneficiarios",
+            },
+            {
+              name: "Asegurados",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/asegurados",
+            },
+          ],
+        },
+        {
+          name: "Configuración",
+          id: uniqueId(),
+          icon: "solar:settings-bold",
+          children: [
+            {
+              name: "Tipo de cambio",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/tipo-cambio",
+            },
+            {
+              name: "Monedas",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/monedas",
+            },
+            {
+              name: "Forma de viaje",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/forma-viaje",
+            },
+            {
+              name: "Contenedores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/contenedores",
+            },
+            {
+              name: "Linea de transporte",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/linea-transporte",
+            },
+            {
+              name: "Vehículos",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/vehiculos",
+            },
+            {
+              name: "Traslados",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/traslados",
+            },
+            {
+              name: "Empaques",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/empaques",
+            },
+            {
+              name: "Mercancias",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/mercancias",
+            },
+            {
+              name: "Esquema de comisiones",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/comisiones",
+            },
+            {
+              name: "Cuotas de proveedores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/cuotas-proveedor",
+            },
+            {
+              name: "Home imagenes",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/home-img",
+            },
+            {
+              name: "Home Pdf",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/home-pdf",
+            },
+            {
+              name: "Usuarios",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/usuarios",
+            },
+            {
+              name: "Bitacora",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/bitacora",
+            },
+            {
+              name: "",
+              id: uniqueId(),
+              icon: "",
+              url: "",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  2: [
+      {
+      heading: "SAC - Seguros",
+      children: [
+        {
+          name: "Catálogos",
+          id: uniqueId(),
+          icon: "solar:layers-bold",
+          children: [
+            {
+              name: "Clientes base",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/cliente-base",
+            },
+            {
+              name: "Clientes",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/clientes",
+            },
+            {
+              name: "Proveedores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/proveedores",
+            },
+            {
+              name: "Distribuidores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/distribuidores",
+            },
+            {
+              name: "Comisionistas",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/comisionistas",
+            },
+            {
+              name: "Beneficiarios",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/beneficiarios",
+            },
+            {
+              name: "Asegurados",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/asegurados",
+            },
+          ],
+        },
+        {
+          name: "Configuración",
+          id: uniqueId(),
+          icon: "solar:settings-bold",
+          children: [
+            {
+              name: "Tipo de cambio",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/tipo-cambio",
+            },
+            {
+              name: "Monedas",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/monedas",
+            },
+            {
+              name: "Forma de viaje",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/forma-viaje",
+            },
+            {
+              name: "Contenedores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/contenedores",
+            },
+            {
+              name: "Linea de transporte",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/linea-transporte",
+            },
+            {
+              name: "Vehículos",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/vehiculos",
+            },
+            {
+              name: "Traslados",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/traslados",
+            },
+            {
+              name: "Empaques",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/empaques",
+            },
+            {
+              name: "Mercancias",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/mercancias",
+            },
+            {
+              name: "Esquema de comisiones",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/comisiones",
+            },
+            {
+              name: "Cuotas de proveedores",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/cuotas-proveedor",
+            },
+            {
+              name: "Home imagenes",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/home-img",
+            },
+            {
+              name: "Home Pdf",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/home-pdf",
+            },
+            {
+              name: "Usuarios",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/usuarios",
+            },
+            {
+              name: "Bitacora",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/bitacora",
+            },
+            {
+              name: "",
+              id: uniqueId(),
+              icon: "",
+              url: "",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  3:[
+      {
+      heading: "SAC - Seguros",
+      children: [
+        {
+          name: "Catálogos",
+          id: uniqueId(),
+          icon: "solar:layers-bold",
+          children: [
+            {
+              name: "Clientes",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/clientes",
+            },
+            {
+              name: "Beneficiarios",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/catalogos/beneficiarios",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 //NEW
 
