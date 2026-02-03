@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { InvoiceList, order } from '@/app/(DashboardLayout)/types/apps/invoice';
 
 import useSWR from 'swr';
-import { deleteFetcher, getFetcher, postFetcher, putFetcher } from '@/app/api/globalFetcher';
+/* import { deleteFetcher, getFetcher, postFetcher, putFetcher } from '@/app/api/globalFetcher'; */
 
 interface InvoiceContextType {
     invoices: InvoiceList[];
@@ -21,7 +21,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
 
-    const {data:invoiceData , isLoading:isInvoiceLoading , error:invoiceError,mutate} = useSWR("/api/invoice", getFetcher);
+    const {data:invoiceData , isLoading:isInvoiceLoading , error:invoiceError,mutate} = useSWR("/api/invoice");
 
     useEffect(() => {
         if(invoiceData){
@@ -38,7 +38,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Function to delete an invoice
     const deleteInvoice = async (invoiceId: number) => {
         try {
-            await mutate(deleteFetcher('/api/invoice', { invoiceId }));
+            /* await mutate(deleteFetcher('/api/invoice', { invoiceId })); */
         } catch (error) {
             console.error('Error deleting invoice:', error);
         }
@@ -46,7 +46,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const addInvoice = async (newInvoice: InvoiceList) => {
         try {
-          await mutate(postFetcher('/api/invoice', newInvoice));
+          /* await mutate(postFetcher('/api/invoice', newInvoice)); */
         } catch (error) {
             console.error('Error adding invoice:', error);
         }
@@ -55,7 +55,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     //  Function to update an invoice
     const updateInvoice = async (updatedInvoice: InvoiceList) => {
         try {
-           await mutate(putFetcher('/api/invoice', updatedInvoice))
+           /* await mutate(putFetcher('/api/invoice', updatedInvoice)) */
         } catch (error) {
             console.error('Error updating invoice:', error);
         }
