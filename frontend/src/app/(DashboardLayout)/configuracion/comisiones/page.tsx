@@ -72,13 +72,18 @@ function page() {
       ),
       header: () => <span>Moneda</span>,
     }),
-    columnasComisiones.accessor("comisionContenedorSeco", {
+    columnasComisiones.accessor("comisionContenedorSecoUnoC", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className="truncate line-clamp-2">
+          <p className="text-sm ">Seco 100K:
+            {info.row.original.comisionContenedorSecoUnoC}
+          </p>
+          <p className="text-sm ">Seco 150K:
+            {info.row.original.comisionContenedorSecoDosC}
+          </p>
+        </div>
       ),
-      header: () => <span>Seco</span>,
+      header: () => <span>Contenedores seco</span>,
     }),
     columnasComisiones.accessor("comisionContenedorRefrigerado", {
       cell: (info) => (
@@ -154,11 +159,12 @@ function page() {
 
   /* DESCARGAMOS LOS DATOS A EXCEL */
   const handleDownload = () => {
-    const headers = ["Comisiones","Moneda","Seco","Refrigerado"];
+    const headers = ["Comisiones","Moneda","Seco 100K","Seco 150K","Refrigerado"];
     const rows = comisiones.map((item) => [
       item.nomComisionC,
       item.nomMoneda,
-      item.comisionContenedorSeco,
+      item.comisionContenedorSecoUnoC,
+      item.comisionContenedorSecoDosC,
       item.comisionContenedorRefrigerado,
     ]);
 
