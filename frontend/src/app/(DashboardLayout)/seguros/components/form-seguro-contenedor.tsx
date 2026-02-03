@@ -27,7 +27,6 @@ import {
 } from "@headlessui/react";
 import { useSeguroStore } from "../context"; 
 import { tipoDataSeguro } from "../type/type-seguro";
-import TableContenedorSeguroCon from "./table-contenedor-contenedor";
 import { HiInformationCircle } from "react-icons/hi";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import FormBeneficiarios from "./extras/form-beneficiario-extra";
