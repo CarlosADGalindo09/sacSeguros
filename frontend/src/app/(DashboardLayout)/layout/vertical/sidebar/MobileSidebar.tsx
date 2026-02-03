@@ -11,9 +11,9 @@ import { Icon } from "@iconify/react";
 import { CustomizerContext } from "@/app/context/CustomizerContext";
 const MobileSidebar = () => {
   const { selectedIconId, setSelectedIconId } = useContext(CustomizerContext) || {};
-  const selectedContent = SidebarContent.find(
+  /* const selectedContent = SidebarContent.find(
     (data) => data.id === selectedIconId
-  );
+  ); */
   return (
     <>
      <div className="flex">

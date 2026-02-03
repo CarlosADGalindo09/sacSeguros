@@ -31,7 +31,7 @@ const NavItems: React.FC<NavItemsProps> = ({ item }) => {
       >
         <span onClick={handleMobileSidebar} className="flex gap-3 align-center items-center truncate">
           {item.icon ? (
-            <Icon icon={item.icon} className={`${item.color}`} height={18} />
+            <Icon icon={item.icon} height={18} />
           ) : (
             <span
               className={`${item.url == pathname
