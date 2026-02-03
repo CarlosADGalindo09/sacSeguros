@@ -183,38 +183,38 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     addSeguro={
                         idClienteBaseSeg:formSeguro.idClienteBaseSeg,
                         idBeneficiarioSeg:formSeguro.idBeneficiarioSeg,
-                        nomBeneficiarioDosSeg:formSeguro.nomBeneficiarioDosSeg,
-                        numGuiaSeg:formSeguro.numGuiaSeg,
-                        numContenedorSeg:input.numContenedorSeg,
+                        nomBeneficiarioDosSeg:formSeguro.nomBeneficiarioDosSeg?.trim(),
+                        numGuiaSeg:formSeguro.numGuiaSeg?.trim(),
+                        numContenedorSeg:input.numContenedorSeg?.trim(),
                         idContenedorSeg:input.idContenedorSeg,
                         remolqueFullSeg:formSeguro.remolqueFullSeg,
                         aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                         fechaCoberturaSeg:formSeguro.fechaCoberturaSeg,
                         horaCoberturaSeg:formSeguro.horaCoberturaSeg,
-                        nomLineaTransporteSeg:formSeguro.nomLineaTransporteSeg,
+                        nomLineaTransporteSeg:formSeguro.nomLineaTransporteSeg?.trim(),
                         idLineaTransporteSeg:formSeguro.idLineaTransporteSeg,
                         idVehiculoSeg:formSeguro.idVehiculoSeg,
-                        placasSeg:formSeguro.placasSeg,
-                        marcaSeg:formSeguro.marcaSeg,
-                        serieSeg:formSeguro.serieSeg,
-                        colorSeg:formSeguro.colorSeg,
-                        modeloSeg:formSeguro.modeloSeg,
+                        placasSeg:formSeguro.placasSeg?.trim(),
+                        marcaSeg:formSeguro.marcaSeg?.trim(),
+                        serieSeg:formSeguro.serieSeg?.trim(),
+                        colorSeg:formSeguro.colorSeg?.trim(),
+                        modeloSeg:formSeguro.modeloSeg?.trim(),
                         aceptoModeloSeg:formSeguro.aceptoModeloSeg,
-                        motorSeg:formSeguro.motorSeg,
-                        nomChoferSeg:formSeguro.nomChoferSeg,
+                        motorSeg:formSeguro.motorSeg?.trim(),
+                        nomChoferSeg:formSeguro.nomChoferSeg?.trim(),
                         idTransporteSeg:formSeguro.idTransporteSeg,
                         idEmbarqueSeg:formSeguro.idEmbarqueSeg,
                         tieneGpsSeg:formSeguro.tieneGpsSeg,
                         idTrasladoSeg:formSeguro.idTrasladoSeg,
-                        paisOrigenSeg:formSeguro.paisOrigenSeg,
-                        referenciaSeg:formSeguro.referenciaSeg,
-                        paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg,
-                        paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg,
-                        estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg,
-                        estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg,
-                        municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg,
-                        municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg,
-                        mercanciaSeg:formSeguro.mercanciaSeg,
+                        paisOrigenSeg:formSeguro.paisOrigenSeg?.trim(),
+                        referenciaSeg:formSeguro.referenciaSeg?.trim(),
+                        paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg?.trim(),
+                        paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg?.trim(),
+                        estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg?.trim(),
+                        estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg?.trim(),
+                        municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg?.trim(),
+                        municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg?.trim(),
+                        mercanciaSeg:formSeguro.mercanciaSeg?.trim(),
                         idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                         fechaLlegadaSeg:formSeguro.fechaLlegadaSeg,
                         idMonedaSeg:formSeguro.idMonedaSeg,
@@ -222,7 +222,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         estadoEmbarqueSeg:formSeguro.estadoEmbarqueSeg,
                         seguroContratadoSeg:formSeguro.seguroContratadoSeg,
                         medidaSeguridadSeg:formSeguro.medidaSeguridadSeg,
-                        observacionSeg:formSeguro.observacionSeg,
+                        observacionSeg:formSeguro.observacionSeg?.trim(),
                         idClienteSeg:formSeguro.idClienteSeg,
                         idDomicilioClienteSeg:formSeguro.idDomicilioClienteSeg,
                         idCertificadoSeg:0,
@@ -237,38 +237,38 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     addSeguro={
                         idClienteBaseSeg:formSeguro.idClienteBaseSeg,
                         idBeneficiarioSeg:formSeguro.idBeneficiarioSeg,
-                        nomBeneficiarioDosSeg:formSeguro.nomBeneficiarioDosSeg,
-                        numGuiaSeg:input.numGuiaSeg,
-                        numContenedorSeg:input.numContenedorSeg,
+                        nomBeneficiarioDosSeg:formSeguro.nomBeneficiarioDosSeg?.trim(),
+                        numGuiaSeg:input.numGuiaSeg?.trim(),
+                        numContenedorSeg:input.numContenedorSeg?.trim(),
                         idContenedorSeg:input.idContenedorSeg,
                         remolqueFullSeg:formSeguro.remolqueFullSeg,
                         aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                         fechaCoberturaSeg:formSeguro.fechaCoberturaSeg,
                         horaCoberturaSeg:formSeguro.horaCoberturaSeg,
-                        nomLineaTransporteSeg:formSeguro.nomLineaTransporteSeg,
+                        nomLineaTransporteSeg:formSeguro.nomLineaTransporteSeg?.trim(),
                         idLineaTransporteSeg:formSeguro.idLineaTransporteSeg,
                         idVehiculoSeg:formSeguro.idVehiculoSeg,
-                        placasSeg:formSeguro.placasSeg,
-                        marcaSeg:formSeguro.marcaSeg,
-                        serieSeg:formSeguro.serieSeg,
-                        colorSeg:formSeguro.colorSeg,
-                        modeloSeg:formSeguro.modeloSeg,
+                        placasSeg:formSeguro.placasSeg?.trim(),
+                        marcaSeg:formSeguro.marcaSeg?.trim(),
+                        serieSeg:formSeguro.serieSeg?.trim(),
+                        colorSeg:formSeguro.colorSeg?.trim(),
+                        modeloSeg:formSeguro.modeloSeg?.trim(),
                         aceptoModeloSeg:formSeguro.aceptoModeloSeg,
-                        motorSeg:formSeguro.motorSeg,
-                        nomChoferSeg:formSeguro.nomChoferSeg,
+                        motorSeg:formSeguro.motorSeg?.trim(),
+                        nomChoferSeg:formSeguro.nomChoferSeg?.trim(),
                         idTransporteSeg:formSeguro.idTransporteSeg,
                         idEmbarqueSeg:formSeguro.idEmbarqueSeg,
                         tieneGpsSeg:formSeguro.tieneGpsSeg,
                         idTrasladoSeg:formSeguro.idTrasladoSeg,
-                        paisOrigenSeg:formSeguro.paisOrigenSeg,
-                        referenciaSeg:formSeguro.referenciaSeg,
-                        paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg,
-                        paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg,
-                        estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg,
-                        estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg,
-                        municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg,
-                        municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg,
-                        mercanciaSeg:formSeguro.mercanciaSeg,
+                        paisOrigenSeg:formSeguro.paisOrigenSeg?.trim(),
+                        referenciaSeg:formSeguro.referenciaSeg?.trim(),
+                        paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg?.trim(),
+                        paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg?.trim(),
+                        estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg?.trim(),
+                        estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg?.trim(),
+                        municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg?.trim(),
+                        municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg?.trim(),
+                        mercanciaSeg:formSeguro.mercanciaSeg?.trim(),
                         idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                         fechaLlegadaSeg:formSeguro.fechaLlegadaSeg,
                         idMonedaSeg:formSeguro.idMonedaSeg,
@@ -276,7 +276,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         estadoEmbarqueSeg:formSeguro.estadoEmbarqueSeg,
                         seguroContratadoSeg:formSeguro.seguroContratadoSeg,
                         medidaSeguridadSeg:formSeguro.medidaSeguridadSeg,
-                        observacionSeg:formSeguro.observacionSeg,
+                        observacionSeg:formSeguro.observacionSeg?.trim(),
                         idClienteSeg:formSeguro.idClienteSeg,
                         idDomicilioClienteSeg:formSeguro.idDomicilioClienteSeg,
                         idCertificadoSeg:0,
@@ -310,43 +310,43 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             const updateSeguro={
                 idClienteBaseSeg:formSeguro.idClienteBaseSeg,
                 idBeneficiarioSeg:formSeguro.idBeneficiarioSeg,
-                nomBeneficiarioDosSeg:formSeguro.nomBeneficiarioDosSeg,
-                numGuiaSeg:formSeguro.numGuiaSeg,
-                numContenedorSeg:formSeguro.numContenedorSeg,
+                nomBeneficiarioDosSeg:formSeguro.nomBeneficiarioDosSeg?.trim(),
+                numGuiaSeg:formSeguro.numGuiaSeg?.trim(),
+                numContenedorSeg:formSeguro.numContenedorSeg?.trim(),
                 remolqueFullSeg:formSeguro.remolqueFullSeg,
                 aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                 fechaCoberturaSeg:formSeguro.fechaCoberturaSeg,
                 horaCoberturaSeg:formSeguro.horaCoberturaSeg,
-                nomLineaTransporteSeg:formSeguro.nomLineaTransporteSeg,
+                nomLineaTransporteSeg:formSeguro.nomLineaTransporteSeg?.trim(),
                 idLineaTransporteSeg:formSeguro.idLineaTransporteSeg,
                 idVehiculoSeg:formSeguro.idVehiculoSeg,
-                placasSeg:formSeguro.placasSeg,
-                marcaSeg:formSeguro.marcaSeg,
-                serieSeg:formSeguro.serieSeg,
-                colorSeg:formSeguro.colorSeg,
-                modeloSeg:formSeguro.modeloSeg,
+                placasSeg:formSeguro.placasSeg?.trim(),
+                marcaSeg:formSeguro.marcaSeg?.trim(),
+                serieSeg:formSeguro.serieSeg?.trim(),
+                colorSeg:formSeguro.colorSeg?.trim(),
+                modeloSeg:formSeguro.modeloSeg?.trim(),
                 aceptoModeloSeg:formSeguro.aceptoModeloSeg,
-                motorSeg:formSeguro.motorSeg,
-                nomChoferSeg:formSeguro.nomChoferSeg,
+                motorSeg:formSeguro.motorSeg?.trim(),
+                nomChoferSeg:formSeguro.nomChoferSeg?.trim(),
                 idTransporteSeg:formSeguro.idTransporteSeg,
                 idEmbarqueSeg:formSeguro.idEmbarqueSeg,
                 tieneGpsSeg:formSeguro.tieneGpsSeg,
                 idTrasladoSeg:formSeguro.idTrasladoSeg,
-                paisOrigenSeg:formSeguro.paisOrigenSeg,
-                referenciaSeg:formSeguro.referenciaSeg,
-                paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg,
-                paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg,
-                estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg,
-                estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg,
-                municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg,
-                municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg,
-                mercanciaSeg:formSeguro.mercanciaSeg,
+                paisOrigenSeg:formSeguro.paisOrigenSeg?.trim(),
+                referenciaSeg:formSeguro.referenciaSeg?.trim(),
+                paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg?.trim(),
+                paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg?.trim(),
+                estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg?.trim(),
+                estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg?.trim(),
+                municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg?.trim(),
+                municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg?.trim(),
+                mercanciaSeg:formSeguro.mercanciaSeg?.trim(),
                 idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                 fechaLlegadaSeg:formSeguro.fechaLlegadaSeg,
                 idMonedaSeg:formSeguro.idMonedaSeg,
                 costoEmbarqueSeg:formSeguro.costoEmbarqueSeg,
                 estadoEmbarqueSeg:formSeguro.estadoEmbarqueSeg,
-                observacionSeg:formSeguro.observacionSeg,
+                observacionSeg:formSeguro.observacionSeg?.trim(),
                 idClienteSeg:formSeguro.idClienteSeg,
                 idDomicilioClienteSeg:formSeguro.idDomicilioClienteSeg,
             };
@@ -409,7 +409,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         try {
             const addContenedoresSeguroMer={
                 idSeguroCSM:0,
-                numContenedorCSM:formContenedoresSeguroMer.numContenedorCSM,
+                numContenedorCSM:formContenedoresSeguroMer.numContenedorCSM?.trim(),
                 idContenedorCSM:formContenedoresSeguroMer.idContenedorCSM,
                 idUsuarioCSM:0,
             };
@@ -428,7 +428,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateContenedoresSeguroMer={
-                numContenedorCSM:formContenedoresSeguroMer.numContenedorCSM,
+                numContenedorCSM:formContenedoresSeguroMer.numContenedorCSM?.trim(),
                 idContenedorCSM:formContenedoresSeguroMer.idContenedorCSM,
             };
             const response = await axios.patch<tipoDataContenedorSeguroMer>(`${host.secret}/contenedor-mercancia/${id}`,updateContenedoresSeguroMer,{withCredentials:true});
@@ -488,7 +488,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         try {
             const addCajasSeguroMer={
                 idSeguroCSM:0,
-                numCajaCSM:formCajasSeguroMer.numCajaCSM,
+                numCajaCSM:formCajasSeguroMer.numCajaCSM?.trim(),
                 tipoCajaCSM:formCajasSeguroMer.tipoCajaCSM,
                 idUsuarioCSM:0
             };
@@ -507,7 +507,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateCajasSeguroMer={
-                numCajaCSM:formCajasSeguroMer.numCajaCSM,
+                numCajaCSM:formCajasSeguroMer.numCajaCSM?.trim(),
                 tipoCajaCSM:formCajasSeguroMer.tipoCajaCSM,
             };
             const response = await axios.patch<tipoDataCajaSeguroMer>(`${host.secret}/caja-mercancia/${id}`,updateCajasSeguroMer,{withCredentials:true});
@@ -667,16 +667,16 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         try {
             const addBeneficiario={
                 idClienteBaseB:formBeneficiario.idClienteBaseB,
-                nomBeneficiario:formBeneficiario.nomBeneficiario,
-                rfcB:formBeneficiario.rfcB,
-                codigoPostalB:formBeneficiario.codigoPostalB,
-                paisB:formBeneficiario.paisB,
-                estadoB:formBeneficiario.estadoB,
-                municipioB:formBeneficiario.municipioB,
-                coloniaB:formBeneficiario.coloniaB,
-                calleB:formBeneficiario.calleB,
-                numExteriorB:formBeneficiario.numExteriorB,
-                numInteriorB:formBeneficiario.numInteriorB,
+                nomBeneficiario:formBeneficiario.nomBeneficiario?.trim(),
+                rfcB:formBeneficiario.rfcB?.trim(),
+                codigoPostalB:formBeneficiario.codigoPostalB?.trim(),
+                paisB:formBeneficiario.paisB?.trim(),
+                estadoB:formBeneficiario.estadoB?.trim(),
+                municipioB:formBeneficiario.municipioB?.trim(),
+                coloniaB:formBeneficiario.coloniaB?.trim(),
+                calleB:formBeneficiario.calleB?.trim(),
+                numExteriorB:formBeneficiario.numExteriorB?.trim(),
+                numInteriorB:formBeneficiario.numInteriorB?.trim(),
                 idUsuarioB:0
             };
             const response = await axios.post<tipoDataBeneficiario>(`${host.secret}/beneficiarios`,addBeneficiario,{withCredentials:true});
@@ -707,7 +707,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     addLineaTransporteAdicional: async(nomLineaTransporte)=>{
         set({loading:true,error:null});
         try {
-            const addLineaTransporte={nomLineaTransporte:nomLineaTransporte};
+            const addLineaTransporte={nomLineaTransporte:nomLineaTransporte?.trim()};
             const response = await axios.post<tipoDataLineaTransporte>(`${host.secret}/linea-transporte`,addLineaTransporte,{withCredentials:true});
             set((state)=>({
                 lineasTransporte:[...state.lineasTransporte,response.data],
@@ -736,7 +736,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     addVehiculoAdicional: async(nomVehiculo)=>{
         set({loading:true,error:null});
         try {
-            const addVehiculo={nomVehiculo:nomVehiculo};
+            const addVehiculo={nomVehiculo:nomVehiculo?.trim()};
             const response = await axios.post<tipoDataTipoVehiculo>(`${host.secret}/vehiculos`,addVehiculo,{withCredentials:true});
             set((state)=>({
                 vehiculos:[...state.vehiculos,response.data],
@@ -793,7 +793,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     addTrasladoAdicional: async(nomTraslado)=>{
         set({loading:true,error:null});
         try {
-            const addTraslado={nomTraslado:nomTraslado};
+            const addTraslado={nomTraslado:nomTraslado?.trim()};
             const response = await axios.post<tipoDataTraslado>(`${host.secret}/traslados`,addTraslado,{withCredentials:true});
             set((state)=>({
                 traslados:[...state.traslados,response.data],
@@ -878,7 +878,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     addEmpaqueAdicional: async(nomEmpaque)=>{
         set({loading:true,error:null});
         try {
-            const addEmpaque={nomEmpaque:nomEmpaque};
+            const addEmpaque={nomEmpaque:nomEmpaque?.trim()};
             const response = await axios.post<tipoDataEmpaque>(`${host.secret}/empaques`,addEmpaque,{withCredentials:true});
             set((state)=>({
                 empaques:[...state.empaques,response.data],
@@ -968,19 +968,19 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         try {
             const addCliente={
                 idClienteBaseC:formCliente.idClienteBaseC,
-                nomCliente:formCliente.nomCliente,
-                rfcC:formCliente.rfcC,
+                nomCliente:formCliente.nomCliente?.trim(),
+                rfcC:formCliente.rfcC?.trim(),
                 idRegimenFiscalC:formCliente.idRegimenFiscalC,
                 idFormaPagoC:formCliente.idFormaPagoC,
-                correoC:formCliente.correoC,
-                codigoPostalC:formCliente.codigoPostalC,
-                paisC:formCliente.paisC,
-                estadoC:formCliente.estadoC,
-                municipioC:formCliente.municipioC,
-                coloniaC:formCliente.coloniaC,
-                calleC:formCliente.calleC,
-                numExteriorC:formCliente.numExteriorC,
-                numInteriorC:formCliente.numInteriorC,
+                correoC:formCliente.correoC?.trim(),
+                codigoPostalC:formCliente.codigoPostalC?.trim(),
+                paisC:formCliente.paisC?.trim(),
+                estadoC:formCliente.estadoC?.trim(),
+                municipioC:formCliente.municipioC?.trim(),
+                coloniaC:formCliente.coloniaC?.trim(),
+                calleC:formCliente.calleC?.trim(),
+                numExteriorC:formCliente.numExteriorC?.trim(),
+                numInteriorC:formCliente.numInteriorC?.trim(),
                 diasVencimientoC:formCliente.diasVencimientoC,
                 cuotaBasicaNormalC:formCliente.cuotaBasicaNormalC,
                 cuotaBasicaVariosC:formCliente.cuotaBasicaVariosC,
@@ -1032,14 +1032,14 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         try {
             const addDomicilioCliente={
                 idClienteDC:formDomicilioCliente.idClienteDC,
-                codigoPostalDC:formDomicilioCliente.codigoPostalDC,
-                paisDC:formDomicilioCliente.paisDC,
-                estadoDC:formDomicilioCliente.estadoDC,
-                municipioDC:formDomicilioCliente.municipioDC,
-                coloniaDC:formDomicilioCliente.coloniaDC,
-                calleDC:formDomicilioCliente.calleDC,
-                numExteriorDC:formDomicilioCliente.numExteriorDC,
-                numInteriorDC:formDomicilioCliente.numInteriorDC,
+                codigoPostalDC:formDomicilioCliente.codigoPostalDC?.trim(),
+                paisDC:formDomicilioCliente.paisDC?.trim(),
+                estadoDC:formDomicilioCliente.estadoDC?.trim(),
+                municipioDC:formDomicilioCliente.municipioDC?.trim(),
+                coloniaDC:formDomicilioCliente.coloniaDC?.trim(),
+                calleDC:formDomicilioCliente.calleDC?.trim(),
+                numExteriorDC:formDomicilioCliente.numExteriorDC?.trim(),
+                numInteriorDC:formDomicilioCliente.numInteriorDC?.trim(),
                 diasVencimientoDC:formDomicilioCliente.diasVencimientoDC,
                 defaultDC:formDomicilioCliente.defaultDC
             };
@@ -1100,7 +1100,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const addClienteBase={
-                nomClienteBase:formClienteBase.nomClienteBase,
+                nomClienteBase:formClienteBase.nomClienteBase?.trim(),
             };
             const response = await axios.post<tipoDataClienteBase>(`${host.secret}/cliente-base`,addClienteBase,{withCredentials:true});
             set((state)=>({
@@ -1192,7 +1192,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             const addCertificadoSeguro={
                 idSeguroCS:formCertificadoSeguro.idSeguroCS,
                 idProveedorCS:formCertificadoSeguro.idProveedorCS,
-                mercanciaCS:formCertificadoSeguro.mercanciaCS,
+                mercanciaCS:formCertificadoSeguro.mercanciaCS?.trim(),
                 idMonedaCS:formCertificadoSeguro.idMonedaCS,
                 tipoCoberturaCS:formCertificadoSeguro.tipoCoberturaCS,
                 cuotaAplicadaCS:formCertificadoSeguro.cuotaAplicadaCS,
@@ -1218,11 +1218,11 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateCertificadoSeguro={
-                certificadoUnoCS:formCertificadoSeguro.certificadoUnoCS,
+                certificadoUnoCS:formCertificadoSeguro.certificadoUnoCS?.trim(),
                 archivoUnoCS:formCertificadoSeguro.archivoUnoCS,
-                certificadoDosCS:formCertificadoSeguro.certificadoDosCS,
+                certificadoDosCS:formCertificadoSeguro.certificadoDosCS?.trim(),
                 archivoDosCS:formCertificadoSeguro.archivoDosCS,
-                certificadoTresCS:formCertificadoSeguro.certificadoTresCS,
+                certificadoTresCS:formCertificadoSeguro.certificadoTresCS?.trim(),
                 archivoTresCS:formCertificadoSeguro.archivoTresCS,
                 fechaSubioCertificadoCS:today,
                 idEstatusCS:1
@@ -1263,11 +1263,11 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const updateCertificadoSeguro={
-                certificadoUnoCS:formCertificadoSeguro.certificadoUnoCS,
+                certificadoUnoCS:formCertificadoSeguro.certificadoUnoCS?.trim(),
                 archivoUnoCS:formCertificadoSeguro.archivoUnoCS,
-                certificadoDosCS:formCertificadoSeguro.certificadoDosCS,
+                certificadoDosCS:formCertificadoSeguro.certificadoDosCS?.trim(),
                 archivoDosCS:formCertificadoSeguro.archivoDosCS,
-                certificadoTresCS:formCertificadoSeguro.certificadoTresCS,
+                certificadoTresCS:formCertificadoSeguro.certificadoTresCS?.trim(),
                 archivoTresCS:formCertificadoSeguro.archivoTresCS,
             };
             const response = await axios.patch<tipoDataCertificadoSeguro>(`${host.secret}/certificado-seguro/facturas/${id}`,updateCertificadoSeguro,{withCredentials:true});

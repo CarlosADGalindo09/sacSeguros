@@ -60,7 +60,7 @@ const FormCertificado:React.FC<CertificadoMercanciaFormProp> = ({onClose,seguroD
     const [queryMercanciaCS, setQueryMercanciaCS] = useState<string>("");
     const [idMonedaCS,setIdMonedaCS]=useState(seguroDetalles?.idMonedaSeg || -1);
     const [tipoCoberturaCS,setTipoCoberturaCS]=useState(seguroDetalles?.seguroContratadoSeg);
-    const [cuotaAplicadaCS,setCuotaAplicadaCS]=useState(seguroDetalles?.seguroContratadoSeg===1 ? clienteCertificado?.cuotaBasicaC : clienteCertificado?.cuotaTodoRiesgoC || 1);
+    const [cuotaAplicadaCS,setCuotaAplicadaCS]=useState(seguroDetalles?.seguroContratadoSeg===1 ? clienteCertificado?.cuotaBasicaNormalC : clienteCertificado?.cuotaTodoRiesgoNormalC || 1);
     const [primaNetaCobradaCS,setPrimaNetaCobradaCS]=useState('');
     const [nomMonedaCalculo,setNomMonedaCalculo]=useState('');
     const [numRemolquesCalculo,setNumRemolquesCalculo]=useState(1);
@@ -831,25 +831,13 @@ const FormCertificado:React.FC<CertificadoMercanciaFormProp> = ({onClose,seguroD
                                 <div className="flex justify-center">
                                     <p>Cuota basica: </p>
                                     <label htmlFor="" className="block capitalize pl-2 ">
-                                        <b>{clienteCertificado?.cuotaBasicaC}</b>
+                                        <b>{clienteCertificado?.cuotaBasicaNormalC}</b>
                                     </label>
                                 </div>
                                 <div className="flex justify-center">
                                     <p>Cuota todo riesgo: </p>
                                     <label htmlFor="" className="block capitalize pl-2 ">
-                                        <b>{clienteCertificado?.cuotaTodoRiesgoC}</b>
-                                    </label>
-                                </div>
-                                <div className="flex justify-center">
-                                    <p>Cuota basica minima: </p>
-                                    <label htmlFor="" className="block capitalize pl-2 ">
-                                        <b>{clienteCertificado?.cuotaMinBasicaC}</b>
-                                    </label>
-                                </div>
-                                <div className="flex justify-center">
-                                    <p>Cuota todo riesgo minima: </p>
-                                    <label htmlFor="" className="block capitalize pl-2 ">
-                                        <b>{clienteCertificado?.cuotaMinTodoRiesgoC}</b>
+                                        <b>{clienteCertificado?.cuotaTodoRiesgoNormalC}</b>
                                     </label>
                                 </div>
                                 <div className="flex justify-center">
