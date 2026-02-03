@@ -2,7 +2,7 @@
 import React, { createContext, useState, Dispatch, SetStateAction, useEffect } from 'react';
 import { EmailType } from '@/app/(DashboardLayout)/types/apps/email';
 import useSWR from 'swr';
-import { deleteFetcher, getFetcher } from '@/app/api/globalFetcher';
+/* import { deleteFetcher, getFetcher } from '@/app/api/globalFetcher'; */
 
 interface EmailContextType {
   emails: EmailType[];
@@ -44,7 +44,7 @@ export const EmailContextProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [ loading , setLoading] = useState<boolean>(true);
   const [ error , setError] = useState<any>(null);
 
-   const {data:emailData , isLoading:isEmailLoading , error:emailError, mutate} = useSWR("/api/email", getFetcher);
+   const {data:emailData , isLoading:isEmailLoading , error:emailError, mutate} = useSWR("/api/email",);
 
   useEffect(() => {
     if(emailData){
@@ -64,7 +64,7 @@ export const EmailContextProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const deleteEmail = async (emailId: number) => {
     try {
       // Make DELETE request to mock API endpoint
-      const rakkt = await mutate(deleteFetcher('/api/email', { emailId  }));
+      /* const rakkt = await mutate(deleteFetcher('/api/email', { emailId  })); */
       if (selectedEmail && selectedEmail.id === emailId) {
         setSelectedEmail(null);
       }
