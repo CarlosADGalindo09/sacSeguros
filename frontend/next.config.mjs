@@ -5,7 +5,7 @@ const nextConfig = {
     images: {
     remotePatterns: [
       {
-        protocol: 'http',
+        protocol: 'https',
         hostname: 'sacseguros.cloud',
         port: '4000',
         pathname: '/uploads/**',
