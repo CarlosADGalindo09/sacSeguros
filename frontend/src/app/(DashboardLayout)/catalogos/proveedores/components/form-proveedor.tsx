@@ -137,7 +137,7 @@ const FormProveedor:React.FC<ProveedorFormProp> = ({onClose,proveedorToEdit}) =>
     //VERIFICAMOS SI EL RFC DEL PROVEEDOR YA SE AGREGO
     const verificarRfcProveedor = (rfcProveedor:any) => {
         if(proveedorToEdit?.idProveedor){
-            const foundProveedor:any=proveedores.find((proveedor)=>(proveedor.rfcP===rfcProveedor,proveedor.idProveedor!==proveedorToEdit?.idProveedor));
+            const foundProveedor:any=proveedores.find((proveedor)=>(proveedor.rfcP===rfcProveedor && proveedor.idProveedor!==proveedorToEdit?.idProveedor));
             if(foundProveedor){
                 return true 
             } else{
@@ -157,7 +157,7 @@ const FormProveedor:React.FC<ProveedorFormProp> = ({onClose,proveedorToEdit}) =>
     //VERIFICAMOS SI EL EMAIL DEL PROVEEDOR YA SE AGREGO
     const verificarEmailProveedor = (correoProveedor:any) => {
         if(proveedorToEdit?.idProveedor){
-            const foundProveedor:any=proveedores.find((proveedor)=>(proveedor.correoP===correoProveedor,proveedor.idProveedor!==proveedorToEdit?.idProveedor));
+            const foundProveedor:any=proveedores.find((proveedor)=>(proveedor.correoP===correoProveedor && proveedor.idProveedor!==proveedorToEdit?.idProveedor));
             if(foundProveedor){
                 return true;
             } else{

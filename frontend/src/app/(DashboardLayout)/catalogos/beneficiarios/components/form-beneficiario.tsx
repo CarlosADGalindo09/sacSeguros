@@ -152,7 +152,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
     //VERIFICAMOS SI EL RFC DEL BENEFICIARIO YA SE AGREGO
     const verificarRfcBeneficiario = (rfcBeneficiario:any) => {
         if(beneficiarioToEdit?.idBeneficiario){
-            const foundBeneficiario:any=beneficiarios.find((beneficiario)=>(beneficiario.rfcB===rfcBeneficiario,beneficiario.idBeneficiario!==beneficiarioToEdit.idBeneficiario));
+            const foundBeneficiario:any=beneficiarios.find((beneficiario)=>(beneficiario.rfcB===rfcBeneficiario && beneficiario.idBeneficiario!==beneficiarioToEdit.idBeneficiario));
             if(foundBeneficiario){
                 return true 
             } else{
@@ -188,7 +188,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
         if (idClienteBaseB==-1 && userNew.idPerfilU!==3) {
             error.idClienteBaseBErr = "Campo obligatorio";
             setErrorMessages(error);
-        }else if (!nomBeneficiario.trim()) {
+        } else if (!nomBeneficiario.trim()) {
             error.nomBeneficiarioErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (!rfcB.trim()){

@@ -187,8 +187,11 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
         if (idClienteBaseB==-1 && userNew.idPerfilU!==3) {
             error.idClienteBaseBErr = "Campo obligatorio";
             setErrorMessages(error);
-        }else if (!nomBeneficiario) {
+        }else if (!nomBeneficiario.trim()) {
             error.nomBeneficiarioErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (!rfcB.trim()){
+            error.rfcBErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (rfcB.length < 13){
             error.rfcBErr = "Faltan caracteres";
@@ -196,25 +199,28 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
         } else if (verificarRfcBeneficiario(rfcB)){
             error.rfcBErr = "Ya existe este RFC en otro beneficiario";
             setErrorMessages(error);
+        } else if (!codigoPostalB.trim()){
+            error.codigoPostalBErr = "Campo obligatorio";
+            setErrorMessages(error);
         } else if (codigoPostalB.length < 5){
             error.codigoPostalBErr = "Faltan números";
             setErrorMessages(error);
-        } else if (!paisB){
+        } else if (!paisB.trim()){
             error.paisBErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!estadoB){
+        } else if (!estadoB.trim()){
             error.estadoBErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!municipioB){
+        } else if (!municipioB.trim()){
             error.municipioBErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!coloniaB){
+        } else if (!coloniaB.trim()){
             error.coloniaBErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!calleB){
+        } else if (!calleB.trim()){
             error.calleBErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!numExteriorB){
+        } else if (!numExteriorB.trim()){
             error.numExteriorBErr = "Campo obligatorio";
             setErrorMessages(error);
         } else{

@@ -55,7 +55,7 @@ const FormUsuario:React.FC<UsuarioFormProp> = ({onClose,usuarioToEdit}) => {
     //VERIFICAMOS SI EL CORREO DEL USUARIO YA SE AGREGO
     const verificarCorreoUsuario = (correoUsuario:any) => {
         if(usuarioToEdit?.idUsuario){
-            const foundUsuario:any=usuarios.find((usuario)=>(usuario.correoU===correoUsuario,usuario.idUsuario!==usuarioToEdit?.idUsuario));
+            const foundUsuario:any=usuarios.find((usuario)=>(usuario.correoU===correoUsuario && usuario.idUsuario!==usuarioToEdit?.idUsuario));
             if(foundUsuario){
                 return true 
             } else{

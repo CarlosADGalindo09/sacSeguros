@@ -145,25 +145,28 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
             defaultDCErr: "",
         };
 
-        if (!codigoPostalDC) {
+        if (!codigoPostalDC.trim()) {
             error.codigoPostalDCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!paisDC){
+        } else if (codigoPostalDC.length<5){
+            error.codigoPostalDCErr = "Faltan números";
+            setErrorMessages(error);
+        } else if (!paisDC.trim()){
             error.paisDCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!estadoDC){
+        } else if (!estadoDC.trim()){
             error.estadoDCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!municipioDC){
+        } else if (!municipioDC.trim()){
             error.municipioDCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!coloniaDC){
+        } else if (!coloniaDC.trim()){
             error.coloniaDCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!calleDC){
+        } else if (!calleDC.trim()){
             error.calleDCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!numExteriorDC){
+        } else if (!numExteriorDC.trim()){
             error.numExteriorDCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (!diasVencimientoDC){

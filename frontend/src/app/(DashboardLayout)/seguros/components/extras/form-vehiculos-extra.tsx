@@ -15,20 +15,43 @@ interface VehiculoFormProp{
   onClose:()=>void;
 }
 
+interface ErrorMessage {
+    nomVehiculoErr: string;
+}
+
+const errorMessage: ErrorMessage = {
+    nomVehiculoErr: "",
+};
+
 const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
   const [nomVehiculo,setNomVehiculo]=useState(vehiculoToEdit?.nomVehiculo || '')
   const {addVehiculoAdicional}=useSeguroStore();
+  const [errorMessages, setErrorMessages] = useState(errorMessage);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if(!nomVehiculo.trim()) return;
+    const error: ErrorMessage = {
+        nomVehiculoErr: "",
+    };
 
-    await addVehiculoAdicional(nomVehiculo);
+    if(!nomVehiculo.trim()){
+      error.nomVehiculoErr = "Campo obligatorio";
+      setErrorMessages(error);
+    }else{
 
-    onClose();
+      const error: ErrorMessage = {
+        nomVehiculoErr: "",
+      };
+
+      setErrorMessages(error);
+
+      await addVehiculoAdicional(nomVehiculo);
+      onClose();
+
+    }
   };
 
   return (
@@ -48,6 +71,7 @@ const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
                   maxLength={50}
                   required
               />
+              <span className="text-red-500">{errorMessages.nomVehiculoErr}</span>
             </div>
             <div className="md:col-span-6 col-span-12 pt-3">
             Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.

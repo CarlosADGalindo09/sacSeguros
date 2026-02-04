@@ -133,11 +133,11 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
 
     //AL SELECCIONAR UNA OPCION DEL CODIGO POSTAL SE INSERTA A LOS CAMPOS
     const selectCodigoPostalDC = (valor:any) => {
-            setCodigoPostalDC(valor.nomCodigoPostal);
-            setQueryCodigoPostalDC(valor.nomCodigoPostal);
-            setEstadoDC(valor.estadoCP);
-            setMunicipioDC(valor.municipioCP);
-            setColoniaDC(valor.coloniaCP);
+        setCodigoPostalDC(valor.nomCodigoPostal);
+        setQueryCodigoPostalDC(valor.nomCodigoPostal);
+        setEstadoDC(valor.estadoCP);
+        setMunicipioDC(valor.municipioCP);
+        setColoniaDC(valor.coloniaCP);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {

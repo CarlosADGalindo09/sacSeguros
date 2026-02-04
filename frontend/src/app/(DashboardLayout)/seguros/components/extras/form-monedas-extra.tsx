@@ -16,20 +16,51 @@ interface MonedaFormProp{
   onClose:()=>void;
 }
 
+interface ErrorMessage {
+    nomMonedaErr: string;
+    codigoMErr: string;
+}
+
+const errorMessage: ErrorMessage = {
+    nomMonedaErr: "",
+    codigoMErr: "",
+};
+
 const FormMoneda:React.FC<MonedaFormProp> = ({onClose,monedaToEdit}) => {
   const [nomMoneda,setNomMoneda]=useState(monedaToEdit?.nomMoneda || '')
   const [codigoM,setCodigoM]=useState(monedaToEdit?.codigoM || '')
   const {addMonedaAdicional}=useSeguroStore();
+  const [errorMessages, setErrorMessages] = useState(errorMessage);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
-
-    const formMoneda = {nomMoneda,codigoM}
-
-    await addMonedaAdicional(formMoneda);
     
-    onClose();
+    const error: ErrorMessage = {
+      nomMonedaErr: "",
+      codigoMErr: "",
+    };
+
+    if(!nomMoneda.trim()){
+      error.nomMonedaErr = "Campo obligatorio";
+      setErrorMessages(error);
+    } else if(!codigoM.trim()){
+      error.codigoMErr = "Campo obligatorio";
+      setErrorMessages(error);
+    } else{
+
+      const sinError: ErrorMessage = {
+        nomMonedaErr: "",
+        codigoMErr: "",
+      };
+
+      setErrorMessages(sinError);
+
+      const formMoneda = {nomMoneda,codigoM}
+
+      await addMonedaAdicional(formMoneda);      
+      onClose();
+    }
   };
 
   return (
@@ -49,6 +80,7 @@ const FormMoneda:React.FC<MonedaFormProp> = ({onClose,monedaToEdit}) => {
                   maxLength={20}
                   required
               />
+              <span className="text-red-500">{errorMessages.nomMonedaErr}</span>
             </div>
             <div className="md:col-span-6 col-span-12">
               <label htmlFor="" className="mb-2 block capitalize text-black">
@@ -63,6 +95,7 @@ const FormMoneda:React.FC<MonedaFormProp> = ({onClose,monedaToEdit}) => {
                   maxLength={5}
                   required
               />
+              <span className="text-red-500">{errorMessages.codigoMErr}</span>
             </div>
             <div className="md:col-span-6 col-span-12 pt-3">
             Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.

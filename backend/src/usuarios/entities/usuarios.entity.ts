@@ -1,5 +1,5 @@
 import { hash } from "bcrypt";
-import { BeforeInsert, Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { BeforeInsert, BeforeUpdate, Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 
 @Entity()
 export class Usuarios {
@@ -28,7 +28,12 @@ export class Usuarios {
     idEstatusU: number;
 
     @BeforeInsert()
-    async hashPassword(){
+    async hashPasswordInsert(){
+        this.passwordU= await hash(this.passwordU, Number(process.env.HASH_SALT));
+    }
+
+    @BeforeUpdate()
+    async hashPasswordUpdate(){
         this.passwordU= await hash(this.passwordU, Number(process.env.HASH_SALT));
     }
 }

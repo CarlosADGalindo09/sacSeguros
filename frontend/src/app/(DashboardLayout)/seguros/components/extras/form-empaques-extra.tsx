@@ -15,20 +15,43 @@ interface EmpaqueFormProp{
   onClose:()=>void;
 }
 
+interface ErrorMessage {
+    nomEmpaqueErr: string;
+}
+
+const errorMessage: ErrorMessage = {
+    nomEmpaqueErr: "",
+};
+
 const FormEmpaque:React.FC<EmpaqueFormProp> = ({onClose,empaqueToEdit}) => {
   const [nomEmpaque,setNomEmpaque]=useState(empaqueToEdit?.nomEmpaque || '')
   const {addEmpaqueAdicional}=useSeguroStore();
+  const [errorMessages, setErrorMessages] = useState(errorMessage);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if(!nomEmpaque.trim()) return;
+    const error: ErrorMessage = {
+        nomEmpaqueErr: "",
+    };
 
-    await addEmpaqueAdicional(nomEmpaque);
+    if(!nomEmpaque.trim()){
+      error.nomEmpaqueErr = "Campo obligatorio";
+      setErrorMessages(error);
+    }else{
 
-    onClose();
+      const error: ErrorMessage = {
+        nomEmpaqueErr: "",
+      };
+
+      setErrorMessages(error);
+
+      await addEmpaqueAdicional(nomEmpaque);
+
+      onClose();
+    }
   };
 
   return (
@@ -36,18 +59,19 @@ const FormEmpaque:React.FC<EmpaqueFormProp> = ({onClose,empaqueToEdit}) => {
         <div>
         <form onSubmit={handleSubmit}>
             <div className="md:col-span-6 col-span-12">
-            <label htmlFor="" className="mb-2 block capitalize text-black">
-                <span className="text-red-500">*</span>Tipo de empaque:
-            </label>
-            <TextInput
-                name="nomEmpaque"
-                className="form-control"
-                type="text"
-                onChange={(e)=>setNomEmpaque(e.target.value.toUpperCase())}
-                value={nomEmpaque}
-                maxLength={100}
-                required
-            />
+              <label htmlFor="" className="mb-2 block capitalize text-black">
+                  <span className="text-red-500">*</span>Tipo de empaque:
+              </label>
+              <TextInput
+                  name="nomEmpaque"
+                  className="form-control"
+                  type="text"
+                  onChange={(e)=>setNomEmpaque(e.target.value.toUpperCase())}
+                  value={nomEmpaque}
+                  maxLength={100}
+                  required
+              />
+              <span className="text-red-500">{errorMessages.nomEmpaqueErr}</span>
             </div>
             <div className="md:col-span-6 col-span-12 pt-3">
             Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.

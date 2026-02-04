@@ -15,20 +15,43 @@ interface TrasladoFormProp{
   onClose:()=>void;
 }
 
+interface ErrorMessage {
+    nomTrasladoErr: string;
+}
+
+const errorMessage: ErrorMessage = {
+    nomTrasladoErr: "",
+};
+
 const FormTraslado:React.FC<TrasladoFormProp> = ({onClose,trasladoToEdit}) => {
   const [nomTraslado,setNomTraslado]=useState(trasladoToEdit?.nomTraslado || '')
   const {addTrasladoAdicional}=useSeguroStore();
+  const [errorMessages, setErrorMessages] = useState(errorMessage);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if(!nomTraslado.trim()) return;
+    const error: ErrorMessage = {
+        nomTrasladoErr: "",
+    };
 
-    await addTrasladoAdicional(nomTraslado);
+    if(!nomTraslado.trim()){
+      error.nomTrasladoErr = "Campo obligatorio";
+      setErrorMessages(error);
+    }else{
 
-    onClose();
+      const error: ErrorMessage = {
+        nomTrasladoErr: "",
+      };
+
+      setErrorMessages(error);
+
+      await addTrasladoAdicional(nomTraslado);
+      onClose();
+
+    }
   };
 
   return (
@@ -48,6 +71,7 @@ const FormTraslado:React.FC<TrasladoFormProp> = ({onClose,trasladoToEdit}) => {
                   maxLength={100}
                   required
               />
+              <span className="text-red-500">{errorMessages.nomTrasladoErr}</span>
             </div>
             <div className="md:col-span-6 col-span-12 pt-3">
             Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.

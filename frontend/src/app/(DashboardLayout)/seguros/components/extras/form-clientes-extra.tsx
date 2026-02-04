@@ -106,21 +106,21 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
     const [numExteriorC,setNumExteriorC]=useState(clienteToEdit?.numExteriorC || '');
     const [numInteriorC,setNumInteriorC]=useState(clienteToEdit?.numInteriorC || '');
     const [diasVencimientoC,setDiasVencimientoC]=useState(clienteToEdit?.diasVencimientoC || '');
-    const [cuotaBasicaNormalC,setCuotaBasicaNormalC]=useState(clienteToEdit?.cuotaBasicaNormalC || '');
-    const [cuotaBasicaVariosC,setCuotaBasicaVariosC]=useState(clienteToEdit?.cuotaBasicaVariosC || '');
-    const [cuotaBasicaMotoC,setCuotaBasicaMotoC]=useState(clienteToEdit?.cuotaBasicaMotoC || '');
-    const [cuotaBasicaVidrioC,setCuotaBasicaVidrioC]=useState(clienteToEdit?.cuotaBasicaVidrioC || '');
-    const [cuotaBasicaMineralesC,setCuotaBasicaMineralesC]=useState(clienteToEdit?.cuotaBasicaMineralesC || '');
-    const [cuotaTodoRiesgoNormalC,setCuotaTodoRiesgoNormalC]=useState(clienteToEdit?.cuotaTodoRiesgoNormalC || '');
-    const [cuotaTodoRiesgoVariosC,setCuotaTodoRiesgoVariosC]=useState(clienteToEdit?.cuotaTodoRiesgoVariosC || '');
-    const [cuotaTodoRiesgoMotoC,setCuotaTodoRiesgoMotoC]=useState(clienteToEdit?.cuotaTodoRiesgoMotoC || '');
-    const [cuotaTodoRiesgoVidrioC,setCuotaTodoRiesgoVidrioC]=useState(clienteToEdit?.cuotaTodoRiesgoVidrioC || '');
-    const [cuotaTodoRiesgoMineralesC,setCuotaTodoRiesgoMineralesC]=useState(clienteToEdit?.cuotaTodoRiesgoMineralesC || '');
-    const [cuotaContenedorSecoUnoC,setCuotaContenedorSecoUnoC]=useState(clienteToEdit?.cuotaContenedorSecoUnoC || '');
-    const [cuotaContenedorSecoDosC,setCuotaContenedorSecoDosC]=useState(clienteToEdit?.cuotaContenedorSecoDosC || '');
-    const [cuotaContenedorRefrigeradoC,setCuotaContenedorRefrigeradoC]=useState(clienteToEdit?.cuotaContenedorRefrigeradoC || '');
-    const [cuotaContenedorUnoC,setCuotaContenedorUnoC]=useState(clienteToEdit?.cuotaContenedorUnoC || '');
-    const [cuotaContenedorDosC,setCuotaContenedorDosC]=useState(clienteToEdit?.cuotaContenedorDosC || '');
+    const [cuotaBasicaNormalC,setCuotaBasicaNormalC]=useState(clienteToEdit?.cuotaBasicaNormalC || 0);
+    const [cuotaBasicaVariosC,setCuotaBasicaVariosC]=useState(clienteToEdit?.cuotaBasicaVariosC || 0);
+    const [cuotaBasicaMotoC,setCuotaBasicaMotoC]=useState(clienteToEdit?.cuotaBasicaMotoC || 0);
+    const [cuotaBasicaVidrioC,setCuotaBasicaVidrioC]=useState(clienteToEdit?.cuotaBasicaVidrioC || 0);
+    const [cuotaBasicaMineralesC,setCuotaBasicaMineralesC]=useState(clienteToEdit?.cuotaBasicaMineralesC || 0);
+    const [cuotaTodoRiesgoNormalC,setCuotaTodoRiesgoNormalC]=useState(clienteToEdit?.cuotaTodoRiesgoNormalC || 0);
+    const [cuotaTodoRiesgoVariosC,setCuotaTodoRiesgoVariosC]=useState(clienteToEdit?.cuotaTodoRiesgoVariosC || 0);
+    const [cuotaTodoRiesgoMotoC,setCuotaTodoRiesgoMotoC]=useState(clienteToEdit?.cuotaTodoRiesgoMotoC || 0);
+    const [cuotaTodoRiesgoVidrioC,setCuotaTodoRiesgoVidrioC]=useState(clienteToEdit?.cuotaTodoRiesgoVidrioC || 0);
+    const [cuotaTodoRiesgoMineralesC,setCuotaTodoRiesgoMineralesC]=useState(clienteToEdit?.cuotaTodoRiesgoMineralesC || 0);
+    const [cuotaContenedorSecoUnoC,setCuotaContenedorSecoUnoC]=useState(clienteToEdit?.cuotaContenedorSecoUnoC || 0);
+    const [cuotaContenedorSecoDosC,setCuotaContenedorSecoDosC]=useState(clienteToEdit?.cuotaContenedorSecoDosC || 0);
+    const [cuotaContenedorRefrigeradoC,setCuotaContenedorRefrigeradoC]=useState(clienteToEdit?.cuotaContenedorRefrigeradoC || 0);
+    const [cuotaContenedorUnoC,setCuotaContenedorUnoC]=useState(clienteToEdit?.cuotaContenedorUnoC || 0);
+    const [cuotaContenedorDosC,setCuotaContenedorDosC]=useState(clienteToEdit?.cuotaContenedorDosC || 0);
     const [calculoCuotaBasica,setCalculoCuotaBasica]=useState(clienteToEdit?.calculoCuotaBasica || false);
     const [idClienteBaseC,setIdClienteBaseC]=useState(clienteToEdit?.idClienteBaseC || -1);
     const [idRegimenFiscalC,setIdRegimenFiscalC]=useState(clienteToEdit?.idRegimenFiscalC || -1);
@@ -198,7 +198,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
     //VERIFICAMOS SI EL RFC DEL CLIENTE YA SE AGREGO
     const verificarRfcCliente = (rfcCliente:any) => {
         if(clienteToEdit?.idCliente){
-            const foundCliente:any=clientes.find((cliente)=>(cliente.rfcC===rfcCliente,cliente.idCliente!==clienteToEdit.idCliente));
+            const foundCliente:any=clientes.find((cliente)=>(cliente.rfcC===rfcCliente && cliente.idCliente!==clienteToEdit.idCliente));
             if(foundCliente){
                 return true 
             } else{
@@ -218,7 +218,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
     //VERIFICAMOS SI EL EMAIL DEL CLIENTE YA SE AGREGO
     const verificarEmailCliente = (correoCliente:any) => {
         if(clienteToEdit?.idCliente){
-            const foundCliente:any=clientes.find((cliente)=>(cliente.correoC===correoCliente,cliente.idCliente!==clienteToEdit.idCliente));
+            const foundCliente:any=clientes.find((cliente)=>(cliente.correoC===correoCliente && cliente.idCliente!==clienteToEdit.idCliente));
             if(foundCliente){
                 return true 
             } else{
@@ -277,8 +277,11 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         if (idClienteBaseC==-1 && userNew.idPerfilU!==3) {
             error.idClienteBaseCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!nomCliente){
+        } else if (!nomCliente.trim()){
             error.nomClienteErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (!rfcC.trim()){
+            error.rfcCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (rfcC.length<13){
             error.rfcCErr = "Faltan caracteres";
@@ -292,121 +295,124 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         } else if (idFormaPagoC==-1){
             error.idFormaPagoCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!correoC){
+        } else if (!correoC.trim()){
             error.correoCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (verificarEmailCliente(correoC)){
             error.correoCErr = "El correo ya se asigno a otro cliente";
             setErrorMessages(error);
+        } else if (!codigoPostalC.trim()){
+            error.codigoPostalCErr = "Campo obligatorio";
+            setErrorMessages(error);
         } else if (codigoPostalC.length<5){
             error.codigoPostalCErr = "Faltan números";
             setErrorMessages(error);
-        } else if (!paisC){
+        } else if (!paisC.trim()){
             error.paisCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!estadoC){
+        } else if (!estadoC.trim()){
             error.estadoCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!municipioC){
+        } else if (!municipioC.trim()){
             error.municipioCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!coloniaC){
+        } else if (!coloniaC.trim()){
             error.coloniaCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!calleC){
+        } else if (!calleC.trim()){
             error.calleCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!numExteriorC){
+        } else if (!numExteriorC.trim()){
             error.numExteriorCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(diasVencimientoC)<1){
             error.diasVencimientoCErr = "No puede ser menor a 1";
             setErrorMessages(error);
-        } else if (!cuotaBasicaNormalC){
+        } else if (String(cuotaBasicaNormalC).length<1){
             error.cuotaBasicaNormalCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaBasicaNormalC)<0){
             error.cuotaBasicaNormalCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaBasicaVariosC){
+        } else if (String(cuotaBasicaVariosC).length<1){
             error.cuotaBasicaVariosCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaBasicaVariosC)<0){
             error.cuotaBasicaVariosCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaBasicaMotoC){
+        } else if (String(cuotaBasicaMotoC).length<1){
             error.cuotaBasicaMotoCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaBasicaMotoC)<0){
             error.cuotaBasicaMotoCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaBasicaVidrioC){
+        } else if (String(cuotaBasicaVidrioC).length<1){
             error.cuotaBasicaVidrioCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaBasicaVidrioC)<0){
             error.cuotaBasicaVidrioCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaBasicaMineralesC){
+        } else if (String(cuotaBasicaMineralesC).length<1){
             error.cuotaBasicaMineralesCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaBasicaMineralesC)<0){
             error.cuotaBasicaMineralesCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaTodoRiesgoNormalC){
+        } else if (String(cuotaTodoRiesgoNormalC).length<1){
             error.cuotaTodoRiesgoNormalCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaTodoRiesgoNormalC)<0){
             error.cuotaTodoRiesgoNormalCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaTodoRiesgoVariosC){
+        } else if (String(cuotaTodoRiesgoVariosC).length<1){
             error.cuotaTodoRiesgoVariosCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaTodoRiesgoVariosC)<0){
             error.cuotaTodoRiesgoVariosCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaTodoRiesgoMotoC){
+        } else if (String(cuotaTodoRiesgoMotoC).length<1){
             error.cuotaTodoRiesgoMotoCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaTodoRiesgoMotoC)<0){
             error.cuotaTodoRiesgoMotoCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaTodoRiesgoVidrioC){
+        } else if (String(cuotaTodoRiesgoVidrioC).length<1){
             error.cuotaTodoRiesgoVidrioCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaTodoRiesgoVidrioC)<0){
             error.cuotaTodoRiesgoVidrioCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaTodoRiesgoMineralesC){
+        } else if (String(cuotaTodoRiesgoMineralesC).length<1){
             error.cuotaTodoRiesgoMineralesCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaTodoRiesgoMineralesC)<0){
             error.cuotaTodoRiesgoMineralesCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaContenedorSecoUnoC){
+        } else if (String(cuotaContenedorSecoUnoC).length<1){
             error.cuotaContenedorSecoUnoCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaContenedorSecoUnoC)<0){
             error.cuotaContenedorSecoUnoCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaContenedorSecoDosC){
+        } else if (String(cuotaContenedorSecoDosC).length<1){
             error.cuotaContenedorSecoDosCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaContenedorSecoDosC)<0){
             error.cuotaContenedorSecoDosCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaContenedorRefrigeradoC){
+        } else if (String(cuotaContenedorRefrigeradoC).length<1){
             error.cuotaContenedorRefrigeradoCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaContenedorRefrigeradoC)<0){
             error.cuotaContenedorRefrigeradoCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaContenedorUnoC){
+        } else if (String(cuotaContenedorUnoC).length<1){
             error.cuotaContenedorUnoCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaContenedorUnoC)<0){
             error.cuotaContenedorUnoCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (!cuotaContenedorDosC){
+        } else if (String(cuotaContenedorDosC).length<1){
             error.cuotaContenedorDosCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaContenedorDosC)<0){

@@ -15,39 +15,62 @@ interface LineaTransporteFormProp{
   onClose:()=>void;
 }
 
+interface ErrorMessage {
+    nomLineaTransporteErr: string;
+}
+
+const errorMessage: ErrorMessage = {
+    nomLineaTransporteErr: "",
+};
+
 const FormLineaTransporte:React.FC<LineaTransporteFormProp> = ({onClose,lineaTransporteToEdit}) => {
   const [nomLineaTransporte,setNomLineaTransporte]=useState(lineaTransporteToEdit?.nomLineaTransporte || '')
   const {addLineaTransporteAdicional}=useSeguroStore();
-
+  const [errorMessages, setErrorMessages] = useState(errorMessage);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if(!nomLineaTransporte.trim()) return;
+    const error: ErrorMessage = {
+        nomLineaTransporteErr: "",
+    };
 
-    await addLineaTransporteAdicional(nomLineaTransporte);
+    if(!nomLineaTransporte.trim()){
+      error.nomLineaTransporteErr = "Campo obligatorio";
+      setErrorMessages(error);
+    }else{
 
-    onClose();
-  };
+      const error: ErrorMessage = {
+        nomLineaTransporteErr: "",
+      };
+
+      setErrorMessages(error);
+
+      await addLineaTransporteAdicional(nomLineaTransporte);
+      onClose();
+
+    }
+  }
 
   return (
     <>
         <div>
         <form onSubmit={handleSubmit}>
             <div className="md:col-span-6 col-span-12">
-            <label htmlFor="" className="mb-2 block capitalize text-black">
-                <span className="text-red-500">*</span>Linea de transporte:
-            </label>
-            <TextInput
-                name="nomLineaTransporte"
-                className="form-control"
-                type="text"
-                onChange={(e)=>setNomLineaTransporte(e.target.value.toUpperCase())}
-                value={nomLineaTransporte}
-                maxLength={50}
-                required
-            />
+              <label htmlFor="" className="mb-2 block capitalize text-black">
+                  <span className="text-red-500">*</span>Linea de transporte:
+              </label>
+              <TextInput
+                  name="nomLineaTransporte"
+                  className="form-control"
+                  type="text"
+                  onChange={(e)=>setNomLineaTransporte(e.target.value.toUpperCase())}
+                  value={nomLineaTransporte}
+                  maxLength={50}
+                  required
+              />
+              <span className="text-red-500">{errorMessages.nomLineaTransporteErr}</span>
             </div>
             <div className="md:col-span-6 col-span-12 pt-3">
             Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
