@@ -35,10 +35,10 @@ import { useSessionStore } from "@/app/auth/context";
 const columnasSeguros = createColumnHelper<tipoDataSeguro>();
 
 const colorMap: Record<string, string> = {
-        0:'bg-blue-500 text-blue-500',
-        1:'bg-orange-400 text-orange-400',
-        2:'bg-green-500 text-green-500',
-      };
+  0:'bg-blue-500 text-blue-500',
+  1:'bg-orange-400 text-orange-400',
+  2:'bg-green-500 text-green-500',
+};
 
 const colorText:{ [key: number]: string } = {
    1: "bg-blue-500",

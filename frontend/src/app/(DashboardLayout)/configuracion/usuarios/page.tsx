@@ -26,6 +26,7 @@ import {tipoDataUsuario} from './type/type-usuario'
 import FormUsuario from "./components/form-usuario";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
+import { useSessionStore } from "@/app/auth/context";
 const columnasUsuarios = createColumnHelper<tipoDataUsuario>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -45,6 +46,8 @@ function page() {
   const [usuarioToDelete,setUsuarioToDelete]=useState<number | null>(null);
   const [isModalOpen,setIsModalOpen]=useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
+  const {user}=useSessionStore();
+  const userNew=JSON.parse(user);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
           nomUsuario: '',
           correoU:'',
@@ -90,32 +93,68 @@ function page() {
     columnasUsuarios.accessor("idUsuario", {
       cell: (info:any) => (
         <>
-          <button
-            onClick={()=>{
-              openEditModal(info.getValue());
-            }}
-            className="hover:text-primary mr-2"
-            title="Editar"
-          >
-            <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
-          </button>
+        {
+          info.row.original.idPerfilU===1
+            ? userNew.idPerfilU===1
+                ? <>
+                  <button
+                    onClick={()=>{
+                      openEditModal(info.getValue());
+                    }}
+                    className="hover:text-primary mr-2"
+                    title="Editar"
+                  >
+                    <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
+                  </button>
 
-          {info.row.original.idEstatusU==1
-            ? <button
-                onClick={() =>openDeleteModal(info.getValue())}
-                className="hover:text-error"
-                title="Desactivar"
+                  {info.row.original.idEstatusU==1
+                    ? <button
+                        onClick={() =>openDeleteModal(info.getValue())}
+                        className="hover:text-error"
+                        title="Desactivar"
+                      >
+                        <Icon icon='ic:baseline-thumb-down-alt' className="text-base me-1" width={24} />
+                      </button>
+                    : <button
+                        onClick={() =>openDeleteModal(info.getValue())}
+                        className="hover:text-success"
+                        title="Activar"
+                      >
+                        <Icon icon='ic:baseline-thumb-up-alt' className="text-base me-1" width={24} />
+                      </button>
+                  }
+                </>
+                : 'Sin acciones'
+            : <>
+              <button
+                onClick={()=>{
+                  openEditModal(info.getValue());
+                }}
+                className="hover:text-primary mr-2"
+                title="Editar"
               >
-                <Icon icon='ic:baseline-thumb-down-alt' className="text-base me-1" width={24} />
+                <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
               </button>
-            : <button
-                onClick={() =>openDeleteModal(info.getValue())}
-                className="hover:text-success"
-                title="Activar"
-              >
-                <Icon icon='ic:baseline-thumb-up-alt' className="text-base me-1" width={24} />
-              </button>
-          }
+
+              {info.row.original.idEstatusU==1
+                ? <button
+                    onClick={() =>openDeleteModal(info.getValue())}
+                    className="hover:text-error"
+                    title="Desactivar"
+                  >
+                    <Icon icon='ic:baseline-thumb-down-alt' className="text-base me-1" width={24} />
+                  </button>
+                : <button
+                    onClick={() =>openDeleteModal(info.getValue())}
+                    className="hover:text-success"
+                    title="Activar"
+                  >
+                    <Icon icon='ic:baseline-thumb-up-alt' className="text-base me-1" width={24} />
+                  </button>
+              }
+            </>
+        }
+          
           
         </>
       ),

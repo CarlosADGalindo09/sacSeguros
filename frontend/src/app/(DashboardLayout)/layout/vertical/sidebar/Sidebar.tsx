@@ -558,12 +558,6 @@ const rol:{ [key: number]: any } = {
               url: "/configuracion/monedas",
             },
             {
-              name: "Forma de viaje",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/forma-viaje",
-            },
-            {
               name: "Contenedores",
               id: uniqueId(),
               icon: "solar:home-angle-linear",
@@ -715,12 +709,6 @@ const rol:{ [key: number]: any } = {
               id: uniqueId(),
               icon: "solar:home-angle-linear",
               url: "/configuracion/monedas",
-            },
-            {
-              name: "Forma de viaje",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/forma-viaje",
             },
             {
               name: "Contenedores",

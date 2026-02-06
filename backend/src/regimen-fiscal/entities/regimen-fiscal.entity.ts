@@ -5,6 +5,6 @@ export class RegimenFiscal {
     @PrimaryGeneratedColumn()
     idRegimenFiscal:number
 
-    @Column({type: "varchar", length: 65})
+    @Column({type: "varchar", length: 105})
     nomRegimenFiscal:string
 }

@@ -5,7 +5,7 @@ export class Mercancias {
     @PrimaryGeneratedColumn()
     idMercancia:number
 
-    @Column({type: "varchar", length: 205})
+    @Column({type: "varchar", length: 255})
     nomMercancia:string
 
     @Column({type:'int'})

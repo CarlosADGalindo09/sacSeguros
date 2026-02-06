@@ -10,6 +10,7 @@ import {
 import { useUsuarioStore } from "../context"; 
 import { tipoDataUsuario } from "../type/type-usuario";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import { useSessionStore } from "@/app/auth/context";
 
 interface UsuarioFormProp{
     usuarioToEdit?:Omit<tipoDataUsuario,'acciones'> | null;
@@ -32,25 +33,27 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormUsuario:React.FC<UsuarioFormProp> = ({onClose,usuarioToEdit}) => {
-  const {usuarios,empresas,addUsuario,updateUsuario,getEmpresas}=useUsuarioStore();
-  const [nomUsuario,setNomUsuario]=useState(usuarioToEdit?.nomUsuario || '');
-  const [correoU,setCorreoU]=useState(usuarioToEdit?.correoU || '');
-  const [passwordU,setPasswordU]=useState(usuarioToEdit?.passwordU || '');
-  const [idPerfilU,setIdPerfilU]=useState(usuarioToEdit?.idPerfilU || -1);
-  const [idEmpresaU,setIdEmpresaU]=useState(usuarioToEdit?.idEmpresaU || 0);
-  const [isDisabledClienteBase,setIsDisabledClienteBase]=useState(usuarioToEdit?.idPerfilU===3 ? false : true);
-  const [isDisabledCorreo,setIsDisabledCorreo]=useState(usuarioToEdit?.correoU ? true : false);
-  const [errorMessages, setErrorMessages] = useState(errorMessage);
+    const {usuarios,empresas,addUsuario,updateUsuario,getEmpresas}=useUsuarioStore();
+    const [nomUsuario,setNomUsuario]=useState(usuarioToEdit?.nomUsuario || '');
+    const [correoU,setCorreoU]=useState(usuarioToEdit?.correoU || '');
+    const [passwordU,setPasswordU]=useState(usuarioToEdit?.passwordU || '');
+    const [idPerfilU,setIdPerfilU]=useState(usuarioToEdit?.idPerfilU || -1);
+    const [idEmpresaU,setIdEmpresaU]=useState(usuarioToEdit?.idEmpresaU || 0);
+    const [isDisabledClienteBase,setIsDisabledClienteBase]=useState(usuarioToEdit?.idPerfilU===3 ? false : true);
+    const [isDisabledCorreo,setIsDisabledCorreo]=useState(usuarioToEdit?.correoU ? true : false);
+    const [errorMessages, setErrorMessages] = useState(errorMessage);
+    const {user}=useSessionStore();
+    const userNew=JSON.parse(user);
 
 
-  const handlePerfil = (valor:number)=>{
-    setIdPerfilU(valor);
-    if(valor==3){
-        setIsDisabledClienteBase(false);
-    }else{
-        setIsDisabledClienteBase(true);
+    const handlePerfil = (valor:number)=>{
+        setIdPerfilU(valor);
+        if(valor==3){
+            setIsDisabledClienteBase(false);
+        }else{
+            setIsDisabledClienteBase(true);
+        }
     }
-  }
 
     //VERIFICAMOS SI EL CORREO DEL USUARIO YA SE AGREGO
     const verificarCorreoUsuario = (correoUsuario:any) => {
@@ -131,7 +134,7 @@ const FormUsuario:React.FC<UsuarioFormProp> = ({onClose,usuarioToEdit}) => {
         /* CARGAMOS LA LISTA DE REGISTROS */
         getEmpresas();
     
-        },[getEmpresas]);
+    },[getEmpresas]);
 
     return (
         <>
@@ -196,7 +199,10 @@ const FormUsuario:React.FC<UsuarioFormProp> = ({onClose,usuarioToEdit}) => {
                             value={idPerfilU}
                         >
                             <option value="-1">-Selecciona un perfil-</option>
-                            {/* <option value="1">ADMINISTRADOR</option> */}
+                            {userNew.idPerfilU===1
+                                ? (<option value="1">ADMINISTRADOR</option>)
+                                : ''
+                            }                            
                             <option value="2">PERSONAL SAC</option>
                             <option value="3">PERSONAL DEL CLIENTE</option>
                         </Select>

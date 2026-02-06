@@ -10,7 +10,6 @@ import { EmbarquesModule } from './embarques/embarques.module';
 import { CarreterasModule } from './carreteras/carreteras.module';
 import { TipoCambioModule } from './tipo-cambio/tipo-cambio.module';
 import { MonedasModule } from './monedas/monedas.module';
-import { FormaViajaModule } from './forma-viaja/forma-viaja.module';
 import { LineaTransporteModule } from './linea-transporte/linea-transporte.module';
 import { VehiculosModule } from './vehiculos/vehiculos.module';
 import { TrasladosModule } from './traslados/traslados.module';
@@ -74,7 +73,6 @@ import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.modul
     CarreterasModule,
     TipoCambioModule,
     MonedasModule,
-    FormaViajaModule,
     LineaTransporteModule,
     VehiculosModule,
     TrasladosModule,
