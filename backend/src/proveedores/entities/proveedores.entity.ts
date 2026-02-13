@@ -23,13 +23,13 @@ export class Proveedores {
     @Column({type:'varchar',length:10})
     codigoPostalP:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     paisP:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     estadoP:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     municipioP:string;
 
     @Column({type:'varchar',length:65})

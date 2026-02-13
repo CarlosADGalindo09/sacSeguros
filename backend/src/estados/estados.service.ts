@@ -10,17 +10,7 @@ export class EstadosService {
 
   constructor(@InjectRepository(Estados) private estadosRepository:Repository<Estados>){}
 
-  findAll() {
-    return this.estadosRepository.find();
-  }
-
-  async findOne(id: number) {
-    const estadosFound= await this.estadosRepository.findOneBy({idEstado:id});
-
-    if(!estadosFound){
-      throw new HttpException('El estado no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    return estadosFound;
+  findAll(idPais:number) {
+    return this.estadosRepository.find({where:{idPaisE:idPais}});
   }
 }

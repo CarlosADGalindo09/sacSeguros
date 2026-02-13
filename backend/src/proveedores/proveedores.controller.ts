@@ -20,10 +20,10 @@ export class ProveedoresController {
     return this.proveedoresService.findAll();
   }
 
-  @Get(':id')
+  /* @Get(':id')
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.proveedoresService.findOne(id);
-  }
+  } */
 
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() proveedor: UpdateProveedoresDto,@Req() req) {

@@ -192,8 +192,9 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set)=>({
     paises:[],
     getEstados:async()=>{
         set({loading:true,error:null});
+        const idMexico=142;
         try {
-            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados`,{withCredentials:true});
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados/${idMexico}`,{withCredentials:true});
             set({
                 estados:response.data,
                 loading:false

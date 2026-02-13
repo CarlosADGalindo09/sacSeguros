@@ -41,19 +41,19 @@ export class UpdateProveedoresDto {
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
+    @MaxLength(250,{message: 'El pais debe tener maximo 250 caracteres'})
     paisP:string;
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El estado debe tener minimo 50 caracteres'})
+    @MaxLength(250,{message: 'El estado debe tener maximo 250 caracteres'})
     estadoP:string;
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El municipio debe tener minimo 50 caracteres'})
+    @MaxLength(250,{message: 'El municipio debe tener maximo 250 caracteres'})
     municipioP:string;
 
     @IsNotEmpty()

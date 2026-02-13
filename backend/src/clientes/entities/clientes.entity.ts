@@ -26,13 +26,13 @@ export class Clientes {
     @Column({type:'varchar',length:10})
     codigoPostalC:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     paisC:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     estadoC:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     municipioC:string;
 
     @Column({type:'varchar',length:65})

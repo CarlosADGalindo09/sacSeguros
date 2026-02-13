@@ -13,10 +13,4 @@ export class PaisesController {
   findAll() {
     return this.paisesService.findAll();
   }
-
-  @UseGuards(JwtAuthGuard)
-  @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.paisesService.findOne(+id);
-  }
 }

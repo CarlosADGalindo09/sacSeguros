@@ -13,15 +13,4 @@ export class PaisesService {
   findAll() {
     return this.paisesRepository.find();
   }
-
-  async findOne(id: number) {
-
-    const paisesFound= await this.paisesRepository.findOneBy({idPais:id});
-
-    if(!paisesFound){
-      throw new HttpException('El pais no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    return paisesFound;
-  }
 }

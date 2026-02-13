@@ -40,7 +40,7 @@ export class ProveedoresService {
     return this.proveedoresRepository.query('SELECT *,nomRegimenFiscal,nomFormaPago FROM proveedores INNER JOIN regimen_fiscal ON proveedores.idRegimenFiscalP=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON proveedores.idFormaPagoP=forma_pago.idFormaPago WHERE idEstatusP=1');
   }
 
-  async findOne(id: number) {
+  /* async findOne(id: number) {
     const proveedorFound=await this.proveedoresRepository.findOne({
       where:{
         idProveedor:id,
@@ -53,7 +53,7 @@ export class ProveedoresService {
     }
 
     return proveedorFound;
-  }
+  } */
 
   async update(id: number, proveedor: UpdateProveedoresDto,idUsuarioReq:number) {
     const emailExist= await this.proveedoresRepository.findOne({

@@ -76,7 +76,7 @@ function page() {
     columnasDistribuidor.accessor("cuotaTodoRiesgoNormalD", {
       cell: (info:any) => (
         <div className="truncate line-clamp-2 max-w-56">
-            <p className="text-sm ">Cuota todo riesgo: {info.row.original.cuotaTodoRiesgoD}</p>
+            <p className="text-sm ">Cuota todo riesgo: {info.row.original.cuotaTodoRiesgoNormalD}</p>
             <p className="text-sm ">Cuota todo riesgo especial: {info.row.original.cuotaTodoRiesgoVariosD}</p>
         </div>
       ),

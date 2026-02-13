@@ -558,6 +558,12 @@ const rol:{ [key: number]: any } = {
               url: "/configuracion/monedas",
             },
             {
+              name: "Forma de viaje",
+              id: uniqueId(),
+              icon: "solar:home-angle-linear",
+              url: "/configuracion/forma-viaje",
+            },
+            {
               name: "Contenedores",
               id: uniqueId(),
               icon: "solar:home-angle-linear",
@@ -821,7 +827,6 @@ const rol:{ [key: number]: any } = {
   ],
 };
 
-//NEW
 
 const SidebarLayout = () => {
   const {user}=useSessionStore();
@@ -832,7 +837,6 @@ if(!userNew){
 }
 
 const SidebarContent: MenuItem[] = rol[userNew.idPerfilU]; 
-//new
 
   const { selectedIconId, setSelectedIconId } =
     useContext(CustomizerContext) || {};

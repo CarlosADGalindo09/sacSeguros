@@ -21,10 +21,10 @@ export class BeneficiariosController {
     return this.beneficiariosService.findAll();
   }
 
-  @Get(':id')
+  /* @Get(':id')
   findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.beneficiariosService.findAllId(id);
-  }
+  } */
 
   @Get('seguros/:id')
   findAllIdSeguros(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {

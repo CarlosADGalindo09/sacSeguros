@@ -39,7 +39,7 @@ export class DistribuidorClienteService {
   }
 
   findAll(idClienteDC:number) {
-    return this.distribuidorClienteRepository.query(`SELECT *,nomDistribuidor,cuotaBasicaD,cuotaMinBasicaD,cuotaTodoRiesgoD,cuotaMinTodoRiesgoD FROM distribuidor_cliente LEFT JOIN distribuidores ON distribuidor_cliente.idDistribuidorDC=distribuidores.idDistribuidor WHERE idClienteDC=${idClienteDC}`);
+    return this.distribuidorClienteRepository.query(`SELECT *,nomDistribuidor,cuotaBasicaNormalD,cuotaBasicaVariosD,cuotaTodoRiesgoNormalD,cuotaTodoRiesgoVariosD FROM distribuidor_cliente LEFT JOIN distribuidores ON distribuidor_cliente.idDistribuidorDC=distribuidores.idDistribuidor WHERE idClienteDC=${idClienteDC}`);
   }
 
   async remove(id: number,idUsuarioReq:number) {

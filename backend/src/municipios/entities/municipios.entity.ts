@@ -5,9 +5,6 @@ export class Municipios {
     @PrimaryGeneratedColumn()
     idMunicipio:number
 
-    @Column({type:'int'})
-    idEstadoM:number
-
     @Column({type: 'varchar', length: 205})
     nomMunicipio:string
 }

@@ -17,13 +17,13 @@ export class Beneficiarios {
     @Column({type:'varchar',length:10})
     codigoPostalB:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     paisB:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     estadoB:string;
 
-    @Column({type:'varchar',length:55})
+    @Column({type:'varchar',length:255})
     municipioB:string;
 
     @Column({type:'varchar',length:65})

@@ -21,7 +21,7 @@ export class EmpresaService {
     const empresaFound=await this.empresaRepository.findOneBy({idEmpresa:id});
     
     if(!empresaFound){
-      throw new HttpException('La forma de traslado no existe', HttpStatus.NOT_FOUND);//codigo 404
+      throw new HttpException('La empresa no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
     const empresaUpdate=Object.assign(empresaFound,empresa);

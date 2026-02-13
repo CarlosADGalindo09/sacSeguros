@@ -14,11 +14,11 @@ export class Empresa {
     @Column({type:'varchar',length:10})
     codigoPostalE:string;
 
-    @Column({type:'varchar',length:55})
-    estadoE:string;
+    @Column({type:'int'})
+    idEstadoE:number;
 
-    @Column({type:'varchar',length:55})
-    municipioE:string;
+    @Column({type:'int'})
+    idMunicipioE:number;
 
     @Column({type: "varchar", length: 105})
     coloniaE:string

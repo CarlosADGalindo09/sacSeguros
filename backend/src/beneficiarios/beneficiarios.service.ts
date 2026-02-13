@@ -37,11 +37,11 @@ export class BeneficiariosService {
     return this.beneficiariosRepository.query('SELECT *,nomClienteBase FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase WHERE idEstatusB=1');
   }
 
-  async findAllId(idUsuario: number) {
+  /* async findAllId(idUsuario: number) {
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuario});
     
     return this.beneficiariosRepository.query(`SELECT *,nomClienteBase FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase WHERE idEstatusB=1 AND idClienteBaseB=${usuarioFound?.idEmpresaU}`);
-  }
+  } */
 
   async findAllIdSeguros(idClienteBase: number) {
     return this.beneficiariosRepository.query(`SELECT *,nomClienteBase FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase WHERE idEstatusB=1 AND idClienteBaseB=${idClienteBase}`);

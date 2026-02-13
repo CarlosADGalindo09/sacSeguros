@@ -8,6 +8,6 @@ import { JwtStrategy } from 'src/auth/jwt.strategy';
 @Module({
   imports:[TypeOrmModule.forFeature([Municipios])],
   controllers: [MunicipiosController],
-  providers: [MunicipiosService,JwtStrategy]
+  providers: [MunicipiosService,JwtStrategy],
 })
 export class MunicipiosModule {}

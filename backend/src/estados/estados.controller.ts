@@ -9,14 +9,8 @@ export class EstadosController {
   constructor(private readonly estadosService: EstadosService) {}
 
   @UseGuards(JwtAuthGuard)
-  @Get()
-  findAll() {
-    return this.estadosService.findAll();
-  }
-
-  @UseGuards(JwtAuthGuard)
   @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.estadosService.findOne(+id);
+  findAll(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idPais: number) {
+    return this.estadosService.findAll(idPais);
   }
 }

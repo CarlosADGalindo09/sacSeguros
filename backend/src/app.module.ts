@@ -4,7 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ContenedoresModule } from './contenedores/contenedores.module';
 import { PaisesModule } from './paises/paises.module';
 import { EstadosModule } from './estados/estados.module';
-import { MunicipiosModule } from './municipios/municipios.module';
+import { MunicipiosSegurosModule } from './municipios-seguros/municipios-seguros.module';
 import { TransportesModule } from './transportes/transportes.module';
 import { EmbarquesModule } from './embarques/embarques.module';
 import { CarreterasModule } from './carreteras/carreteras.module';
@@ -37,7 +37,6 @@ import { DomicilioClienteModule } from './domicilio-cliente/domicilio-cliente.mo
 import { SegurosModule } from './seguros/seguros.module';
 import { ContenedorMercanciaModule } from './contenedor-mercancia/contenedor-mercancia.module';
 import { CajaMercanciaModule } from './caja-mercancia/caja-mercancia.module';
-import { ContenedorContenedorModule } from './contenedor-contenedor/contenedor-contenedor.module';
 import { ComisionesModule } from './comisiones/comisiones.module';
 import { RangoComisionModule } from './rango-comision/rango-comision.module';
 import { DistribuidorClienteModule } from './distribuidor-cliente/distribuidor-cliente.module';
@@ -46,6 +45,7 @@ import { CertificadoSeguroModule } from './certificado-seguro/certificado-seguro
 import { AseguradosModule } from './asegurados/asegurados.module';
 import { TipoMercanciaModule } from './tipo-mercancia/tipo-mercancia.module';
 import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.module';
+import { MunicipiosModule } from './municipios/municipios.module';
 
 @Module({
   imports: [
@@ -67,7 +67,7 @@ import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.modul
     ContenedoresModule,
     PaisesModule,
     EstadosModule,
-    MunicipiosModule,
+    MunicipiosSegurosModule,
     TransportesModule,
     EmbarquesModule,
     CarreterasModule,
@@ -97,7 +97,6 @@ import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.modul
     SegurosModule,
     ContenedorMercanciaModule,
     CajaMercanciaModule,
-    ContenedorContenedorModule,
     ComisionesModule,
     RangoComisionModule,
     DistribuidorClienteModule,
@@ -105,7 +104,8 @@ import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.modul
     CertificadoSeguroModule,
     AseguradosModule,
     TipoMercanciaModule,
-    CuotasProveedorModule,],
+    CuotasProveedorModule,
+    MunicipiosModule,],
   controllers: [],
   providers: [],
 })

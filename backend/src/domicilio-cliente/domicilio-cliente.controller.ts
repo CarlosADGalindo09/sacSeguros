@@ -20,10 +20,10 @@ export class DomicilioClienteController {
     return this.domicilioClienteService.findAll(id);
   }
 
-  @Get(':id')
+  /* @Get(':id')
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.domicilioClienteService.findOne(id);
-  }
+  } */
 
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() domicilioCliente: UpdateDomicilioClienteDto,@Req() req) {

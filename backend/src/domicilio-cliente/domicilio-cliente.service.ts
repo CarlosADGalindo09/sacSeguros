@@ -37,7 +37,7 @@ export class DomicilioClienteService {
     return this.domicilioClienteRepository.query(`SELECT * FROM domicilio_cliente WHERE idClienteDC=${id} ORDER BY defaultDC DESC`);
   }
 
-  async findOne(id: number) {
+ /*  async findOne(id: number) {
     const domicilioClienteFound=await this.domicilioClienteRepository.findOneBy({idDomicilioCliente:id});
 
     if(!domicilioClienteFound){
@@ -45,7 +45,7 @@ export class DomicilioClienteService {
     }
 
     return domicilioClienteFound;
-  }
+  } */
 
   async update(id: number, domicilioCliente: UpdateDomicilioClienteDto,idUsuarioReq:number) {
      

@@ -8,7 +8,6 @@ import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { RegisterBitacoraSeguroDto } from './dto/register-bitacora-seguro.dto';
 import { ContenedorMercancia } from 'src/contenedor-mercancia/entities/contenedor-mercancia.entity';
 import { CajaMercancia } from 'src/caja-mercancia/entities/caja-mercancia.entity';
-import { ContenedorContenedor } from 'src/contenedor-contenedor/entities/contenedor-contenedor.entity';
 import { Asegurados } from 'src/asegurados/entities/asegurados.entity';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 
@@ -17,7 +16,7 @@ export class SegurosService {
 
   constructor(@InjectRepository(Seguros) private segurosRepository:Repository<Seguros>,
         @InjectRepository(ContenedorMercancia) private contenedorSeguroMerRepository:Repository<ContenedorMercancia>,
-        @InjectRepository(CajaMercancia) private cajaSeguroMerRepository:Repository<CajaMercancia>,@InjectRepository(ContenedorContenedor) private contenedorSeguroConRepository:Repository<ContenedorContenedor>,
+        @InjectRepository(CajaMercancia) private cajaSeguroMerRepository:Repository<CajaMercancia>,
         @InjectRepository(Asegurados) private aseguradoMerRepository:Repository<Asegurados>,
         @InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
         @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
@@ -139,22 +138,6 @@ export class SegurosService {
           throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
         }
       }
-
-    //CONTENEDORES
-    } else if(seguroFound.idTipoSeguroSeg==2){
-
-      const contenedorSeguroConFound=await this.contenedorSeguroConRepository.find({
-        where:{idSeguroCSC:id}
-      });
-
-      if(contenedorSeguroConFound){
-        const contenedorSeguroConDelete= await this.contenedorSeguroConRepository.query(`DELETE FROM contenedor_seguroCon WHERE idSeguroCSC=${id}`);
-
-        if(!contenedorSeguroConDelete){
-          throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-        }
-      }
-
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'seguroES',idAccionB:5,idRegistroB:id}
