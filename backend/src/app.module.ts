@@ -46,6 +46,7 @@ import { AseguradosModule } from './asegurados/asegurados.module';
 import { TipoMercanciaModule } from './tipo-mercancia/tipo-mercancia.module';
 import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.module';
 import { MunicipiosModule } from './municipios/municipios.module';
+import { PerfilesModule } from './perfiles/perfiles.module';
 
 @Module({
   imports: [
@@ -105,7 +106,8 @@ import { MunicipiosModule } from './municipios/municipios.module';
     AseguradosModule,
     TipoMercanciaModule,
     CuotasProveedorModule,
-    MunicipiosModule,],
+    MunicipiosModule,
+    PerfilesModule,],
   controllers: [],
   providers: [],
 })
