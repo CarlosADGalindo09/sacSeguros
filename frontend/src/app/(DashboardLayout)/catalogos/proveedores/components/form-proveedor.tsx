@@ -197,7 +197,7 @@ const FormProveedor:React.FC<ProveedorFormProp> = ({onClose,proveedorToEdit}) =>
     } else if (!rfcP.trim()){
         error.rfcPErr = "Campo obligatorio";
         setErrorMessages(error);
-    } else if (rfcP.length < 13){
+    } else if (rfcP.length < 12){
         error.rfcPErr = "Faltan caracteres";
         setErrorMessages(error);
     } else if (verificarRfcProveedor(rfcP)){
@@ -632,7 +632,7 @@ const FormProveedor:React.FC<ProveedorFormProp> = ({onClose,proveedorToEdit}) =>
                         type="text"
                         onChange={(e)=>setNumExteriorP(e.target.value.toUpperCase())}
                         value={numExteriorP}
-                        maxLength={10}
+                        maxLength={50}
                         required
                     />
                     <span className="text-red-500">{errorMessages.numExteriorPErr}</span>
@@ -648,7 +648,7 @@ const FormProveedor:React.FC<ProveedorFormProp> = ({onClose,proveedorToEdit}) =>
                         type="text"
                         onChange={(e)=>setNumInteriorP(e.target.value.toUpperCase())}
                         value={numInteriorP}
-                        maxLength={10}
+                        maxLength={50}
                     />
                 </div>
 

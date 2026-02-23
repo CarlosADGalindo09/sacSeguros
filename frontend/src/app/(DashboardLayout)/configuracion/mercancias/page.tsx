@@ -25,6 +25,7 @@ import { useMercanciaStore } from "./context";
 import {tipoDataMercancia} from './type/type-mercancia'
 import FormMercancia from "./components/form-mercancia";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import { formatearComoPesos } from "@/app/api/globalFetcher";
 const columnasMercancias = createColumnHelper<tipoDataMercancia>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -56,11 +57,11 @@ function page() {
   const columns = [
     columnasMercancias.accessor("nomMercancia", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
+        <p className="text-darklink dark:text-bodytext text-sm w-[300px] truncate">
           {info.getValue()}
         </p>
       ),
-      header: () => <span>Mercancia</span>,
+      header: () => <span className="w-[300px]">Mercancia</span>,
     }),
     columnasMercancias.accessor("nomTipoMercancia", {
       cell: (info) => (
@@ -69,6 +70,22 @@ function page() {
         </p>
       ),
       header: () => <span>Tipo mercancia</span>,
+    }),
+    columnasMercancias.accessor("valorMaximoM", {
+      cell: (info) => (
+        <div className="truncate line-clamp-2">
+          <p className="text-sm ">
+            {formatearComoPesos(Number(info.row.original.valorMaximoM))}
+          </p>
+          <p className="text-sm ">
+            {info.row.original.excluidoM
+              ? 'EXCLUIDO'
+              : 'NO'
+            }
+          </p>
+        </div>
+      ),
+      header: () => <span>Valor máximo/Excluida</span>,
     }),
     columnasMercancias.accessor("idEstatusM", {
       cell: (info:any) => (
@@ -136,9 +153,11 @@ function page() {
 
   /* DESCARGAMOS LOS DATOS A EXCEL */
   const handleDownload = () => {
-    const headers = ["Mercancias"];
+    const headers = ["Mercancias","Tipo de mercancia","Valor maximo"];
     const rows = mercancias.map((item) => [
       item.nomMercancia,
+      item.nomTipoMercancia,
+      item.valorMaximoM,
     ]);
 
     const csvContent = [
@@ -364,7 +383,7 @@ function page() {
       </Button>
 
       {/* MODAL PARA AGREGAR O EDITAR */}
-      <Modal show={isModalOpen} onClose={closeModal} >
+      <Modal show={isModalOpen} size={'3xl'} onClose={closeModal} >
         <Modal.Header className="pb-0">{editingMercancia ? 'Editar una mercancia' : 'Agregar una mercancia'}</Modal.Header>
         <Modal.Body>
           <FormMercancia mercanciaToEdit={editingMercancia} onClose={closeModal} />

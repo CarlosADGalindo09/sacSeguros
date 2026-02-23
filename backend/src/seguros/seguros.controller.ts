@@ -46,4 +46,10 @@ export class SegurosController {
     const { userId }=req.user;
     return this.segurosService.remove(id,userId);
   }
+
+  @Delete('delete-contenedores-cajas/:id')
+  removeContenedoresCajas(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
+    const { userId }=req.user;
+    return this.segurosService.removeContenedoresCajas(userId);
+  }
 }

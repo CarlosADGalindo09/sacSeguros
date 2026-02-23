@@ -11,6 +11,12 @@ export class Mercancias {
     @Column({type:'int'})
     idTipoMercanciaM:number
 
+    @Column({type:'float'})
+    valorMaximoM:number
+
+    @Column()
+    excluidoM:boolean; //si/no
+
     @Column({type:'int',default:1})
     idEstatusM:number
 }

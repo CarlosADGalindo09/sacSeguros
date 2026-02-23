@@ -28,7 +28,7 @@ export class ContenedorMercanciaService {
   }
 
   findAllAdd(idUsuarioReq: number) {
-    return this.contenedorMercanciaRepository.query(`SELECT *,nomContenedor FROM contenedor_mercancia INNER JOIN contenedores ON contenedor_mercancia.idContenedorCSM=contenedores.idContenedor WHERE idUsuarioCSM=${idUsuarioReq}`);
+    return this.contenedorMercanciaRepository.query(`SELECT *,nomContenedor FROM contenedor_mercancia INNER JOIN contenedores ON contenedor_mercancia.idContenedorCSM=contenedores.idContenedor WHERE idUsuarioCSM=${idUsuarioReq} AND idSeguroCSM=0`);
   }
 
   findAll(id: number) {

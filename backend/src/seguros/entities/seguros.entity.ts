@@ -27,6 +27,9 @@ export class Seguros {
     remolqueFullSeg: number; //si/no
 
     @Column({type: 'int'})
+    cargaSobreDimencionadaSeg: number; //si/no
+
+    @Column({type: 'int'})
     aseguraContenedorSeg: number;    //si/no
 
     @Column({ type: "date",nullable: true})
@@ -74,35 +77,35 @@ export class Seguros {
     @Column({type: 'int'})
     idEmbarqueSeg: number;
 
-    @Column({type: 'int'})
-    tieneGpsSeg: number;
+    @Column()
+    tieneGpsSeg:boolean; //si/no
 
     @Column({type: 'int'})
     idTrasladoSeg: number;
 
-    @Column({type:'varchar',length:55})
-    paisOrigenSeg: string;
+    @Column({type:'int'})
+    idPaisOrigenSeg: number;
 
     @Column({type:'varchar',length:35,nullable: true})
     referenciaSeg:string | null;
 
-    @Column({type:'varchar',length:55})
-    paisOrigenCoberturaSeg: string;
+    @Column({type:'int'})
+    idPaisOrigenCoberturaSeg: number;
 
-    @Column({type:'varchar',length:55})
-    paisDestinoCoberturaSeg: string;
+    @Column({type:'int'})
+    idPaisDestinoCoberturaSeg: number;
 
-    @Column({type:'varchar',length:55})
-    estadoOrigenCoberturaSeg: string;
+    @Column({type:'int'})
+    idEstadoOrigenCoberturaSeg: number;
 
-    @Column({type:'varchar',length:55})
-    estadoDestinoCoberturaSeg: string;
+    @Column({type:'int'})
+    idEstadoDestinoCoberturaSeg: number;
 
-    @Column({type:'varchar',length:55})
-    municipioOrigenCoberturaSeg: string;
+    @Column({type:'int'})
+    idMunicipioOrigenCoberturaSeg: number;
 
-    @Column({type:'varchar',length:55})
-    municipioDestinoCoberturaSeg: string;
+    @Column({type:'int'})
+    idMunicipioDestinoCoberturaSeg: number;
 
     @Column({type:'varchar',length:65,nullable: true})
     mercanciaSeg:string | null;
@@ -126,7 +129,49 @@ export class Seguros {
     estadoEmbarqueSeg:number;   //si/no
 
     @Column({type: 'int'})
-    seguroContratadoSeg:number;   //basico/todoriesgo
+    seguroContratadoSeg:number;   //basico/todoriesgo/todas las demas
+
+    @Column({type: 'float'})
+    cuotaAsignadaProvSeg:number; 
+
+    @Column({type: 'float'})
+    gastoExpedicionProvSeg:number; 
+    
+    @Column({type: 'float'})
+    primaNetaMercanciaProvSeg:number; 
+    
+    @Column({type: 'float'})
+    cuotaAsignadaSecoProvSeg:number; 
+    
+    @Column({type: 'float'})
+    cuotaAsignadaRefrigeradoProvSeg:number; 
+
+    @Column({type: 'float'})
+    gastoExpedicionContenedorProvSeg:number; 
+    
+    @Column({type: 'float'})
+    costoContenedorUnoProvSeg:number; 
+    
+    @Column({type: 'float'})
+    costoContenedorDosProvSeg:number; 
+    
+    @Column({type: 'float'})
+    costoPrimaNetaAgenteProvSeg:number; 
+    
+    @Column({type: 'float'})
+    costoPrimaTotalProvSeg:number; 
+    
+    @Column({type: 'float'})
+    costoContenedorUnoClienteSeg:number; 
+    
+    @Column({type: 'float'})
+    costoContenedorDosClienteSeg:number; 
+    
+    @Column({type: 'float'})
+    cuotaAsignadaClienteSeg:number; 
+    
+    @Column({type: 'float'})
+    costoPrimaCobradaClienteSeg:number; 
 
     @Column({type: 'int'})
     medidaSeguridadSeg: number;

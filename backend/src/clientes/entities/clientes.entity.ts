@@ -41,10 +41,10 @@ export class Clientes {
     @Column({type:'varchar',length:65})
     calleC:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numExteriorC:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numInteriorC:string;
 
     @Column({type:'int'})

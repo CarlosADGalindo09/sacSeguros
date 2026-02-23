@@ -481,7 +481,7 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
                         type="text"
                         onChange={(e)=>setNumExteriorDC(e.target.value.toUpperCase())}
                         value={numExteriorDC}
-                        maxLength={10}
+                        maxLength={50}
                         required
                     />
                     <span className="text-red-500">{errorMessages.numExteriorDCErr}</span>
@@ -497,7 +497,7 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
                         type="text"
                         onChange={(e)=>setNumInteriorDC(e.target.value.toUpperCase())}
                         value={numInteriorDC}
-                        maxLength={10}
+                        maxLength={50}
                     />
                 </div>
 

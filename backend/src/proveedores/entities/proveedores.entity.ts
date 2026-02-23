@@ -38,10 +38,10 @@ export class Proveedores {
     @Column({type:'varchar',length:65})
     calleP:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numExteriorP:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numInteriorP:string;
 
     @Column({type: 'int', default: 1})

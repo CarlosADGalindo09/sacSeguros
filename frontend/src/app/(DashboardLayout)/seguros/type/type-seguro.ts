@@ -18,6 +18,7 @@ export interface tipoDataSeguro {
     idContenedorSeg?:number;
     nomContenedor?:string;
     remolqueFullSeg?: number; //si/no
+    cargaSobredimensionadaSeg?: number; //si/no
     aseguraContenedorSeg?: number;    //si/no
     fechaCoberturaSeg?:string;
     horaCoberturaSeg?:string;
@@ -38,17 +39,24 @@ export interface tipoDataSeguro {
     nomTransporte?:string;
     idEmbarqueSeg?: number | null;  //Este
     nomEmbarque?:string;
-    tieneGpsSeg?: number;
-    idTrasladoSeg?: number | null;  //Este
+    tieneGpsSeg?:boolean;
+    idTrasladoSeg?:number | null;  //Este
     nomTraslado?:string;
-    paisOrigenSeg?:string;  //Este
+    idPaisOrigenSeg?:number | null;  //Este
+    nomPaisOrigen?:string;
     referenciaSeg?:string;
-    paisOrigenCoberturaSeg?:string;  //Este
-    paisDestinoCoberturaSeg?:string;  //Este
-    estadoOrigenCoberturaSeg?:string;  //Este
-    estadoDestinoCoberturaSeg?:string;  //Este
-    municipioOrigenCoberturaSeg?:string;  //Este
-    municipioDestinoCoberturaSeg?:string;  //Este
+    idPaisOrigenCoberturaSeg?:number | null;  //Este
+    nomPaisOrigenCobertura?:string;
+    idPaisDestinoCoberturaSeg?:number | null;  //Este
+    nomPaisDestinoCobertura?:string;
+    idEstadoOrigenCoberturaSeg?:number | null;  //Este
+    nomEstadoOrigenCobertura?:string;
+    idEstadoDestinoCoberturaSeg?:number | null;  //Este
+    nomEstadoDestinoCobertura?:string;
+    idMunicipioOrigenCoberturaSeg?:number | null;  //Este
+    nomMunicipioOrigenCobertura?:string;
+    idMunicipioDestinoCoberturaSeg?:number | null;  //Este
+    nomMunicipioDestinoCobertura?:string;
     mercanciaSeg?:string;
     idMercanciaSeg?: number | null;  //Este
     nomMercancia?:string;

@@ -9,4 +9,10 @@ export class UpdateMercanciasDto {
 
     @IsNotEmpty()
     idTipoMercanciaM:number
+
+    @IsNotEmpty()   
+    valorMaximoM:number;
+
+    @IsNotEmpty()
+    excluidoM:boolean; //si/no
 }

@@ -299,7 +299,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         } else if (!rfcC.trim()){
             error.rfcCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (rfcC.length<13){
+        } else if (rfcC.length<12){
             error.rfcCErr = "Faltan caracteres";
             setErrorMessages(error);
         } else if (verificarRfcCliente(rfcC)){
@@ -889,7 +889,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                                         type="text"
                                         onChange={(e)=>setNumExteriorC(e.target.value.toUpperCase())}
                                         value={numExteriorC}
-                                        maxLength={10}
+                                        maxLength={50}
                                         required
                                     />
                                     <span className="text-red-500">{errorMessages.numExteriorCErr}</span>
@@ -905,7 +905,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                                         type="text"
                                         onChange={(e)=>setNumInteriorC(e.target.value.toUpperCase())}
                                         value={numInteriorC}
-                                        maxLength={10}
+                                        maxLength={50}
                                     />
                                 </div>
                             </div>

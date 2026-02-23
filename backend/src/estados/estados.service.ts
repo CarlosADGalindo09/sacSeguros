@@ -10,7 +10,11 @@ export class EstadosService {
 
   constructor(@InjectRepository(Estados) private estadosRepository:Repository<Estados>){}
 
-  findAll(idPais:number) {
+  findAll() {
+    return this.estadosRepository.find();
+  }
+
+  findAllId(idPais:number) {
     return this.estadosRepository.find({where:{idPaisE:idPais}});
   }
 }

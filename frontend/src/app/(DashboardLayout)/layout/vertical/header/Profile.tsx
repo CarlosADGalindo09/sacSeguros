@@ -18,19 +18,26 @@ const nomPerfil:{ [key: number]: string } = {
 
 const Profile = () => {
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
+  /* const [isUpdateContrasenaModalOpen,setIsUpdateContrasenaModalOpen]=useState(false); */
   const router=useRouter();
   const {user}=useSessionStore();
   const userNew=JSON.parse(user)
 
   const openDeleteModal = () => {
-    //setVehiculoToDelete(id);
     setIsDeleteModalOpen(true);
   };
 
   const closeDeleteModal = () => {
     setIsDeleteModalOpen(false);
-    //setVehiculoToDelete(null);
   };
+
+  /* const openModalUpdateContrasena = () => {
+    setIsUpdateContrasenaModalOpen(true);
+  };
+
+  const closeModalUpdateContrasena = () => {
+    setIsUpdateContrasenaModalOpen(false);
+  }; */
 
   const handleSubmit = async (e : { preventDefault: () => void })=>{
     e.preventDefault();
@@ -109,12 +116,30 @@ const Profile = () => {
         ))}
         </SimpleBar> */}
 
-        <div className="pt-6 px-6">
+        {/* <div className="pt-3 px-6">
+          <Button
+            color={"primary"}
+            onClick={openModalUpdateContrasena}
+            className="w-full"
+          >
+            <Icon
+              icon="ic:baseline-lock"
+              className="text-base me-1"
+            />
+            Modificar contraseña
+          </Button>
+        </div> */}
+
+        <div className="pt-3 px-6">
           <Button
             color={"failure"}
             onClick={openDeleteModal}
             className="w-full"
           >
+            <Icon
+              icon="ic:baseline-input"
+              className="text-base me-1"
+            />
             Cerrar sesión
           </Button>
         </div>
@@ -146,6 +171,14 @@ const Profile = () => {
             </div>
         </Modal.Body>   
       </Modal>
+
+      {/* MODAL PARA AGREGAR O EDITAR */}
+      {/* <Modal show={isUpdateContrasenaModalOpen} onClose={closeModalUpdateContrasena} >
+        <Modal.Header className="pb-0">Editar contraseña</Modal.Header>
+        <Modal.Body>
+          <FormContenedor contenedorToEdit={editingContenedor} onClose={closeModal} />
+        </Modal.Body>
+      </Modal> */}
     </div>
   );
 };

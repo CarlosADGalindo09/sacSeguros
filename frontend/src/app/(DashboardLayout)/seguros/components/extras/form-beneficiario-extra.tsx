@@ -193,7 +193,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
         } else if (!rfcB.trim()){
             error.rfcBErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (rfcB.length < 13){
+        } else if (rfcB.length < 12){
             error.rfcBErr = "Faltan caracteres";
             setErrorMessages(error);
         } else if (verificarRfcBeneficiario(rfcB)){
@@ -564,6 +564,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
                             maxLength={60}
                             required
                         />
+                        <span className="text-red-500">{errorMessages.coloniaBErr}</span>
                     </div>    
 
                     <div className="md:col-span-6 col-span-12">
@@ -579,6 +580,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
                             maxLength={60}
                             required
                         />
+                        <span className="text-red-500">{errorMessages.calleBErr}</span>
                     </div>    
 
                     <div className="md:col-span-6 col-span-12">
@@ -591,9 +593,10 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
                             type="text"
                             onChange={(e)=>setNumExteriorB(e.target.value.toUpperCase())}
                             value={numExteriorB}
-                            maxLength={10}
+                            maxLength={50}
                             required
                         />
+                        <span className="text-red-500">{errorMessages.numExteriorBErr}</span>
                     </div>    
                             
                     <div className="md:col-span-6 col-span-12">
@@ -606,7 +609,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
                             type="text"
                             onChange={(e)=>setNumInteriorB(e.target.value.toUpperCase())}
                             value={numInteriorB}
-                            maxLength={10}
+                            maxLength={50}
                         />
                     </div>
 

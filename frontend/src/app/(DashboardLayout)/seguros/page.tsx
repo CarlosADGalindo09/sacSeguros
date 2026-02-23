@@ -59,7 +59,7 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {seguros,getSeguroEditar,loading,error,alert,getSeguro,getMisSeguro,deleteSeguro,clearAlert,getContenedores,getCarreteras,getContenedoresSeguroMer,contenedoresSeguroMer,getCajasSeguroMer,cajasSeguroMer}=useSeguroStore();
+  const {seguros,getSeguroEditar,loading,error,alert,getSeguro,getMisSeguro,deleteSeguro,clearAlert,getContenedores,getCarreteras,getContenedoresSeguroMer,contenedoresSeguroMer,getCajasSeguroMer,cajasSeguroMer,deleteRegisterCajasContenedores}=useSeguroStore();
   const [editingSeguro,setEditingSeguro]=useState<Omit<tipoDataSeguro,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [seguroToDelete,setSeguroToDelete]=useState<number | null>(null);
@@ -288,13 +288,14 @@ function page() {
     setOpenVistaRepMercancia(true);
     const seguroFind:any= seguros.find(p => p.idSeguro === idSeguro);
     setSeguroDetalle(seguroFind);
-    getContenedoresSeguroMer(seguroFind.idSeguro)
-    getCajasSeguroMer(seguroFind.idSeguro);
+    await getContenedoresSeguroMer(seguroFind.idSeguro);
+    await getCajasSeguroMer(seguroFind.idSeguro);
   };
 
   /* CERRAMOS LA VENTANA MODAL DE ADD MERCANCIA */
-  const openAddModalMercancia = () => {
+  const openAddModalMercancia = async () => {
     setEditingSeguro(null);
+    await deleteRegisterCajasContenedores(1);
     setIsModalOpenMercancia(true);
   };
 
@@ -835,14 +836,14 @@ function page() {
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">Origen de coberura:</h6>
                   <p className="text-sm ">{
-                    seguroDetalle?.estadoOrigenCoberturaSeg+' - '+seguroDetalle?.municipioOrigenCoberturaSeg
+                    seguroDetalle?.nomEstadoOrigenCobertura+' - '+seguroDetalle?.nomMunicipioOrigenCobertura
                   }</p>
                 </div>
 
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">Destino de cobertura:</h6>
                   <p className="text-sm ">{
-                    seguroDetalle?.estadoDestinoCoberturaSeg+' - '+seguroDetalle?.municipioDestinoCoberturaSeg
+                    seguroDetalle?.nomEstadoDestinoCobertura+' - '+seguroDetalle?.nomMunicipioDestinoCobertura
                   }</p>
                 </div>
 
@@ -1229,11 +1230,7 @@ function page() {
 
                 <div className="md:col-span-2 col-span-12">
                   <h6 className="text-base">¿Cuenta con GPS?:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.tieneGpsSeg==1
-                      ? 'SI'
-                      : 'NO'
-                  }</p>
+                  <p className="text-sm ">SI</p>
                 </div>
 
                 <div className="md:col-span-6 col-span-12">
@@ -1245,7 +1242,7 @@ function page() {
 
                 <div className="md:col-span-3 col-span-12">
                   <h6 className="text-base">Origen del embarque:</h6>
-                  <p className="text-sm ">{seguroDetalle?.paisOrigenSeg}</p>
+                  <p className="text-sm ">{seguroDetalle?.nomPaisOrigen}</p>
                 </div>
 
                 <div className="md:col-span-4 col-span-12">
@@ -1259,17 +1256,17 @@ function page() {
 
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">País::</h6>
-                  <p className="text-sm ">{seguroDetalle?.paisOrigenCoberturaSeg}</p>
+                  <p className="text-sm ">{seguroDetalle?.nomPaisOrigenCobertura}</p>
                 </div>
 
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.estadoOrigenCoberturaSeg}</p>
+                  <p className="text-sm ">{seguroDetalle?.nomEstadoOrigenCobertura}</p>
                 </div>
 
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">Población, Municipio o Delegación:</h6>
-                  <p className="text-sm ">{seguroDetalle?.municipioOrigenCoberturaSeg}</p>
+                  <p className="text-sm ">{seguroDetalle?.nomMunicipioOrigenCobertura}</p>
                 </div>
 
                 <div className="md:col-span-12 col-span-12">
@@ -1278,17 +1275,17 @@ function page() {
 
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">País::</h6>
-                  <p className="text-sm ">{seguroDetalle?.paisDestinoCoberturaSeg}</p>
+                  <p className="text-sm ">{seguroDetalle?.nomPaisDestinoCobertura}</p>
                 </div>
 
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.estadoDestinoCoberturaSeg}</p>
+                  <p className="text-sm ">{seguroDetalle?.nomEstadoDestinoCobertura}</p>
                 </div>
 
                 <div className="md:col-span-4 col-span-12">
                   <h6 className="text-base">Población, Municipio o Delegación:</h6>
-                  <p className="text-sm ">{seguroDetalle?.municipioDestinoCoberturaSeg}</p>
+                  <p className="text-sm ">{seguroDetalle?.nomMunicipioDestinoCobertura}</p>
                 </div>
 
                 <div className="md:col-span-3 col-span-12">
@@ -1323,7 +1320,7 @@ function page() {
                 <div className="md:col-span-6 col-span-12">
                   <h6 className="text-base">¿El trayecto es continuación de viaje?:</h6>
                   <p className="text-sm ">{
-                    seguroDetalle?.tieneGpsSeg==1
+                    seguroDetalle?.estadoEmbarqueSeg==1
                       ? 'SI'
                       : 'NO'
                   }</p>

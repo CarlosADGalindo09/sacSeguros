@@ -2,14 +2,19 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpSt
 import { MunicipiosSegurosService } from './municipios-seguros.service';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 
+@UseGuards(JwtAuthGuard)
 @Controller('municipios-seguros')
 export class MunicipiosSegurosController {
   constructor(private readonly municipiosSegurosService: MunicipiosSegurosService) {}
+  
+  @Get()
+  findAll() {
+    return this.municipiosSegurosService.findAll();
+  }
 
-  @UseGuards(JwtAuthGuard)
   @Get(':id')
-  findAll(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idEstado: number) {
-    return this.municipiosSegurosService.findAll(idEstado);
+  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idEstado: number) {
+    return this.municipiosSegurosService.findAllId(idEstado);
   }
 
 }

@@ -5,162 +5,197 @@ export class UpdateSegurosDto {
     @IsNotEmpty()
     @IsNumber()
     @IsPositive()
-    idClienteBaseSeg: number;
+    idClienteBaseSeg?: number;
     
     @IsNotEmpty()
     @IsNumber()
     @IsPositive()
-    idBeneficiarioSeg: number;
+    idBeneficiarioSeg?: number;
     
     @IsOptional()
-    nomBeneficiarioDosSeg:string;
+    nomBeneficiarioDosSeg?:string;
 
     @IsOptional()
-    numGuiaSeg:string;
+    numGuiaSeg?:string;
 
     @IsOptional()
-    numContenedorSeg: string;
+    numContenedorSeg?: string;
 
     @IsOptional()
-    idContenedorSeg: number;
+    idContenedorSeg?: number;
 
     @IsNotEmpty()
     @IsNumber()
-    remolqueFullSeg:number; //si/no
+    remolqueFullSeg?:number; //si/no
 
     @IsNotEmpty()
     @IsNumber()
-    aseguraContenedorSeg:number;    //si/no
-
-    @IsOptional()
-    fechaCoberturaSeg:string;
-
-    @IsOptional()
-    horaCoberturaSeg:string;
-
-    @IsOptional()
-    nomLineaTransporteSeg:string;
+    cargaSobreDimencionadaSeg?:number; //si/no
 
     @IsNotEmpty()
     @IsNumber()
-    idLineaTransporteSeg: number;
+    aseguraContenedorSeg?:number;    //si/no
+
+    @IsOptional()
+    fechaCoberturaSeg?:string;
+
+    @IsOptional()
+    horaCoberturaSeg?:string;
+
+    @IsOptional()
+    nomLineaTransporteSeg?:string;
 
     @IsNotEmpty()
     @IsNumber()
-    idVehiculoSeg: number;
-
-    @IsOptional()
-    placasSeg:string;
-
-    @IsOptional()
-    marcaSeg:string;
-
-    @IsOptional()
-    serieSeg:string;
-
-    @IsOptional()
-    colorSeg:string;
-
-    @IsOptional()
-    modeloSeg:string;
-
-    @IsNotEmpty()
-    aceptoModeloSeg:boolean;    //si/no
-
-    @IsOptional()
-    motorSeg:string;
-
-    @IsOptional()
-    nomChoferSeg:string;
+    idLineaTransporteSeg?: number;
 
     @IsNotEmpty()
     @IsNumber()
-    idTransporteSeg: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idEmbarqueSeg: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    tieneGpsSeg: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idTrasladoSeg: number;
-
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
-    paisOrigenSeg: string;
+    idVehiculoSeg?: number;
 
     @IsOptional()
-    referenciaSeg:string;
-
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
-    paisOrigenCoberturaSeg: string;
-
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
-    paisDestinoCoberturaSeg: string;
-
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El estado debe tener minimo 50 caracteres'})
-    estadoOrigenCoberturaSeg: string;
-
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El estado debe tener minimo 50 caracteres'})
-    estadoDestinoCoberturaSeg: string;
-
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El municipio debe tener minimo 50 caracteres'})
-    municipioOrigenCoberturaSeg: string;
-
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El municipio debe tener minimo 50 caracteres'})
-    municipioDestinoCoberturaSeg: string;
+    placasSeg?:string;
 
     @IsOptional()
-    mercanciaSeg:string;
+    marcaSeg?:string;
+
+    @IsOptional()
+    serieSeg?:string;
+
+    @IsOptional()
+    colorSeg?:string;
+
+    @IsOptional()
+    modeloSeg?:string;
+
+    @IsNotEmpty()
+    aceptoModeloSeg?:boolean;    //si/no
+
+    @IsOptional()
+    motorSeg?:string;
+
+    @IsOptional()
+    nomChoferSeg?:string;
 
     @IsNotEmpty()
     @IsNumber()
-    idEmpaqueSeg: number;
-
-    @IsOptional()
-    fechaLlegadaSeg:string;
+    idTransporteSeg?: number;
 
     @IsNotEmpty()
     @IsNumber()
-    idMonedaSeg: number;
+    idEmbarqueSeg?: number;
+
+    @IsNotEmpty()
+    tieneGpsSeg?:boolean; //si/no
+
+    @IsNotEmpty()
+    @IsNumber()
+    idTrasladoSeg?: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idPaisOrigenSeg?: number;
+
+    @IsOptional()
+    referenciaSeg?:string;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idPaisOrigenCoberturaSeg?: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idPaisDestinoCoberturaSeg?: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idEstadoOrigenCoberturaSeg?: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idEstadoDestinoCoberturaSeg?: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idMunicipioOrigenCoberturaSeg?: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idMunicipioDestinoCoberturaSeg?: number;
+
+    @IsOptional()
+    mercanciaSeg?:string;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idMercanciaSeg?: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idEmpaqueSeg?: number;
+
+    @IsOptional()
+    fechaLlegadaSeg?:string;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idMonedaSeg?: number;
 
     @IsNotEmpty()   
-    costoEmbarqueSeg:number;
+    costoEmbarqueSeg?:number;
 
     @IsNotEmpty()
     @IsNumber()
-    estadoEmbarqueSeg:number;   //si/no
+    estadoEmbarqueSeg?:number;   //si/no
 
     @IsNotEmpty()
     @IsNumber()
-    seguroContratadoSeg:number;   //basico/todoriesgo
+    seguroContratadoSeg?:number;   //basico/todoriesgo
+
+    @IsNotEmpty()   
+    cuotaAsignadaProvSeg?:number;
+
+    @IsNotEmpty()   
+    gastoExpedicionProvSeg?:number;
+
+    @IsNotEmpty()   
+    primaNetaMercanciaProvSeg?:number; 
+        
+    @IsNotEmpty()  
+    cuotaAsignadaSecoProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    cuotaAsignadaRefrigeradoProvSeg?:number; 
+
+    @IsNotEmpty()  
+    gastoExpedicionContenedorProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoContenedorUnoProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoContenedorDosProvSeg?:number; 
+        
+    @IsNotEmpty()  
+    costoPrimaNetaAgenteProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoPrimaTotalProvSeg?:number; 
+        
+    @IsNotEmpty()  
+    costoContenedorUnoClienteSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoContenedorDosClienteSeg?:number; 
+    
+    @IsNotEmpty()  
+    cuotaAsignadaClienteSeg?:number; 
+
+    @IsNotEmpty() 
+    costoPrimaCobradaClienteSeg?:number;
 
     @IsOptional()
-    medidaSeguridadSeg:number;
+    medidaSeguridadSeg?:number;
 
     @IsOptional()
     observacionSeg?:string;
@@ -168,10 +203,10 @@ export class UpdateSegurosDto {
     @IsNotEmpty()
     @IsNumber()
     @IsPositive()
-    idClienteSeg: number;
+    idClienteSeg?: number;
 
     @IsNotEmpty()
     @IsNumber()
     @IsPositive()
-    idDomicilioClienteSeg: number;
+    idDomicilioClienteSeg?: number;
 }

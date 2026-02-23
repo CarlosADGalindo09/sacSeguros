@@ -469,11 +469,7 @@ const FormCertificado:React.FC<CertificadoMercanciaFormProp> = ({onClose,seguroD
         
                         <div className="md:col-span-2 col-span-12">
                             <h6 className="text-base">¿Cuenta con GPS?:</h6>
-                            <p className="text-sm ">{
-                            seguroDetalles?.tieneGpsSeg==1
-                                ? 'SI'
-                                : 'NO'
-                            }</p>
+                            <p className="text-sm ">SI</p>
                         </div>
         
                         <div className="md:col-span-6 col-span-12">
@@ -485,7 +481,7 @@ const FormCertificado:React.FC<CertificadoMercanciaFormProp> = ({onClose,seguroD
         
                         <div className="md:col-span-3 col-span-12">
                             <h6 className="text-base">Origen del embarque:</h6>
-                            <p className="text-sm ">{seguroDetalles?.paisOrigenSeg}</p>
+                            <p className="text-sm ">{seguroDetalles?.nomPaisOrigen}</p>
                         </div>
         
                         <div className="md:col-span-4 col-span-12">
@@ -499,17 +495,17 @@ const FormCertificado:React.FC<CertificadoMercanciaFormProp> = ({onClose,seguroD
         
                         <div className="md:col-span-4 col-span-12">
                             <h6 className="text-base">País::</h6>
-                            <p className="text-sm ">{seguroDetalles?.paisOrigenCoberturaSeg}</p>
+                            <p className="text-sm ">{seguroDetalles?.nomPaisOrigenCobertura}</p>
                         </div>
         
                         <div className="md:col-span-4 col-span-12">
                             <h6 className="text-base">Estado:</h6>
-                            <p className="text-sm ">{seguroDetalles?.estadoOrigenCoberturaSeg}</p>
+                            <p className="text-sm ">{seguroDetalles?.nomEstadoOrigenCobertura}</p>
                         </div>
         
                         <div className="md:col-span-4 col-span-12">
                             <h6 className="text-base">Población, Municipio o Delegación:</h6>
-                            <p className="text-sm ">{seguroDetalles?.municipioOrigenCoberturaSeg}</p>
+                            <p className="text-sm ">{seguroDetalles?.nomMunicipioOrigenCobertura}</p>
                         </div>
         
                         <div className="md:col-span-12 col-span-12">
@@ -518,17 +514,17 @@ const FormCertificado:React.FC<CertificadoMercanciaFormProp> = ({onClose,seguroD
         
                         <div className="md:col-span-4 col-span-12">
                             <h6 className="text-base">País::</h6>
-                            <p className="text-sm ">{seguroDetalles?.paisDestinoCoberturaSeg}</p>
+                            <p className="text-sm ">{seguroDetalles?.nomPaisDestinoCobertura}</p>
                         </div>
         
                         <div className="md:col-span-4 col-span-12">
                             <h6 className="text-base">Estado:</h6>
-                            <p className="text-sm ">{seguroDetalles?.estadoDestinoCoberturaSeg}</p>
+                            <p className="text-sm ">{seguroDetalles?.nomEstadoDestinoCobertura}</p>
                         </div>
         
                         <div className="md:col-span-4 col-span-12">
                             <h6 className="text-base">Población, Municipio o Delegación:</h6>
-                            <p className="text-sm ">{seguroDetalles?.municipioDestinoCoberturaSeg}</p>
+                            <p className="text-sm ">{seguroDetalles?.nomMunicipioDestinoCobertura}</p>
                         </div>
         
                         <div className="md:col-span-3 col-span-12">
@@ -563,7 +559,7 @@ const FormCertificado:React.FC<CertificadoMercanciaFormProp> = ({onClose,seguroD
                         <div className="md:col-span-6 col-span-12">
                             <h6 className="text-base">¿El trayecto es continuación de viaje?:</h6>
                             <p className="text-sm ">{
-                            seguroDetalles?.tieneGpsSeg==1
+                            seguroDetalles?.estadoEmbarqueSeg==1
                                 ? 'SI'
                                 : 'NO'
                             }</p>

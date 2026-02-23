@@ -127,15 +127,15 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
                     >
                         <option value="-1">-Selecciona una cobertura-</option>
                         <option value="1">BÁSICA NORMAL</option>
-                        <option value="1">BÁSICA ESPECIAL</option>
-                        <option value="1">BÁSICA ESPECIAL MOTOS</option>
-                        <option value="1">BÁSICA ESPECIAL VIDRIO</option>
-                        <option value="1">BÁSICA ESPECIAL MINERALES</option>
-                        <option value="2">TODO RIESGO NORMAL</option>
-                        <option value="2">TODO RIESGO ESPECIAL</option>
-                        <option value="2">TODO RIESGO ESPECIAL MOTOS</option>
-                        <option value="2">TODO RIESGO ESPECIAL VIDRIO</option>
-                        <option value="2">TODO RIESGO ESPECIAL MINERALES</option>
+                        <option value="2">BÁSICA ESPECIAL</option>
+                        <option value="3">BÁSICA ESPECIAL MOTOS</option>
+                        <option value="4">BÁSICA ESPECIAL VIDRIO</option>
+                        <option value="5">BÁSICA ESPECIAL MINERALES</option>
+                        <option value="6">TODO RIESGO NORMAL</option>
+                        <option value="7">TODO RIESGO ESPECIAL</option>
+                        <option value="8">TODO RIESGO ESPECIAL MOTOS</option>
+                        <option value="9">TODO RIESGO ESPECIAL VIDRIO</option>
+                        <option value="10">TODO RIESGO ESPECIAL MINERALES</option>
                     </Select>     
                     <span className="text-red-500">{errorMessages.idTipoSeguroRCErr}</span>
                 </div>

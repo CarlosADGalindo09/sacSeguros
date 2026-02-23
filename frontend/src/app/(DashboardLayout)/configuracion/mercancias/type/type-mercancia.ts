@@ -3,6 +3,8 @@ export interface tipoDataMercancia {
   nomMercancia?: string;
   idTipoMercanciaM?:number;
   nomTipoMercancia?:string;
+  valorMaximoM?:number | string | null;
+  excluidoM?:boolean;
   idEstatusM?:number;
   acciones?: any;
 }

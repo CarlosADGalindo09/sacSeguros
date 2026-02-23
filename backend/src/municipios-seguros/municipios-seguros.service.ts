@@ -8,7 +8,11 @@ export class MunicipiosSegurosService {
 
   constructor(@InjectRepository(MunicipiosSeguros) private municipiosSegurosRepository:Repository<MunicipiosSeguros>){}
 
-  findAll(idEstado: number) {
+  findAll() {
+    return this.municipiosSegurosRepository.query(`select idMunicipio,idEstadoM,UPPER(nomMunicipio) AS nomMunicipio from municipios_seguros`);
+  }
+
+  findAllId(idEstado: number) {
     return this.municipiosSegurosRepository.find(
       {where:{idEstadoM:idEstado}}
     );

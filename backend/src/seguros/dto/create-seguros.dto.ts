@@ -30,6 +30,10 @@ export class CreateSegurosDto {
 
     @IsNotEmpty()
     @IsNumber()
+    cargaSobreDimencionadaSeg:number; //si/no
+
+    @IsNotEmpty()
+    @IsNumber()
     aseguraContenedorSeg:number;    //si/no
 
     @IsOptional()
@@ -82,60 +86,49 @@ export class CreateSegurosDto {
     idEmbarqueSeg: number;
 
     @IsNotEmpty()
-    @IsNumber()
-    tieneGpsSeg: number;
+    tieneGpsSeg:boolean; //si/no
 
     @IsNotEmpty()
     @IsNumber()
     idTrasladoSeg: number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
-    paisOrigenSeg: string;
+    @IsNumber()
+    idPaisOrigenSeg: number;
 
     @IsOptional()
     referenciaSeg:string;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
-    paisOrigenCoberturaSeg: string;
+    @IsNumber()
+    idPaisOrigenCoberturaSeg: number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El pais debe tener minimo 50 caracteres'})
-    paisDestinoCoberturaSeg: string;
+    @IsNumber()
+    idPaisDestinoCoberturaSeg: number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El estado debe tener minimo 50 caracteres'})
-    estadoOrigenCoberturaSeg: string;
+    @IsNumber()
+    idEstadoOrigenCoberturaSeg: number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El estado debe tener minimo 50 caracteres'})
-    estadoDestinoCoberturaSeg: string;
+    @IsNumber()
+    idEstadoDestinoCoberturaSeg: number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El municipio debe tener minimo 50 caracteres'})
-    municipioOrigenCoberturaSeg: string;
+    @IsNumber()
+    idMunicipioOrigenCoberturaSeg: number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El municipio debe tener minimo 50 caracteres'})
-    municipioDestinoCoberturaSeg: string;
+    @IsNumber()
+    idMunicipioDestinoCoberturaSeg: number;
 
     @IsOptional()
     mercanciaSeg:string;
+
+    @IsNotEmpty()
+    @IsNumber()
+    idMercanciaSeg: number;
 
     @IsNotEmpty()
     @IsNumber()
@@ -158,6 +151,48 @@ export class CreateSegurosDto {
     @IsNotEmpty()
     @IsNumber()
     seguroContratadoSeg:number;   //basico/todoriesgo
+
+    @IsNotEmpty()   
+    cuotaAsignadaProvSeg?:number;
+
+    @IsNotEmpty()   
+    gastoExpedicionProvSeg?:number;
+
+    @IsNotEmpty()   
+    primaNetaMercanciaProvSeg?:number; 
+        
+    @IsNotEmpty()  
+    cuotaAsignadaSecoProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    cuotaAsignadaRefrigeradoProvSeg?:number; 
+
+    @IsNotEmpty()  
+    gastoExpedicionContenedorProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoContenedorUnoProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoContenedorDosProvSeg?:number; 
+        
+    @IsNotEmpty()  
+    costoPrimaNetaAgenteProvSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoPrimaTotalProvSeg?:number; 
+        
+    @IsNotEmpty()  
+    costoContenedorUnoClienteSeg?:number; 
+    
+    @IsNotEmpty()  
+    costoContenedorDosClienteSeg?:number; 
+    
+    @IsNotEmpty()  
+    cuotaAsignadaClienteSeg?:number; 
+
+    @IsNotEmpty() 
+    costoPrimaCobradaClienteSeg?:number;
 
     @IsOptional()
     medidaSeguridadSeg:number;

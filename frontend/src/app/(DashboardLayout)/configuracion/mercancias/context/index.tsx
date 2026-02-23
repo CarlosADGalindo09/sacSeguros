@@ -50,7 +50,9 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
         try {
             const addMercancia={
                 nomMercancia:formMercancia.nomMercancia?.trim(),
-                idTipoMercanciaM:formMercancia.idTipoMercanciaM
+                idTipoMercanciaM:formMercancia.idTipoMercanciaM,
+                valorMaximoM:formMercancia.valorMaximoM,
+                excluidoM:formMercancia.excluidoM
             };
 
             const response = await axios.post<tipoDataMercancia>(`${host.secret}/mercancias`,addMercancia,{withCredentials:true});
@@ -69,7 +71,9 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
         try {
             const updateMercancia={
                 nomMercancia:formMercancia.nomMercancia?.trim(),
-                idTipoMercanciaM:formMercancia.idTipoMercanciaM
+                idTipoMercanciaM:formMercancia.idTipoMercanciaM,
+                valorMaximoM:formMercancia.valorMaximoM,
+                excluidoM:formMercancia.excluidoM
             };
 
             const response = await axios.patch<tipoDataMercancia>(`${host.secret}/mercancias/${id}`,updateMercancia,{withCredentials:true});

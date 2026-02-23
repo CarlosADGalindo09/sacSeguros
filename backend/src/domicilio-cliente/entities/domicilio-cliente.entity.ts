@@ -27,10 +27,10 @@ export class DomicilioCliente {
     @Column({type:'varchar',length:65})
     calleDC:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numExteriorDC:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numInteriorDC?:string;
 
     @Column({type:'int'})

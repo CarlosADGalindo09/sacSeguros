@@ -32,10 +32,10 @@ export class Beneficiarios {
     @Column({type:'varchar',length:65})
     calleB:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numExteriorB:string;
 
-    @Column({type:'varchar',length:15})
+    @Column({type:'varchar',length:55})
     numInteriorB:string;
 
     @Column({type: 'int', default: 1})

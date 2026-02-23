@@ -25,6 +25,7 @@ import { tipoDataFormaPago } from '../../types/forma-pago/type-forma-pago';
 import { tipoDataCertificadoSeguro } from '../../types/certificado-seguro/type-certificado-seguro';
 import { formatToDate } from '@/app/api/globalFetcher';
 import { tipoDataProveedor } from '../../catalogos/proveedores/type/type-proveedor';
+import { tipoDataTipoMercancia } from '../../types/tipo-mercancia/type-tipo-mercancia';
 
 interface Alert {
     icon:string;
@@ -45,6 +46,7 @@ export type SeguroStore = {
     addSeguro: (inputs:any,formSeguro: Omit<tipoDataSeguro,'acciones'>) => Promise<void>;
     updateSeguro:(id:number,formSeguro: Omit<tipoDataSeguro,'acciones'>) => Promise<void>;
     deleteSeguro:(id:number) => Promise<void>;
+    deleteRegisterCajasContenedores:(id:number) => Promise<void>;
     clearAlert: ()=>void;
     //TABLAS DE SOLICITUDES
     //MERCANCIA
@@ -82,11 +84,15 @@ export type SeguroStore = {
     getPaises:()=> Promise<void>;
     paises:tipoDataPais[];
     getEstados:()=> Promise<void>;
+    getEstadosContenedor:()=> Promise<void>;
     estados:tipoDataEstado[];
     getMunicipios:()=> Promise<void>;
     municipios:tipoDataMunicipio[];
     getMercancias:()=> Promise<void>;
     mercancias:tipoDataMercancia[];
+    tiposMercancias:tipoDataTipoMercancia[];
+    getTiposMercancias:()=> Promise<void>;
+    addMercanciasAdicional: (formMercancia: Omit<tipoDataMercancia,'acciones'>) => Promise<void>; 
     getEmpaques:()=> Promise<void>;
     addEmpaqueAdicional: (nomEmpaque: string) => Promise<void>;
     empaques:tipoDataEmpaque[];
@@ -146,7 +152,6 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         set({loading:true,error:null});
         try {
             const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/seguros`,{withCredentials:true});
-
             set({
                 seguros:response.data,
                 loading:false
@@ -188,6 +193,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         numContenedorSeg:input.numContenedorSeg?.trim(),
                         idContenedorSeg:input.idContenedorSeg,
                         remolqueFullSeg:formSeguro.remolqueFullSeg,
+                        cargaSobredimensionadaSeg:formSeguro.cargaSobredimensionadaSeg,
                         aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                         fechaCoberturaSeg:formSeguro.fechaCoberturaSeg,
                         horaCoberturaSeg:formSeguro.horaCoberturaSeg,
@@ -206,21 +212,22 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         idEmbarqueSeg:formSeguro.idEmbarqueSeg,
                         tieneGpsSeg:formSeguro.tieneGpsSeg,
                         idTrasladoSeg:formSeguro.idTrasladoSeg,
-                        paisOrigenSeg:formSeguro.paisOrigenSeg?.trim(),
+                        idPaisOrigenSeg:formSeguro.idPaisOrigenSeg,
                         referenciaSeg:formSeguro.referenciaSeg?.trim(),
-                        paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg?.trim(),
-                        paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg?.trim(),
-                        estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg?.trim(),
-                        estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg?.trim(),
-                        municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg?.trim(),
-                        municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg?.trim(),
+                        idPaisOrigenCoberturaSeg:formSeguro.idPaisOrigenCoberturaSeg,
+                        idPaisDestinoCoberturaSeg:formSeguro.idPaisDestinoCoberturaSeg,
+                        idEstadoOrigenCoberturaSeg:formSeguro.idEstadoOrigenCoberturaSeg,
+                        idEstadoDestinoCoberturaSeg:formSeguro.idEstadoDestinoCoberturaSeg,
+                        idMunicipioOrigenCoberturaSeg:formSeguro.idMunicipioOrigenCoberturaSeg,
+                        idMunicipioDestinoCoberturaSeg:formSeguro.idMunicipioDestinoCoberturaSeg,
                         mercanciaSeg:formSeguro.mercanciaSeg?.trim(),
+                        idMercanciaSeg:formSeguro.idMercanciaSeg,
                         idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                         fechaLlegadaSeg:formSeguro.fechaLlegadaSeg,
                         idMonedaSeg:formSeguro.idMonedaSeg,
                         costoEmbarqueSeg:formSeguro.costoEmbarqueSeg,
                         estadoEmbarqueSeg:formSeguro.estadoEmbarqueSeg,
-                        seguroContratadoSeg:formSeguro.seguroContratadoSeg,
+                        seguroContratadoSeg:0,
                         medidaSeguridadSeg:formSeguro.medidaSeguridadSeg,
                         observacionSeg:formSeguro.observacionSeg?.trim(),
                         idClienteSeg:formSeguro.idClienteSeg,
@@ -242,6 +249,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         numContenedorSeg:input.numContenedorSeg?.trim(),
                         idContenedorSeg:input.idContenedorSeg,
                         remolqueFullSeg:formSeguro.remolqueFullSeg,
+                        cargaSobredimensionadaSeg:formSeguro.cargaSobredimensionadaSeg,
                         aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                         fechaCoberturaSeg:formSeguro.fechaCoberturaSeg,
                         horaCoberturaSeg:formSeguro.horaCoberturaSeg,
@@ -260,21 +268,22 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         idEmbarqueSeg:formSeguro.idEmbarqueSeg,
                         tieneGpsSeg:formSeguro.tieneGpsSeg,
                         idTrasladoSeg:formSeguro.idTrasladoSeg,
-                        paisOrigenSeg:formSeguro.paisOrigenSeg?.trim(),
+                        idPaisOrigenSeg:formSeguro.idPaisOrigenSeg,
                         referenciaSeg:formSeguro.referenciaSeg?.trim(),
-                        paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg?.trim(),
-                        paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg?.trim(),
-                        estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg?.trim(),
-                        estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg?.trim(),
-                        municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg?.trim(),
-                        municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg?.trim(),
+                        idPaisOrigenCoberturaSeg:formSeguro.idPaisOrigenCoberturaSeg,
+                        idPaisDestinoCoberturaSeg:formSeguro.idPaisDestinoCoberturaSeg,
+                        idEstadoOrigenCoberturaSeg:formSeguro.idEstadoOrigenCoberturaSeg,
+                        idEstadoDestinoCoberturaSeg:formSeguro.idEstadoDestinoCoberturaSeg,
+                        idMunicipioOrigenCoberturaSeg:formSeguro.idMunicipioOrigenCoberturaSeg,
+                        idMunicipioDestinoCoberturaSeg:formSeguro.idMunicipioDestinoCoberturaSeg,
                         mercanciaSeg:formSeguro.mercanciaSeg?.trim(),
+                        idMercanciaSeg:formSeguro.idMercanciaSeg,
                         idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                         fechaLlegadaSeg:formSeguro.fechaLlegadaSeg,
                         idMonedaSeg:formSeguro.idMonedaSeg,
                         costoEmbarqueSeg:formSeguro.costoEmbarqueSeg,
                         estadoEmbarqueSeg:formSeguro.estadoEmbarqueSeg,
-                        seguroContratadoSeg:formSeguro.seguroContratadoSeg,
+                        seguroContratadoSeg:0,
                         medidaSeguridadSeg:formSeguro.medidaSeguridadSeg,
                         observacionSeg:formSeguro.observacionSeg?.trim(),
                         idClienteSeg:formSeguro.idClienteSeg,
@@ -314,6 +323,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 numGuiaSeg:formSeguro.numGuiaSeg?.trim(),
                 numContenedorSeg:formSeguro.numContenedorSeg?.trim(),
                 remolqueFullSeg:formSeguro.remolqueFullSeg,
+                cargaSobredimensionadaSeg:formSeguro.cargaSobredimensionadaSeg,
                 aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                 fechaCoberturaSeg:formSeguro.fechaCoberturaSeg,
                 horaCoberturaSeg:formSeguro.horaCoberturaSeg,
@@ -332,15 +342,16 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idEmbarqueSeg:formSeguro.idEmbarqueSeg,
                 tieneGpsSeg:formSeguro.tieneGpsSeg,
                 idTrasladoSeg:formSeguro.idTrasladoSeg,
-                paisOrigenSeg:formSeguro.paisOrigenSeg?.trim(),
+                idPaisOrigenSeg:formSeguro.idPaisOrigenSeg,
                 referenciaSeg:formSeguro.referenciaSeg?.trim(),
-                paisOrigenCoberturaSeg:formSeguro.paisOrigenCoberturaSeg?.trim(),
-                paisDestinoCoberturaSeg:formSeguro.paisDestinoCoberturaSeg?.trim(),
-                estadoOrigenCoberturaSeg:formSeguro.estadoOrigenCoberturaSeg?.trim(),
-                estadoDestinoCoberturaSeg:formSeguro.estadoDestinoCoberturaSeg?.trim(),
-                municipioOrigenCoberturaSeg:formSeguro.municipioOrigenCoberturaSeg?.trim(),
-                municipioDestinoCoberturaSeg:formSeguro.municipioDestinoCoberturaSeg?.trim(),
+                idPaisOrigenCoberturaSeg:formSeguro.idPaisOrigenCoberturaSeg,
+                idPaisDestinoCoberturaSeg:formSeguro.idPaisDestinoCoberturaSeg,
+                idEstadoOrigenCoberturaSeg:formSeguro.idEstadoOrigenCoberturaSeg,
+                idEstadoDestinoCoberturaSeg:formSeguro.idEstadoDestinoCoberturaSeg,
+                idMunicipioOrigenCoberturaSeg:formSeguro.idMunicipioOrigenCoberturaSeg,
+                idMunicipioDestinoCoberturaSeg:formSeguro.idMunicipioDestinoCoberturaSeg,
                 mercanciaSeg:formSeguro.mercanciaSeg?.trim(),
+                idMercanciaSeg:formSeguro.idMercanciaSeg,
                 idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                 fechaLlegadaSeg:formSeguro.fechaLlegadaSeg,
                 idMonedaSeg:formSeguro.idMonedaSeg,
@@ -370,6 +381,20 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
+        } catch (error:any) {
+            set({error:'Error al eliminar el registro',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    deleteRegisterCajasContenedores: async(id)=>{
+        set({loading:true,error:null});
+        try {
+            await axios.delete(`${host.secret}/seguros/delete-contenedores-cajas/${id}`,{withCredentials:true});
+            /* set((state)=>({
+                seguros:state.seguros.filter((seguro)=>(seguro.idSeguro!==id)),
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
+            })); */
         } catch (error:any) {
             set({error:'Error al eliminar el registro',loading:false,
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
@@ -833,11 +858,25 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },
+    getEstadosContenedor:async()=>{
+        set({loading:true,error:null});
+        const idPais=142;
+        try {
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados/${idPais}`,{withCredentials:true});
+            set({
+                estados:response.data,
+                loading:false
+            });
+        } catch (error:any) {
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
     estados:[],
     getMunicipios:async()=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios`,{withCredentials:true});
+            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios-seguros`,{withCredentials:true});
             set({
                 municipios:response.data,
                 loading:false
@@ -862,6 +901,41 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         }
     },
     mercancias:[],
+    tiposMercancias:[],
+    getTiposMercancias:async()=>{
+        set({loading:true,error:null});
+        try {
+            const response = await axios.get<tipoDataTipoMercancia[]>(`${host.secret}/tipo-mercancia`,{withCredentials:true});
+            set({
+                tiposMercancias:response.data,
+                loading:false
+            });
+        } catch (error:any) {
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    addMercanciasAdicional: async(formMercancia)=>{
+        set({loading:true,error:null});
+        try {
+            const addMercancia={
+                nomMercancia:formMercancia.nomMercancia?.trim(),
+                idTipoMercanciaM:formMercancia.idTipoMercanciaM,
+                valorMaximoM:formMercancia.valorMaximoM,
+                excluidoM:formMercancia.excluidoM
+            };
+
+            const response = await axios.post<tipoDataMercancia>(`${host.secret}/mercancias`,addMercancia,{withCredentials:true});
+            set((state)=>({
+                mercancias:[...state.mercancias,response.data],
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
+            }));
+        } catch (error:any) {
+            set({error:'Error al agregar el registro',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    }, 
     getEmpaques:async()=>{
         set({loading:true,error:null});
         try {
@@ -1254,7 +1328,6 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
         } catch (error:any) {
-            console.log(error)
             set({error:'Error al actualizar el registro',loading:false,
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }

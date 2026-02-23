@@ -72,11 +72,11 @@ export class CreateClientesDto {
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El num exterior debe tener minimo 1 caracteres'})
-    @MaxLength(10,{message: 'El num exterior debe tener maximo 10 caracteres'})
+    @MaxLength(50,{message: 'El num exterior debe tener maximo 50 caracteres'})
     numExteriorC:string;
 
     @IsString()
-    @MaxLength(10,{message: 'El num interior debe tener maximo 10 caracteres'})
+    @MaxLength(50,{message: 'El num interior debe tener maximo 50 caracteres'})
     numInteriorC?:string;
 
     @IsNotEmpty()

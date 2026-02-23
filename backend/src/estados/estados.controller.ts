@@ -4,13 +4,19 @@ import { CreateEstadosDto } from './dto/create-estados.dto';
 import { UpdateEstadosDto } from './dto/update-estados.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 
+@UseGuards(JwtAuthGuard)
 @Controller('estados')
 export class EstadosController {
   constructor(private readonly estadosService: EstadosService) {}
 
-  @UseGuards(JwtAuthGuard)
-  @Get(':id')
-  findAll(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idPais: number) {
-    return this.estadosService.findAll(idPais);
+  @Get()
+  findAll() {
+    return this.estadosService.findAll();
   }
+
+  @Get(':id')
+  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idPais: number) {
+    return this.estadosService.findAllId(idPais);
+  }
+
 }

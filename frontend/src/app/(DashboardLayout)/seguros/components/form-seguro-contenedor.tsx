@@ -36,6 +36,8 @@ import FormClientesBase from "./extras/form-cliente-base-extra";
 import { useSessionStore } from "@/app/auth/context";
 import clsx from "clsx";
 import { formatToTime } from "@/app/api/globalFetcher";
+import { tipoDataEstado } from "../../types/estado/type-estado";
+import { tipoDataMunicipio } from "../../types/municipio/type-municipio";
 
 interface SeguroConFormProp{
     seguroConToEdit?:Omit<tipoDataSeguro,'acciones'> | null;
@@ -53,13 +55,14 @@ interface ErrorMessage {
     horaCoberturaSegErr: string;
     fechaLlegadaSegErr: string;
     medidaSeguridadSegErr: string;
-    estadoOrigenCoberturaSegErr: string;
-    municipioOrigenCoberturaSegErr: string;
-    estadoDestinoCoberturaSegErr: string;
-    municipioDestinoCoberturaSegErr: string;
+    idEstadoOrigenCoberturaSegErr: string;
+    idMunicipioOrigenCoberturaSegErr: string;
+    idEstadoDestinoCoberturaSegErr: string;
+    idMunicipioDestinoCoberturaSegErr: string;
     idClienteSegErr: string;
     idDomicilioClienteSegErr: string;
 }
+
 const errorMessage: ErrorMessage = {
     idClienteBaseSegErr:"",
     idBeneficiarioSegErr: "",
@@ -71,30 +74,45 @@ const errorMessage: ErrorMessage = {
     horaCoberturaSegErr: "",
     fechaLlegadaSegErr: "",
     medidaSeguridadSegErr: "",
-    estadoOrigenCoberturaSegErr: "",
-    municipioOrigenCoberturaSegErr: "",
-    estadoDestinoCoberturaSegErr: "",
-    municipioDestinoCoberturaSegErr: "",
+    idEstadoOrigenCoberturaSegErr: "",
+    idMunicipioOrigenCoberturaSegErr: "",
+    idEstadoDestinoCoberturaSegErr: "",
+    idMunicipioDestinoCoberturaSegErr: "",
     idClienteSegErr: "",
     idDomicilioClienteSegErr: "",
 };
+    
+const sinEstado:tipoDataEstado[] = [{
+    idEstado:-1,
+    idPaisE:-1,
+    nomEstado:'No hay datos'
+}];
+
+const sinMunicipio:tipoDataMunicipio[] = [{
+    idMunicipio:-1,
+    idEstadoM:-1,
+    nomMunicipio:'No hay datos'
+}];
 
 const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) => {
-    const {addSeguro,updateSeguro,clientesBase,getClientesBase,beneficiarios,getBeneficiarios,getBeneficiariosClienteBase,clientes,getClientes,getClientesClienteBase,domiciliosClientes,getDomiciliosClientes,estados,getEstados,municipios,getMunicipios,contenedores,carreteras,alert,clearAlert,verifyNumContenedorContenedor}=useSeguroStore();
+    const {addSeguro,updateSeguro,clientesBase,getClientesBase,beneficiarios,getBeneficiarios,getBeneficiariosClienteBase,clientes,getClientes,getClientesClienteBase,domiciliosClientes,getDomiciliosClientes,estados,getEstadosContenedor,municipios,getMunicipios,contenedores,carreteras,alert,clearAlert,verifyNumContenedorContenedor}=useSeguroStore();
     const [idClienteBaseSeg,setIdClienteBaseSeg]=useState(seguroConToEdit?.idClienteBaseSeg || -1);
     const [idBeneficiarioSeg,setIdBeneficiarioSeg]=useState(seguroConToEdit?.idBeneficiarioSeg || -1);
     const [nomBeneficiarioDosSeg,setNomBeneficiarioDosSeg]=useState(seguroConToEdit?.nomBeneficiarioDosSeg || '');
     const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(seguroConToEdit?.fechaLlegadaSeg || '');  
-
     const [numGuiaSeg,setNumGuiaSeg]=useState(seguroConToEdit?.numGuiaSeg || '');
     const [numContenedorSeg,setNumContenedorSeg]=useState(seguroConToEdit?.numContenedorSeg || '');
     const [idContenedorSeg,setIdContenedorSeg]=useState(seguroConToEdit?.idContenedorSeg || -1);
     const [fechaCoberturaSeg,setFechaCoberturaSeg]=useState(seguroConToEdit?.fechaCoberturaSeg || '');
     const [horaCoberturaSeg,setHoraCoberturaSeg]=useState(seguroConToEdit?.horaCoberturaSeg || '');
-    const [medidaSeguridadSeg,setMedidaSeguridadSeg]=useState(seguroConToEdit?.medidaSeguridadSeg || -1);const [estadoOrigenCoberturaSeg,setEstadoOrigenCoberturaSeg]=useState(seguroConToEdit?.estadoOrigenCoberturaSeg || '');
-    const [estadoDestinoCoberturaSeg,setEstadoDestinoCoberturaSeg]=useState(seguroConToEdit?.estadoDestinoCoberturaSeg || '');
-    const [municipioOrigenCoberturaSeg,setMunicipioOrigenCoberturaSeg]=useState(seguroConToEdit?.municipioOrigenCoberturaSeg || '');  
-    const [municipioDestinoCoberturaSeg,setMunicipioDestinoCoberturaSeg]=useState(seguroConToEdit?.municipioDestinoCoberturaSeg || '');  
+    const [medidaSeguridadSeg,setMedidaSeguridadSeg]=useState(seguroConToEdit?.medidaSeguridadSeg || -1);const [idEstadoOrigenCoberturaSeg,setIdEstadoOrigenCoberturaSeg]=useState(seguroConToEdit?.idEstadoOrigenCoberturaSeg || null);
+    const [estadoOrigenCoberturaSeg,setEstadoOrigenCoberturaSeg]=useState<tipoDataEstado | null>(null);
+    const [idEstadoDestinoCoberturaSeg,setIdEstadoDestinoCoberturaSeg]=useState(seguroConToEdit?.idEstadoDestinoCoberturaSeg || null);
+    const [estadoDestinoCoberturaSeg,setEstadoDestinoCoberturaSeg]=useState<tipoDataEstado | null>(null);
+    const [idMunicipioOrigenCoberturaSeg,setIdMunicipioOrigenCoberturaSeg]=useState(seguroConToEdit?.idMunicipioOrigenCoberturaSeg || null);  
+    const [municipioOrigenCoberturaSeg,setMunicipioOrigenCoberturaSeg]=useState<tipoDataMunicipio | null>(null);  
+    const [idMunicipioDestinoCoberturaSeg,setIdMunicipioDestinoCoberturaSeg]=useState(seguroConToEdit?.idMunicipioDestinoCoberturaSeg || null);  
+    const [municipioDestinoCoberturaSeg,setMunicipioDestinoCoberturaSeg]=useState<tipoDataMunicipio | null>(null);  
     const [idClienteSeg,setIdClienteSeg]=useState(seguroConToEdit?.idClienteSeg || -1);  
     const [idDomicilioClienteSeg,setIdDomicilioClienteSeg]=useState(seguroConToEdit?.idDomicilioClienteSeg || -1);  
     const [observacionSeg,setObservacionSeg]=useState(seguroConToEdit?.observacionSeg || '');  
@@ -103,16 +121,17 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
     //EXTRAS
     const [aceptoModeloSeg,setAceptoModeloSeg]=useState(true);  
     const [remolqueFullSeg,setRemolqueFullSeg]=useState(-1);
+    const [cargaSobredimensionadaSeg,setCargaSobredimensionadaSeg]=useState(2);
     const [aseguraContenedorSeg,setAseguraContenedorSeg]=useState(-1);
     const [idLineaTransporteSeg,setIdLineaTransporteSeg]=useState(-1);
     const [idVehiculoSeg,setIdVehiculoSeg]=useState(-1);
     const [idTransporteSeg,setIdTransporteSeg]=useState(-1);
     const [idEmbarqueSeg,setIdEmbarqueSeg]=useState(-1);
-    const [tieneGpsSeg,setTieneGpsSeg]=useState(-1);
+    const [tieneGpsSeg,setTieneGpsSeg]=useState(true);
     const [idTrasladoSeg,setIdTrasladoSeg]=useState(-1);
-    const [paisOrigenSeg,setPaisOrigenSeg]=useState('pais');
-    const [paisOrigenCoberturaSeg,setPaisOrigenCoberturaSeg]=useState('pais');
-    const [paisDestinoCoberturaSeg,setPaisDestinoCoberturaSeg]=useState('pais');
+    const [idPaisOrigenSeg,setIdPaisOrigenSeg]=useState(-1);
+    const [idPaisOrigenCoberturaSeg,setIdPaisOrigenCoberturaSeg]=useState(-1);
+    const [idPaisDestinoCoberturaSeg,setIdPaisDestinoCoberturaSeg]=useState(-1);
     const [idMercanciaSeg,setIdMercanciaSeg]=useState(-1);  
     const [idEmpaqueSeg,setIdEmpaqueSeg]=useState(-1);
     const [idMonedaSeg,setIdMonedaSeg]=useState(-1);  
@@ -123,10 +142,14 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
     const [isModalOpenBeneficiarios,setIsModalOpenBeneficiarios]=useState(false);
     const [isModalOpenClientes,setIsModalOpenClientes]=useState(false);
     const [isModalOpenDomiciliosClientes,setIsModalOpenDomiciliosClientes]=useState(false);
-    const [queryEstadoOrigenCobertura, setQueryEstadoOrigenCobertura] = useState<string>("");
-    const [queryMunicipioOrigenCobertura, setQueryMunicipioOrigenCobertura] = useState<string>("");
-    const [queryEstadoDestinoCobertura, setQueryEstadoDestinoCobertura] = useState<string>("");
-    const [queryMunicipioDestinoCobertura, setQueryMunicipioDestinoCobertura] = useState<string>("");
+    const [queryidEstadoOrigenCobertura, setQueryidEstadoOrigenCobertura] = useState<string>("");
+    const [queryidMunicipioOrigenCobertura, setQueryidMunicipioOrigenCobertura] = useState<string>("");
+    const [queryidEstadoDestinoCobertura, setQueryidEstadoDestinoCobertura] = useState<string>("");
+    const [queryidMunicipioDestinoCobertura, setQueryidMunicipioDestinoCobertura] = useState<string>("");
+    const [estadoOrigenSeleccionado, setEstadoOrigenSeleccionado] = useState<tipoDataEstado[]>(estados?.filter((estado)=>(estado.idPaisE===142)));
+    const [municipioOrigenSeleccionado, setMunicipioOrigenSeleccionado] = useState<tipoDataMunicipio[]>(sinMunicipio);
+    const [estadoDestinoSeleccionado, setEstadoDestinoSeleccionado] = useState<tipoDataEstado[]>(estados?.filter((estado)=>(estado.idPaisE===142)));
+    const [municipioDestinoSeleccionado, setMunicipioDestinoSeleccionado] = useState<tipoDataMunicipio[]>(sinMunicipio);
     const {user}=useSessionStore();
     const userNew=JSON.parse(user);
     /* NUEVO */
@@ -176,10 +199,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
             horaCoberturaSegErr: "",
             fechaLlegadaSegErr: "",
             medidaSeguridadSegErr: "",
-            estadoOrigenCoberturaSegErr: "",
-            municipioOrigenCoberturaSegErr: "",
-            estadoDestinoCoberturaSegErr: "",
-            municipioDestinoCoberturaSegErr: "",
+            idEstadoOrigenCoberturaSegErr: "",
+            idMunicipioOrigenCoberturaSegErr: "",
+            idEstadoDestinoCoberturaSegErr: "",
+            idMunicipioDestinoCoberturaSegErr: "",
             idClienteSegErr: "",
             idDomicilioClienteSegErr: "",
         }; 
@@ -209,10 +232,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                     horaCoberturaSegErr: "",
                     fechaLlegadaSegErr: "",
                     medidaSeguridadSegErr: "",
-                    estadoOrigenCoberturaSegErr: "",
-                    municipioOrigenCoberturaSegErr: "",
-                    estadoDestinoCoberturaSegErr: "",
-                    municipioDestinoCoberturaSegErr: "",
+                    idEstadoOrigenCoberturaSegErr: "",
+                    idMunicipioOrigenCoberturaSegErr: "",
+                    idEstadoDestinoCoberturaSegErr: "",
+                    idMunicipioDestinoCoberturaSegErr: "",
                     idClienteSegErr: "",
                     idDomicilioClienteSegErr: "",
                 }; 
@@ -233,10 +256,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                 horaCoberturaSegErr: "",
                 fechaLlegadaSegErr: "",
                 medidaSeguridadSegErr: "",
-                estadoOrigenCoberturaSegErr: "",
-                municipioOrigenCoberturaSegErr: "",
-                estadoDestinoCoberturaSegErr: "",
-                municipioDestinoCoberturaSegErr: "",
+                idEstadoOrigenCoberturaSegErr: "",
+                idMunicipioOrigenCoberturaSegErr: "",
+                idEstadoDestinoCoberturaSegErr: "",
+                idMunicipioDestinoCoberturaSegErr: "",
                 idClienteSegErr: "",
                 idDomicilioClienteSegErr: "",
             }; 
@@ -246,60 +269,80 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
         }
     };
 
-    const filterEstadoOrigenCobertura = useMemo(() => {
-        if (!queryEstadoOrigenCobertura) return estados;
-        return estados.filter(p =>
-            p.nomEstado?.toUpperCase().includes(queryEstadoOrigenCobertura.toUpperCase())
-        );
-    }, [queryEstadoOrigenCobertura, estados]);
+    const filteridEstadoOrigenCobertura = useMemo(() => {
+        if (!queryidEstadoOrigenCobertura) return estadoOrigenSeleccionado;
+        if (queryidEstadoOrigenCobertura.length>2){
+            return estadoOrigenSeleccionado.filter(p =>
+                p.nomEstado?.toUpperCase().includes(queryidEstadoOrigenCobertura.toUpperCase())
+            );
+        }else{
+            return sinEstado;
+        }
+    }, [queryidEstadoOrigenCobertura, estadoOrigenSeleccionado]);
 
-   /*  const filterEstadoOrigenCobertura =
-        queryEstadoOrigenCobertura === ""
-            ? estados
-            : estados.filter((estadoCobertura:any) => {
-                return estadoCobertura.nomEstado.toUpperCase().includes(queryEstadoOrigenCobertura.toUpperCase());
-            }); */
-
-    const selectEstadoOrigenCobertura = (valor:any) => {
-        setEstadoOrigenCoberturaSeg(valor);
-        setQueryEstadoOrigenCobertura(valor);
+    const selectidEstadoOrigenCobertura = (valor:any) => {
+        if(valor){
+            setEstadoOrigenCoberturaSeg(valor);
+            setIdEstadoOrigenCoberturaSeg(valor.idEstado);
+            const municipiosNew = municipios?.filter((municipio)=>(municipio.idEstadoM===valor.idEstado));
+            setMunicipioOrigenSeleccionado(municipiosNew)
+        }
     }; 
 
-    const filterMunicipioOrigenCobertura = useMemo(() => {
-        if (!queryMunicipioOrigenCobertura) return municipios;
-        return municipios.filter(p =>
-            p.nomMunicipio?.toUpperCase().includes(queryMunicipioOrigenCobertura.toUpperCase())
-        );
-    }, [queryMunicipioOrigenCobertura, municipios]);
+    const filteridMunicipioOrigenCobertura = useMemo(() => {
+        if (!queryidMunicipioOrigenCobertura) return municipioOrigenSeleccionado;
+        if(queryidMunicipioOrigenCobertura.length>2){
+            return municipioOrigenSeleccionado.filter(p =>
+                p.nomMunicipio?.toUpperCase().includes(queryidMunicipioOrigenCobertura.toUpperCase())
+            );
+        }else{
+            return sinMunicipio;
+        }
+    }, [queryidMunicipioOrigenCobertura, municipioOrigenSeleccionado]);
 
-
-    const selectMunicipioOrigenCobertura = (valor:any) => {
-        setMunicipioOrigenCoberturaSeg(valor);
-        setQueryMunicipioOrigenCobertura(valor);
+    const selectidMunicipioOrigenCobertura = (valor:any) => {
+        if(valor){
+            setMunicipioOrigenCoberturaSeg(valor);
+            setIdMunicipioOrigenCoberturaSeg(valor.idMunicipio);
+        }
     }; 
 
-    const filterEstadoDestinoCobertura = useMemo(() => {
-        if (!queryEstadoDestinoCobertura) return estados;
-        return estados.filter(p =>
-            p.nomEstado?.toUpperCase().includes(queryEstadoDestinoCobertura.toUpperCase())
-        );
-    }, [queryEstadoDestinoCobertura, estados]);
+    const filteridEstadoDestinoCobertura = useMemo(() => {
+        if (!queryidEstadoDestinoCobertura) return estadoDestinoSeleccionado;
+        if (queryidEstadoDestinoCobertura.length>2){
+            return estadoDestinoSeleccionado.filter(p =>
+                p.nomEstado?.toUpperCase().includes(queryidEstadoDestinoCobertura.toUpperCase())
+            );
+        }else{
+            return sinEstado;
+        }
+    }, [queryidEstadoDestinoCobertura, estadoDestinoSeleccionado]);
 
-    const selectEstadoDestinoCobertura = (valor:any) => {
-        setEstadoDestinoCoberturaSeg(valor);
-        setQueryEstadoDestinoCobertura(valor);
-    }; 
+    const selectidEstadoDestinoCobertura = (valor:any) => {
+        if(valor){
+            setEstadoDestinoCoberturaSeg(valor);
+            setIdEstadoDestinoCoberturaSeg(valor);
+            const municipiosNew = municipios?.filter((municipio)=>(municipio.idEstadoM===valor.idEstado));
+            setMunicipioDestinoSeleccionado(municipiosNew)
+        }
+    };  
 
-    const filterMunicipioDestinoCobertura = useMemo(() => {
-        if (!queryMunicipioDestinoCobertura) return municipios;
-        return municipios.filter(p =>
-            p.nomMunicipio?.toUpperCase().includes(queryMunicipioDestinoCobertura.toUpperCase())
-        );
-    }, [queryMunicipioDestinoCobertura, municipios]);
+    const filteridMunicipioDestinoCobertura = useMemo(() => {
+        if (!queryidMunicipioDestinoCobertura) return municipioDestinoSeleccionado;
+        if(queryidMunicipioDestinoCobertura.length>2){
+            return municipioDestinoSeleccionado.filter(p =>
+                p.nomMunicipio?.toUpperCase().includes(queryidMunicipioDestinoCobertura.toUpperCase())
+            );
+        }else{
+            return sinMunicipio;
+        }
+    }, [queryidMunicipioDestinoCobertura, municipioDestinoSeleccionado]);
 
-    const selectMunicipioDestinoCobertura = (valor:any) => {
-        setMunicipioDestinoCoberturaSeg(valor);
-        setQueryMunicipioDestinoCobertura(valor);
+    const selectidMunicipioDestinoCobertura = (valor:any) => {
+        if(valor){
+            setMunicipioDestinoCoberturaSeg(valor);
+            setIdMunicipioDestinoCoberturaSeg(valor.idMunicipio);
+        }
     }; 
 
     /* CERRAMOS LA VENTANA MODAL DE CLIENTE BASE */
@@ -367,10 +410,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
             horaCoberturaSegErr: "",
             fechaLlegadaSegErr: "",
             medidaSeguridadSegErr: "",
-            estadoOrigenCoberturaSegErr: "",
-            municipioOrigenCoberturaSegErr: "",
-            estadoDestinoCoberturaSegErr: "",
-            municipioDestinoCoberturaSegErr: "",
+            idEstadoOrigenCoberturaSegErr: "",
+            idMunicipioOrigenCoberturaSegErr: "",
+            idEstadoDestinoCoberturaSegErr: "",
+            idMunicipioDestinoCoberturaSegErr: "",
             idClienteSegErr: "",
             idDomicilioClienteSegErr: "",
         };
@@ -390,10 +433,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                 horaCoberturaSegErr: "",
                 fechaLlegadaSegErr: "",
                 medidaSeguridadSegErr: "",
-                estadoOrigenCoberturaSegErr: "",
-                municipioOrigenCoberturaSegErr: "",
-                estadoDestinoCoberturaSegErr: "",
-                municipioDestinoCoberturaSegErr: "",
+                idEstadoOrigenCoberturaSegErr: "",
+                idMunicipioOrigenCoberturaSegErr: "",
+                idEstadoDestinoCoberturaSegErr: "",
+                idMunicipioDestinoCoberturaSegErr: "",
                 idClienteSegErr: "",
                 idDomicilioClienteSegErr: "",
             };
@@ -533,10 +576,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
             horaCoberturaSegErr: "",
             fechaLlegadaSegErr: "",
             medidaSeguridadSegErr: "",
-            estadoOrigenCoberturaSegErr: "",
-            municipioOrigenCoberturaSegErr: "",
-            estadoDestinoCoberturaSegErr: "",
-            municipioDestinoCoberturaSegErr: "",
+            idEstadoOrigenCoberturaSegErr: "",
+            idMunicipioOrigenCoberturaSegErr: "",
+            idEstadoDestinoCoberturaSegErr: "",
+            idMunicipioDestinoCoberturaSegErr: "",
             idClienteSegErr: "",
             idDomicilioClienteSegErr: "",
         }; 
@@ -556,10 +599,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                 horaCoberturaSegErr: "",
                 fechaLlegadaSegErr: "",
                 medidaSeguridadSegErr: "",
-                estadoOrigenCoberturaSegErr: "",
-                municipioOrigenCoberturaSegErr: "",
-                estadoDestinoCoberturaSegErr: "",
-                municipioDestinoCoberturaSegErr: "",
+                idEstadoOrigenCoberturaSegErr: "",
+                idMunicipioOrigenCoberturaSegErr: "",
+                idEstadoDestinoCoberturaSegErr: "",
+                idMunicipioDestinoCoberturaSegErr: "",
                 idClienteSegErr: "",
                 idDomicilioClienteSegErr: "",
             };
@@ -606,10 +649,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
         horaCoberturaSegErr: "",
         fechaLlegadaSegErr: "",
         medidaSeguridadSegErr: "",
-        estadoOrigenCoberturaSegErr: "",
-        municipioOrigenCoberturaSegErr: "",
-        estadoDestinoCoberturaSegErr: "",
-        municipioDestinoCoberturaSegErr: "",
+        idEstadoOrigenCoberturaSegErr: "",
+        idMunicipioOrigenCoberturaSegErr: "",
+        idEstadoDestinoCoberturaSegErr: "",
+        idMunicipioDestinoCoberturaSegErr: "",
         idClienteSegErr: "",
         idDomicilioClienteSegErr: "",
     };
@@ -643,17 +686,17 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
     } else if (!fechaLlegadaSeg){
         error.fechaLlegadaSegErr = "Campo obligatorio";
         setErrorMessages(error);
-    } else if (!estadoOrigenCoberturaSeg){
-        error.estadoOrigenCoberturaSegErr = "Campo obligatorio";
+    } else if (!idEstadoOrigenCoberturaSeg){
+        error.idEstadoOrigenCoberturaSegErr = "Campo obligatorio";
         setErrorMessages(error);
-    } else if (!estadoDestinoCoberturaSeg){
-        error.estadoDestinoCoberturaSegErr = "Campo obligatorio";
+    } else if (!idEstadoDestinoCoberturaSeg){
+        error.idEstadoDestinoCoberturaSegErr = "Campo obligatorio";
         setErrorMessages(error);
-    } else if (!municipioOrigenCoberturaSeg){
-        error.municipioOrigenCoberturaSegErr = "Campo obligatorio";
+    } else if (!idMunicipioOrigenCoberturaSeg){
+        error.idMunicipioOrigenCoberturaSegErr = "Campo obligatorio";
         setErrorMessages(error);
-    } else if (!municipioDestinoCoberturaSeg){
-        error.municipioDestinoCoberturaSegErr = "Campo obligatorio";
+    } else if (!idMunicipioDestinoCoberturaSeg){
+        error.idMunicipioDestinoCoberturaSegErr = "Campo obligatorio";
         setErrorMessages(error);
     } else if (medidaSeguridadSeg==-1){
         error.medidaSeguridadSegErr = "Campo obligatorio";
@@ -677,10 +720,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
             horaCoberturaSegErr: "",
             fechaLlegadaSegErr: "",
             medidaSeguridadSegErr: "",
-            estadoOrigenCoberturaSegErr: "",
-            municipioOrigenCoberturaSegErr: "",
-            estadoDestinoCoberturaSegErr: "",
-            municipioDestinoCoberturaSegErr: "",
+            idEstadoOrigenCoberturaSegErr: "",
+            idMunicipioOrigenCoberturaSegErr: "",
+            idEstadoDestinoCoberturaSegErr: "",
+            idMunicipioDestinoCoberturaSegErr: "",
             idClienteSegErr: "",
             idDomicilioClienteSegErr: "",
         };
@@ -688,11 +731,11 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
         setErrorMessages(sinError);
       
         if(seguroConToEdit?.idSeguro){
-            const formSeguroCon = {idClienteBaseSeg,idBeneficiarioSeg,nomBeneficiarioDosSeg,numGuiaSeg,numContenedorSeg,idContenedorSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,estadoOrigenCoberturaSeg,estadoDestinoCoberturaSeg,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,medidaSeguridadSeg,idClienteSeg,idDomicilioClienteSeg,idTipoSeguroSeg,remolqueFullSeg,aseguraContenedorSeg,idLineaTransporteSeg,idVehiculoSeg,idTransporteSeg,idEmbarqueSeg,tieneGpsSeg,idTrasladoSeg,paisOrigenSeg,paisOrigenCoberturaSeg,paisDestinoCoberturaSeg,idMercanciaSeg,idEmpaqueSeg,idMonedaSeg,costoEmbarqueSeg,estadoEmbarqueSeg,seguroContratadoSeg,aceptoModeloSeg}
+            const formSeguroCon = {idClienteBaseSeg,idBeneficiarioSeg,nomBeneficiarioDosSeg,numGuiaSeg,numContenedorSeg,idContenedorSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,idEstadoOrigenCoberturaSeg,idEstadoDestinoCoberturaSeg,idMunicipioOrigenCoberturaSeg,idMunicipioDestinoCoberturaSeg,medidaSeguridadSeg,idClienteSeg,idDomicilioClienteSeg,idTipoSeguroSeg,remolqueFullSeg,cargaSobredimensionadaSeg,aseguraContenedorSeg,idLineaTransporteSeg,idVehiculoSeg,idTransporteSeg,idEmbarqueSeg,tieneGpsSeg,idTrasladoSeg,idPaisOrigenSeg,idPaisOrigenCoberturaSeg,idPaisDestinoCoberturaSeg,idMercanciaSeg,idEmpaqueSeg,idMonedaSeg,costoEmbarqueSeg,estadoEmbarqueSeg,seguroContratadoSeg,aceptoModeloSeg}
 
             await updateSeguro(seguroConToEdit.idSeguro,formSeguroCon);
         }else{
-            const formSeguroCon = {idClienteBaseSeg,idBeneficiarioSeg,nomBeneficiarioDosSeg,numGuiaSeg,idContenedorSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,estadoOrigenCoberturaSeg,estadoDestinoCoberturaSeg,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,medidaSeguridadSeg,idClienteSeg,idDomicilioClienteSeg,idTipoSeguroSeg,remolqueFullSeg,aseguraContenedorSeg,idLineaTransporteSeg,idVehiculoSeg,idTransporteSeg,idEmbarqueSeg,tieneGpsSeg,idTrasladoSeg,paisOrigenSeg,paisOrigenCoberturaSeg,paisDestinoCoberturaSeg,idMercanciaSeg,idEmpaqueSeg,idMonedaSeg,costoEmbarqueSeg,estadoEmbarqueSeg,aceptoModeloSeg,seguroContratadoSeg}
+            const formSeguroCon = {idClienteBaseSeg,idBeneficiarioSeg,nomBeneficiarioDosSeg,numGuiaSeg,idContenedorSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,idEstadoOrigenCoberturaSeg,idEstadoDestinoCoberturaSeg,idMunicipioOrigenCoberturaSeg,idMunicipioDestinoCoberturaSeg,medidaSeguridadSeg,idClienteSeg,idDomicilioClienteSeg,idTipoSeguroSeg,remolqueFullSeg,aseguraContenedorSeg,idLineaTransporteSeg,idVehiculoSeg,idTransporteSeg,idEmbarqueSeg,tieneGpsSeg,idTrasladoSeg,idPaisOrigenSeg,idPaisOrigenCoberturaSeg,idPaisDestinoCoberturaSeg,idMercanciaSeg,idEmpaqueSeg,idMonedaSeg,costoEmbarqueSeg,estadoEmbarqueSeg,aceptoModeloSeg,seguroContratadoSeg}
 
             await addSeguro(inputsNumContenedor,formSeguroCon);
         }
@@ -703,14 +746,37 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
     useEffect(() => {
         //CARGAMOS LA LISTA DE REGISTROS 
         getClientesBase();
-        getEstados();
+        getEstadosContenedor();
         getMunicipios();
 
         if(userNew.idPerfilU===3){
             getBeneficiarios(Number(userNew.idUsuario));
             getClientes(Number(userNew.idUsuario));
         }
-    }, [getBeneficiarios,getClientesBase,getEstados,getMunicipios,getClientes]);
+    }, [getBeneficiarios,getClientesBase,getEstadosContenedor,getMunicipios,getClientes]);
+
+    useEffect(() => {
+    
+            if(seguroConToEdit?.idEstadoOrigenCoberturaSeg){
+                const estadosNew = estados?.find((estado)=>(estado.idEstado===seguroConToEdit?.idEstadoOrigenCoberturaSeg));
+                setEstadoOrigenCoberturaSeg(estadosNew || null);
+            }
+    
+            if(seguroConToEdit?.idEstadoDestinoCoberturaSeg){
+                const estadosNew = estados?.find((estado)=>(estado.idEstado===seguroConToEdit?.idEstadoDestinoCoberturaSeg));
+                setEstadoDestinoCoberturaSeg(estadosNew || null);
+            }
+    
+            if(seguroConToEdit?.idMunicipioOrigenCoberturaSeg){
+                const municipiosNew = municipios?.find((municipio)=>(municipio.idMunicipio===seguroConToEdit?.idMunicipioOrigenCoberturaSeg));
+                setMunicipioOrigenCoberturaSeg(municipiosNew || null);
+            }
+    
+            if(seguroConToEdit?.idMunicipioDestinoCoberturaSeg){
+                const municipiosNew = municipios?.find((municipio)=>(municipio.idMunicipio===seguroConToEdit?.idMunicipioDestinoCoberturaSeg));
+                setMunicipioDestinoCoberturaSeg(municipiosNew || null);
+            }
+        }, []);
 
     useEffect(() => {
         //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
@@ -725,7 +791,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
 /* useEffect(()=>{
     //CARGAMOS LA LISTA DE REGISTROS
     getClientesBase();
-    getEstados();
+    getEstadosContenedor();
     getMunicipios();
 
     if(userNew.idPerfilU===3){
@@ -1094,8 +1160,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                 </label>
                                 <Combobox
                                 value={estadoOrigenCoberturaSeg}
-                                onChange={(value) => setEstadoOrigenCoberturaSeg(value || '')}
-                                /* onClose={() => setQueryPaisOrigenCobertura("")} */
+                                onChange={(value) => selectidEstadoOrigenCobertura(value)}
+                                onClose={() => setQueryidEstadoOrigenCobertura("")}
                                 >
                                     <div className="relative">
                                         <ComboboxInput
@@ -1103,8 +1169,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                             "w-full ui-form-control rounded-md p-2 text-black",
                                             "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
                                         )}
-                                        displayValue={(estadoOrigenCobertura: any) => estadoOrigenCobertura || queryEstadoOrigenCobertura}
-                                        onChange={(event) => selectEstadoOrigenCobertura(event.target.value.toUpperCase())}
+                                        displayValue={(estadoOrigenCobertura: any) => estadoOrigenCobertura?.nomEstado}
+                                        onChange={(event) => setQueryidEstadoOrigenCobertura(event.target.value)}
                                         />
                                         <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
                                         <Icon icon="solar:alt-arrow-down-outline" height={20} />
@@ -1119,10 +1185,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                         "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                         )}
                                     >
-                                        {filterEstadoOrigenCobertura.map((estadoOrigenCobertura) => (
+                                        {filteridEstadoOrigenCobertura.map((estadoOrigenCobertura) => (
                                         <ComboboxOption
                                             key={estadoOrigenCobertura.idEstado}
-                                            value={estadoOrigenCobertura.nomEstado}
+                                            value={estadoOrigenCobertura}
                                             className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
                                         >
                                             <Icon
@@ -1137,7 +1203,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                         ))}
                                     </ComboboxOptions>
                                 </Combobox>
-                                <span className="text-red-500">{errorMessages.estadoOrigenCoberturaSegErr}</span>
+                                <span className="text-red-500">{errorMessages.idEstadoOrigenCoberturaSegErr}</span>
                             </div>
 
                             <div className="md:col-span-6 col-span-12">
@@ -1147,8 +1213,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
 
                                 <Combobox
                                     value={municipioOrigenCoberturaSeg}
-                                    onChange={(value) => setMunicipioOrigenCoberturaSeg(value || '')}
-                                    /* onClose={() => setQueryPaisOrigenCobertura("")} */
+                                    onChange={(value) => selectidMunicipioOrigenCobertura(value)}
+                                    onClose={() => setQueryidMunicipioOrigenCobertura("")} 
                                     >
                                         <div className="relative">
                                             <ComboboxInput
@@ -1156,8 +1222,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                                 "w-full ui-form-control rounded-md p-2 text-black",
                                                 "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
                                             )}
-                                            displayValue={(municipioOrigenCobertura: any) => municipioOrigenCobertura || queryMunicipioOrigenCobertura}
-                                            onChange={(event) => selectMunicipioOrigenCobertura(event.target.value.toUpperCase())}
+                                            displayValue={(municipioOrigenCobertura: any) => municipioOrigenCobertura?.nomMunicipio}
+                                            onChange={(event) => setQueryidMunicipioOrigenCobertura(event.target.value)}
                                             />
                                             <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
                                             <Icon icon="solar:alt-arrow-down-outline" height={20} />
@@ -1172,10 +1238,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                             "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                             )}
                                         >
-                                            {filterMunicipioOrigenCobertura.map((municipioOrigenCobertura) => (
+                                            {filteridMunicipioOrigenCobertura.map((municipioOrigenCobertura) => (
                                             <ComboboxOption
                                                 key={municipioOrigenCobertura.idMunicipio}
-                                                value={municipioOrigenCobertura.nomMunicipio}
+                                                value={municipioOrigenCobertura}
                                                 className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
                                             >
                                                 <Icon
@@ -1190,7 +1256,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                             ))}
                                         </ComboboxOptions>
                                 </Combobox>
-                                <span className="text-red-500">{errorMessages.municipioOrigenCoberturaSegErr}</span>
+                                <span className="text-red-500">{errorMessages.idMunicipioOrigenCoberturaSegErr}</span>
                             </div>
                         </CardContent>
                     </Card>
@@ -1211,8 +1277,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
 
                                 <Combobox
                                     value={estadoDestinoCoberturaSeg}
-                                    onChange={(value) => setEstadoDestinoCoberturaSeg(value || '')}
-                                    /* onClose={() => setQueryPaisDestinoCobertura("")} */
+                                    onChange={(value) => selectidEstadoDestinoCobertura(value)}
+                                    onClose={() => setQueryidEstadoDestinoCobertura("")}
                                     >
                                         <div className="relative">
                                             <ComboboxInput
@@ -1220,8 +1286,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                                 "w-full ui-form-control rounded-md p-2 text-black",
                                                 "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
                                             )}
-                                            displayValue={(estadoDestinoCobertura: any) => estadoDestinoCobertura || queryEstadoDestinoCobertura}
-                                            onChange={(event) => selectEstadoDestinoCobertura(event.target.value.toUpperCase())}
+                                            displayValue={(estadoDestinoCobertura: any) => estadoDestinoCobertura?.nomEstado}
+                                            onChange={(event) => setQueryidEstadoDestinoCobertura(event.target.value)}
                                             />
                                             <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
                                             <Icon icon="solar:alt-arrow-down-outline" height={20} />
@@ -1236,10 +1302,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                             "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                             )}
                                         >
-                                            {filterEstadoDestinoCobertura.map((estadoDestinoCobertura) => (
+                                            {filteridEstadoDestinoCobertura.map((estadoDestinoCobertura) => (
                                             <ComboboxOption
                                                 key={estadoDestinoCobertura.idEstado}
-                                                value={estadoDestinoCobertura.nomEstado}
+                                                value={estadoDestinoCobertura}
                                                 className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
                                             >
                                                 <Icon
@@ -1254,7 +1320,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                             ))}
                                         </ComboboxOptions>
                                 </Combobox>
-                                <span className="text-red-500">{errorMessages.estadoDestinoCoberturaSegErr}</span>
+                                <span className="text-red-500">{errorMessages.idEstadoDestinoCoberturaSegErr}</span>
                             </div>
 
                             <div className="md:col-span-6 col-span-12">
@@ -1264,8 +1330,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
 
                                 <Combobox
                                     value={municipioDestinoCoberturaSeg}
-                                    onChange={(value) => setMunicipioDestinoCoberturaSeg(value || '')}
-                                    /* onClose={() => setQueryPaisDestinoCobertura("")} */
+                                    onChange={(value) => selectidMunicipioDestinoCobertura(value)}
+                                    onClose={() => setQueryidMunicipioDestinoCobertura("")} 
                                     >
                                         <div className="relative">
                                             <ComboboxInput
@@ -1273,8 +1339,8 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                                 "w-full ui-form-control rounded-md p-2 text-black",
                                                 "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
                                             )}
-                                            displayValue={(municipioDestinoCobertura: any) => municipioDestinoCobertura || queryMunicipioDestinoCobertura}
-                                            onChange={(event) => selectMunicipioDestinoCobertura(event.target.value.toUpperCase())}
+                                            displayValue={(municipioDestinoCobertura: any) => municipioDestinoCobertura?.nomMunicipio}
+                                            onChange={(event) => setQueryidMunicipioDestinoCobertura(event.target.value)}
                                             />
                                             <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
                                             <Icon icon="solar:alt-arrow-down-outline" height={20} />
@@ -1289,10 +1355,10 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                             "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                             )}
                                         >
-                                            {filterMunicipioDestinoCobertura.map((municipioDestinoCobertura) => (
+                                            {filteridMunicipioDestinoCobertura.map((municipioDestinoCobertura) => (
                                             <ComboboxOption
                                                 key={municipioDestinoCobertura.idMunicipio}
-                                                value={municipioDestinoCobertura.nomMunicipio}
+                                                value={municipioDestinoCobertura}
                                                 className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
                                             >
                                                 <Icon
@@ -1307,7 +1373,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
                                             ))}
                                         </ComboboxOptions>
                                 </Combobox>
-                                <span className="text-red-500">{errorMessages.municipioDestinoCoberturaSegErr}</span>
+                                <span className="text-red-500">{errorMessages.idMunicipioDestinoCoberturaSegErr}</span>
                             </div>
                         </CardContent>
                     </Card>
