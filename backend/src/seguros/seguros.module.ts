@@ -12,9 +12,10 @@ import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { Mercancias } from 'src/mercancias/entities/mercancias.entity';
 import { Clientes } from 'src/clientes/entities/clientes.entity';
 import { CuotasProveedor } from 'src/cuotas-proveedor/entities/cuotas-proveedor.entity';
+import { Contenedores } from 'src/contenedores/entities/contenedores.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Seguros,Bitacora,ContenedorMercancia,CajaMercancia,Usuarios,Asegurados,Mercancias,Clientes,CuotasProveedor])],
+  imports:[TypeOrmModule.forFeature([Seguros,Bitacora,ContenedorMercancia,CajaMercancia,Usuarios,Asegurados,Mercancias,Clientes,CuotasProveedor,Contenedores])],
   controllers: [SegurosController],
   providers: [SegurosService,JwtStrategy],
 })
