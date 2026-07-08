@@ -262,8 +262,13 @@ export class PdfCotizacionService {
         `;
 
         const browser = await puppeteer.launch({
+            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',//nuevo
             headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox']
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',//NUEVO
+            ]
         });
 
         const page = await browser.newPage();
@@ -410,8 +415,13 @@ export class PdfCotizacionService {
         `;
 
         const browser = await puppeteer.launch({
+            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',//nuevo
             headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox']
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',//NUEVO
+            ]
         });
 
         const page = await browser.newPage();
@@ -681,8 +691,13 @@ export class PdfCotizacionService {
         `;
 
         const browser = await puppeteer.launch({
+            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',//nuevo
             headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox']
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',//NUEVO
+            ]
         });
 
         const page = await browser.newPage();
