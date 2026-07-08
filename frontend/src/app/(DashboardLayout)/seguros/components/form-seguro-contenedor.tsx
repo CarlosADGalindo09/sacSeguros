@@ -94,7 +94,7 @@ const sinEstado:tipoDataEstado[] = [{
 }];
 
 const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) => {
-    const {addSeguroContenedorApar,updateSeguro,clientesBase,getClientesBase,beneficiarios,getBeneficiarios,getBeneficiariosClienteBase,clientes,getClientes,getClientesClienteBase,domiciliosClientes,getDomiciliosClientes,estadosContenedor,getEstados,contenedoresApar,getContenedores,carreteras,getCarreteras,cantidadContenedor,getCantidadContenedorApar,alert,clearAlert,verifyNumContenedor,loading}=useSeguroStore();
+    const {addSeguroContenedorApar,updateSeguro,clientesBase,getClientesBase,beneficiarios,getBeneficiarios,getBeneficiariosClienteBase,clientes,getClientes,getClientesClienteBase,domiciliosClientes,getDomiciliosClientes,getEstados,contenedoresApar,getContenedores,carreteras,getCarreteras,cantidadContenedor,getCantidadContenedorApar,alert,clearAlert,verifyNumContenedor,loading}=useSeguroStore();
 
     const [idClienteBaseSeg,setIdClienteBaseSeg]=useState(seguroConToEdit?.idClienteBaseSeg || null);
     const [clienteBaseSeg,setClienteBaseSeg]=useState<tipoDataClienteBase | null>(null);
@@ -821,7 +821,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
         getBeneficiariosClienteBase(0)
     }, []);
 
-    useEffect(() => {
+    /* useEffect(() => {
     
         setEstadoOrigenSeleccionado(estadosContenedor);
         setEstadoDestinoSeleccionado(estadosContenedor);
@@ -844,7 +844,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
             setEstadoDestinoCoberturaSeg(estadosNew || null);
         }
 
-    }, []);
+    }, []); */
 
     useEffect(() => {
         //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
