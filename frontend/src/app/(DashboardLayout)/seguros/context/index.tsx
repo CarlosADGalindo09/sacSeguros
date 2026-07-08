@@ -2244,8 +2244,12 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 }
             }
 
+            const contentType = responseSac.headers['content-type'];
+
             const blob = new Blob([responseSac.data], {
-            type: responseSac.headers['content-type'],
+            type: typeof contentType === 'string'
+                ? contentType
+                : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             });
 
             const url = window.URL.createObjectURL(blob);
