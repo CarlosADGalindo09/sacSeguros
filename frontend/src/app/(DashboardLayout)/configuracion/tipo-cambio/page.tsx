@@ -26,7 +26,7 @@ import { useTipoCambioStore } from "./context";
 import {tipoDataTipoCambio} from './type/type-tipo-cambio'
 import FormTipoCambio from "./components/form-tipo-cambio";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
+import { formatearComoPesos, formatearComoPesosTipoCambio, formatToDate } from "@/app/api/globalFetcher";
 
 const columnasTiposCambio = createColumnHelper<tipoDataTipoCambio>();
 
@@ -71,7 +71,7 @@ function page() {
     columnasTiposCambio.accessor("importeTC", {
       cell: (info:any) => (
         <p className="text-darklink dark:text-bodytext text-sm">
-          {formatearComoPesos(info.getValue())}
+          {formatearComoPesosTipoCambio(info.getValue())}
         </p>
       ),
       header: () => <span>Importe</span>,
@@ -197,7 +197,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getTipoCambio,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>
@@ -217,17 +217,6 @@ function page() {
                             onChange={(e) => setFilters(prev => ({ ...prev, nomMoneda: e.target.value }))}
                             className="form-control-input"
 
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="fechaAltaTC"
-                            type="text"
-                            name="fechaAltaTC"
-                            placeholder="Buscar por la fecha"
-                            value={filters.fechaAltaTC}
-                            onChange={(e) => setFilters(prev => ({ ...prev, fechaAltaTC: e.target.value }))}
-                            className="form-control-input"
                         />
                     </div>
                 </div>

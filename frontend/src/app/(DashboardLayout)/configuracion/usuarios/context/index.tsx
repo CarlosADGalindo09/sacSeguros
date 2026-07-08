@@ -54,10 +54,13 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
                 passwordU:formUsuario.passwordU,
                 idPerfilU:formUsuario.idPerfilU,
                 idEmpresaU:formUsuario.idEmpresaU,
+                btnCargaSafeLinkU:formUsuario.btnCargaSafeLinkU,
+                btnCargaDeducibleSafeLinkU:formUsuario.btnCargaDeducibleSafeLinkU,
+                btnContenedorSafeLinkU:formUsuario.btnContenedorSafeLinkU,
             };
             const response = await axios.post<tipoDataUsuario>(`${host.secret}/usuarios`,addUsuario,{withCredentials:true});
             set((state)=>({
-                usuarios:[...state.usuarios,response.data],
+                //usuarios:[...state.usuarios,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -72,13 +75,15 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
         try {
             const updateUsuario={
                 nomUsuario:formUsuario.nomUsuario?.trim(),
-                passwordU:formUsuario.passwordU,
                 idPerfilU:formUsuario.idPerfilU,
                 idEmpresaU:formUsuario.idEmpresaU,
+                btnCargaSafeLinkU:formUsuario.btnCargaSafeLinkU,
+                btnCargaDeducibleSafeLinkU:formUsuario.btnCargaDeducibleSafeLinkU,
+                btnContenedorSafeLinkU:formUsuario.btnContenedorSafeLinkU,
             };
             const response = await axios.patch<tipoDataUsuario>(`${host.secret}/usuarios/${id}`,updateUsuario,{withCredentials:true});
             set((state)=>({
-                usuarios:state.usuarios.map((usuario)=>(usuario.idUsuario===id ? response.data:usuario)),
+                //usuarios:state.usuarios.map((usuario)=>(usuario.idUsuario===id ? response.data:usuario)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -92,7 +97,7 @@ export const useUsuarioStore=create<UsuarioStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/usuarios/${id}`,{withCredentials:true});
             set((state)=>({
-                usuarios:state.usuarios.filter((usuario)=>(usuario.idUsuario!==id)),
+                //usuarios:state.usuarios.filter((usuario)=>(usuario.idUsuario!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

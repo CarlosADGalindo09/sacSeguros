@@ -59,5 +59,14 @@ export class UpdateCuotasProveedorDto {
     cuotaExpedicionContenedoresProvCP:number;
 
     @IsNotEmpty()
+    costoContenedorSecoUnoProvCP:number;
+
+    @IsNotEmpty()
+    costoContenedorSecoDosProvCP:number;
+
+    @IsNotEmpty()
+    costoContenedorRefrigeradoProvCP:number;
+
+    @IsNotEmpty()
     cuotaMinimaCargaProvCP:number;
 }

@@ -11,7 +11,7 @@ export class UpdateProveedoresDto {
     
     @IsNotEmpty()
     @IsString()
-    @MinLength(13,{message: 'El RFC debe tener minimo 13 caracteres'})
+    @MinLength(12,{message: 'El RFC debe tener minimo 12 caracteres'})
     @MaxLength(13,{message: 'El RFC debe tener maximo 13 caracteres'})
     rfcP:string;
 
@@ -39,16 +39,14 @@ export class UpdateProveedoresDto {
     codigoPostalP:string;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(250,{message: 'El pais debe tener maximo 250 caracteres'})
-    paisP:string;
+    @IsNumber()
+    @IsPositive()
+    idPaisP:number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(250,{message: 'El estado debe tener maximo 250 caracteres'})
-    estadoP:string;
+    @IsNumber()
+    @IsPositive()
+    idEstadoP:number;
 
     @IsNotEmpty()
     @IsString()

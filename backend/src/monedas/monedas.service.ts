@@ -3,7 +3,7 @@ import { CreateMonedasDto } from './dto/create-monedas.dto';
 import { UpdateMonedasDto } from './dto/update-monedas.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Monedas } from './entities/monedas.entity';
-import { Equal, Not, Repository } from 'typeorm';
+import { Equal, LessThan, Not, Repository } from 'typeorm';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { RegisterBitacoraMonedasDto } from './dto/register-bitacora-monedas.dto';
 
@@ -42,20 +42,22 @@ export class MonedasService {
     return this.monedasRepository.query(`SELECT * FROM monedas WHERE idEstatusM=1`);
   }
 
-  async findOne(id: number) {
+  async findAllId(idTipoSolicitud: number) {
 
-    const monedaFound=await this.monedasRepository.findOne({
-      where:{
-        idMoneda:id,
-        idEstatusM:1
-      }
-    });
-
-    if(!monedaFound){
-      throw new HttpException('La moneda no existe', HttpStatus.NOT_FOUND);//codigo 404
+    if(idTipoSolicitud===1){
+      return this.monedasRepository.find({
+        where:{
+          idEstatusM:1
+        }
+      });
+    }else{
+      return this.monedasRepository.find({
+        where:{
+          idMoneda:LessThan(3),
+          idEstatusM:1
+        }
+      });
     }
-
-    return monedaFound;
   }
 
   async update(id: number, moneda: UpdateMonedasDto,idUsuarioReq) {

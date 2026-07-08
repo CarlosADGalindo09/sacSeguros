@@ -22,6 +22,12 @@ export class TipoCambioController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('calculo-certificado')
+  findAllCalculoCertificado() {
+    return this.tipoCambioService.findAllCalculoCertificado();
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get(':id')
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.tipoCambioService.findOne(id);

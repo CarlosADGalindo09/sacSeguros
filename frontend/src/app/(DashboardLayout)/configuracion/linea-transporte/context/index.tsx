@@ -48,7 +48,7 @@ export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
             const addLineaTransporte={nomLineaTransporte:nomLineaTransporte?.trim()};
             const response = await axios.post<tipoDataLineaTransporte>(`${host.secret}/linea-transporte`,addLineaTransporte,{withCredentials:true});
             set((state)=>({
-                lineasTransporte:[...state.lineasTransporte,response.data],
+                //lineasTransporte:[...state.lineasTransporte,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -63,7 +63,7 @@ export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
             const updateLineaTransporte={nomLineaTransporte:nomLineaTransporte?.trim()};
             const response = await axios.patch<tipoDataLineaTransporte>(`${host.secret}/linea-transporte/${id}`,updateLineaTransporte,{withCredentials:true});
             set((state)=>({
-                lineasTransporte:state.lineasTransporte.map((lineaTransporte)=>(lineaTransporte.idLineaTransporte===id ? response.data:lineaTransporte)),
+                //lineasTransporte:state.lineasTransporte.map((lineaTransporte)=>(lineaTransporte.idLineaTransporte===id ? response.data:lineaTransporte)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -78,7 +78,7 @@ export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/linea-transporte/${id}`,{withCredentials:true});
             set((state)=>({
-                lineasTransporte:state.lineasTransporte.filter((lineaTransporte)=>(lineaTransporte.idLineaTransporte!==id)),
+                //lineasTransporte:state.lineasTransporte.filter((lineaTransporte)=>(lineaTransporte.idLineaTransporte!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

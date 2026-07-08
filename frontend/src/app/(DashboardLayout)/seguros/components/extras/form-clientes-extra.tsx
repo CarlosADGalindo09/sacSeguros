@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -8,6 +8,7 @@ import {
   Select,
   Alert,
   Checkbox,
+  Radio,
 } from "flowbite-react";
 import {
   Combobox,
@@ -22,6 +23,9 @@ import { tipoDataCliente } from "@/app/(DashboardLayout)/catalogos/clientes/type
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useSessionStore } from "@/app/auth/context";
 import clsx from "clsx";
+import { tipoDataPais } from "@/app/(DashboardLayout)/types/pais/type-pais";
+import { tipoDataEstado } from "@/app/(DashboardLayout)/types/estado/type-estado";
+import { formatearComoPesos } from "@/app/api/globalFetcher";
 
 interface ClienteFormProp{
     clienteToEdit?:Omit<tipoDataCliente,'acciones'> | null;
@@ -36,8 +40,8 @@ interface ErrorMessage {
     idFormaPagoCErr: string;
     correoCErr: string;
     codigoPostalCErr: string;
-    paisCErr: string;
-    estadoCErr: string;
+    idPaisCErr: string;
+    idEstadoCErr: string;
     municipioCErr: string;
     coloniaCErr: string;
     calleCErr: string;
@@ -45,21 +49,11 @@ interface ErrorMessage {
     numInteriorCErr: string;
     diasVencimientoCErr: string;
     cuotaBasicaNormalCErr: string;
-    cuotaBasicaVariosCErr: string;
-    cuotaBasicaMotoCErr: string;
-    cuotaBasicaVidrioCErr: string;
-    cuotaBasicaMineralesCErr: string;
     cuotaTodoRiesgoNormalCErr: string;
-    cuotaTodoRiesgoVariosCErr: string;
-    cuotaTodoRiesgoMotoCErr: string;
-    cuotaTodoRiesgoVidrioCErr: string;
-    cuotaTodoRiesgoMineralesCErr: string;
-    cuotaContenedorSecoUnoCErr: string;
-    cuotaContenedorSecoDosCErr: string;
-    cuotaContenedorRefrigeradoCErr: string;
     cuotaContenedorUnoCErr: string;
     cuotaContenedorDosCErr: string;
     calculoCuotaBasicaErr: string;
+    calcularContenedorSecoCErr: string;
 }
 
 const errorMessage: ErrorMessage = {
@@ -70,8 +64,8 @@ const errorMessage: ErrorMessage = {
     idFormaPagoCErr: "",
     correoCErr: "",
     codigoPostalCErr: "",
-    paisCErr: "",
-    estadoCErr: "",
+    idPaisCErr: "",
+    idEstadoCErr: "",
     municipioCErr: "",
     coloniaCErr: "",
     calleCErr: "",
@@ -79,161 +73,178 @@ const errorMessage: ErrorMessage = {
     numInteriorCErr: "",
     diasVencimientoCErr: "",
     cuotaBasicaNormalCErr: "",
-    cuotaBasicaVariosCErr: "",
-    cuotaBasicaMotoCErr: "",
-    cuotaBasicaVidrioCErr: "",
-    cuotaBasicaMineralesCErr: "",
     cuotaTodoRiesgoNormalCErr: "",
-    cuotaTodoRiesgoVariosCErr: "",
-    cuotaTodoRiesgoMotoCErr: "",
-    cuotaTodoRiesgoVidrioCErr: "",
-    cuotaTodoRiesgoMineralesCErr: "",
-    cuotaContenedorSecoUnoCErr: "",
-    cuotaContenedorSecoDosCErr: "",
-    cuotaContenedorRefrigeradoCErr: "",
     cuotaContenedorUnoCErr: "",
     cuotaContenedorDosCErr: "",
     calculoCuotaBasicaErr: "",
+    calcularContenedorSecoCErr: ""
 };
 
+const sinEstado:tipoDataEstado[] = [{
+    idEstado:-1,
+    idPaisE:-1,
+    claveEstado:'SE',
+    nomEstado:'No hay datos'
+}];
+
 const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
-    const {clientes,addClienteAdicional,clientesBase,regimenesFiscal,formasPago,paises,estados,municipios,codigosPostal,getClientesBase,getRegimenesFiscal,getFormasPago,getPaises,getEstados,getMunicipios,getCodigosPostal,alert}=useSeguroStore();
+    const {clientes,addClienteAdicional,clientesBase,regimenesFiscal,formasPago,paises,estadosClientes,codigosPostal,getClientesBase,getRegimenesFiscal,getFormasPago,getPaises,getEstados,getCodigosPostal,alert,getCantidadContenedorApar,cantidadContenedorCliente}=useSeguroStore();
+
     const [nomCliente,setNomCliente]=useState(clienteToEdit?.nomCliente || '');
-    const [rfcC,setRfcC]=useState(clienteToEdit?.rfcC || '');
-    const [correoC,setCorreoC]=useState(clienteToEdit?.correoC || '');
-    const [coloniaC,setColoniaC]=useState(clienteToEdit?.coloniaC || '');
-    const [calleC,setCalleC]=useState(clienteToEdit?.calleC || '');
-    const [numExteriorC,setNumExteriorC]=useState(clienteToEdit?.numExteriorC || '');
-    const [numInteriorC,setNumInteriorC]=useState(clienteToEdit?.numInteriorC || '');
-    const [diasVencimientoC,setDiasVencimientoC]=useState(clienteToEdit?.diasVencimientoC || '');
-    const [cuotaBasicaNormalC,setCuotaBasicaNormalC]=useState(clienteToEdit?.cuotaBasicaNormalC || 0);
-    const [cuotaBasicaVariosC,setCuotaBasicaVariosC]=useState(clienteToEdit?.cuotaBasicaVariosC || 0);
-    const [cuotaBasicaMotoC,setCuotaBasicaMotoC]=useState(clienteToEdit?.cuotaBasicaMotoC || 0);
-    const [cuotaBasicaVidrioC,setCuotaBasicaVidrioC]=useState(clienteToEdit?.cuotaBasicaVidrioC || 0);
-    const [cuotaBasicaMineralesC,setCuotaBasicaMineralesC]=useState(clienteToEdit?.cuotaBasicaMineralesC || 0);
-    const [cuotaTodoRiesgoNormalC,setCuotaTodoRiesgoNormalC]=useState(clienteToEdit?.cuotaTodoRiesgoNormalC || 0);
-    const [cuotaTodoRiesgoVariosC,setCuotaTodoRiesgoVariosC]=useState(clienteToEdit?.cuotaTodoRiesgoVariosC || 0);
-    const [cuotaTodoRiesgoMotoC,setCuotaTodoRiesgoMotoC]=useState(clienteToEdit?.cuotaTodoRiesgoMotoC || 0);
-    const [cuotaTodoRiesgoVidrioC,setCuotaTodoRiesgoVidrioC]=useState(clienteToEdit?.cuotaTodoRiesgoVidrioC || 0);
-    const [cuotaTodoRiesgoMineralesC,setCuotaTodoRiesgoMineralesC]=useState(clienteToEdit?.cuotaTodoRiesgoMineralesC || 0);
-    const [cuotaContenedorSecoUnoC,setCuotaContenedorSecoUnoC]=useState(clienteToEdit?.cuotaContenedorSecoUnoC || 0);
-    const [cuotaContenedorSecoDosC,setCuotaContenedorSecoDosC]=useState(clienteToEdit?.cuotaContenedorSecoDosC || 0);
-    const [cuotaContenedorRefrigeradoC,setCuotaContenedorRefrigeradoC]=useState(clienteToEdit?.cuotaContenedorRefrigeradoC || 0);
-    const [cuotaContenedorUnoC,setCuotaContenedorUnoC]=useState(clienteToEdit?.cuotaContenedorUnoC || 0);
-    const [cuotaContenedorDosC,setCuotaContenedorDosC]=useState(clienteToEdit?.cuotaContenedorDosC || 0);
-    const [calculoCuotaBasica,setCalculoCuotaBasica]=useState(clienteToEdit?.calculoCuotaBasica || false);
-    const [idClienteBaseC,setIdClienteBaseC]=useState(clienteToEdit?.idClienteBaseC || -1);
-    const [idRegimenFiscalC,setIdRegimenFiscalC]=useState(clienteToEdit?.idRegimenFiscalC || -1);
-    const [idFormaPagoC,setIdFormaPagoC]=useState(clienteToEdit?.idFormaPagoC || -1);
-    const [codigoPostalC,setCodigoPostalC]=useState(clienteToEdit?.codigoPostalC || '');
-    const [queryCodigoPostalC, setQueryCodigoPostalC] = useState<string>(clienteToEdit?.codigoPostalC || '');
-    const [paisC,setPaisC]=useState(clienteToEdit?.paisC || '');
-    const [estadoC,setEstadoC]=useState(clienteToEdit?.estadoC || '');
-    const [municipioC,setMunicipioC]=useState(clienteToEdit?.municipioC || '');
-    const [queryPaisC, setQueryPaisC] = useState<string>("");
-    const [queryEstadoC, setQueryEstadoC] = useState<string>("");
-    const [queryMunicipioC, setQueryMunicipioC] = useState<string>("");
-    const [errorMessages, setErrorMessages] = useState(errorMessage);
-    const {user}=useSessionStore();
-    const userNew=JSON.parse(user);
-
-    const filterPaisC =
-        queryPaisC === ""
-            ? paises
-            : paises.filter((PaisCobertura:any) => {
-                return PaisCobertura.nomPais.toUpperCase().includes(queryPaisC.toUpperCase());
-            });
-
-    const selectPaisC = (valor:any) => {
-        setPaisC(valor);
-        setQueryPaisC(valor);
-    }; 
-
-    const filterEstadoC =
-        queryEstadoC === ""
-            ? estados
-            : estados.filter((estadoCobertura:any) => {
-                return estadoCobertura.nomEstado.toUpperCase().includes(queryEstadoC.toUpperCase());
-            });
-
-    const selectEstadoC = (valor:any) => {
-        setEstadoC(valor);
-        setQueryEstadoC(valor);
-    }; 
-
-    const filterMunicipioC =
-        queryMunicipioC === ""
-            ? municipios
-            : municipios.filter((municipioCobertura:any) => {
-                return municipioCobertura.nomMunicipio.toUpperCase().includes(queryMunicipioC.toUpperCase());
-            });
-
-    const selectMunicipioC = (valor:any) => {
-        setMunicipioC(valor);
-        setQueryMunicipioC(valor);
-    };
-
-    const filterCodigoPostalC =
-        queryCodigoPostalC.length<3
-            ? ''
-            : codigosPostal.filter((codigoPostal:any) => {
-                return codigoPostal.nomCodigoPostal.toUpperCase().includes(queryCodigoPostalC.toUpperCase());
-            });     
-
-    //SE EJECUTA AL ESCRIBIR EN LA BUSQUEDA
-    const searchCodigoPostalC = (valor:any) => {
-        setCodigoPostalC(valor);
-        setQueryCodigoPostalC(valor);
-    };
-
-    //AL SELECCIONAR UNA OPCION DEL CODIGO POSTAL SE INSERTA A LOS CAMPOS
-    const selectCodigoPostalC = (valor:any) => {
-            setCodigoPostalC(valor.nomCodigoPostal);
-            setQueryCodigoPostalC(valor.nomCodigoPostal);
-            setEstadoC(valor.estadoCP);
-            setMunicipioC(valor.municipioCP);
-            setColoniaC(valor.coloniaCP);
-    };
-
-    //VERIFICAMOS SI EL RFC DEL CLIENTE YA SE AGREGO
-    const verificarRfcCliente = (rfcCliente:any) => {
-        if(clienteToEdit?.idCliente){
-            const foundCliente:any=clientes.find((cliente)=>(cliente.rfcC===rfcCliente && cliente.idCliente!==clienteToEdit.idCliente));
-            if(foundCliente){
-                return true 
-            } else{
-                return false
+        const [rfcC,setRfcC]=useState(clienteToEdit?.rfcC || '');
+        const [correoC,setCorreoC]=useState(clienteToEdit?.correoC || '');
+        const [coloniaC,setColoniaC]=useState(clienteToEdit?.coloniaC || '');
+        const [calleC,setCalleC]=useState(clienteToEdit?.calleC || '');
+        const [numExteriorC,setNumExteriorC]=useState(clienteToEdit?.numExteriorC || '');
+        const [numInteriorC,setNumInteriorC]=useState(clienteToEdit?.numInteriorC || '');
+        const [diasVencimientoC,setDiasVencimientoC]=useState(clienteToEdit?.diasVencimientoC || '');
+        const [cuotaBasicaNormalC,setCuotaBasicaNormalC]=useState(clienteToEdit?.cuotaBasicaNormalC || 0);
+        const [cuotaTodoRiesgoNormalC,setCuotaTodoRiesgoNormalC]=useState(clienteToEdit?.cuotaTodoRiesgoNormalC || 0);
+        const [cuotaContenedorUnoC,setCuotaContenedorUnoC]=useState(clienteToEdit?.cuotaContenedorUnoC || 0);
+        const [cuotaContenedorDosC,setCuotaContenedorDosC]=useState(clienteToEdit?.cuotaContenedorDosC || 0);const [calcularContenedorSecoC,setCalcularContenedorSecoC]=useState(clienteToEdit?.calcularContenedorSecoC || -1);
+        const [calculoCuotaBasica,setCalculoCuotaBasica]=useState(clienteToEdit?.calculoCuotaBasica || false);
+    
+        const [costoContenedorSecoSafeC,setCostoContenedorSecoSafeC]=useState(clienteToEdit?.costoContenedorSecoSafeC || '');
+        const [costoContenedorRefrigeradoSafeC,setCostoContenedorRefrigeradoSafeC]=useState(clienteToEdit?.costoContenedorRefrigeradoSafeC || '');
+        const [costoContenedorIsotanqueSafeC,setCostoContenedorIsotanqueSafeC]=useState(clienteToEdit?.costoContenedorIsotanqueSafeC || '')
+    
+        const [idClienteBaseC,setIdClienteBaseC]=useState(clienteToEdit?.idClienteBaseC || -1);
+        const [idRegimenFiscalC,setIdRegimenFiscalC]=useState(clienteToEdit?.idRegimenFiscalC || -1);
+        const [idFormaPagoC,setIdFormaPagoC]=useState(clienteToEdit?.idFormaPagoC || -1);
+        const [codigoPostalC,setCodigoPostalC]=useState(clienteToEdit?.codigoPostalC || '');
+        const [queryCodigoPostalC, setQueryCodigoPostalC] = useState<string>(clienteToEdit?.codigoPostalC || '');
+        const [idPaisC,setIdPaisC]=useState(clienteToEdit?.idPaisC || null);
+        const [paisInfo,setPaisInfo]=useState<tipoDataPais | null>(null);
+        const [idEstadoC,setIdEstadoC]=useState(clienteToEdit?.idEstadoC || null);
+        const [estadoInfo,setEstadoInfo]=useState<tipoDataEstado | null>(null);
+        const [municipioC,setMunicipioC]=useState(clienteToEdit?.municipioC || '');
+        const [queryIdPaisC, setQueryIdPaisC] = useState<string>("");
+        const [queryIdEstadoC, setQueryIdEstadoC] = useState<string>("");
+        const [estadoSeleccionado, setEstadoSeleccionado] = useState<tipoDataEstado[]>(sinEstado);
+        const [errorMessages, setErrorMessages] = useState(errorMessage);
+        const [isModalOpenClienteBase,setIsModalOpenClienteBase]=useState(false);
+        const [editingClienteBase,setEditingClienteBase]=useState<null>(null);    
+        const {user}=useSessionStore();
+        const userNew=JSON.parse(user);
+    
+        const filterIdPaisC = useMemo(() => {
+            if (!queryIdPaisC) return paises;
+            return paises.filter(p =>
+                p.nomPais?.toUpperCase().includes(queryIdPaisC.toUpperCase())
+            );
+        }, [queryIdPaisC, paises]);
+    
+        const selectIdPaisC = async (valor:any) => {
+            if(valor){
+                setPaisInfo(valor);
+                setIdPaisC(valor.idPais);
+    
+                setEstadoInfo(null);
+                setIdEstadoC(null);
+                await getEstados(valor.idPais,4);
             }
-        }else{
-            const foundCliente:any=clientes.find((cliente)=>(cliente.rfcC===rfcCliente));
-            if(foundCliente){
-                return true 
-            } else{
-                return false
+        }; 
+    
+        useEffect(() => {
+            setEstadoSeleccionado(estadosClientes);   
+        }, [estadosClientes]);
+    
+        const filterIdEstadoC = useMemo(() => {
+            if (!queryIdEstadoC) return estadoSeleccionado;
+            if (queryIdEstadoC.length>2){
+                return estadoSeleccionado.filter(p =>
+                    p.nomEstado?.toUpperCase().includes(queryIdEstadoC.toUpperCase())
+                );
+            }else{
+                return sinEstado;
             }
+            
+        }, [queryIdEstadoC, estadoSeleccionado]);
+    
+        const selectIdEstadoC = (valor:any) => {
+            if(valor){
+                setEstadoInfo(valor);
+                setIdEstadoC(valor.idEstado);
+            }
+        }; 
+    
+        /* CERRAMOS LA VENTANA MODAL DE MONEDA */
+        const closeModal=()=>{
+            setIsModalOpenClienteBase(false);
+            getClientesBase();
         }
-        
-    };
-
-    //VERIFICAMOS SI EL EMAIL DEL CLIENTE YA SE AGREGO
-    const verificarEmailCliente = (correoCliente:any) => {
-        if(clienteToEdit?.idCliente){
-            const foundCliente:any=clientes.find((cliente)=>(cliente.correoC===correoCliente && cliente.idCliente!==clienteToEdit.idCliente));
-            if(foundCliente){
-                return true 
-            } else{
-                return false
+      
+        /* CERRAMOS LA VENTANA MODAL DE ADD */
+        const openAddModalClienteBase = (e:React.FormEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsModalOpenClienteBase(true);
+        };
+    
+        const filterCodigoPostalC =
+            queryCodigoPostalC.length<3
+                ? ''
+                : codigosPostal.filter((codigoPostal:any) => {
+                    return codigoPostal.nomCodigoPostal.toUpperCase().includes(queryCodigoPostalC.toUpperCase());
+                });     
+    
+        //SE EJECUTA AL ESCRIBIR EN LA BUSQUEDA
+        const searchCodigoPostalC = (valor:any) => {
+            if(valor){
+                setCodigoPostalC(valor);
+                setQueryCodigoPostalC(valor);
+            } 
+        };
+    
+        //AL SELECCIONAR UNA OPCION DEL CODIGO POSTAL SE INSERTA A LOS CAMPOS
+        const selectCodigoPostalC = (valor:any) => {
+            if(valor){
+                setCodigoPostalC(valor.nomCodigoPostal);
+                setQueryCodigoPostalC(valor.nomCodigoPostal);
+                setMunicipioC(valor.municipioCP);
+                setColoniaC(valor.coloniaCP);
             }
-        }else{
-            const foundCliente:any=clientes.find((cliente)=>(cliente.correoC===correoCliente));
-            if(foundCliente){
-                return true 
-            } else{
-                return false
+        };
+    
+        //VERIFICAMOS SI EL RFC DEL CLIENTE YA SE AGREGO
+        const verificarRfcCliente = (rfcCliente:any) => {
+            if(clienteToEdit?.idCliente){
+                const foundCliente:any=clientes.find((cliente)=>(cliente.rfcC===rfcCliente && cliente.idCliente!==clienteToEdit.idCliente));
+                if(foundCliente){
+                    return true 
+                } else{
+                    return false
+                }
+            }else{
+                const foundCliente:any=clientes.find((cliente)=>(cliente.rfcC===rfcCliente));
+                if(foundCliente){
+                    return true 
+                } else{
+                    return false
+                }
             }
-        }
-        
-    };  
+            
+        };
+    
+        //VERIFICAMOS SI EL EMAIL DEL CLIENTE YA SE AGREGO
+        const verificarEmailCliente = (correoCliente:any) => {
+            if(clienteToEdit?.idCliente){
+                const foundCliente:any=clientes.find((cliente)=>(cliente.correoC===correoCliente && cliente.idCliente!==clienteToEdit.idCliente));
+                if(foundCliente){
+                    return true 
+                } else{
+                    return false
+                }
+            }else{
+                const foundCliente:any=clientes.find((cliente)=>(cliente.correoC===correoCliente));
+                if(foundCliente){
+                    return true 
+                } else{
+                    return false
+                }
+            }
+            
+        };    
   
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -248,8 +259,8 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
             idFormaPagoCErr: "",
             correoCErr: "",
             codigoPostalCErr: "",
-            paisCErr: "",
-            estadoCErr: "",
+            idPaisCErr: "",
+            idEstadoCErr: "",
             municipioCErr: "",
             coloniaCErr: "",
             calleCErr: "",
@@ -257,21 +268,11 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
             numInteriorCErr: "",
             diasVencimientoCErr: "",
             cuotaBasicaNormalCErr: "",
-            cuotaBasicaVariosCErr: "",
-            cuotaBasicaMotoCErr: "",
-            cuotaBasicaVidrioCErr: "",
-            cuotaBasicaMineralesCErr: "",
             cuotaTodoRiesgoNormalCErr: "",
-            cuotaTodoRiesgoVariosCErr: "",
-            cuotaTodoRiesgoMotoCErr: "",
-            cuotaTodoRiesgoVidrioCErr: "",
-            cuotaTodoRiesgoMineralesCErr: "",
-            cuotaContenedorSecoUnoCErr: "",
-            cuotaContenedorSecoDosCErr: "",
-            cuotaContenedorRefrigeradoCErr: "",
             cuotaContenedorUnoCErr: "",
             cuotaContenedorDosCErr: "",
             calculoCuotaBasicaErr: "",
+            calcularContenedorSecoCErr: ""
         };
 
         if (idClienteBaseC==-1 && userNew.idPerfilU!==3) {
@@ -307,11 +308,11 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         } else if (codigoPostalC.length<5){
             error.codigoPostalCErr = "Faltan números";
             setErrorMessages(error);
-        } else if (!paisC.trim()){
-            error.paisCErr = "Campo obligatorio";
+        } else if (!idPaisC){
+            error.idPaisCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!estadoC.trim()){
-            error.estadoCErr = "Campo obligatorio";
+        } else if (!idEstadoC){
+            error.idEstadoCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (!municipioC.trim()){
             error.municipioCErr = "Campo obligatorio";
@@ -334,77 +335,11 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         } else if (Number(cuotaBasicaNormalC)<0){
             error.cuotaBasicaNormalCErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (String(cuotaBasicaVariosC).length<1){
-            error.cuotaBasicaVariosCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaVariosC)<0){
-            error.cuotaBasicaVariosCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaBasicaMotoC).length<1){
-            error.cuotaBasicaMotoCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaMotoC)<0){
-            error.cuotaBasicaMotoCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaBasicaVidrioC).length<1){
-            error.cuotaBasicaVidrioCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaVidrioC)<0){
-            error.cuotaBasicaVidrioCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaBasicaMineralesC).length<1){
-            error.cuotaBasicaMineralesCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaMineralesC)<0){
-            error.cuotaBasicaMineralesCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
         } else if (String(cuotaTodoRiesgoNormalC).length<1){
             error.cuotaTodoRiesgoNormalCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (Number(cuotaTodoRiesgoNormalC)<0){
             error.cuotaTodoRiesgoNormalCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoVariosC).length<1){
-            error.cuotaTodoRiesgoVariosCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoVariosC)<0){
-            error.cuotaTodoRiesgoVariosCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoMotoC).length<1){
-            error.cuotaTodoRiesgoMotoCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoMotoC)<0){
-            error.cuotaTodoRiesgoMotoCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoVidrioC).length<1){
-            error.cuotaTodoRiesgoVidrioCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoVidrioC)<0){
-            error.cuotaTodoRiesgoVidrioCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoMineralesC).length<1){
-            error.cuotaTodoRiesgoMineralesCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoMineralesC)<0){
-            error.cuotaTodoRiesgoMineralesCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaContenedorSecoUnoC).length<1){
-            error.cuotaContenedorSecoUnoCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaContenedorSecoUnoC)<0){
-            error.cuotaContenedorSecoUnoCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaContenedorSecoDosC).length<1){
-            error.cuotaContenedorSecoDosCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaContenedorSecoDosC)<0){
-            error.cuotaContenedorSecoDosCErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaContenedorRefrigeradoC).length<1){
-            error.cuotaContenedorRefrigeradoCErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaContenedorRefrigeradoC)<0){
-            error.cuotaContenedorRefrigeradoCErr = "No puede ser menor a 0";
             setErrorMessages(error);
         } else if (String(cuotaContenedorUnoC).length<1){
             error.cuotaContenedorUnoCErr = "Campo obligatorio";
@@ -418,6 +353,9 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         } else if (Number(cuotaContenedorDosC)<0){
             error.cuotaContenedorDosCErr = "No puede ser menor a 0";
             setErrorMessages(error);
+        } else if (Number(calcularContenedorSecoC)===-1){
+            error.calcularContenedorSecoCErr = "Campo obligatorio";
+            setErrorMessages(error);
         } else{
 
             const sinError: ErrorMessage = {
@@ -428,8 +366,8 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                 idFormaPagoCErr: "",
                 correoCErr: "",
                 codigoPostalCErr: "",
-                paisCErr: "",
-                estadoCErr: "",
+                idPaisCErr: "",
+                idEstadoCErr: "",
                 municipioCErr: "",
                 coloniaCErr: "",
                 calleCErr: "",
@@ -437,26 +375,16 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                 numInteriorCErr: "",
                 diasVencimientoCErr: "",
                 cuotaBasicaNormalCErr: "",
-                cuotaBasicaVariosCErr: "",
-                cuotaBasicaMotoCErr: "",
-                cuotaBasicaVidrioCErr: "",
-                cuotaBasicaMineralesCErr: "",
                 cuotaTodoRiesgoNormalCErr: "",
-                cuotaTodoRiesgoVariosCErr: "",
-                cuotaTodoRiesgoMotoCErr: "",
-                cuotaTodoRiesgoVidrioCErr: "",
-                cuotaTodoRiesgoMineralesCErr: "",
-                cuotaContenedorSecoUnoCErr: "",
-                cuotaContenedorSecoDosCErr: "",
-                cuotaContenedorRefrigeradoCErr: "",
                 cuotaContenedorUnoCErr: "",
                 cuotaContenedorDosCErr: "",
                 calculoCuotaBasicaErr: "",
+                calcularContenedorSecoCErr: ""
             };
 
             setErrorMessages(sinError);
             
-            const formCliente = {idClienteBaseC,nomCliente,rfcC,idRegimenFiscalC,idFormaPagoC,correoC,codigoPostalC,paisC,estadoC,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaBasicaNormalC,cuotaBasicaVariosC,cuotaBasicaMotoC,cuotaBasicaVidrioC,cuotaBasicaMineralesC,cuotaTodoRiesgoNormalC,cuotaTodoRiesgoVariosC,cuotaTodoRiesgoMotoC,cuotaTodoRiesgoVidrioC,cuotaTodoRiesgoMineralesC,cuotaContenedorSecoUnoC,cuotaContenedorSecoDosC,cuotaContenedorRefrigeradoC,cuotaContenedorUnoC,cuotaContenedorDosC,calculoCuotaBasica}
+            const formCliente = {idClienteBaseC,nomCliente,rfcC,idRegimenFiscalC,idFormaPagoC,correoC,codigoPostalC,idPaisC,idEstadoC,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaBasicaNormalC,cuotaTodoRiesgoNormalC,cuotaContenedorUnoC,cuotaContenedorDosC,calculoCuotaBasica,calcularContenedorSecoC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC}
         
             await addClienteAdicional(formCliente);
             onClose();
@@ -467,24 +395,27 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
     useEffect(()=>{
         /* CARGAMOS LA LISTA DE REGISTROS */
         getClientesBase();
+    },[getClientesBase]);
+
+    useEffect(()=>{
+        /* CARGAMOS LA LISTA DE REGISTROS */
         getRegimenesFiscal();
         getFormasPago();
         getPaises();
-        getEstados();
-        getMunicipios();
         getCodigosPostal();
-        },[getClientesBase,getRegimenesFiscal,getFormasPago,getPaises,getEstados,getMunicipios,getCodigosPostal]);
+        getCantidadContenedorApar()
+    },[]);
 
     return (
         <>
         <div>
             <form onSubmit={handleSubmit}>
-
+            
                 {userNew.idPerfilU===3
                     ? ''
                     : ( <div className="grid grid-cols-12 gap-6 pb-5">
 
-                            <div className="md:col-span-12 col-span-12">
+                            <div className="md:col-span-11 col-span-12">
                                 <label htmlFor="" className="mb-2 block capitalize text-black">
                                     <span className="text-red-500">*</span>Cliente base:
                                 </label>
@@ -503,11 +434,11 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                                 <span className="text-red-500">{errorMessages.idClienteBaseCErr}</span>
                             </div>
 
-                            {/* <div className="sm:col-span-1 col-span-12">
+                            <div className="sm:col-span-1 col-span-12">
                                 <button title="Agregar cliente base" className="hover:text-primary pt-8"  onClick={openAddModalClienteBase}>
                                 <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
                                 </button>
-                            </div> */}
+                            </div>
 
                         </div>
                     )
@@ -676,51 +607,50 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                                     </label>
 
                                     <Combobox
-                                        value={paisC}
-                                        onChange={(value) => setPaisC(value || '')}
-                                        /* onClose={() => setQueryPaisDestinoCobertura("")} */
+                                    value={paisInfo}
+                                    onChange={(value) => selectIdPaisC(value)}
+                                    onClose={() => setQueryIdPaisC("")}
+                                    >
+                                        <div className="relative">
+                                            <ComboboxInput
+                                            className={clsx(
+                                                "w-full ui-form-control rounded-md p-2 text-black",
+                                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                                            )}
+                                            displayValue={(pais: any) => pais?.nomPais}
+                                            onChange={(event) => setQueryIdPaisC(event.target.value)}
+                                            />
+                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                            </ComboboxButton>
+                                        </div>
+            
+                                        <ComboboxOptions
+                                            anchor="bottom"
+                                            transition
+                                            className={clsx(
+                                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                            )}
                                         >
-                                            <div className="relative">
-                                                <ComboboxInput
-                                                className={clsx(
-                                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                                )}
-                                                displayValue={(paisC: any) => paisC || queryPaisC}
-                                                onChange={(event) => selectPaisC(event.target.value.toUpperCase())}
-                                                />
-                                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                                </ComboboxButton>
-                                            </div>
-                
-                                            <ComboboxOptions
-                                                anchor="bottom"
-                                                transition
-                                                className={clsx(
-                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                                )}
+                                            {filterIdPaisC.map((pais) => (
+                                            <ComboboxOption
+                                                key={pais.idPais}
+                                                value={pais}
+                                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
                                             >
-                                                {filterPaisC.map((paisC) => (
-                                                <ComboboxOption
-                                                    key={paisC.idPais}
-                                                    value={paisC.nomPais}
-                                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                                >
-                                                    <Icon
-                                                    icon="solar:check-read-linear"
-                                                    className="invisible  group-data-[paisC]:visible"
-                                                    height={20}
-                                                    />
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                    {paisC.nomPais}
-                                                    </div>
-                                                </ComboboxOption>
-                                                ))}
-                                            </ComboboxOptions>
+                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
+                                                {pais.clavePais}
+                                                </b>
+                                                </div>
+                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                                {pais.nomPais}
+                                                </div>
+                                            </ComboboxOption>
+                                            ))}
+                                        </ComboboxOptions>
                                     </Combobox>
-                                    <span className="text-red-500">{errorMessages.paisCErr}</span>
+                                    <span className="text-red-500">{errorMessages.idPaisCErr}</span>
                                 </div> 
 
                                 <div className="md:col-span-4 col-span-12">
@@ -728,102 +658,64 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                                         <span className="text-red-500">*</span>Estado:
                                     </label>
                                     <Combobox
-                                        value={estadoC}
-                                        onChange={(value) => setEstadoC(value || '')}
-                                        /* onClose={() => setQueryPaisOrigenCobertura("")} */
+                                    value={estadoInfo}
+                                    onChange={(value) => selectIdEstadoC(value)}
+                                    onClose={() => setQueryIdEstadoC("")} 
+                                    >
+                                        <div className="relative">
+                                            <ComboboxInput
+                                            className={clsx(
+                                                "w-full ui-form-control rounded-md p-2 text-black",
+                                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                                            )}
+                                            displayValue={(estado: any) => estado?.nomEstado}
+                                            onChange={(event) => setQueryIdEstadoC(event.target.value)}
+                                            />
+                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                            </ComboboxButton>
+                                        </div>
+            
+                                        <ComboboxOptions
+                                            anchor="bottom"
+                                            transition
+                                            className={clsx(
+                                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                            )}
                                         >
-                                            <div className="relative">
-                                                <ComboboxInput
-                                                className={clsx(
-                                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                                )}
-                                                displayValue={(estadoC: any) => estadoC || queryEstadoC}
-                                                onChange={(event) => selectEstadoC(event.target.value.toUpperCase())}
-                                                />
-                                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                                </ComboboxButton>
-                                            </div>
-                
-                                            <ComboboxOptions
-                                                anchor="bottom"
-                                                transition
-                                                className={clsx(
-                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                                )}
+                                            {filterIdEstadoC.map((estado:any) => (
+                                            <ComboboxOption
+                                                key={estado.idEstado}
+                                                value={estado}
+                                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
                                             >
-                                                {filterEstadoC.map((estadoC) => (
-                                                <ComboboxOption
-                                                    key={estadoC.idEstado}
-                                                    value={estadoC.nomEstado}
-                                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                                >
-                                                    <Icon
-                                                    icon="solar:check-read-linear"
-                                                    className="invisible  group-data-[estadoC]:visible"
-                                                    height={20}
-                                                    />
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                    {estadoC.nomEstado}
-                                                    </div>
-                                                </ComboboxOption>
-                                                ))}
-                                            </ComboboxOptions>
+                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
+                                                {estado.claveEstado}
+                                                </b>
+                                                </div>
+                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                                {estado.nomEstado}
+                                                </div>
+                                            </ComboboxOption>
+                                            ))}
+                                        </ComboboxOptions>
                                     </Combobox>
-                                    <span className="text-red-500">{errorMessages.estadoCErr}</span>
+                                    <span className="text-red-500">{errorMessages.idEstadoCErr}</span>
                                 </div>  
 
                                 <div className="md:col-span-6 col-span-12">
                                     <label htmlFor="" className="mb-2 block capitalize text-black">
                                         <span className="text-red-500">*</span>Municipio:
                                     </label>
-                                    <Combobox
+                                    <TextInput
+                                        name="municipioC"
+                                        className="form-control"
+                                        type="text"
+                                        onChange={(e)=>setMunicipioC(e.target.value.toUpperCase())}
                                         value={municipioC}
-                                        onChange={(value) => setMunicipioC(value || '')}
-                                        /* onClose={() => setQueryPaisOrigenCobertura("")} */
-                                        >
-                                            <div className="relative">
-                                                <ComboboxInput
-                                                className={clsx(
-                                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                                )}
-                                                displayValue={(municipioC: any) => municipioC || queryMunicipioC}
-                                                onChange={(event) => selectMunicipioC(event.target.value.toUpperCase())}
-                                                />
-                                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                                </ComboboxButton>
-                                            </div>
-                
-                                            <ComboboxOptions
-                                                anchor="bottom"
-                                                transition
-                                                className={clsx(
-                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                                )}
-                                            >
-                                                {filterMunicipioC.map((municipioC) => (
-                                                <ComboboxOption
-                                                    key={municipioC.idMunicipio}
-                                                    value={municipioC.nomMunicipio}
-                                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                                >
-                                                    <Icon
-                                                    icon="solar:check-read-linear"
-                                                    className="invisible  group-data-[municipioC]:visible"
-                                                    height={20}
-                                                    />
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                    {municipioC.nomMunicipio}
-                                                    </div>
-                                                </ComboboxOption>
-                                                ))}
-                                            </ComboboxOptions>
-                                    </Combobox>
+                                        maxLength={200}
+                                    />
                                     <span className="text-red-500">{errorMessages.municipioCErr}</span>
                                 </div>       
 
@@ -942,70 +834,6 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
 
                     <div className="md:col-span-3 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaVariosC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaVariosC(e.target.value)}
-                            value={cuotaBasicaVariosC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaVariosCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial motos:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaMotoC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaMotoC(e.target.value)}
-                            value={cuotaBasicaMotoC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaMotoCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial vidrio:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaVidrioC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaVidrioC(e.target.value)}
-                            value={cuotaBasicaVidrioC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaVidrioCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial minerales:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaMineralesC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaMineralesC(e.target.value)}
-                            value={cuotaBasicaMineralesC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaMineralesCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
                             <span className="text-red-500">*</span>Cuota todo riesgo normal:
                         </label>
                         <TextInput
@@ -1018,118 +846,6 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                             required
                         />
                         <span className="text-red-500">{errorMessages.cuotaTodoRiesgoNormalCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial:
-                        </label>
-                        <TextInput
-                            name="cuotaTodoRiesgoVariosC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoVariosC(e.target.value)}
-                            value={cuotaTodoRiesgoVariosC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoVariosCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial motos:
-                        </label>
-                        <TextInput
-                            name="cuotaTodoRiesgoMotoC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoMotoC(e.target.value)}
-                            value={cuotaTodoRiesgoMotoC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoMotoCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial vidrio:
-                        </label>
-                        <TextInput
-                            name="cuotaTodoRiesgoVidrioC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoVidrioC(e.target.value)}
-                            value={cuotaTodoRiesgoVidrioC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoVidrioCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial minerales:
-                        </label>
-                        <TextInput
-                            name="cuotaTodoRiesgoMineralesC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoMineralesC(e.target.value)}
-                            value={cuotaTodoRiesgoMineralesC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoMineralesCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota contenedor seco 100K:
-                        </label>
-                        <TextInput
-                            name="cuotaContenedorSecoUnoC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaContenedorSecoUnoC(e.target.value)}
-                            value={cuotaContenedorSecoUnoC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaContenedorSecoUnoCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota contenedor seco 150K:
-                        </label>
-                        <TextInput
-                            name="cuotaContenedorSecoDosC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaContenedorSecoDosC(e.target.value)}
-                            value={cuotaContenedorSecoDosC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaContenedorSecoDosCErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota contenedor refrigerado:
-                        </label>
-                        <TextInput
-                            name="cuotaContenedorRefrigeradoC"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaContenedorRefrigeradoC(e.target.value)}
-                            value={cuotaContenedorRefrigeradoC}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaContenedorRefrigeradoCErr}</span>
                     </div>
 
                     <div className="md:col-span-3 col-span-12">
@@ -1162,6 +878,66 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                             required
                         />
                         <span className="text-red-500">{errorMessages.cuotaContenedorDosCErr}</span>
+                    </div>
+
+                    <div className="md:col-span-4 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Asegurar contenedor seco con?:
+                        </label>
+                        <Select
+                            className="select-md"
+                            name="aseguraContenedor"
+                            onChange={(e) => setCalcularContenedorSecoC(Number(e.target.value))}
+                            value={calcularContenedorSecoC}
+                        >
+                            <option value="-1">-Selecciona la suma-</option>
+                            {cantidadContenedorCliente.map((item:any) => [
+                                <option key={`${item.idCantidadContenedor}-suma`} value={item.idCantidadContenedor}>{formatearComoPesos(item.sumaAseguradaCC)}</option>
+                            ])}
+                        </Select>
+                        <span className="text-red-500">{errorMessages.calcularContenedorSecoCErr}</span>
+                    </div>
+
+                    <div className="md:col-span-4 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Costo contenedor seco:
+                        </label>
+                        <TextInput
+                            name="costoContenedorSecoSafeC"
+                            className="form-control"
+                            type="number"
+                            onChange={(e)=>setCostoContenedorSecoSafeC(e.target.value)}
+                            value={costoContenedorSecoSafeC}
+                            maxLength={7}
+                        />
+                    </div>
+                    
+                    <div className="md:col-span-4 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Costo contenedor refrigerado:
+                        </label>
+                        <TextInput
+                            name="costoContenedorRefrigeradoSafeC"
+                            className="form-control"
+                            type="number"
+                            onChange={(e)=>setCostoContenedorRefrigeradoSafeC(e.target.value)}
+                            value={costoContenedorRefrigeradoSafeC}
+                            maxLength={7}
+                        />
+                    </div>
+
+                    <div className="md:col-span-4 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Costo isotanque:
+                        </label>
+                        <TextInput
+                            name="costoContenedorIsotanqueSafeC"
+                            className="form-control"
+                            type="number"
+                            onChange={(e)=>setCostoContenedorIsotanqueSafeC(e.target.value)}
+                            value={costoContenedorIsotanqueSafeC}
+                            maxLength={7}
+                        />
                     </div>
 
                 </div>

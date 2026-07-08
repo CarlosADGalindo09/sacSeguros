@@ -189,7 +189,6 @@ function page() {
   };
 
   useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
     getComisionista();
 
     /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
@@ -199,7 +198,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getComisionista,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>
@@ -217,18 +216,6 @@ function page() {
                             placeholder="Buscar por el nombre"
                             value={filters.nomComisionista}
                             onChange={(e) => setFilters(prev => ({ ...prev, nomComisionista: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="nomComision"
-                            type="text"
-                            name="nomComision"
-                            placeholder="Buscar por la comisión"
-                            value={filters.nomComision}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomComision: e.target.value }))}
                             className="form-control-input"
 
                         />

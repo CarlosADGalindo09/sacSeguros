@@ -19,4 +19,9 @@ export class EstadosController {
     return this.estadosService.findAllId(idPais);
   }
 
+  @Get('one/:id') //UN SOLO ESTADO PARA CUANDO SE EDITA
+  findOneId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idEstado: number) {
+    return this.estadosService.findOneId(idEstado);
+  }
+
 }

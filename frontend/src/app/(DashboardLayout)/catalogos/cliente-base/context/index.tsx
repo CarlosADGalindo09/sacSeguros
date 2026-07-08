@@ -50,7 +50,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set)=>({
             };
             const response = await axios.post<tipoDataClienteBase>(`${host.secret}/cliente-base`,addClienteBase,{withCredentials:true});
             set((state)=>({
-                clientesBase:[...state.clientesBase,response.data],
+                //clientesBase:[...state.clientesBase,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -67,7 +67,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set)=>({
             };
             const response = await axios.patch<tipoDataClienteBase>(`${host.secret}/cliente-base/${id}`,updateClienteBase,{withCredentials:true});
             set((state)=>({
-                clientesBase:state.clientesBase.map((clienteBase)=>(clienteBase.idClienteBase===id ? response.data:clienteBase)),
+                //clientesBase:state.clientesBase.map((clienteBase)=>(clienteBase.idClienteBase===id ? response.data:clienteBase)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -81,7 +81,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/cliente-base/${id}`,{withCredentials:true});
             set((state)=>({
-                clientesBase:state.clientesBase.filter((clienteBase)=>(clienteBase.idClienteBase!==id)),
+                //clientesBase:state.clientesBase.filter((clienteBase)=>(clienteBase.idClienteBase!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

@@ -12,32 +12,16 @@ export class Distribuidores {
     cuotaBasicaNormalD:number;
 
     @Column({ type: "float"})
-    cuotaBasicaVariosD:number;
-
-    @Column({ type: "float"})
-    cuotaBasicaMotoD:number;
-
-    @Column({ type: "float"})
-    cuotaBasicaVidrioD:number;
-
-    @Column({ type: "float"})
-    cuotaBasicaMineralesD:number;
-
-    @Column({ type: "float"})
     cuotaTodoRiesgoNormalD:number;
 
     @Column({ type: "float"})
-    cuotaTodoRiesgoVariosD:number;
+    costoMinimoBasicaD:number;
 
     @Column({ type: "float"})
-    cuotaTodoRiesgoMotoD:number;
-
-    @Column({ type: "float"})
-    cuotaTodoRiesgoVidrioD:number;
-
-    @Column({ type: "float"})
-    cuotaTodoRiesgoMineralesD:number;
+    costoMinimoTodoRiesgoD:number;
 
     @Column({type: 'int', default: 1})
     idEstatusD:number;
 }
+
+

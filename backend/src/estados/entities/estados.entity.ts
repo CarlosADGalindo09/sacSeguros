@@ -8,6 +8,9 @@ export class Estados {
     @Column({type: "int"})
     idPaisE:number;
 
+    @Column({type: "varchar", length: 35})
+    claveEstado:string
+
     @Column({type: "varchar", length: 205})
     nomEstado:string
 }

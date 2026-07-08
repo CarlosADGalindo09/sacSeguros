@@ -1,34 +1,13 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
 import { Alert, Badge, Button, Modal, Tabs } from "flowbite-react";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
-  IconEdit,
-  IconInfoCircle,
-  IconPlus,
-  IconSquareX,
-} from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useClienteStore } from "../../context";
-import {tipoDataCliente} from '../../type/type-cliente'
 import FormDomicilioCliente from "../../components/table-domicilio-c";
 import FormComisionistaCliente from "../../components/table-comisionista-c";
 import FormDistribuidorCliente from "../../components/table-distribuidor-c";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { redirect, usePathname } from "next/navigation";
-import { typeOf } from "react-is";
 
 function page() {
     const pathName = usePathname();
@@ -44,7 +23,9 @@ function page() {
     useEffect(()=>{
         /* CARGAMOS LA LISTA DE REGISTROS */
         getClienteDetalles(idNum);
+    },[]);
 
+    useEffect(()=>{
         /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
         if(alert){
         const timer=setTimeout(() => {
@@ -52,7 +33,7 @@ function page() {
         }, 3000);
         return ()=> clearTimeout(timer);
         }
-    },[getClienteDetalles,alert,clearAlert]);
+    },[alert,clearAlert]);
 
   return (
     <>

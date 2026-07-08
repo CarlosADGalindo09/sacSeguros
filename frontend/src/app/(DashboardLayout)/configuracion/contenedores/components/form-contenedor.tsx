@@ -46,7 +46,7 @@ const FormContenedor:React.FC<ContenedorFormProp> = ({onClose,contenedorToEdit})
       errorMessage.nomContenedorErr = "Campo obligatorio";
       setErrorMessages(errorMessage);
     } else if(idTipoContenedorC===-1){
-      errorMessage.nomContenedorErr = "Campo obligatorio";
+      errorMessage.idTipoContenedorCErr = "Campo obligatorio";
       setErrorMessages(errorMessage);
     } else{
 

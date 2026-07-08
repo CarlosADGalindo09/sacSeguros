@@ -3,12 +3,12 @@ export interface tipoDataComision {
     nomComisionC:string;
     idMonedaC: number;
     nomMoneda?: string;
-    comisionContenedorSecoUnoC:number | string | null;
-    porcentajeContenedorSecoUnoC:boolean;
-    comisionContenedorSecoDosC:number | string | null;
-    porcentajeContenedorSecoDosC:boolean;
-    comisionContenedorRefrigerado:number | string | null;
-    porcentajeContenedorRefrigerado:boolean;
+    comisionContenedorSecoC:number | string | null;
+    porcentajeContenedorSecoC:boolean;
+    comisionContenedorRefrigeradoC:number | string | null;
+    porcentajeContenedorRefrigeradoC:boolean;
+    comisionContenedorIsotanqueC:number | string | null;
+    porcentajeContenedorIsotanqueC:boolean;
     idEstatusC?:number;
     acciones?: any;
 }

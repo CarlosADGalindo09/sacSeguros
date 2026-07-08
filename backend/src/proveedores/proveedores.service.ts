@@ -37,7 +37,7 @@ export class ProveedoresService {
   }
 
   findAll() {
-    return this.proveedoresRepository.query('SELECT *,nomRegimenFiscal,nomFormaPago FROM proveedores INNER JOIN regimen_fiscal ON proveedores.idRegimenFiscalP=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON proveedores.idFormaPagoP=forma_pago.idFormaPago WHERE idEstatusP=1');
+    return this.proveedoresRepository.query('SELECT *,nomRegimenFiscal,nomFormaPago,nomPais,nomEstado FROM proveedores INNER JOIN regimen_fiscal ON proveedores.idRegimenFiscalP=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON proveedores.idFormaPagoP=forma_pago.idFormaPago INNER JOIN paises ON proveedores.idPaisP=paises.idPais INNER JOIN estados ON proveedores.idEstadoP=estados.idEstado WHERE idEstatusP=1');
   }
 
   /* async findOne(id: number) {

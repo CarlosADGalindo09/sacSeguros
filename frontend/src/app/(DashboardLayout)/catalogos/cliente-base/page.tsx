@@ -190,9 +190,7 @@ function page() {
   };
 
   useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
     getClienteBase();
-
     /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
     if(alert){
       const timer=setTimeout(() => {
@@ -200,7 +198,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getClienteBase,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>

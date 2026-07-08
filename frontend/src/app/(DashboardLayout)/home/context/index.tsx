@@ -70,7 +70,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
             const response = await axios.post<tipoDataImagen>(`${host.secret}/home/img`,addImagen,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
 
             set((state)=>({
-                imagenes:[...state.imagenes,response.data],
+                //imagenes:[...state.imagenes,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -86,7 +86,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
             const addPdf={filePdf:formPdf.filePdf,nomPdf:formPdf.nomPdf?.trim()};
             const response = await axios.post<tipoDataPdf>(`${host.secret}/home/pdf`,addPdf,{headers:{'Content-Type':'multipart/form-data'},withCredentials:true});
             set((state)=>({
-                pdfs:[...state.pdfs,response.data],
+                //pdfs:[...state.pdfs,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -100,7 +100,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/home/img/${id}`,{withCredentials:true});
             set((state)=>({
-                imagenes:state.imagenes.filter((imagen)=>(imagen.idImagen!==id)),
+                //imagenes:state.imagenes.filter((imagen)=>(imagen.idImagen!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
@@ -114,7 +114,7 @@ export const useHomeStore=create<HomeStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/home/pdf/${id}`,{withCredentials:true});
             set((state)=>({
-                pdfs:state.pdfs.filter((pdf)=>(pdf.idPdf!==id)),
+                //pdfs:state.pdfs.filter((pdf)=>(pdf.idPdf!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

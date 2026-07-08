@@ -45,10 +45,11 @@ const statusColorMapping: { [key: number]: string } = {
 
 
 function page() {
-  const {beneficiarios,loading,error,alert,getBeneficiario,getMisBeneficiario,deleteBeneficiario,clearAlert}=useBeneficiarioStore();
+  const {beneficiarios,loading,error,alert,getBeneficiario,getMisBeneficiario,deleteBeneficiario,clearAlert,loginSafeLinkPersonalSac,loginSafeLinkPersonalCliente,tokenSafeLink}=useBeneficiarioStore();
   const [editingBeneficiario,setEditingBeneficiario]=useState<Omit<tipoDataBeneficiario,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [beneficiarioToDelete,setBeneficiarioToDelete]=useState<number | null>(null);
+  const [idBeneficiarioSafeLink,setIdBeneficiarioSafeLink]=useState<number | null>(null);
   const [isModalOpen,setIsModalOpen]=useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
@@ -156,8 +157,8 @@ function page() {
       item.nomBeneficiario,
       item.rfcB,
       item.codigoPostalB,
-      item.paisB,
-      item.estadoB,
+      item.nomPais,
+      item.nomEstado,
       item.municipioB,
       item.coloniaB,
       item.calleB,
@@ -203,6 +204,8 @@ function page() {
   /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
   const openDeleteModal = (id: number) => {
     setBeneficiarioToDelete(id);
+    const beneficiarioEdit:any=beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===id));
+    setIdBeneficiarioSafeLink(beneficiarioEdit.idBeneficiarioSafeLink)
     setIsDeleteModalOpen(true);
   };
 
@@ -215,14 +218,14 @@ function page() {
   /* CONFIRMAMOS EL ELIMINAR REGISTRO */
   const confirmDelete = async () => {
     if (beneficiarioToDelete !== null) {
-      await deleteBeneficiario(beneficiarioToDelete);
+      await deleteBeneficiario(beneficiarioToDelete,idBeneficiarioSafeLink,userNew.idUsuario);
       closeDeleteModal();
     }
   };
 
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
-    if(userNew.idPerfilU!==4){
+    if(userNew.idPerfilU!==3){
       getBeneficiario();
     }else{
       getMisBeneficiario(Number(userNew.idUsuario));
@@ -235,7 +238,17 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getBeneficiario,alert,clearAlert]);
+  },[alert,clearAlert]);
+
+  //INICIAMOS SESION EN SAFELINK
+  /* useEffect(()=>{
+    if(userNew.idUsuario!=3){
+      loginSafeLinkPersonalSac(Number(userNew.idUsuario))
+    }else{
+      loginSafeLinkPersonalCliente()
+    }
+      
+  },[]); */
 
   return (
     <>

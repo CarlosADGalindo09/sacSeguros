@@ -226,7 +226,7 @@ function page() {
       }, 3000);
       return ()=> clearTimeout(timer);
       }
-    },[getMercancia,alert,clearAlert]);
+    },[alert,clearAlert]);
 
   return (
     <>

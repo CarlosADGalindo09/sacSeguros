@@ -6,9 +6,10 @@ import { CertificadoSeguro } from './entities/certificado-seguro.entity';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { Seguros } from 'src/seguros/entities/seguros.entity';
+import { Cotizaciones } from 'src/cotizaciones/entities/cotizaciones.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([CertificadoSeguro,Seguros,Bitacora])],
+  imports:[TypeOrmModule.forFeature([CertificadoSeguro,Seguros,Cotizaciones,Bitacora])],
   controllers: [CertificadoSeguroController],
   providers: [CertificadoSeguroService,JwtStrategy],
 })

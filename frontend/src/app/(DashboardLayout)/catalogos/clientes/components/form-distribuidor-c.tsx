@@ -18,44 +18,26 @@ interface DistruibuidorFormProp{
 interface ErrorMessage {
     nomDistribuidorErr: string;
     cuotaBasicaNormalDErr: string;
-    cuotaBasicaVariosDErr: string;
-    cuotaBasicaMotoDErr: string;
-    cuotaBasicaVidrioDErr: string;
-    cuotaBasicaMineralesDErr: string;
     cuotaTodoRiesgoNormalDErr: string;
-    cuotaTodoRiesgoVariosDErr: string;
-    cuotaTodoRiesgoMotoDErr: string;
-    cuotaTodoRiesgoVidrioDErr: string;
-    cuotaTodoRiesgoMineralesDErr: string;
+    costoMinimoBasicaDErr: string;
+    costoMinimoTodoRiesgoDErr: string;
 }
 
 const errorMessage: ErrorMessage = {
     nomDistribuidorErr: "",
     cuotaBasicaNormalDErr: "",
-    cuotaBasicaVariosDErr: "",
-    cuotaBasicaMotoDErr: "",
-    cuotaBasicaVidrioDErr: "",
-    cuotaBasicaMineralesDErr: "",
     cuotaTodoRiesgoNormalDErr: "",
-    cuotaTodoRiesgoVariosDErr: "",
-    cuotaTodoRiesgoMotoDErr: "",
-    cuotaTodoRiesgoVidrioDErr: "",
-    cuotaTodoRiesgoMineralesDErr: "",
+    costoMinimoBasicaDErr: "",
+    costoMinimoTodoRiesgoDErr: "",
 };
 
 const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorToEdit}) => {
     const {addDistribuidorAdicional}=useClienteStore();
     const [nomDistribuidor,setNomDistribuidor]=useState(distribuidorToEdit?.nomDistribuidor || '');
-    const [cuotaBasicaNormalD,setCuotaBasicaNormalD]=useState(distribuidorToEdit?.cuotaBasicaNormalD || 0);
-    const [cuotaBasicaVariosD,setCuotaBasicaVariosD]=useState(distribuidorToEdit?.cuotaBasicaVariosD || 0);
-    const [cuotaBasicaMotoD,setCuotaBasicaMotoD]=useState(distribuidorToEdit?.cuotaBasicaMotoD || 0);
-    const [cuotaBasicaVidrioD,setCuotaBasicaVidrioD]=useState(distribuidorToEdit?.cuotaBasicaVidrioD || 0);
-    const [cuotaBasicaMineralesD,setCuotaBasicaMineralesD]=useState(distribuidorToEdit?.cuotaBasicaMineralesD || 0);
-    const [cuotaTodoRiesgoNormalD,setCuotaTodoRiesgoNormalD]=useState(distribuidorToEdit?.cuotaTodoRiesgoNormalD || 0);
-    const [cuotaTodoRiesgoVariosD,setCuotaTodoRiesgoVariosD]=useState(distribuidorToEdit?.cuotaTodoRiesgoVariosD || 0);
-    const [cuotaTodoRiesgoMotoD,setCuotaTodoRiesgoMotoD]=useState(distribuidorToEdit?.cuotaTodoRiesgoMotoD || 0);
-    const [cuotaTodoRiesgoVidrioD,setCuotaTodoRiesgoVidrioD]=useState(distribuidorToEdit?.cuotaTodoRiesgoVidrioD || 0);
-    const [cuotaTodoRiesgoMineralesD,setCuotaTodoRiesgoMineralesD]=useState(distribuidorToEdit?.cuotaTodoRiesgoMineralesD || 0);
+      const [cuotaBasicaNormalD,setCuotaBasicaNormalD]=useState(distribuidorToEdit?.cuotaBasicaNormalD || 0);
+      const [cuotaTodoRiesgoNormalD,setCuotaTodoRiesgoNormalD]=useState(distribuidorToEdit?.cuotaTodoRiesgoNormalD || 0);
+      const [costoMinimoBasicaD,setCostoMinimoBasicaD]=useState(distribuidorToEdit?.costoMinimoBasicaD || 0);
+      const [costoMinimoTodoRiesgoD,setCostoMinimoTodoRiesgoD]=useState(distribuidorToEdit?.costoMinimoTodoRiesgoD || 0);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
   
 
@@ -65,15 +47,9 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
         const error: ErrorMessage = {
             nomDistribuidorErr: "",
             cuotaBasicaNormalDErr: "",
-            cuotaBasicaVariosDErr: "",
-            cuotaBasicaMotoDErr: "",
-            cuotaBasicaVidrioDErr: "",
-            cuotaBasicaMineralesDErr: "",
             cuotaTodoRiesgoNormalDErr: "",
-            cuotaTodoRiesgoVariosDErr: "",
-            cuotaTodoRiesgoMotoDErr: "",
-            cuotaTodoRiesgoVidrioDErr: "",
-            cuotaTodoRiesgoMineralesDErr: "",
+            costoMinimoBasicaDErr: "",
+            costoMinimoTodoRiesgoDErr: "",
         };
 
         if (!nomDistribuidor.trim()) {
@@ -85,79 +61,34 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
         } else if (Number(cuotaBasicaNormalD)<0){
             error.cuotaBasicaNormalDErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (String(cuotaBasicaVariosD).length<1){
-            error.cuotaBasicaVariosDErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaVariosD)<0){
-            error.cuotaBasicaVariosDErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaBasicaMotoD).length<1){
-            error.cuotaBasicaMotoDErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaMotoD)<0){
-            error.cuotaBasicaMotoDErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaBasicaVidrioD).length<1){
-            error.cuotaBasicaVidrioDErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaVidrioD)<0){
-            error.cuotaBasicaVidrioDErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaBasicaMineralesD).length<1){
-            error.cuotaBasicaMineralesDErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaBasicaMineralesD)<0){
-            error.cuotaBasicaMineralesDErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoNormalD).length<1){
-            error.cuotaTodoRiesgoNormalDErr = "Campo obligatorio";
-            setErrorMessages(error);
         } else if (Number(cuotaTodoRiesgoNormalD)<0){
             error.cuotaTodoRiesgoNormalDErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoVariosD).length<1){
-            error.cuotaTodoRiesgoVariosDErr = "Campo obligatorio";
+        } else if (String(costoMinimoBasicaD).length<1){
+            error.costoMinimoBasicaDErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoVariosD)<0){
-            error.cuotaTodoRiesgoVariosDErr = "No puede ser menor a 0";
+        } else if (Number(costoMinimoBasicaD)<0){
+            error.costoMinimoBasicaDErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoMotoD).length<1){
-            error.cuotaTodoRiesgoMotoDErr = "Campo obligatorio";
+        } else if (String(costoMinimoTodoRiesgoD).length<1){
+            error.costoMinimoTodoRiesgoDErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoMotoD)<0){
-            error.cuotaTodoRiesgoMotoDErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoVidrioD).length<1){
-            error.cuotaTodoRiesgoVidrioDErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoVidrioD)<0){
-            error.cuotaTodoRiesgoVidrioDErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaTodoRiesgoMineralesD).length<1){
-            error.cuotaTodoRiesgoMineralesDErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaTodoRiesgoMineralesD)<0){
-            error.cuotaTodoRiesgoMineralesDErr = "No puede ser menor a 0";
+        } else if (Number(costoMinimoTodoRiesgoD)<0){
+            error.costoMinimoTodoRiesgoDErr = "No puede ser menor a 0";
             setErrorMessages(error);
         } else{
 
             const sinError: ErrorMessage = {
                 nomDistribuidorErr: "",
                 cuotaBasicaNormalDErr: "",
-                cuotaBasicaVariosDErr: "",
-                cuotaBasicaMotoDErr: "",
-                cuotaBasicaVidrioDErr: "",
-                cuotaBasicaMineralesDErr: "",
                 cuotaTodoRiesgoNormalDErr: "",
-                cuotaTodoRiesgoVariosDErr: "",
-                cuotaTodoRiesgoMotoDErr: "",
-                cuotaTodoRiesgoVidrioDErr: "",
-                cuotaTodoRiesgoMineralesDErr: "",
+                costoMinimoBasicaDErr: "",
+                costoMinimoTodoRiesgoDErr: "",
             };
 
             setErrorMessages(sinError);
 
-            const formDistribuidor = {nomDistribuidor,cuotaBasicaNormalD,cuotaBasicaVariosD,cuotaBasicaMotoD,cuotaBasicaVidrioD,cuotaBasicaMineralesD,cuotaTodoRiesgoNormalD,cuotaTodoRiesgoVariosD,cuotaTodoRiesgoMotoD,cuotaTodoRiesgoVidrioD,cuotaTodoRiesgoMineralesD}
+            const formDistribuidor = {nomDistribuidor,cuotaBasicaNormalD,cuotaTodoRiesgoNormalD,costoMinimoBasicaD,costoMinimoTodoRiesgoD}
         
             await addDistribuidorAdicional(formDistribuidor);
             onClose();
@@ -206,70 +137,6 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
     
                     <div className="md:col-span-6 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaVariosD"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaVariosD(e.target.value)}
-                            value={cuotaBasicaVariosD}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaVariosDErr}</span>
-                    </div>
-    
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial motos:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaMotoD"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaMotoD(e.target.value)}
-                            value={cuotaBasicaMotoD}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaMotoDErr}</span>
-                    </div>
-    
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial vidrio:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaVidrioD"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaVidrioD(e.target.value)}
-                            value={cuotaBasicaVidrioD}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaVidrioDErr}</span>
-                    </div>
-    
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota básica especial minerales:
-                        </label>
-                        <TextInput
-                            name="cuotaBasicaMineralesD"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaBasicaMineralesD(e.target.value)}
-                            value={cuotaBasicaMineralesD}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaBasicaMineralesDErr}</span>
-                    </div>
-    
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
                             <span className="text-red-500">*</span>Cuota todo riesgo normal:
                         </label>
                         <TextInput
@@ -283,69 +150,37 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
                         />
                         <span className="text-red-500">{errorMessages.cuotaTodoRiesgoNormalDErr}</span>
                     </div>
-    
+                    
                     <div className="md:col-span-6 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial:
+                            <span className="text-red-500">*</span>Costo minimo de Basica:
                         </label>
                         <TextInput
-                            name="cuotaTodoRiesgoVariosD"
+                            name="costoMinimoBasicaD"
                             className="form-control"
                             type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoVariosD(e.target.value)}
-                            value={cuotaTodoRiesgoVariosD}
+                            onChange={(e)=>setCostoMinimoBasicaD(e.target.value)}
+                            value={costoMinimoBasicaD}
                             maxLength={7}
                             required
                         />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoVariosDErr}</span>
+                        <span className="text-red-500">{errorMessages.costoMinimoBasicaDErr}</span>
                     </div>
     
                     <div className="md:col-span-6 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial motos:
+                            <span className="text-red-500">*</span>Costo minimo de Todo riesgo:
                         </label>
                         <TextInput
-                            name="cuotaTodoRiesgoMotoD"
+                            name="costoMinimoTodoRiesgoD"
                             className="form-control"
                             type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoMotoD(e.target.value)}
-                            value={cuotaTodoRiesgoMotoD}
+                            onChange={(e)=>setCostoMinimoTodoRiesgoD(e.target.value)}
+                            value={costoMinimoTodoRiesgoD}
                             maxLength={7}
                             required
                         />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoMotoDErr}</span>
-                    </div>
-    
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial vidrios:
-                        </label>
-                        <TextInput
-                            name="cuotaTodoRiesgoVidrioD"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoVidrioD(e.target.value)}
-                            value={cuotaTodoRiesgoVidrioD}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoVidrioDErr}</span>
-                    </div>
-    
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cuota todo riesgo especial minerales:
-                        </label>
-                        <TextInput
-                            name="cuotaTodoRiesgoMineralesD"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCuotaTodoRiesgoMineralesD(e.target.value)}
-                            value={cuotaTodoRiesgoMineralesD}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.cuotaTodoRiesgoMineralesDErr}</span>
+                        <span className="text-red-500">{errorMessages.costoMinimoTodoRiesgoDErr}</span>
                     </div>
 
                 </div>

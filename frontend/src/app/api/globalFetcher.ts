@@ -53,10 +53,28 @@ const formatearComoPesos=(valor: number): string =>{
   return formateador.format(valor);
 }
 
+const formatearComoPesosTipoCambio=(valor: number): string =>{
+  const formateador = new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+    minimumFractionDigits: 4, // Muestra siempre 4 decimales
+  });
+  return formateador.format(valor);
+}
+
 const formatToDate=(dateString:any)=>{
   try {
     const date= new Date(dateString);
     return format(date,'dd/MM/yyyy',{locale:es});
+  } catch (error) {
+    return 'Fechainvalida';
+  }
+}
+
+const formatToDateMysql=(dateString:any)=>{
+  try {
+    const date= new Date(dateString);
+    return format(date,'yyyy-MM-dd',{locale:es});
   } catch (error) {
     return 'Fechainvalida';
   }
@@ -67,7 +85,7 @@ const formatToTime=(dateString:any)=>{
     const date= new Date(dateString);
     return format(date,'HH:mm:ss',{locale:es});
   } catch (error) {
-    return 'Fechainvalida';
+    return 'Horainvalida';
   }
 }
 
@@ -80,4 +98,4 @@ const formatToDateTime=(dateString:any)=>{
   }
 }
 
-export {getAxios,postAxios,putAxios,deleteAxios,patchAxios,formatearComoPesos,formatToDate,formatToTime,formatToDateTime}
+export {getAxios,postAxios,putAxios,deleteAxios,patchAxios,formatearComoPesos,formatearComoPesosTipoCambio,formatToDate,formatToDateMysql,formatToTime,formatToDateTime}

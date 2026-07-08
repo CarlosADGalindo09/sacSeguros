@@ -1,80 +1,84 @@
 import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class UpdateEmpresaDto {
-    @IsOptional()
+    @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'La razon social debe tener minimo 1 caracteres'})
-    @MaxLength(200,{message: 'La razon social debe tener maximo 50 caracteres'})
-    
-    razonSocialE?:string
-    
-    @IsOptional()
+    @MaxLength(200,{message: 'La razon social debe tener maximo 200 caracteres'})
+    razonSocialE!:string
+
+    @IsNotEmpty()
     @IsString()
-    @MinLength(13,{message: 'El RFC debe tener 13 caracteres'})
-    @MaxLength(13,{message: 'El RFC debe tener 13 caracteres'})
-    rfcE?:string
+    @MinLength(12,{message: 'El RFC debe tener minimo 12 caracteres'})
+    @MaxLength(13,{message: 'El RFC debe tener maximo 13 caracteres'})
+    rfcE!:string
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El codigo postal debe tener minimo 1 caracteres'})
-    @MaxLength(5,{message: 'El codigo postal debe tener maximo 5 caracteres'})
-    codigoPostalE:string;
+    @MaxLength(10,{message: 'El codigo postal debe tener maximo 10 caracteres'})
+    codigoPostalE!:string
 
     @IsNotEmpty()
-    idEstadoE:number;
+    @IsString()
+    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
+    @MaxLength(300,{message: 'El estado debe tener maximo 300 caracteres'})
+    estadoE!:string
 
     @IsNotEmpty()
-    idMunicipioE:number;
+    @IsString()
+    @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
+    @MaxLength(300,{message: 'El municipio debe tener maximo 300 caracteres'})
+    municipioE!:string
 
-    @IsOptional()
+    @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'La colonia debe tener minimo 1 caracteres'})
     @MaxLength(100,{message: 'La colonia debe tener maximo 100 caracteres'})
-    coloniaE?:string
+    coloniaE!:string
 
-    @IsOptional()
+    @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'La calle debe tener minimo 1 caracteres'})
     @MaxLength(100,{message: 'La calle debe tener maximo 100 caracteres'})
-    calleE?:string
+    calleE!:string
 
-    @IsOptional()
     @IsNotEmpty()
     @IsString()
-    @MinLength(1,{message: 'El numero exterior debe tener minimo 1 caracteres'})
-    @MaxLength(20,{message: 'El numero exterior debe tener maximo 20 caracteres'})
-    numeroExtE?:string
+    @MinLength(1,{message: 'El num exterior debe tener minimo 1 caracteres'})
+    @MaxLength(50,{message: 'El num exterior debe tener maximo 50 caracteres'})
+    numeroExtE!:string
 
     @IsOptional()
-    @IsString()
-    @MinLength(1,{message: 'El numero interior debe tener minimo 1 caracteres'})
-    @MaxLength(20,{message: 'El numero interior debe tener maximo 20 caracteres'})
     numeroIntE?:string
 
-    @IsOptional()
-    imgLogoE?:string
+    @IsNotEmpty()
+    cuotaMinimaBasicaSacE!:number
 
     @IsNotEmpty()
-    cuotaMinimaBasicaSacCP:number;
+    cuotaMinimaTodoRiesgoSacE!:number
 
     @IsNotEmpty()
-    cuotaMinimaBasicaEspecialSacCP:number;
+    cuotaContenedorSecoUnoSacE!:number
 
     @IsNotEmpty()
-    cuotaMinimaTodoRiesgoSacCP:number;
+    cuotaContenedorSecoDosSacE!:number
 
     @IsNotEmpty()
-    cuotaMinimaTodoRiesgoEspecialSacCP:number;
+    cuotaContenedorRefrigeradoSacE!:number
 
     @IsNotEmpty()
-    cuotaContenedorSecoUnoSacCP:number;
+    costoContenedorSecoSafeSacE!:number
 
     @IsNotEmpty()
-    cuotaContenedorSecoDosSacCP:number;
+    costoContenedorRefrigeradoSafeSacE!:number
 
     @IsNotEmpty()
-    cuotaContenedorRefrigeradoSacCP:number;
+    costoContenedorIsotanqueSafeSacE!:number
 
     @IsNotEmpty()
-    cuotaIvaCP:number;
+    costoMinimoCargaSafeSacE!:number
+
+    @IsNotEmpty()
+    cuotaIvaE!:number
 }

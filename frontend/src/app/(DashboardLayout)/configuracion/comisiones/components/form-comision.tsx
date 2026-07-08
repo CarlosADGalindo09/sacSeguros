@@ -32,29 +32,29 @@ interface ComisionConFormProp{
 interface ErrorMessage {
     nomComisionCErr: string;
     idMonedaCErr: string;
-    comisionContenedorSecoUnoCErr: string;
-    comisionContenedorSecoDosCErr: string;
-    comisionContenedorRefrigeradoErr: string;
+    comisionContenedorSecoCErr: string;
+    comisionContenedorRefrigeradoCErr: string;
+    comisionContenedorIsotanqueCErr: string;
 }
 
 const errorMessage: ErrorMessage = {
     nomComisionCErr: "",
     idMonedaCErr: "",
-    comisionContenedorSecoUnoCErr: "",
-    comisionContenedorSecoDosCErr: "",
-    comisionContenedorRefrigeradoErr: "",
+    comisionContenedorSecoCErr: "",
+    comisionContenedorRefrigeradoCErr: "",
+    comisionContenedorIsotanqueCErr: "",
 };
 
 const FormComisionCon:React.FC<ComisionConFormProp> = ({onClose,comisionToEdit}) => {
     const {addComision,updateComision,monedas,getMonedas,alert}=useComisionStore();
     const [nomComisionC,setNomComisionC]=useState(comisionToEdit?.nomComisionC || '');
     const [idMonedaC,setIdMonedaC]=useState(comisionToEdit?.idMonedaC || -1);
-    const [comisionContenedorSecoUnoC,setComisionContenedorSecoUnoC]=useState(comisionToEdit?.comisionContenedorSecoUnoC || '');  
-    const [porcentajeContenedorSecoUnoC,setPorcentajeContenedorSecoUnoC]=useState(comisionToEdit?.porcentajeContenedorSecoUnoC || false);  
-    const [comisionContenedorSecoDosC,setComisionContenedorSecoDosC]=useState(comisionToEdit?.comisionContenedorSecoDosC || '');  
-    const [porcentajeContenedorSecoDosC,setPorcentajeContenedorSecoDosC]=useState(comisionToEdit?.porcentajeContenedorSecoDosC || false);  
-    const [comisionContenedorRefrigerado,setComisionContenedorRefrigerado]=useState(comisionToEdit?.comisionContenedorRefrigerado || '');  
-    const [porcentajeContenedorRefrigerado,setPorcentajeContenedorRefrigerado]=useState(comisionToEdit?.porcentajeContenedorRefrigerado || false);      
+    const [comisionContenedorSecoC,setComisionContenedorSecoC]=useState(comisionToEdit?.comisionContenedorSecoC || '');  
+    const [porcentajeContenedorSecoC,setPorcentajeContenedorSecoC]=useState(comisionToEdit?.porcentajeContenedorSecoC || false);  
+    const [comisionContenedorRefrigeradoC,setComisionContenedorRefrigeradoC]=useState(comisionToEdit?.comisionContenedorRefrigeradoC || '');  
+    const [porcentajeContenedorRefrigeradoC,setPorcentajeContenedorRefrigeradoC]=useState(comisionToEdit?.porcentajeContenedorRefrigeradoC || false);  
+    const [comisionContenedorIsotanqueC,setComisionContenedorIsotanqueC]=useState(comisionToEdit?.comisionContenedorIsotanqueC || '');  
+    const [porcentajeContenedorIsotanqueC,setPorcentajeContenedorIsotanqueC]=useState(comisionToEdit?.porcentajeContenedorIsotanqueC || false);      
     const [isModalOpenMonedas,setIsModalOpenMonedas]=useState(false);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
     
@@ -77,9 +77,9 @@ const FormComisionCon:React.FC<ComisionConFormProp> = ({onClose,comisionToEdit})
     const error: ErrorMessage = {
         nomComisionCErr: "",
         idMonedaCErr: "",
-        comisionContenedorSecoUnoCErr: "",
-        comisionContenedorSecoDosCErr: "",
-        comisionContenedorRefrigeradoErr: "",
+        comisionContenedorSecoCErr: "",
+        comisionContenedorRefrigeradoCErr: "",
+        comisionContenedorIsotanqueCErr: "",
     };
 
     if (!nomComisionC.trim()) {
@@ -88,28 +88,37 @@ const FormComisionCon:React.FC<ComisionConFormProp> = ({onClose,comisionToEdit})
     } else if (idMonedaC==-1){
         error.idMonedaCErr = "Campo obligatorio";
         setErrorMessages(error);
-    } else if (Number(comisionContenedorSecoUnoC)<0){
-        error.comisionContenedorSecoUnoCErr = "La comisión no puede ser menos de 0";
+    } else if (Number(comisionContenedorSecoC)<0){
+        error.comisionContenedorSecoCErr = "La comisión no puede ser menos de 0";
         setErrorMessages(error);
-    } else if (Number(comisionContenedorSecoDosC)<0){
-        error.comisionContenedorSecoDosCErr = "La comisión no puede ser menos de 0";
+    } else if (Number(comisionContenedorSecoC)>100 && porcentajeContenedorSecoC){
+        error.comisionContenedorSecoCErr = "La comisión no puede ser mayor de 100 en %";
         setErrorMessages(error);
-    } else if (Number(comisionContenedorRefrigerado)<0){
-        error.comisionContenedorRefrigeradoErr = "La comisión no puede ser menos de 0";
+    } else if (Number(comisionContenedorRefrigeradoC)<0){
+        error.comisionContenedorRefrigeradoCErr = "La comisión no puede ser menos de 0";
+        setErrorMessages(error);
+    } else if (Number(comisionContenedorRefrigeradoC)>100 && porcentajeContenedorRefrigeradoC){
+        error.comisionContenedorRefrigeradoCErr = "La comisión no puede ser mayor de 100 en %";
+        setErrorMessages(error);
+    } else if (Number(comisionContenedorIsotanqueC)<0){
+        error.comisionContenedorIsotanqueCErr = "La comisión no puede ser menos de 0";
+        setErrorMessages(error);
+    } else if (Number(comisionContenedorIsotanqueC)>100 && porcentajeContenedorIsotanqueC){
+        error.comisionContenedorIsotanqueCErr = "La comisión no puede ser mayor de 100 en %";
         setErrorMessages(error);
     } else{
 
         const sinError: ErrorMessage = {
             nomComisionCErr: "",
             idMonedaCErr: "",
-            comisionContenedorSecoUnoCErr: "",
-            comisionContenedorSecoDosCErr: "",
-            comisionContenedorRefrigeradoErr: "",
+            comisionContenedorSecoCErr: "",
+            comisionContenedorRefrigeradoCErr: "",
+            comisionContenedorIsotanqueCErr: "",
         };
 
         setErrorMessages(sinError);
 
-        const formComision = {nomComisionC,idMonedaC,comisionContenedorSecoUnoC,porcentajeContenedorSecoUnoC,comisionContenedorSecoDosC,porcentajeContenedorSecoDosC,comisionContenedorRefrigerado,porcentajeContenedorRefrigerado}
+        const formComision = {nomComisionC,idMonedaC,comisionContenedorSecoC,porcentajeContenedorSecoC,comisionContenedorRefrigeradoC,porcentajeContenedorRefrigeradoC,comisionContenedorIsotanqueC,porcentajeContenedorIsotanqueC}
       
         if(comisionToEdit?.idComision){
         await updateComision(comisionToEdit.idComision,formComision);
@@ -142,6 +151,7 @@ const FormComisionCon:React.FC<ComisionConFormProp> = ({onClose,comisionToEdit})
                         onChange={(e)=>setNomComisionC(e.target.value.toUpperCase())}
                         value={nomComisionC}
                         maxLength={60}
+                        required
                     />
                     <span className="text-red-500">{errorMessages.nomComisionCErr}</span>
                 </div>
@@ -159,23 +169,25 @@ const FormComisionCon:React.FC<ComisionConFormProp> = ({onClose,comisionToEdit})
                     >
                         <option value="-1">-Selecciona la moneda-</option>
                         {monedas.map((item) => [
-                            <option key={item.idMoneda} value={item.idMoneda}>{item.nomMoneda}</option>
+                            item.idMoneda==1
+                            ? <option key={item.idMoneda} value={item.idMoneda}>{item.nomMoneda}</option>
+                            : null
                         ])}
                     </Select>
                     <span className="text-red-500">{errorMessages.idMonedaCErr}</span>
                 </div>
 
-                <div className="sm:col-span-1 col-span-12">
+                {/* <div className="sm:col-span-1 col-span-12">
                     <button title="Agregar tipo moneda" className="hover:text-primary pt-8"  onClick={openAddModalMoneda}>
                     <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
                     </button>
-                </div>
+                </div> */}
 
                 <div className="md:col-span-4 col-span-12">
                     <Card className="w-full">
                         <CardHeader className="flex flex-row justify-between w-full items-center">
                             <div>
-                            <CardTitle>Comisión por contenedor seco 100K</CardTitle>
+                            <CardTitle>Comisión por contenedor seco</CardTitle>
                             </div>
                         </CardHeader>
                         <CardContent>
@@ -186,65 +198,24 @@ const FormComisionCon:React.FC<ComisionConFormProp> = ({onClose,comisionToEdit})
                                         <span className="text-red-500">*</span>Comisión:
                                     </label>
                                     <TextInput
-                                        name="comisionContenedorSecoUnoC"
+                                        name="comisionContenedorSecoC"
                                         className="form-control"
                                         type="number"
-                                        onChange={(e)=>setComisionContenedorSecoUnoC(Number(e.target.value))}
-                                        value={comisionContenedorSecoUnoC}
+                                        onChange={(e)=>setComisionContenedorSecoC(Number(e.target.value))}
+                                        value={comisionContenedorSecoC}
+                                        required
                                     />                                
-                                    <span className="text-red-500">{errorMessages.comisionContenedorSecoUnoCErr}</span>
+                                    <span className="text-red-500">{errorMessages.comisionContenedorSecoCErr}</span>
                                 </div>
 
                                 <div className="md:col-span-6 col-span-12">
                                     <div className="flex items-center space-x-2 pt-9">
                                         <Checkbox 
-                                            id="porcentajeContenedorSecoUnoC" 
-                                            onChange={(e)=>setPorcentajeContenedorSecoUnoC(e.target.checked)}
-                                            checked={porcentajeContenedorSecoUnoC}
+                                            id="porcentajeContenedorSecoC" 
+                                            onChange={(e)=>setPorcentajeContenedorSecoC(e.target.checked)}
+                                            checked={porcentajeContenedorSecoC}
                                         />
-                                        <label htmlFor="porcentajeContenedorSecoUnoC" className="text-ld">
-                                        Valor en porcentaje
-                                        </label>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                    <Card className="w-full">
-                        <CardHeader className="flex flex-row justify-between w-full items-center">
-                            <div>
-                            <CardTitle>Comisión por contenedor seco 150K</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-12 gap-6">
-
-                                <div className="md:col-span-6 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Comisión:
-                                    </label>
-                                    <TextInput
-                                        name="comisionContenedorSecoDosC"
-                                        className="form-control"
-                                        type="number"
-                                        onChange={(e)=>setComisionContenedorSecoDosC(Number(e.target.value))}
-                                        value={comisionContenedorSecoDosC}
-                                    />                                
-                                    <span className="text-red-500">{errorMessages.comisionContenedorSecoDosCErr}</span>
-                                </div>
-
-                                <div className="md:col-span-6 col-span-12">
-                                    <div className="flex items-center space-x-2 pt-9">
-                                        <Checkbox 
-                                            id="porcentajeContenedorSecoDosC" 
-                                            onChange={(e)=>setPorcentajeContenedorSecoDosC(e.target.checked)}
-                                            checked={porcentajeContenedorSecoDosC}
-                                        />
-                                        <label htmlFor="porcentajeContenedorSecoDosC" className="text-ld">
+                                        <label htmlFor="porcentajeContenedorSecoC" className="text-ld">
                                         Valor en porcentaje
                                         </label>
                                     </div>
@@ -270,23 +241,67 @@ const FormComisionCon:React.FC<ComisionConFormProp> = ({onClose,comisionToEdit})
                                         <span className="text-red-500">*</span>Comisión:
                                     </label>
                                     <TextInput
-                                        name="comisionContenedorRefrigerado"
+                                        name="comisionContenedorRefrigeradoC"
                                         className="form-control"
                                         type="number"
-                                        onChange={(e)=>setComisionContenedorRefrigerado(Number(e.target.value))}
-                                        value={comisionContenedorRefrigerado}
+                                        onChange={(e)=>setComisionContenedorRefrigeradoC(Number(e.target.value))}
+                                        value={comisionContenedorRefrigeradoC}
+                                        required
                                     />                                
-                                    <span className="text-red-500">{errorMessages.comisionContenedorRefrigeradoErr}</span>
+                                    <span className="text-red-500">{errorMessages.comisionContenedorRefrigeradoCErr}</span>
                                 </div>
 
                                 <div className="md:col-span-6 col-span-12">
                                     <div className="flex items-center space-x-2 pt-9">
                                         <Checkbox 
-                                            id="porcentajeContenedorRefrigerado" 
-                                            onChange={(e)=>setPorcentajeContenedorRefrigerado(e.target.checked)}
-                                            checked={porcentajeContenedorRefrigerado}
+                                            id="porcentajeContenedorRefrigeradoC" 
+                                            onChange={(e)=>setPorcentajeContenedorRefrigeradoC(e.target.checked)}
+                                            checked={porcentajeContenedorRefrigeradoC}
                                         />
-                                        <label htmlFor="porcentajeContenedorRefrigerado" className="text-ld">
+                                        <label htmlFor="porcentajeContenedorRefrigeradoC" className="text-ld">
+                                        Valor en porcentaje
+                                        </label>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <div className="md:col-span-4 col-span-12">
+                    <Card className="w-full">
+                        <CardHeader className="flex flex-row justify-between w-full items-center">
+                            <div>
+                            <CardTitle>Comisión por contenedor Isotanque</CardTitle>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-12 gap-6">
+
+                                <div className="md:col-span-6 col-span-12">
+                                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                                        <span className="text-red-500">*</span>Comisión:
+                                    </label>
+                                    <TextInput
+                                        name="comisionContenedorIsotanqueC"
+                                        className="form-control"
+                                        type="number"
+                                        onChange={(e)=>setComisionContenedorIsotanqueC(Number(e.target.value))}
+                                        value={comisionContenedorIsotanqueC}
+                                        required
+                                    />                                
+                                    <span className="text-red-500">{errorMessages.comisionContenedorIsotanqueCErr}</span>
+                                </div>
+
+                                <div className="md:col-span-6 col-span-12">
+                                    <div className="flex items-center space-x-2 pt-9">
+                                        <Checkbox 
+                                            id="porcentajeContenedorIsotanqueC" 
+                                            onChange={(e)=>setPorcentajeContenedorIsotanqueC(e.target.checked)}
+                                            checked={porcentajeContenedorIsotanqueC}
+                                        />
+                                        <label htmlFor="porcentajeContenedorIsotanqueC" className="text-ld">
                                         Valor en porcentaje
                                         </label>
                                     </div>

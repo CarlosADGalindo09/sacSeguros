@@ -86,22 +86,28 @@ function page() {
     columnasMonedas.accessor("idMoneda", {
       cell: (info:any) => (
         <>
-          <button
-            onClick={()=>{
-              openEditModal(info.getValue());
-            }}
-            className="hover:text-primary mr-2"
-            title="Editar"
-          >
-            <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
-          </button>
-          <button
-            onClick={() =>openDeleteModal(info.getValue())}
-            className="hover:text-error"
-            title="Eliminar"
-          >
-            <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
-          </button>
+          {info.getValue()>2
+            ? <>
+              <button
+                onClick={()=>{
+                  openEditModal(info.getValue());
+                }}
+                className="hover:text-primary mr-2"
+                title="Editar"
+              >
+                <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
+              </button>
+              <button
+                onClick={() =>openDeleteModal(info.getValue())}
+                className="hover:text-error"
+                title="Eliminar"
+              >
+                <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
+              </button>
+            </>
+            : 'SIN ACCION'
+          }
+          
         </>
       ),
       header: () => <span>Acciones</span>,
@@ -210,7 +216,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getMoneda,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>

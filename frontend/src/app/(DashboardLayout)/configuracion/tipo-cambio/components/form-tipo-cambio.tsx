@@ -88,7 +88,7 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,}) => {
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
     getMonedas();
-  },[getMonedas]);
+  },[alert]);
     
   return (
     <>

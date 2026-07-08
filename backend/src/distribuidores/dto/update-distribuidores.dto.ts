@@ -10,31 +10,13 @@ export class UpdateDistribuidoresDto{
 
     @IsNotEmpty()
     cuotaBasicaNormalD:number;
-    
-    @IsNotEmpty()
-    cuotaBasicaVariosD:number;
-
-    @IsNotEmpty()
-    cuotaBasicaMotoD:number;
-
-    @IsNotEmpty()
-    cuotaBasicaVidrioD:number;
-
-    @IsNotEmpty()
-    cuotaBasicaMineralesD:number;
 
     @IsNotEmpty()
     cuotaTodoRiesgoNormalD:number;
 
     @IsNotEmpty()
-    cuotaTodoRiesgoVariosD:number;
+    costoMinimoBasicaD:number;
 
     @IsNotEmpty()
-    cuotaTodoRiesgoMotoD:number;
-
-    @IsNotEmpty()
-    cuotaTodoRiesgoVidrioD:number;
-
-    @IsNotEmpty()
-    cuotaTodoRiesgoMineralesD:number;
+    costoMinimoTodoRiesgoD:number;
 }

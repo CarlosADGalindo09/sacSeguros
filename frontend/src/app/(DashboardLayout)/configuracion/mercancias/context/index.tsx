@@ -57,7 +57,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
 
             const response = await axios.post<tipoDataMercancia>(`${host.secret}/mercancias`,addMercancia,{withCredentials:true});
             set((state)=>({
-                mercancias:[...state.mercancias,response.data],
+                //mercancias:[...state.mercancias,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -78,7 +78,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
 
             const response = await axios.patch<tipoDataMercancia>(`${host.secret}/mercancias/${id}`,updateMercancia,{withCredentials:true});
             set((state)=>({
-                mercancias:state.mercancias.map((mercancia)=>(mercancia.idMercancia===id ? response.data:mercancia)),
+                //mercancias:state.mercancias.map((mercancia)=>(mercancia.idMercancia===id ? response.data:mercancia)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -92,7 +92,7 @@ export const useMercanciaStore=create<MercanciaStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/mercancias/${id}`,{withCredentials:true});
             set((state)=>({
-                mercancias:state.mercancias.filter((mercancia)=>(mercancia.idMercancia!==id)),
+                //mercancias:state.mercancias.filter((mercancia)=>(mercancia.idMercancia!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

@@ -8,8 +8,10 @@ export interface tipoDataProveedor {
   nomFromaPago?:string | null;
   correoP?:string;
   codigoPostalP?:string| null; //este
-  paisP?:string; //este
-  estadoP?:string; //este
+  idPaisP?:number| null; //este
+  nomPais?:string; //este
+  idEstadoP?:number| null; //este
+  nomEstado?:string; //este
   municipioP?:string; //este
   coloniaP?:string;
   calleP?:string;

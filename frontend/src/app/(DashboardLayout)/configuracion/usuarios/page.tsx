@@ -266,7 +266,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getUsuario,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>
@@ -296,17 +296,6 @@ function page() {
                             placeholder="Correo electrónico"
                             value={filters.correoU}
                             onChange={(e) => setFilters(prev => ({ ...prev, correoU: e.target.value }))}
-                            className="form-control-input"
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="nomPerfil"
-                            type="text"
-                            name="nomPerfil"
-                            placeholder="Perfil"
-                            value={filters.nomPerfil}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomPerfil: e.target.value }))}
                             className="form-control-input"
                         />
                     </div>

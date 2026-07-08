@@ -146,8 +146,8 @@ function page() {
       item.nomFromaPago,
       item.correoP,
       item.codigoPostalP,
-      item.paisP,
-      item.estadoP,
+      item.nomPais,
+      item.nomEstado,
       item.municipioP,
       item.coloniaP,
       item.calleP,
@@ -211,9 +211,7 @@ function page() {
   };
 
   useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
     getProveedor();
-
     /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
     if(alert){
       const timer=setTimeout(() => {
@@ -221,7 +219,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getProveedor,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>

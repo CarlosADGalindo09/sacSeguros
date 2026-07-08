@@ -14,14 +14,17 @@ export class Beneficiarios {
     @Column({type:'varchar',length:15})
     rfcB:string;
 
+    @Column({type:'varchar',length:55})
+    correoB:string
+
     @Column({type:'varchar',length:10})
     codigoPostalB:string;
 
-    @Column({type:'varchar',length:255})
-    paisB:string;
+    @Column({type:'int'})
+    idPaisB:number;
 
-    @Column({type:'varchar',length:255})
-    estadoB:string;
+    @Column({type:'int'})
+    idEstadoB:number;
 
     @Column({type:'varchar',length:255})
     municipioB:string;
@@ -43,4 +46,7 @@ export class Beneficiarios {
 
     @Column({type:'int'})
     idUsuarioB:number;
+
+    @Column({type:'int'})
+    idBeneficiarioSafeLink:number;
 }

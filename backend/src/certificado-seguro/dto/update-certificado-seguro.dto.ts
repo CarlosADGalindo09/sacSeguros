@@ -3,9 +3,6 @@ import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinL
 export class UpdateCertificadoSeguroDto {
 
     @IsOptional()
-    facturaCS?:string;
-
-    @IsOptional()
     certificadoUnoCS?:string;
 
     @IsOptional()
@@ -22,13 +19,22 @@ export class UpdateCertificadoSeguroDto {
 
     @IsOptional()
     urlArchivoTresCS?:string;
+    
+    @IsOptional()
+    facturaCS?:string;
+    
+    @IsOptional()
+    urlFacturaCS?:string;
+    
+    @IsOptional()
+    urlXmlCS?:string;
 
     @IsOptional()
     motivoCS?:string;
 
-    @IsNotEmpty()
+    @IsOptional()
     fechaSubioCertificadoCS?:string;
 
-    @IsNotEmpty()
+    @IsOptional()
     idEstatusCS?:number;
 }

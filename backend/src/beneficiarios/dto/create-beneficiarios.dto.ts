@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { Transform } from "class-transformer";
+import { IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class CreateBeneficiariosDto {
 
@@ -13,9 +14,16 @@ export class CreateBeneficiariosDto {
 
     @IsNotEmpty()
     @IsString()
-    @MinLength(13,{message: 'El RFC debe tener minimo 13 caracteres'})
+    @MinLength(12,{message: 'El RFC debe tener minimo 12 caracteres'})
     @MaxLength(13,{message: 'El RFC debe tener maximo 13 caracteres'})
     rfcB:string;
+    
+    @IsNotEmpty()
+    @MinLength(1,{message: 'El correo debe tener minimo 1 caracteres'})
+    @MaxLength(50,{message: 'El correo debe tener maximo 50 caracteres'})
+    @IsEmail({},{message: 'El correo no es valido'})
+    @Transform(({ value }) => value.toLowerCase())
+    correoB:string
 
     @IsNotEmpty()
     @IsString()
@@ -24,16 +32,12 @@ export class CreateBeneficiariosDto {
     codigoPostalB:string;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(250,{message: 'El pais debe tener maximo 250 caracteres'})
-    paisB:string;
+    @IsNumber()
+    idPaisB:number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(250,{message: 'El estado debe tener maximo 250 caracteres'})
-    estadoB:string;
+    @IsNumber()
+    idEstadoB:number;
 
     @IsNotEmpty()
     @IsString()
@@ -65,4 +69,7 @@ export class CreateBeneficiariosDto {
     
     @IsNotEmpty()
     idUsuarioB:number;
+    
+    @IsNotEmpty()
+    idBeneficiarioSafeLink:number;
 }

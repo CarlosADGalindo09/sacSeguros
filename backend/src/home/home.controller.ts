@@ -39,7 +39,7 @@ export class HomeController {
   ) fileImagen:Express.Multer.File,@Body() img: CreateHomeImgDto,@Req() req) {
     const { userId }=req.user;
 
-    if (!fileImagen.originalname.match(/\.(jpg|jpeg|png)$/)) {
+    if (!fileImagen.originalname.match(/\.(jpg|JPG|jpeg|JPEG|png|PNG)$/)) {
       throw new HttpException('Solo se permiten archivos jpg, jpeg o png', HttpStatus.CONFLICT);
     } 
 
@@ -61,7 +61,7 @@ export class HomeController {
         },
       }),
       fileFilter: (req, file, callback) => {
-        if (!file.originalname.match(/\.(pdf)$/)) {
+        if (!file.originalname.match(/\.(pdf|PDF)$/)) {
           //throw new HttpException('Solo se permiten archivos jpg, jpeg o png', HttpStatus.CONFLICT);
         }
         callback(null, true);

@@ -1,144 +1,163 @@
 export interface tipoDataSeguro {
-    idSeguro?: number;
-    idClienteBaseSeg?: number | null;  //Este
-    nomClienteBase?:string;    
-    idBeneficiarioSeg?: number | null;  //Este
-    nomBeneficiario?:string;
-    rfcB?:string;
-    codigoPostalB?:string;
-    estadoB?:string;
-    municipioB?:string;
-    coloniaB?:string;
-    calleB?:string;
-    numExteriorB?:string;
-    numInteriorB?:string;
-    nomBeneficiarioDosSeg?:string;
-    numGuiaSeg?:string;
-    numContenedorSeg?:string;
-    idContenedorSeg?:number;
-    nomContenedor?:string;
-    remolqueFullSeg?: number; //si/no
-    cargaSobredimensionadaSeg?: number; //si/no
-    aseguraContenedorSeg?: number;    //si/no
-    fechaCoberturaSeg?:string;
-    horaCoberturaSeg?:string;
-    nomLineaTransporteSeg?:string;
-    idLineaTransporteSeg?: number | null;  //Este
-    nomLineaTransporte?:string;
-    idVehiculoSeg?: number | null;  //Este
-    nomVehiculo?:string;
-    placasSeg?:string;
-    marcaSeg?:string;
-    serieSeg?:string;
-    colorSeg?:string;
-    modeloSeg?:string;
-    aceptoModeloSeg?:boolean;
-    motorSeg?:string;
-    nomChoferSeg?:string;
-    idTransporteSeg?: number | null;  //Este
-    nomTransporte?:string;
-    idEmbarqueSeg?: number | null;  //Este
-    nomEmbarque?:string;
-    tieneGpsSeg?:boolean;
-    idTrasladoSeg?:number | null;  //Este
-    nomTraslado?:string;
-    idPaisOrigenSeg?:number | null;  //Este
-    nomPaisOrigen?:string;
-    referenciaSeg?:string;
-    idPaisOrigenCoberturaSeg?:number | null;  //Este
-    nomPaisOrigenCobertura?:string;
-    idPaisDestinoCoberturaSeg?:number | null;  //Este
-    nomPaisDestinoCobertura?:string;
-    idEstadoOrigenCoberturaSeg?:number | null;  //Este
-    nomEstadoOrigenCobertura?:string;
-    idEstadoDestinoCoberturaSeg?:number | null;  //Este
-    nomEstadoDestinoCobertura?:string;
-    idMunicipioOrigenCoberturaSeg?:number | null;  //Este
-    nomMunicipioOrigenCobertura?:string;
-    idMunicipioDestinoCoberturaSeg?:number | null;  //Este
-    nomMunicipioDestinoCobertura?:string;
-    mercanciaSeg?:string;
-    idMercanciaSeg?: number | null;  //Este
-    nomMercancia?:string;
-    idEmpaqueSeg?: number | null;  //Este
-    nomEmpaque?:string;
-    fechaLlegadaSeg?:string;
-    idMonedaSeg?: number | null;  //Este
-    nomMoneda?:string;
-    costoEmbarqueSeg?:number | string | null;
-    estadoEmbarqueSeg?: number;   //si/no
-    seguroContratadoSeg?: number;   //basico/todoriesgo
-    medidaSeguridadSeg?: number;   //libre/couta
-    nomCarretera?:string;
-    observacionSeg?:string;
-    idClienteSeg?: number | null;  //Este
-    nomCliente?:string;
-    rfcC?:string;
-    codigoPostalC?:string;
-    estadoC?:string;
-    municipioC?:string;
-    coloniaC?:string;
-    calleC?:string;
-    numExteriorC?:string;
-    numInteriorC?:string;
-    correoC?:string;
-    nomFormaPago?:string;
-    idDomicilioClienteSeg?: number | null;  //Este
-    nomDomicilioCliente?:string;
-    idAseguradoSeg?:number;
-    nomAsegurado?:string;
-    idCertificadoSeg?:number;
-    certificadoUnoCS?:string;
-    fechaAltaCS?:string;
-    idTipoSeguroSeg?: number;
-    idUsuarioSeg?: number;
-    nomUsuario?:string;
-    fechaAltaSeg?:string;
-    idEstatusSeg?:number;
-    facturadaSeg?:number;
-    acciones?: any;
+    idSeguro?:number
+    idProveedorSeg?:number  //Este
+    idClienteBaseSeg?:number | null  //Este
+    nomClienteBase?:string    
+    idBeneficiarioSeg?:number | null  //Este
+    idBeneficiarioSafeLink?:number | null  //Este
+    nomBeneficiario?:string
+    rfcB?:string
+    codigoPostalB?:string
+    estadoB?:string
+    municipioB?:string
+    coloniaB?:string
+    calleB?:string
+    numExteriorB?:string
+    numInteriorB?:string
+    nomBeneficiarioDosSeg?:string
+    numGuiaSeg?:string
+    idCargaViajaSeg?:number | null
+    idCargaViajaDosSeg?:number | null
+    //sumaAseguradaConSeg?:number
+    remolqueFullSeg?:number //si/no
+    cargaSobredimensionadaSeg?:number //si/no
+    aseguraContenedorSeg?:number    //si/no
+    fechaCoberturaSeg?:string
+    horaCoberturaSeg?:string
+    fechaLlegadaSeg?:string
+    numCajaSeg?:string
+    calcularCajaSeg?:number
+    numContenedorUnoSeg?:string
+    idTipoContenedorUnoSeg?:number
+    nomContenedorUno?:string
+    idCantidadContenedorUnoSeg?:number
+    calcularContenedorUnoSeg?:number
+    numContenedorDosSeg?:string
+    idTipoContenedorDosSeg?:number
+    nomContenedorDos?:string
+    idCantidadContenedorDosSeg?:number
+    calcularContenedorDosSeg?:number
+    nomLineaTransporteSeg?:string
+    idLineaTransporteSeg?:number | null  //Este
+    nomLineaTransporte?:string
+    idVehiculoSeg?:number | null  //Este
+    nomVehiculo?:string
+    placasSeg?:string
+    marcaSeg?:string
+    serieSeg?:string
+    colorSeg?:string
+    modeloSeg?:string
+    aceptoModeloSeg?:number
+    motorSeg?:string
+    nomChoferSeg?:string
+    idTransporteSeg?:number | null  //Este
+    nomTransporte?:string
+    idBuqueSeg?:number | null
+    nomBuque?:string
+    numViajeBuqueSeg?:string
+    idEmbarqueSeg?:number | null  //Este
+    nomEmbarque?:string
+    tieneGpsSeg?:number
+    idTrasladoSeg?:number | null  //Este
+    nomTraslado?:string
+    idPaisOrigenSeg?:number | null  //Este
+    nomPaisOrigen?:string
+    referenciaSeg?:string
+    idPaisOrigenCoberturaSeg?:number | null  //Este
+    nomPaisOrigenCobertura?:string
+    idPaisDestinoCoberturaSeg?:number | null  //Este
+    nomPaisDestinoCobertura?:string
+    idEstadoOrigenCoberturaSeg?:number | null  //Este
+    nomEstadoOrigenCobertura?:string
+    idEstadoDestinoCoberturaSeg?:number | null  //Este
+    nomEstadoDestinoCobertura?:string
+    municipioOrigenCoberturaSeg?:string
+    municipioDestinoCoberturaSeg?:string
+    redondoSeg?:number | boolean
+    idPaisDestinoRedondoSeg?:number | null
+    nomPaisDestinoRedondo?:string
+    idEstadoDestinoRedondoSeg?:number | null  //Este
+    nomEstadoDestinoRedondo?:string
+    ciudadDestinoRedondoSeg?:string
+    idUbicacionBienesSeg?:number | null  //Este
+    nomUbicacionBien?:string
+    idPuertoCargaSeg?:number | null
+    nomPuertoCargaSeg?:string
+    idPuertoDescargaSeg?:number | null
+    nomPuertoDescargaSeg?:string
+    rutaViajeSeg?:string
+    mercanciaSeg?:string
+    idMercanciaSeg?:number | null  //Este
+    nomComodity?:string
+    idEmpaqueSeg?:number | null  //Este
+    nomEmpaque?:string
+    idMonedaSeg?:number | null  //Este
+    nomMoneda?:string
+    costoMercanciaSeg?:number | string | null
+    incrementalSeg?:number | string | null
+    tipoCambioMxnSeg?:number 
+    costoMercanciaMxnSeg?:number 
+    estadoMercanciaSeg?:number   //si/no
+    seguroContratadoSeg?:number   //basico/todoriesgo
+    cuotaAsignadaProvSeg?:number
+    gastoExpedicionProvSeg?:number
+    primaNetaMercanciaProvSeg?:number
+    cuotaAsignadaContenedorProvSeg?:number
+    gastoExpedicionContenedorProvSeg?:number
+    valorMaximoContenedorUnoProvSeg?:number
+    valorMaximoContenedorDosProvSeg?:number
+    costoContenedorUnoProvSeg?:number
+    costoContenedorDosProvSeg?:number
+    costoPrimaNetaContenedorProvSeg?:number
+    costoPrimaNetaAgenteProvSeg?:number
+    ivaAsignadoSeg?:number
+    ivaPrimaTotalProvSeg?:number
+    costoPrimaTotalProvSeg?:number
+    costoContenedorUnoClienteSeg?:number
+    costoContenedorDosClienteSeg?:number
+    cuotaAsignadaClienteSeg?:number
+    costoPrimaCobradaSinIvaSeg?:number 
+    ivaPrimaCobradaClienteSeg?:number
+    costoPrimaCobradaClienteSeg?:number
+    idCarreteraSeg?:number   //CARRETERAS
+    nomCarretera?:string
+    observacionSeg?:string
+    idClienteSeg?:number | null  //Este
+    nomCliente?:string
+    rfcC?:string
+    correoC?:string
+    nomFormaPago?:string
+    idDomicilioClienteSeg?:number | null  //Este
+    codigoPostalDC?:string
+    estadoDC?:string
+    municipioDC?:string
+    coloniaDC?:string
+    calleDC?:string
+    numExteriorDC?:string
+    numInteriorDC?:string
+    idCoberturaMercanciaSeg?:number | null
+    nomCoberturaMercancia?:string
+    idCoberturaContenedorSeg?:number | null
+    nomCoberturaContenedor?:string
+    idDeducibleMercanciaSeg?:number | null
+    nomDeducibleMercancia?:string
+    idDeducibleContenedorSeg?:number | null
+    nomDeducibleContenedor?:string
+    idCertificadoSeg?:number
+    certificadoUnoCS?:string
+    fechaAltaCS?:string
+    idAseguradoSeg?:number
+    nomAsegurado?:string
+    idTipoSolicitudSeg?:number
+    idUsuarioSeg?:number
+    nomUsuario?:string
+    idCotizacionSeg?:number
+    fechaAltaSeg?:string
+    idEstatusSeg?:number
+    idFacturaSeg?:number
+    idSeguroSafeLinkSeg?:number
+    numOperacionSafeLinkSeg?:string
+    numSeguridadSafeLinkSeg?:string
+    fijarSeg?:number
+    acciones?:any
 }
-
-export interface tipoDataContenedorSeguroMer {
-    idContenedorSeguroMer?:number;
-    idSeguroCSM?:number;
-    numContenedorCSM?:string;
-    idContenedorCSM?:number;
-    nomContenedor?:string;
-    idUsuarioCSM?:number;
-    acciones?: any;
-}
-
-export interface tipoDataCajaSeguroMer {
-    idCajaSeguroMer?:number;
-    idSeguroCSM?:number;
-    numCajaCSM?:string;
-    tipoCajaCSM?:string;
-    idUsuarioCSM?:number;
-    acciones?: any;
-}
-
-/* export interface tipoDataContenedorSeguroCon {
-    idContenedorSeguroCon?:number;
-    idSeguroCSC?:number;
-    numGuiaCSC?:string;
-    numContenedorCSC?:string;
-    idContenedorCSC?:number;
-    nomContenedor?:string;
-    fechaCoberturaCSC?:string;
-    horaCoberturaCSC?:string;
-    fechaLlegadaCSC?:string;
-    idEstadoOrigenCoberturaCSC?: number | null;  //Este
-    nomEstadoOrigenCobertura?:string;
-    idEstadoDestinoCoberturaCSC?: number | null;  //Este
-    nomEstadoDestinoCobertura?:string;
-    idMunicipioOrigenCoberturaCSC?: number | null;  //Este
-    nomMunicipioOrigenCobertura?:string;
-    idMunicipioDestinoCoberturaCSC?: number | null;  //Este
-    nomMunicipioDestinoCobertura?:string;
-    medidaSeguridadCSC?: number;   //libre/couta
-    observacionCSC?:string;
-    idUsuarioCSC?:number;
-    nomUsuario?:string;
-    acciones?: any;
-} */

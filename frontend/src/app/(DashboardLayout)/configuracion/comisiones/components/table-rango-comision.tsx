@@ -29,20 +29,8 @@ import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 
 const ColumnasRangoComision = createColumnHelper<tipoDataRangoComision>();
 
-const statusOptions:{ [key: number]: string } = {
-   1: "Activo",
-   2: "Pendiente",
-   3: "Pendiente",
-   4: "Cancelado",
-};
-
-const valorPorcentaje: { [key: number]: string } = {
-  1: "SI",
-  0: "NO",
-};
-
 const tipoCobertura: { [key: number]: string } = {
-  1: "BÁSICA NORMAL",
+  1: "SAFELINK",
   2: "BÁSICA ESPECIAL",
   3: "BÁSICA ESPECIAL MOTOS",
   4: "BÁSICA ESPECIAL VIDRIO",
@@ -87,7 +75,11 @@ function page() {
     ColumnasRangoComision.accessor("comisionRangoRC", {
       cell: (info:any) => (
         <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()} 
+          {
+            info.row.original.porcentajeRangoRC
+              ? `${info.getValue()}%`
+              : formatearComoPesos(info.getValue())
+          } 
         </p>
       ),
       header: () => <span>Comisión</span>,
@@ -95,7 +87,10 @@ function page() {
     ColumnasRangoComision.accessor("porcentajeRangoRC", {
       cell: (info:any) => (
         <p className="text-darklink dark:text-bodytext text-sm">
-          {`${valorPorcentaje[info.getValue()]}`} 
+          {info.getValue()==true
+            ? 'SI'
+            : 'NO'  
+          } 
         </p>
       ),
       header: () => <span>Porcentaje</span>,
@@ -199,7 +194,7 @@ function page() {
     }else{
       getRangoComisionAdd();
     }    
-  },[getRangoComision,getRangoComisionAdd]);
+  },[alert]);
 
   return (
     <>

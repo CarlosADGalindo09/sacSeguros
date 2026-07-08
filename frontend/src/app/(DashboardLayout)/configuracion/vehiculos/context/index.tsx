@@ -48,7 +48,7 @@ export const useVehiculoStore=create<VehiculoStore>((set)=>({
             const addVehiculo={nomVehiculo:nomVehiculo?.trim()};
             const response = await axios.post<tipoDataTipoVehiculo>(`${host.secret}/vehiculos`,addVehiculo,{withCredentials:true});
             set((state)=>({
-                vehiculos:[...state.vehiculos,response.data],
+                //vehiculos:[...state.vehiculos,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -63,7 +63,7 @@ export const useVehiculoStore=create<VehiculoStore>((set)=>({
             const updateVehiculo={nomVehiculo:nomVehiculo?.trim()};
             const response = await axios.patch<tipoDataTipoVehiculo>(`${host.secret}/vehiculos/${id}`,updateVehiculo,{withCredentials:true});
             set((state)=>({
-                vehiculos:state.vehiculos.map((vehiculo)=>(vehiculo.idVehiculo===id ? response.data:vehiculo)),
+                //vehiculos:state.vehiculos.map((vehiculo)=>(vehiculo.idVehiculo===id ? response.data:vehiculo)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -77,7 +77,7 @@ export const useVehiculoStore=create<VehiculoStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/vehiculos/${id}`,{withCredentials:true});
             set((state)=>({
-                vehiculos:state.vehiculos.filter((vehiculo)=>(vehiculo.idVehiculo!==id)),
+                //vehiculos:state.vehiculos.filter((vehiculo)=>(vehiculo.idVehiculo!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

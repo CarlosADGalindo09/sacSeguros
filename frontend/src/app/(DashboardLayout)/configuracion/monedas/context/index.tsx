@@ -52,7 +52,7 @@ export const useMonedaStore=create<MonedaStore>((set)=>({
             };
             const response = await axios.post<tipoDataMoneda>(`${host.secret}/monedas`,addMoneda,{withCredentials:true});
             set((state)=>({
-                monedas:[...state.monedas,response.data],
+                //monedas:[...state.monedas,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -70,7 +70,7 @@ export const useMonedaStore=create<MonedaStore>((set)=>({
             };
             const response = await axios.patch<tipoDataMoneda>(`${host.secret}/monedas/${id}`,updateMoneda,{withCredentials:true});
             set((state)=>({
-                monedas:state.monedas.map((moneda)=>(moneda.idMoneda===id ? response.data:moneda)),
+                //monedas:state.monedas.map((moneda)=>(moneda.idMoneda===id ? response.data:moneda)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -84,7 +84,7 @@ export const useMonedaStore=create<MonedaStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/monedas/${id}`,{withCredentials:true});
             set((state)=>({
-                monedas:state.monedas.filter((moneda)=>(moneda.idMoneda!==id)),
+                //monedas:state.monedas.filter((moneda)=>(moneda.idMoneda!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

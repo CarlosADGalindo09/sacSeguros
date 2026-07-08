@@ -25,7 +25,18 @@ export class ContenedoresService {
   }
 
   findAll() {
-    return this.contenedorRepository.query(`SELECT * FROM contenedores WHERE idEstatusC=1`);
+    return this.contenedorRepository.query(`SELECT * FROM contenedores WHERE idEstatusC=1 AND idContenedor>35`);
+  }
+
+  findAllId(id: number) {
+    //CONTENEDORES SAFELINK
+    if(id===1){
+      return this.contenedorRepository.query(`SELECT * FROM contenedores WHERE idEstatusC=1 AND idContenedor<36`);
+    //CONTENEDORES APAR
+    }else{
+      return this.contenedorRepository.query(`SELECT * FROM contenedores WHERE idEstatusC=1 AND idContenedor>35`);
+    }
+    
   }
 
   async findOneId(id: number) {

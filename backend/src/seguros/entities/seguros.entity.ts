@@ -1,208 +1,325 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from "typeorm"
 
 @Entity()
 export class Seguros {
     @PrimaryGeneratedColumn()
-    idSeguro: number;
+    idSeguro!: number
 
     @Column({type: 'int'})
-    idClienteBaseSeg: number;
+    idProveedorSeg!: number
 
     @Column({type: 'int'})
-    idBeneficiarioSeg: number;
+    idClienteBaseSeg!: number
+
+    @Column({type: 'int'})
+    idBeneficiarioSeg!: number
+
+    @Column({type:'varchar',length:65,nullable: true})
+    nomBeneficiarioDosSeg!:string | null
 
     @Column({type:'varchar',length:65})
-    nomBeneficiarioDosSeg:string;
-
-    @Column({type:'varchar',length:65,nullable: true})
-    numGuiaSeg:string;
-
-    @Column({type:'varchar',length:25,nullable: true})
-    numContenedorSeg:string | null;
+    numGuiaSeg!:string
 
     @Column({type: 'int',nullable: true})
-    idContenedorSeg: number;
+    idCargaViajaSeg!: number | null
 
-    @Column({type: 'int'})
-    remolqueFullSeg: number; //si/no
+    @Column({type: 'int',nullable: true})
+    idCargaViajaDosSeg!: number | null
 
-    @Column({type: 'int'})
-    cargaSobreDimencionadaSeg: number; //si/no
+    @Column({type: 'int',nullable: true})
+    remolqueFullSeg!: number | null //si/no
 
-    @Column({type: 'int'})
-    aseguraContenedorSeg: number;    //si/no
+    @Column({type: 'int',nullable: true})
+    cargaSobredimensionadaSeg!: number | null //si/no
+
+    @Column({type: 'int',nullable: true})
+    aseguraContenedorSeg!: number | null    //si/no
 
     @Column({ type: "date",nullable: true})
-    fechaCoberturaSeg:string | null;
+    fechaCoberturaSeg!:string | null
 
     @Column({ type: "time",nullable: true})
-    horaCoberturaSeg:string | null;
-
-    @Column({type:'varchar',length:65,nullable: true})
-    nomLineaTransporteSeg:string | null;
-
-    @Column({type: 'int'})
-    idLineaTransporteSeg: number;
-
-    @Column({type: 'int'})
-    idVehiculoSeg: number;
-
-    @Column({type:'varchar',length:25,nullable: true})
-    placasSeg:string | null;
-
-    @Column({type:'varchar',length:25,nullable: true})
-    marcaSeg:string | null;
-
-    @Column({type:'varchar',length:25,nullable: true})
-    serieSeg:string | null;
-
-    @Column({type:'varchar',length:25,nullable: true})
-    colorSeg:string | null;
-
-    @Column({type:'varchar',length:25,nullable: true})
-    modeloSeg:string | null;
-
-    @Column()
-    aceptoModeloSeg:boolean; //si/no
-
-    @Column({type:'varchar',length:35,nullable: true})
-    motorSeg:string | null;
-
-    @Column({type:'varchar',length:65,nullable: true})
-    nomChoferSeg:string | null;
-
-    @Column({type: 'int'})
-    idTransporteSeg: number;
-
-    @Column({type: 'int'})
-    idEmbarqueSeg: number;
-
-    @Column()
-    tieneGpsSeg:boolean; //si/no
-
-    @Column({type: 'int'})
-    idTrasladoSeg: number;
-
-    @Column({type:'int'})
-    idPaisOrigenSeg: number;
-
-    @Column({type:'varchar',length:35,nullable: true})
-    referenciaSeg:string | null;
-
-    @Column({type:'int'})
-    idPaisOrigenCoberturaSeg: number;
-
-    @Column({type:'int'})
-    idPaisDestinoCoberturaSeg: number;
-
-    @Column({type:'int'})
-    idEstadoOrigenCoberturaSeg: number;
-
-    @Column({type:'int'})
-    idEstadoDestinoCoberturaSeg: number;
-
-    @Column({type:'int'})
-    idMunicipioOrigenCoberturaSeg: number;
-
-    @Column({type:'int'})
-    idMunicipioDestinoCoberturaSeg: number;
-
-    @Column({type:'varchar',length:65,nullable: true})
-    mercanciaSeg:string | null;
-
-    @Column({type: 'int',nullable: true})
-    idMercanciaSeg: number | null;
-
-    @Column({type: 'int'})
-    idEmpaqueSeg: number;
+    horaCoberturaSeg!:string | null
 
     @Column({ type: "date",nullable: true})
-    fechaLlegadaSeg:string | null;
+    fechaLlegadaSeg!:string | null
 
-    @Column({type: 'int'})
-    idMonedaSeg: number;
+    @Column({type:'varchar',length:25,nullable: true})
+    numCajaSeg!:string | null
 
-    @Column({ type: "float"})
-    costoEmbarqueSeg:number;
+    @Column({type: 'int',nullable: true})
+    calcularCajaSeg!: number | null
 
-    @Column({type: 'int'})
-    estadoEmbarqueSeg:number;   //si/no
+    @Column({type:'varchar',length:25,nullable: true})
+    numContenedorUnoSeg!:string | null
 
-    @Column({type: 'int'})
-    seguroContratadoSeg:number;   //basico/todoriesgo/todas las demas
+    @Column({type: 'int',nullable: true})
+    idTipoContenedorUnoSeg!: number | null
 
-    @Column({type: 'float'})
-    cuotaAsignadaProvSeg:number; 
+    @Column({type: 'int',nullable: true})
+    idCantidadContenedorUnoSeg!: number | null
 
-    @Column({type: 'float'})
-    gastoExpedicionProvSeg:number; 
-    
-    @Column({type: 'float'})
-    primaNetaMercanciaProvSeg:number; 
-    
-    @Column({type: 'float'})
-    cuotaAsignadaSecoProvSeg:number; 
-    
-    @Column({type: 'float'})
-    cuotaAsignadaRefrigeradoProvSeg:number; 
+    @Column({type: 'int',nullable: true})
+    calcularContenedorUnoSeg!: number | null
 
-    @Column({type: 'float'})
-    gastoExpedicionContenedorProvSeg:number; 
-    
-    @Column({type: 'float'})
-    costoContenedorUnoProvSeg:number; 
-    
-    @Column({type: 'float'})
-    costoContenedorDosProvSeg:number; 
-    
-    @Column({type: 'float'})
-    costoPrimaNetaAgenteProvSeg:number; 
-    
-    @Column({type: 'float'})
-    costoPrimaTotalProvSeg:number; 
-    
-    @Column({type: 'float'})
-    costoContenedorUnoClienteSeg:number; 
-    
-    @Column({type: 'float'})
-    costoContenedorDosClienteSeg:number; 
-    
-    @Column({type: 'float'})
-    cuotaAsignadaClienteSeg:number; 
-    
-    @Column({type: 'float'})
-    costoPrimaCobradaClienteSeg:number; 
+    @Column({type:'varchar',length:25,nullable: true})
+    numContenedorDosSeg!:string | null
 
-    @Column({type: 'int'})
-    medidaSeguridadSeg: number;
+    @Column({type: 'int',nullable: true})
+    idTipoContenedorDosSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    idCantidadContenedorDosSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    calcularContenedorDosSeg!: number | null
+
+    @Column({type:'varchar',length:65,nullable: true})
+    nomLineaTransporteSeg!:string | null
+
+    @Column({type: 'int',nullable: true})
+    idLineaTransporteSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    idVehiculoSeg!: number | null
+
+    @Column({type:'varchar',length:25,nullable: true})
+    placasSeg!:string | null
+
+    @Column({type:'varchar',length:25,nullable: true})
+    marcaSeg!:string | null
+
+    @Column({type:'varchar',length:25,nullable: true})
+    serieSeg!:string | null
+
+    @Column({type:'varchar',length:25,nullable: true})
+    colorSeg!:string | null
+
+    @Column({type:'varchar',length:25,nullable: true})
+    modeloSeg!:string | null
+
+    @Column({type: 'int',nullable: true})
+    aceptoModeloSeg!:number | null //si/no q
+
+    @Column({type:'varchar',length:35,nullable: true})
+    motorSeg!:string | null
+
+    @Column({type:'varchar',length:65,nullable: true})
+    nomChoferSeg!:string | null
+
+    @Column({type: 'int',nullable: true})
+    idTransporteSeg!: number | null
+
+    @Column({type:'int',nullable: true})
+    idBuqueSeg!:number | null
+
+    @Column({type:'varchar',length:35,nullable: true})
+    numViajeBuqueSeg!:string | null
+
+    @Column({type: 'int',nullable: true})
+    idEmbarqueSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    tieneGpsSeg!:number | null //si/no 
+
+    @Column({type: 'int',nullable: true})
+    idTrasladoSeg!: number | null
+
+    @Column({type:'int',nullable: true})
+    idPaisOrigenSeg!: number | null
+
+    @Column({type:'varchar',length:65,nullable: true})
+    referenciaSeg!:string | null
+
+    @Column({type:'int',nullable: true})
+    idPaisOrigenCoberturaSeg!: number | null
+
+    @Column({type:'int',nullable: true})
+    idPaisDestinoCoberturaSeg!: number | null
+
+    @Column({type:'int'})
+    idEstadoOrigenCoberturaSeg!: number
+
+    @Column({type:'int'})
+    idEstadoDestinoCoberturaSeg!: number
+
+    @Column({type:'varchar',length:205})
+    municipioOrigenCoberturaSeg!: string
+
+    @Column({type:'varchar',length:205})
+    municipioDestinoCoberturaSeg!: string
+
+    @Column({type: 'int',nullable: true})
+    redondoSeg!:number | null //si/no
+
+    @Column({type:'int',nullable: true})
+    idPaisDestinoRedondoSeg!: number | null
+
+    @Column({type:'int',nullable: true})
+    idEstadoDestinoRedondoSeg!: number | null
+
+    @Column({type:'varchar',length:205,nullable: true})
+    ciudadDestinoRedondoSeg!: string | null
+
+    @Column({type:'int',nullable: true})
+    idUbicacionBienesSeg!: number | null
+
+    @Column({type:'int',nullable: true})
+    idPuertoCargaSeg!:number | null
+
+    @Column({type:'int',nullable: true})
+    idPuertoDescargaSeg!:number | null
+
+    @Column({type:'varchar',length:205,nullable: true})
+    rutaViajeSeg!:string | null
+
+    @Column({type:'varchar',length:1055,nullable: true})
+    mercanciaSeg!:string | null
+
+    @Column({type: 'int',nullable: true})
+    idMercanciaSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    idEmpaqueSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    idMonedaSeg!: number | null
+
+    @Column({ type: "float",nullable: true})
+    costoMercanciaSeg!:number | null
+
+    @Column({ type: "float",nullable: true})
+    tipoCambioMxnSeg!:number | null
+
+    @Column({ type: "float",nullable: true})
+    costoMercanciaMxnSeg!:number | null
+
+    @Column({ type: "float",nullable: true})
+    incrementalSeg!:number | null 
+
+    @Column({type: 'int',nullable: true})
+    estadoMercanciaSeg!:number | null  //si/no
+
+    @Column({type: 'int',nullable: true})
+    seguroContratadoSeg!:number | null  //basico/todoriesgo/todas las demas
+
+    @Column({type: 'float',nullable: true})
+    cuotaAsignadaProvSeg!:number | null
+
+    @Column({type: 'float',nullable: true})
+    gastoExpedicionProvSeg!:number | null
+    
+    @Column({type: 'float',nullable: true})
+    primaNetaMercanciaProvSeg!:number | null
+    
+    @Column({type: 'float',nullable: true})
+    cuotaAsignadaContenedorProvSeg!:number | null
+
+    @Column({type: 'float',nullable: true})
+    gastoExpedicionContenedorProvSeg!:number | null
+    
+    @Column({type: 'float',nullable: true})
+    valorMaximoContenedorUnoProvSeg!:number | null 
+    
+    @Column({type: 'float',nullable: true})
+    valorMaximoContenedorDosProvSeg!:number | null 
+    
+    @Column({type: 'float',nullable: true})
+    costoContenedorUnoProvSeg!:number | null 
+    
+    @Column({type: 'float',nullable: true})
+    costoContenedorDosProvSeg!:number | null 
+    
+    @Column({type: 'float',nullable: true})
+    costoPrimaNetaContenedorProvSeg!:number | null
+    
+    @Column({type: 'float',nullable: true})
+    costoPrimaNetaAgenteProvSeg!:number | null
+
+    @Column({type: 'float',nullable: true})
+    ivaAsignadoSeg!:number | null
+
+    @Column({type: 'float',nullable: true})
+    ivaPrimaTotalProvSeg!:number | null
+    
+    @Column({type: 'float',nullable: true})
+    costoPrimaTotalProvSeg!:number | null
+    
+    @Column({type: 'float',nullable: true})
+    costoContenedorUnoClienteSeg!:number | null 
+    
+    @Column({type: 'float',nullable: true})
+    costoContenedorDosClienteSeg!:number | null 
+    
+    @Column({type: 'float',nullable: true})
+    cuotaAsignadaClienteSeg!:number | null
+
+    @Column({type: 'float',nullable: true})
+    costoPrimaCobradaSinIvaSeg!:number | null
+
+    @Column({type: 'float',nullable: true})
+    ivaPrimaCobradaClienteSeg!:number | null
+    
+    @Column({type: 'float',nullable: true})
+    costoPrimaCobradaClienteSeg!:number | null
+
+    @Column({type: 'int',nullable: true})
+    idCarreteraSeg!: number | null
 
     @Column({type:'varchar',length:505,nullable: true})
-    observacionSeg?:string | null;
+    observacionSeg?:string | null
 
     @Column({type: 'int'})
-    idClienteSeg: number;
+    idClienteSeg!: number
 
     @Column({type: 'int'})
-    idDomicilioClienteSeg: number;
+    idDomicilioClienteSeg!: number
+
+    @Column({type: 'int',nullable: true})
+    idCoberturaMercanciaSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    idCoberturaContenedorSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    idDeducibleMercanciaSeg!: number | null
+
+    @Column({type: 'int',nullable: true})
+    idDeducibleContenedorSeg!: number | null
+
+    @Column({type: 'int',default:0})
+    idCertificadoSeg!: number
 
     @Column({type: 'int'})
-    idCertificadoSeg: number;
-
-    @Column({type: 'int'})
-    idAseguradoSeg: number;
+    idAseguradoSeg!: number
     
     @Column({type: 'int'})
-    idTipoSeguroSeg: number;
+    idTipoSolicitudSeg!: number
 
     @Column({type: 'int'})
-    idUsuarioSeg: number;
+    idUsuarioSeg!: number
 
     @Column({ type: "datetime", default: () => '(CURRENT_TIMESTAMP)' })
-    fechaAltaSeg:string;
+    fechaAltaSeg!:string
+
+    @Column({type: 'int'})
+    idEstatusSeg!:number
 
     @Column({type: 'int', default: 0})
-    idEstatusSeg:number;
+    idFacturaSeg!:number
+
+    @Column({type: 'int',nullable: true})
+    idSeguroSafeLinkSeg!: number | null
+
+    @Column({type: 'varchar',length:105,nullable: true})
+    numOperacionSafeLinkSeg!: string | null
+
+    @Column({type: 'varchar',length:105,nullable: true})
+    numSeguridadSafeLinkSeg!: string | null
 
     @Column({type: 'int', default: 0})
-    facturadaSeg:number;
+    idCotizacionSeg!:number
+
+    @Column({type: 'int', default: 0})
+    fijarSeg!:number
 }

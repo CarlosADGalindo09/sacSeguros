@@ -26,7 +26,6 @@ import {tipoDataDistribuidor} from './type/type-distribuidor'
 import FormDistribuidor from "./components/form-distribuidor";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
-import { formatearComoPesos } from "@/app/api/globalFetcher";
 const columnasDistribuidor = createColumnHelper<tipoDataDistribuidor>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -68,7 +67,7 @@ function page() {
       cell: (info:any) => (
         <div className="truncate line-clamp-2 max-w-56">
             <p className="text-sm ">Cuota básica: {info.row.original.cuotaBasicaNormalD}</p>
-            <p className="text-sm ">Cuota básica especial: {info.row.original.cuotaBasicaVariosD}</p>
+            <p className="text-sm ">Costo minimo básica: {info.row.original.costoMinimoBasicaD}</p>
         </div>
       ),
       header: () => <span>Cuota básica</span>,
@@ -77,7 +76,7 @@ function page() {
       cell: (info:any) => (
         <div className="truncate line-clamp-2 max-w-56">
             <p className="text-sm ">Cuota todo riesgo: {info.row.original.cuotaTodoRiesgoNormalD}</p>
-            <p className="text-sm ">Cuota todo riesgo especial: {info.row.original.cuotaTodoRiesgoVariosD}</p>
+            <p className="text-sm ">Costo minimo todo riesgo: {info.row.original.costoMinimoTodoRiesgoD}</p>
         </div>
       ),
       header: () => <span>Todo riesgo</span>,
@@ -148,19 +147,13 @@ function page() {
 
   /* DESCARGAMOS LOS DATOS A EXCEL */
   const handleDownload = () => {
-    const headers = ["Distribuidor","Cuota basica normal","Cuota basica especial","Cuota basica especial motos","Cuota basica especial vidrios","Cuota basica especial minerales","Cuota todo riesgo normal","Cuota todo riesgo especial","Cuota todo riesgo especial motos","Cuota todo riesgo especial vidrios","Cuota todo riesgo especial minerales"];
+    const headers = ["Distribuidor","Cuota basica normal","Cuota todo riesgo normal","Costo minimo basica","Costo minimo todo riesgos"];
     const rows = distribuidores.map((item) => [
       item.nomDistribuidor,
       item.cuotaBasicaNormalD,
-      item.cuotaBasicaVariosD,
-      item.cuotaBasicaMotoD,
-      item.cuotaBasicaVidrioD,
-      item.cuotaBasicaMineralesD,
       item.cuotaTodoRiesgoNormalD,
-      item.cuotaTodoRiesgoVariosD,
-      item.cuotaTodoRiesgoMotoD,
-      item.cuotaTodoRiesgoVidrioD,
-      item.cuotaTodoRiesgoMineralesD,
+      item.costoMinimoBasicaD,
+      item.costoMinimoTodoRiesgoD,
     ]);
 
     const csvContent = [

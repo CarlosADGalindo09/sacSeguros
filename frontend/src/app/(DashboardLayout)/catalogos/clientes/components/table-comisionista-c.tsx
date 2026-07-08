@@ -34,7 +34,7 @@ function page() {
   const pathName = usePathname();
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
-  const {comisionistasClientes,loading,error,getComisionistaC,deleteComisionistaC}=useClienteStore();
+  const {comisionistasClientes,loading,alert,getComisionistaC,deleteComisionistaC}=useClienteStore();
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [comisionistaToDelete,setComisionistaToDelete]=useState<number | null>(null);
   const [isModalOpenComisionista,setIsModalOpenComisionista]=useState(false);
@@ -106,51 +106,6 @@ function page() {
     debugColumns: false, */
   });
 
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  /* const handleDownload = () => {
-    const headers = ["Cliente base","Cliente","RFC","Regimen fiscal","Forma pago","Correo","Codigo postal","Pais","Estado","Municipio","Colonia","Calle","Num exterior","Num interior","Dias de vencimiento","Cuota basica","Cuota basica minima","Cuota todo riesgo","Cuota todo riesgo minima","Cuota contenedor seco","Cuota contenedor refrigerado","Cuota final contenedor uno","Cuota fina contenedor dos"];
-    const rows = comisionistasClientes.map((item) => [
-      item.nomDistribuidor,
-      item.nomEstado,
-      item.nomMunicipio,
-      item.nomRegimenFiscal,
-      item.nomFromaPago,
-      item.correoC,
-      item.codigoPostalC,
-      item.nomDistribuidor,
-      item.nomEstado,
-      item.nomMunicipio,
-      item.coloniaC,
-      item.calleC,
-      item.numExteriorC,
-      item.numInteriorC,
-      item.diasVencimientoC,
-      item.cuotaBasicaC,
-      item.cuotaMinBasicaC,
-      item.cuotaTodoRiesgoC,
-      item.cuotaMinTodoRiesgoC,
-      item.cuotaContenedorSecoC,
-      item.cuotaContenedorRefrigeradoC,
-      item.cuotaContenedorUnoC,
-      item.cuotaContenedorDosC,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-comisionistasClientes.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }; */
-
   /* ABRIMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
     setIsModalOpenComisionista(true);
@@ -184,7 +139,7 @@ function page() {
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
     getComisionistaC(idNum);
-  },[getComisionistaC]);
+  },[alert]);
 
   return (
     <>
@@ -385,24 +340,6 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
-      {/* ALERTAS DE ACCION */}
-      {/* {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )} */}
     </>
   );
 }

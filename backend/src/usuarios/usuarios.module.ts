@@ -5,10 +5,11 @@ import { Usuarios } from './entities/usuarios.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
+import { MailService } from './utils/mail.service';
 
 @Module({
   imports:[TypeOrmModule.forFeature([Usuarios,Bitacora])],
   controllers: [UsuariosController],
-  providers: [UsuariosService,JwtStrategy],
+  providers: [UsuariosService,JwtStrategy,MailService],
 })
 export class UsuariosModule {}

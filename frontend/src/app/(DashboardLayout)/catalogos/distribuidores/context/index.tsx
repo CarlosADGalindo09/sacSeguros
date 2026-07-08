@@ -48,19 +48,13 @@ export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
             const addDistribuidor={
                 nomDistribuidor:formDistribuidor.nomDistribuidor?.trim(),
                 cuotaBasicaNormalD:formDistribuidor.cuotaBasicaNormalD,
-                cuotaBasicaVariosD:formDistribuidor.cuotaBasicaVariosD,
-                cuotaBasicaMotoD:formDistribuidor.cuotaBasicaMotoD,
-                cuotaBasicaVidrioD:formDistribuidor.cuotaBasicaVidrioD,
-                cuotaBasicaMineralesD:formDistribuidor.cuotaBasicaMineralesD,
                 cuotaTodoRiesgoNormalD:formDistribuidor.cuotaTodoRiesgoNormalD,
-                cuotaTodoRiesgoVariosD:formDistribuidor.cuotaTodoRiesgoVariosD,
-                cuotaTodoRiesgoMotoD:formDistribuidor.cuotaTodoRiesgoMotoD,
-                cuotaTodoRiesgoVidrioD:formDistribuidor.cuotaTodoRiesgoVidrioD,
-                cuotaTodoRiesgoMineralesD:formDistribuidor.cuotaTodoRiesgoMineralesD,
+                costoMinimoBasicaD:formDistribuidor.costoMinimoBasicaD,
+                costoMinimoTodoRiesgoD:formDistribuidor.costoMinimoTodoRiesgoD,
             };
             const response = await axios.post<tipoDataDistribuidor>(`${host.secret}/distribuidores`,addDistribuidor,{withCredentials:true});
             set((state)=>({
-                distribuidores:[...state.distribuidores,response.data],
+                //distribuidores:[...state.distribuidores,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -75,19 +69,13 @@ export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
             const updateDistribuidor={
                 nomDistribuidor:formDistribuidor.nomDistribuidor?.trim(),
                 cuotaBasicaNormalD:formDistribuidor.cuotaBasicaNormalD,
-                cuotaBasicaVariosD:formDistribuidor.cuotaBasicaVariosD,
-                cuotaBasicaMotoD:formDistribuidor.cuotaBasicaMotoD,
-                cuotaBasicaVidrioD:formDistribuidor.cuotaBasicaVidrioD,
-                cuotaBasicaMineralesD:formDistribuidor.cuotaBasicaMineralesD,
                 cuotaTodoRiesgoNormalD:formDistribuidor.cuotaTodoRiesgoNormalD,
-                cuotaTodoRiesgoVariosD:formDistribuidor.cuotaTodoRiesgoVariosD,
-                cuotaTodoRiesgoMotoD:formDistribuidor.cuotaTodoRiesgoMotoD,
-                cuotaTodoRiesgoVidrioD:formDistribuidor.cuotaTodoRiesgoVidrioD,
-                cuotaTodoRiesgoMineralesD:formDistribuidor.cuotaTodoRiesgoMineralesD,
+                costoMinimoBasicaD:formDistribuidor.costoMinimoBasicaD,
+                costoMinimoTodoRiesgoD:formDistribuidor.costoMinimoTodoRiesgoD,
             };
             const response = await axios.patch<tipoDataDistribuidor>(`${host.secret}/distribuidores/${id}`,updateDistribuidor,{withCredentials:true});
             set((state)=>({
-                distribuidores:state.distribuidores.map((distribuidor)=>(distribuidor.idDistribuidor===id ? response.data:distribuidor)),
+                //distribuidores:state.distribuidores.map((distribuidor)=>(distribuidor.idDistribuidor===id ? response.data:distribuidor)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -101,7 +89,7 @@ export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/distribuidores/${id}`,{withCredentials:true});
             set((state)=>({
-                distribuidores:state.distribuidores.filter((distribuidor)=>(distribuidor.idDistribuidor!==id)),
+                //distribuidores:state.distribuidores.filter((distribuidor)=>(distribuidor.idDistribuidor!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

@@ -22,11 +22,21 @@ export class RangoComisionService {
   }
 
   findAllAdd(idUsuarioReq:number) {
-    return this.rangoComisionesRepository.query(`SELECT * FROM rango_comision WHERE idUsuarioRC=${idUsuarioReq} `);
+    //return this.rangoComisionesRepository.query(`SELECT * FROM rango_comision WHERE idUsuarioRC=${idUsuarioReq} `);
+    return this.rangoComisionesRepository.find({
+      where:{
+        idUsuarioRC:idUsuarioReq
+      }
+    });
   }
 
   findAll(id: number) {
-    return this.rangoComisionesRepository.query(`SELECT * FROM rango_comision WHERE idComisionRC=${id} `);
+    //return this.rangoComisionesRepository.query(`SELECT * FROM rango_comision WHERE idComisionRC=${id} `);
+    return this.rangoComisionesRepository.find({
+      where:{
+        idComisionRC:id
+      }
+    });
   }
 
   async update(id: number, rangoComision: UpdateRangoComisionDto,idUsuarioReq:number) {

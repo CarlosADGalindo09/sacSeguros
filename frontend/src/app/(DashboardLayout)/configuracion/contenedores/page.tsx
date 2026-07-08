@@ -211,7 +211,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getContenedor,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>

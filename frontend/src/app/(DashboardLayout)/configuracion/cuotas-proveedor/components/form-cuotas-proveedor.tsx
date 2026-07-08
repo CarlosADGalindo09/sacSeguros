@@ -45,6 +45,9 @@ interface ErrorMessage {
     cuotaExpedicionMineralesProvCPErr: string;
     cuotaContenedoresProvCPErr: string;
     cuotaExpedicionContenedoresProvCPErr: string;
+    costoContenedorSecoUnoProvCPErr: string;
+    costoContenedorSecoDosProvCPErr: string;
+    costoContenedorRefrigeradoProvCPErr: string;
     cuotaMinimaCargaProvCPErr: string;
 }
 
@@ -67,6 +70,9 @@ const errorMessage: ErrorMessage = {
     cuotaExpedicionMineralesProvCPErr: "",
     cuotaContenedoresProvCPErr: "",
     cuotaExpedicionContenedoresProvCPErr: "",
+    costoContenedorSecoUnoProvCPErr: "",
+    costoContenedorSecoDosProvCPErr: "",
+    costoContenedorRefrigeradoProvCPErr: "",
     cuotaMinimaCargaProvCPErr: "",
 };
 
@@ -90,6 +96,9 @@ const FormCuotaProveedor:React.FC<CuotasProveedorFormProp> = ({onClose,cuotasPro
     const [cuotaExpedicionMineralesProvCP,setCuotaExpedicionMineralesProvCP]=useState(cuotasProveedorToEdit?.cuotaExpedicionMineralesProvCP || 0);
     const [cuotaContenedoresProvCP,setCuotaContenedoresProvCP]=useState(cuotasProveedorToEdit?.cuotaContenedoresProvCP || 0);
     const [cuotaExpedicionContenedoresProvCP,setCuotaExpedicionContenedoresProvCP]=useState(cuotasProveedorToEdit?.cuotaExpedicionContenedoresProvCP || 0);
+    const [costoContenedorSecoUnoProvCP,setCostoContenedorSecoUnoProvCP]=useState(cuotasProveedorToEdit?.costoContenedorSecoUnoProvCP || 0);
+    const [costoContenedorSecoDosProvCP,setCostoContenedorSecoDosProvCP]=useState(cuotasProveedorToEdit?.costoContenedorSecoDosProvCP || 0);
+    const [costoContenedorRefrigeradoProvCP,setCostoContenedorRefrigeradoProvCP]=useState(cuotasProveedorToEdit?.costoContenedorRefrigeradoProvCP || 0);
     const [cuotaMinimaCargaProvCP,setCuotaMinimaCargaProvCP]=useState(cuotasProveedorToEdit?.cuotaMinimaCargaProvCP || 0);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
@@ -116,6 +125,9 @@ const FormCuotaProveedor:React.FC<CuotasProveedorFormProp> = ({onClose,cuotasPro
             cuotaExpedicionMineralesProvCPErr: "",
             cuotaContenedoresProvCPErr: "",
             cuotaExpedicionContenedoresProvCPErr: "",
+            costoContenedorSecoUnoProvCPErr: "",
+            costoContenedorSecoDosProvCPErr: "",
+            costoContenedorRefrigeradoProvCPErr: "",
             cuotaMinimaCargaProvCPErr: "",
         };
 
@@ -224,6 +236,24 @@ const FormCuotaProveedor:React.FC<CuotasProveedorFormProp> = ({onClose,cuotasPro
         } else if (Number(cuotaExpedicionContenedoresProvCP) < 0){
             error.cuotaExpedicionContenedoresProvCPErr = "La cuota no puede ser negativa";
             setErrorMessages(error);
+        } else if (String(costoContenedorSecoUnoProvCP).length<1){
+            error.costoContenedorSecoUnoProvCPErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (Number(costoContenedorSecoUnoProvCP) < 0){
+            error.costoContenedorSecoUnoProvCPErr = "La cuota no puede ser negativa";
+            setErrorMessages(error);
+        } else if (String(costoContenedorSecoDosProvCP).length<1){
+            error.costoContenedorSecoDosProvCPErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (Number(costoContenedorSecoDosProvCP) < 0){
+            error.costoContenedorSecoDosProvCPErr = "La cuota no puede ser negativa";
+            setErrorMessages(error);
+        } else if (String(costoContenedorRefrigeradoProvCP).length<1){
+            error.costoContenedorRefrigeradoProvCPErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (Number(costoContenedorRefrigeradoProvCP) < 0){
+            error.costoContenedorRefrigeradoProvCPErr = "La cuota no puede ser negativa";
+            setErrorMessages(error);
         } else if (String(cuotaMinimaCargaProvCP).length<1){
             error.cuotaMinimaCargaProvCPErr = "Campo obligatorio";
             setErrorMessages(error);
@@ -251,12 +281,15 @@ const FormCuotaProveedor:React.FC<CuotasProveedorFormProp> = ({onClose,cuotasPro
                 cuotaExpedicionMineralesProvCPErr: "",
                 cuotaContenedoresProvCPErr: "",
                 cuotaExpedicionContenedoresProvCPErr: "",
+                costoContenedorSecoUnoProvCPErr: "",
+                costoContenedorSecoDosProvCPErr: "",
+                costoContenedorRefrigeradoProvCPErr: "",
                 cuotaMinimaCargaProvCPErr: "",
             };
 
             setErrorMessages(sinError);
 
-            const formCuotaProveedor = {nomCuotaProveedor,cuotaBasicaNormalProvCP,cuotaTodoRiesgoNormalProvCP,cuotaExpedicionNormalProvCP,cuotaBasicaVariosProvCP,cuotaTodoRiesgoVariosProvCP,cuotaExpedicionVariosProvCP,cuotaBasicaMotoProvCP,cuotaTodoRiesgoMotoProvCP,cuotaExpedicionMotoProvCP,cuotaBasicaVidrioProvCP,cuotaTodoRiesgoVidrioProvCP,cuotaExpedicionVidrioProvCP,cuotaBasicaMineralesProvCP,cuotaTodoRiesgoMineralesProvCP,cuotaExpedicionMineralesProvCP,cuotaContenedoresProvCP,cuotaExpedicionContenedoresProvCP,cuotaMinimaCargaProvCP}
+            const formCuotaProveedor = {nomCuotaProveedor,cuotaBasicaNormalProvCP,cuotaTodoRiesgoNormalProvCP,cuotaExpedicionNormalProvCP,cuotaBasicaVariosProvCP,cuotaTodoRiesgoVariosProvCP,cuotaExpedicionVariosProvCP,cuotaBasicaMotoProvCP,cuotaTodoRiesgoMotoProvCP,cuotaExpedicionMotoProvCP,cuotaBasicaVidrioProvCP,cuotaTodoRiesgoVidrioProvCP,cuotaExpedicionVidrioProvCP,cuotaBasicaMineralesProvCP,cuotaTodoRiesgoMineralesProvCP,cuotaExpedicionMineralesProvCP,cuotaContenedoresProvCP,cuotaExpedicionContenedoresProvCP,costoContenedorSecoUnoProvCP,costoContenedorSecoDosProvCP,costoContenedorRefrigeradoProvCP,cuotaMinimaCargaProvCP}
         
             if(cuotasProveedorToEdit?.idCuotaProveedor){
             await updateCuotasProveedor(cuotasProveedorToEdit.idCuotaProveedor,formCuotaProveedor);
@@ -544,6 +577,51 @@ const FormCuotaProveedor:React.FC<CuotasProveedorFormProp> = ({onClose,cuotasPro
                             required
                         />
                         <span className="text-red-500">{errorMessages.cuotaExpedicionContenedoresProvCPErr}</span>
+                    </div>
+
+                    <div className="md:col-span-4 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Costo contendor seco uno:
+                        </label>
+                        <TextInput
+                            name="costoContenedorSecoUnoProvCP"
+                            className="form-control"
+                            type="number"
+                            onChange={(e)=>setCostoContenedorSecoUnoProvCP(e.target.value)}
+                            value={costoContenedorSecoUnoProvCP}
+                            required
+                        />
+                        <span className="text-red-500">{errorMessages.costoContenedorSecoUnoProvCPErr}</span>
+                    </div>
+
+                    <div className="md:col-span-4 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Costo contenedor seco dos:
+                        </label>
+                        <TextInput
+                            name="costoContenedorSecoDosProvCP"
+                            className="form-control"
+                            type="number"
+                            onChange={(e)=>setCostoContenedorSecoDosProvCP(e.target.value)}
+                            value={costoContenedorSecoDosProvCP}
+                            required
+                        />
+                        <span className="text-red-500">{errorMessages.costoContenedorSecoDosProvCPErr}</span>
+                    </div>
+                    
+                    <div className="md:col-span-4 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Costo conteendor refrigerado:
+                        </label>
+                        <TextInput
+                            name="costoContenedorRefrigeradoProvCP"
+                            className="form-control"
+                            type="number"
+                            onChange={(e)=>setCostoContenedorRefrigeradoProvCP(e.target.value)}
+                            value={costoContenedorRefrigeradoProvCP}
+                            required
+                        />
+                        <span className="text-red-500">{errorMessages.costoContenedorRefrigeradoProvCPErr}</span>
                     </div>
 
                     <div className="md:col-span-4 col-span-12">

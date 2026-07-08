@@ -48,7 +48,7 @@ export const useComisionistaStore=create<ComisionistaStore>((set)=>({
             const addComisionista={nomComisionista:nomComisionista?.trim()};
             const response = await axios.post<tipoDataComisionista>(`${host.secret}/comisionistas`,addComisionista,{withCredentials:true});
             set((state)=>({
-                comisionistas:[...state.comisionistas,response.data],
+                //comisionistas:[...state.comisionistas,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -63,7 +63,7 @@ export const useComisionistaStore=create<ComisionistaStore>((set)=>({
             const updateComisionista={nomComisionista:nomComisionista?.trim()};
             const response = await axios.patch<tipoDataComisionista>(`${host.secret}/comisionistas/${id}`,updateComisionista,{withCredentials:true});
             set((state)=>({
-                comisionistas:state.comisionistas.map((comisionista)=>(comisionista.idComisionista===id ? response.data:comisionista)),
+                //comisionistas:state.comisionistas.map((comisionista)=>(comisionista.idComisionista===id ? response.data:comisionista)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -77,7 +77,7 @@ export const useComisionistaStore=create<ComisionistaStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/comisionistas/${id}`,{withCredentials:true});
             set((state)=>({
-                comisionistas:state.comisionistas.filter((comisionista)=>(comisionista.idComisionista!==id)),
+                //comisionistas:state.comisionistas.filter((comisionista)=>(comisionista.idComisionista!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

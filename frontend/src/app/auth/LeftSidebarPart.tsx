@@ -7,23 +7,20 @@ import { Button } from "flowbite-react";
 const LeftSidebarPart = () => {
   return (
     <>
-      <div className="circle-top"></div>
-      <div>
-        <Image src={Bgimg} alt="materilm" className="circle-bottom" />
-      </div>
-      <div className="flex justify-center h-screen items-center z-10 relative">
-        <div className="xl:w-7/12 xl:px-0 px-6">
-          <h2 className="text-white text-[30px] font-bold leading-[normal]">
+
+      <div className="xl:col-span-4 lg:col-span-4 col-span-12 bg-dark lg:block hidden relative overflow-hidden bg-[url('/images/login/fondo.jpg')] bg-cover bg-center">
+        <div className="flex flex-col justify-center items-center h-screen">
+          <h2 className="text-white text-[30px] font-bold leading-[normal] text-center">
             Bienvenido a
-            <br></br>
+            <br />
             SAC - Seguros
           </h2>
-          <p className="opacity-75 text-white my-4 text-base font-medium">
+          <p className="opacity-75 text-white my-4 text-base font-medium text-center">
             Asesores en materia de Seguros y Fianzas.
           </p>
-          {/* <Button className="mt-6" color={"primary"}>Learn More</Button> */}
         </div>
       </div>
+      
     </>
   );
 };

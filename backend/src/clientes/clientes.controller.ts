@@ -36,15 +36,15 @@ export class ClientesController {
     return this.clientesService.findOne(id);
   }
 
-  @Get('certificado/:id')
-  findOneCertificado(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.clientesService.findOne(id);
-  }
-
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() clientes: UpdateClientesDto,@Req() req) {
     const { userId }=req.user;
     return this.clientesService.update(id, clientes,userId);
+  }
+
+  @Get('bloqueo/:id')
+  bloqueoCliente(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCliente: number) {
+    return this.clientesService.bloqueoCliente(idCliente);
   }
 
   @Delete(':id')

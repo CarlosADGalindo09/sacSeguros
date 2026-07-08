@@ -200,7 +200,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getLineaTransporte,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>
@@ -358,7 +358,7 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingLineaTransporte ? 'Editar una liena de trasporte' : 'Agregar una liena de trasporte'}</Modal.Header>
+        <Modal.Header className="pb-0">{editingLineaTransporte ? 'Editar una linea de trasporte' : 'Agregar una linea de trasporte'}</Modal.Header>
         <Modal.Body>
           <FormLineaTransporte lineaTransporteToEdit={editingLineaTransporte} onClose={closeModal} />
         </Modal.Body>

@@ -34,7 +34,7 @@ export class DomicilioClienteService {
   }
 
   findAll(id: number) {
-    return this.domicilioClienteRepository.query(`SELECT * FROM domicilio_cliente WHERE idClienteDC=${id} ORDER BY defaultDC DESC`);
+    return this.domicilioClienteRepository.query(`SELECT *,nomPais,nomEstado FROM domicilio_cliente INNER JOIN paises ON domicilio_cliente.idPaisDC=paises.idPais INNER JOIN estados ON domicilio_cliente.idEstadoDC=estados.idEstado WHERE idClienteDC=${id} ORDER BY defaultDC DESC`);
   }
 
  /*  async findOne(id: number) {

@@ -1,6 +1,8 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { CreateHomeDto,CreateHomeImgDto,CreateHomePdfDto } from './dto/create-home.dto';
 import { UpdateHomeDto } from './dto/update-home.dto';
+import * as fs from 'fs';
+import * as path from 'path';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Home, HomeImagen, HomePdf } from './entities/home.entity';
 import { Repository } from 'typeorm';
@@ -67,6 +69,14 @@ export class HomeService {
       throw new HttpException('La imagen no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
+    // RUTA FISICA DEL ARCHIVO
+    const filePath = path.join(process.cwd(), imagenFound.urlImagen);
+
+    // VERIFICAR SI EXISTE
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+
     const imagenSave=await this.homeImgRepository.query(`DELETE FROM home_imagen WHERE idImagen=${id}`);
 
     if(!imagenSave){
@@ -82,6 +92,14 @@ export class HomeService {
 
     if(!pdfFound){
       throw new HttpException('El PDF no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    // RUTA FISICA DEL ARCHIVO
+    const filePath = path.join(process.cwd(), pdfFound.urlPdf);
+
+    // VERIFICAR SI EXISTE
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
     }
 
     const pdfSave=await this.homePdfRepository.query(`DELETE FROM home_pdf WHERE idPdf=${id}`);

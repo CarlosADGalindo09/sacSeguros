@@ -9,20 +9,9 @@ import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 export class CuotasProveedorController {
   constructor(private readonly cuotasProveedorService: CuotasProveedorService) {}
 
-  @Post()
-  create(@Body() cuotasProveedor: CreateCuotasProveedorDto,@Req() req) {
-    const { userId }=req.user;
-    return this.cuotasProveedorService.create(cuotasProveedor,userId);
-  }
-
   @Get()
-  findAll() {
-    return this.cuotasProveedorService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.cuotasProveedorService.findOne(id);
+  findOne() {
+    return this.cuotasProveedorService.findOne();
   }
 
   @Patch(':id')
@@ -31,9 +20,4 @@ export class CuotasProveedorController {
     return this.cuotasProveedorService.update(id, cuotasProveedor,userId);
   }
 
-  /* @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.cuotasProveedorService.remove(id,userId);
-  } */
 }

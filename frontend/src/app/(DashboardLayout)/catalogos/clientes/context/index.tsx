@@ -13,6 +13,7 @@ import { tipoDataDomicilioCliente } from '@/app/(DashboardLayout)/types/domicili
 import { tipoDataDistribuidor } from '../../distribuidores/type/type-distribuidor';
 import { tipoDataComisionista } from '../../comisionistas/type/type-comisionista';
 import { tipoDataComision } from '@/app/(DashboardLayout)/configuracion/comisiones/type/type-comision';
+import { tipoDataCantidadContenedor } from '@/app/(DashboardLayout)/types/cantidad-contenedor/type-cantidad-contenedor';
 
 interface Alert {
     icon:string;
@@ -35,6 +36,7 @@ export type ClienteStore = {
     deleteCliente:(id:number) => Promise<void>;
     clearAlert: ()=>void
     //EXTRAS    
+    bloquearCliente:(idCliente:number) => Promise<void>;
     addComisionistaAdicional: (nomComisionista: string) => Promise<void>;
     getComisionistas:() => Promise<void>;
     comisionistas:tipoDataComisionista[];
@@ -63,14 +65,14 @@ export type ClienteStore = {
     formasPago:tipoDataFormaPago[];
     getPaises:()=> Promise<void>;
     paises:tipoDataPais[];
-    getEstados:()=> Promise<void>;
+    getEstados:(idPais:number)=> Promise<void>;
     estados:tipoDataEstado[];
-    getMunicipios:()=> Promise<void>;
-    municipios:tipoDataMunicipio[];
     getCodigosPostal:()=> Promise<void>;
     codigosPostal:tipoDataCodigoPostal[];
     getEsquemasComisiones:()=> Promise<void>;
     esquemasComisiones:tipoDataComision[];
+    getCantidadContenedor:()=> Promise<void>;
+    cantidadContenedor:tipoDataCantidadContenedor[];
 };
 
 
@@ -131,8 +133,8 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 idFormaPagoC:formCliente.idFormaPagoC,
                 correoC:formCliente.correoC?.trim(),
                 codigoPostalC:formCliente.codigoPostalC?.trim(),
-                paisC:formCliente.paisC?.trim(),
-                estadoC:formCliente.estadoC?.trim(),
+                idPaisC:formCliente.idPaisC,
+                idEstadoC:formCliente.idEstadoC,
                 municipioC:formCliente.municipioC?.trim(),
                 coloniaC:formCliente.coloniaC?.trim(),
                 calleC:formCliente.calleC?.trim(),
@@ -140,27 +142,20 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 numInteriorC:formCliente.numInteriorC?.trim(),
                 diasVencimientoC:formCliente.diasVencimientoC,
                 cuotaBasicaNormalC:formCliente.cuotaBasicaNormalC,
-                cuotaBasicaVariosC:formCliente.cuotaBasicaVariosC,
-                cuotaBasicaMotoC:formCliente.cuotaBasicaMotoC,
-                cuotaBasicaVidrioC:formCliente.cuotaBasicaVidrioC,
-                cuotaBasicaMineralesC:formCliente.cuotaBasicaMineralesC,
                 cuotaTodoRiesgoNormalC:formCliente.cuotaTodoRiesgoNormalC,
-                cuotaTodoRiesgoVariosC:formCliente.cuotaTodoRiesgoVariosC,
-                cuotaTodoRiesgoMotoC:formCliente.cuotaTodoRiesgoMotoC,
-                cuotaTodoRiesgoVidrioC:formCliente.cuotaTodoRiesgoVidrioC,
-                cuotaTodoRiesgoMineralesC:formCliente.cuotaTodoRiesgoMineralesC,
-                cuotaContenedorSecoUnoC:formCliente.cuotaContenedorSecoUnoC,
-                cuotaContenedorSecoDosC:formCliente.cuotaContenedorSecoDosC,
-                cuotaContenedorRefrigeradoC:formCliente.cuotaContenedorRefrigeradoC,
                 cuotaContenedorUnoC:formCliente.cuotaContenedorUnoC,
                 cuotaContenedorDosC:formCliente.cuotaContenedorDosC,
                 calculoCuotaBasica:formCliente.calculoCuotaBasica,
+                calcularContenedorSecoC:formCliente.calcularContenedorSecoC,
+                costoContenedorSecoSafeC:formCliente.costoContenedorSecoSafeC || 0,
+                costoContenedorRefrigeradoSafeC:formCliente.costoContenedorRefrigeradoSafeC || 0,
+                costoContenedorIsotanqueSafeC:formCliente.costoContenedorIsotanqueSafeC || 0,
                 defaultC:true,
                 idUsuarioC:0
             };
             const response = await axios.post<tipoDataCliente>(`${host.secret}/clientes`,addCliente,{withCredentials:true});
             set((state)=>({
-                clientes:[...state.clientes,response.data],
+                //clientes:[...state.clientes,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -180,8 +175,8 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 idFormaPagoC:formCliente.idFormaPagoC,
                 correoC:formCliente.correoC?.trim(),
                 codigoPostalC:formCliente.codigoPostalC?.trim(),
-                paisC:formCliente.paisC?.trim(),
-                estadoC:formCliente.estadoC?.trim(),
+                idPaisC:formCliente.idPaisC,
+                idEstadoC:formCliente.idEstadoC,
                 municipioC:formCliente.municipioC?.trim(),
                 coloniaC:formCliente.coloniaC?.trim(),
                 calleC:formCliente.calleC?.trim(),
@@ -189,25 +184,18 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 numInteriorC:formCliente.numInteriorC?.trim(),
                 diasVencimientoC:formCliente.diasVencimientoC,
                 cuotaBasicaNormalC:formCliente.cuotaBasicaNormalC,
-                cuotaBasicaVariosC:formCliente.cuotaBasicaVariosC,
-                cuotaBasicaMotoC:formCliente.cuotaBasicaMotoC,
-                cuotaBasicaVidrioC:formCliente.cuotaBasicaVidrioC,
-                cuotaBasicaMineralesC:formCliente.cuotaBasicaMineralesC,
                 cuotaTodoRiesgoNormalC:formCliente.cuotaTodoRiesgoNormalC,
-                cuotaTodoRiesgoVariosC:formCliente.cuotaTodoRiesgoVariosC,
-                cuotaTodoRiesgoMotoC:formCliente.cuotaTodoRiesgoMotoC,
-                cuotaTodoRiesgoVidrioC:formCliente.cuotaTodoRiesgoVidrioC,
-                cuotaTodoRiesgoMineralesC:formCliente.cuotaTodoRiesgoMineralesC,
-                cuotaContenedorSecoUnoC:formCliente.cuotaContenedorSecoUnoC,
-                cuotaContenedorSecoDosC:formCliente.cuotaContenedorSecoDosC,
-                cuotaContenedorRefrigeradoC:formCliente.cuotaContenedorRefrigeradoC,
                 cuotaContenedorUnoC:formCliente.cuotaContenedorUnoC,
                 cuotaContenedorDosC:formCliente.cuotaContenedorDosC,
                 calculoCuotaBasica:formCliente.calculoCuotaBasica,
+                calcularContenedorSecoC:formCliente.calcularContenedorSecoC,
+                costoContenedorSecoSafeC:formCliente.costoContenedorSecoSafeC || 0,
+                costoContenedorRefrigeradoSafeC:formCliente.costoContenedorRefrigeradoSafeC || 0,
+                costoContenedorIsotanqueSafeC:formCliente.costoContenedorIsotanqueSafeC || 0,
             };
             const response = await axios.patch<tipoDataCliente>(`${host.secret}/clientes/${id}`,updateCliente,{withCredentials:true});
             set((state)=>({
-                clientes:state.clientes.map((cliente)=>(cliente.idCliente===id ? response.data:cliente)),
+                //clientes:state.clientes.map((cliente)=>(cliente.idCliente===id ? response.data:cliente)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -221,7 +209,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/clientes/${id}`,{withCredentials:true});
             set((state)=>({
-                clientes:state.clientes.filter((cliente)=>(cliente.idCliente!==id)),
+                //clientes:state.clientes.filter((cliente)=>(cliente.idCliente!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
@@ -232,13 +220,38 @@ export const useClienteStore=create<ClienteStore>((set)=>({
     },
     clearAlert:()=>set({alert:null}),
     //EXTRAS
+    
+    bloquearCliente: async(idCliente)=>{
+        set({loading:true,error:null});
+        try {
+            
+            const response = await axios.get(`${host.secret}/clientes/bloqueo/${idCliente}`,{withCredentials:true});
+
+            if(response.data==1){
+                set((state)=>({
+                    /* certificadoSeguro:state.certificadoSeguro.map((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroMer===id ? response.data:contenedorSeguroMer)), */
+                    loading:false,
+                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Cliente desbloqueado!'}
+                }));
+            }else{
+                set((state)=>({
+                    /* certificadoSeguro:state.certificadoSeguro.map((contenedorSeguroMer)=>(contenedorSeguroMer.idContenedorSeguroMer===id ? response.data:contenedorSeguroMer)), */
+                    loading:false,
+                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Cliente bloqueado!'}
+                }));
+            }
+            
+        } catch (error:any) {
+            set({error:'Error al actualizar el registro',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
     addComisionistaAdicional: async(nomComisionista)=>{
         set({loading:true,error:null});
         try {
             const addComisionista={nomComisionista:nomComisionista?.trim()};
             const response = await axios.post<tipoDataComisionista>(`${host.secret}/comisionistas`,addComisionista,{withCredentials:true});
             set((state)=>({
-                /* comisionistas:[...state.comisionistas,response.data], */
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -284,7 +297,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             };
             const response = await axios.post<tipoDataComisionistaCliente>(`${host.secret}/comisionista-cliente`,addComisionista,{withCredentials:true});
             set((state)=>({
-                comisionistasClientes:[...state.comisionistasClientes,response.data],
+                //comisionistasClientes:[...state.comisionistasClientes,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -298,7 +311,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/comisionista-cliente/${id}`,{withCredentials:true});
             set((state)=>({
-                comisionistasClientes:state.comisionistasClientes.filter((Comisionista)=>(Comisionista.idComisionistaCliente!==id)),
+                //comisionistasClientes:state.comisionistasClientes.filter((Comisionista)=>(Comisionista.idComisionistaCliente!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
@@ -314,19 +327,12 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             const addDistribuidor={
                 nomDistribuidor:formDistribuidor.nomDistribuidor?.trim(),
                 cuotaBasicaNormalD:formDistribuidor.cuotaBasicaNormalD,
-                cuotaBasicaVariosD:formDistribuidor.cuotaBasicaVariosD,
-                cuotaBasicaMotoD:formDistribuidor.cuotaBasicaMotoD,
-                cuotaBasicaVidrioD:formDistribuidor.cuotaBasicaVidrioD,
-                cuotaBasicaMineralesD:formDistribuidor.cuotaBasicaMineralesD,
                 cuotaTodoRiesgoNormalD:formDistribuidor.cuotaTodoRiesgoNormalD,
-                cuotaTodoRiesgoVariosD:formDistribuidor.cuotaTodoRiesgoVariosD,
-                cuotaTodoRiesgoMotoD:formDistribuidor.cuotaTodoRiesgoMotoD,
-                cuotaTodoRiesgoVidrioD:formDistribuidor.cuotaTodoRiesgoVidrioD,
-                cuotaTodoRiesgoMineralesD:formDistribuidor.cuotaTodoRiesgoMineralesD,
+                costoMinimoBasicaD:formDistribuidor.costoMinimoBasicaD,
+                costoMinimoTodoRiesgoD:formDistribuidor.costoMinimoTodoRiesgoD,
             };
             const response = await axios.post<tipoDataDistribuidor>(`${host.secret}/distribuidores`,addDistribuidor,{withCredentials:true});
             set((state)=>({
-                /* distribuidores:[...state.distribuidores,response.data], */
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -371,7 +377,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             };
             const response = await axios.post<tipoDataDistribuidorCliente>(`${host.secret}/distribuidor-cliente`,addDistribuidor,{withCredentials:true});
             set((state)=>({
-                distribuidoresClientes:[...state.distribuidoresClientes,response.data],
+                //distribuidoresClientes:[...state.distribuidoresClientes,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -385,7 +391,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/distribuidor-cliente/${id}`,{withCredentials:true});
             set((state)=>({
-                distribuidoresClientes:state.distribuidoresClientes.filter((distribuidor)=>(distribuidor.idDistribuidorCliente!==id)),
+                //distribuidoresClientes:state.distribuidoresClientes.filter((distribuidor)=>(distribuidor.idDistribuidorCliente!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
@@ -399,6 +405,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         set({loading:true,error:null});
         try {
             const response = await axios.get<tipoDataDomicilioCliente[]>(`${host.secret}/domicilio-cliente/${idCliente}`,{withCredentials:true});
+            
             set({
                 domiciliosClientes:response.data,
                 loading:false
@@ -414,8 +421,8 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             const addDomicilioCliente={
                 idClienteDC:formDomicilioCliente.idClienteDC,
                 codigoPostalDC:formDomicilioCliente.codigoPostalDC?.trim(),
-                paisDC:formDomicilioCliente.paisDC?.trim(),
-                estadoDC:formDomicilioCliente.estadoDC?.trim(),
+                idPaisDC:formDomicilioCliente.idPaisDC,
+                idEstadoDC:formDomicilioCliente.idEstadoDC,
                 municipioDC:formDomicilioCliente.municipioDC?.trim(),
                 coloniaDC:formDomicilioCliente.coloniaDC?.trim(),
                 calleDC:formDomicilioCliente.calleDC?.trim(),
@@ -426,7 +433,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             };
             const response = await axios.post<tipoDataDomicilioCliente>(`${host.secret}/domicilio-cliente`,addDomicilioCliente,{withCredentials:true});
             set((state)=>({
-                domiciliosClientes:[...state.domiciliosClientes,response.data],
+                //domiciliosClientes:[...state.domiciliosClientes,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -441,8 +448,8 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             const updateCliente={
                 idClienteDC:formDomicilioCliente.idClienteDC,
                 codigoPostalDC:formDomicilioCliente.codigoPostalDC?.trim(),
-                paisDC:formDomicilioCliente.paisDC?.trim(),
-                estadoDC:formDomicilioCliente.estadoDC?.trim(),
+                idPaisDC:formDomicilioCliente.idPaisDC,
+                idEstadoDC:formDomicilioCliente.idEstadoDC,
                 municipioDC:formDomicilioCliente.municipioDC?.trim(),
                 coloniaDC:formDomicilioCliente.coloniaDC?.trim(),
                 calleDC:formDomicilioCliente.calleDC?.trim(),
@@ -453,7 +460,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             };
             const response = await axios.patch<tipoDataDomicilioCliente>(`${host.secret}/domicilio-cliente/${id}`,updateCliente,{withCredentials:true});
             set((state)=>({
-                domiciliosClientes:state.domiciliosClientes.map((domicilioCliente)=>(domicilioCliente.idDomicilioCliente===id ? response.data:domicilioCliente)),
+                //domiciliosClientes:state.domiciliosClientes.map((domicilioCliente)=>(domicilioCliente.idDomicilioCliente===id ? response.data:domicilioCliente)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -467,7 +474,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/domicilio-cliente/${id}`,{withCredentials:true});
             set((state)=>({
-                domiciliosClientes:state.domiciliosClientes.filter((domicilioCliente)=>(domicilioCliente.idDomicilioCliente!==id)),
+                //domiciliosClientes:state.domiciliosClientes.filter((domicilioCliente)=>(domicilioCliente.idDomicilioCliente!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
@@ -498,7 +505,6 @@ export const useClienteStore=create<ClienteStore>((set)=>({
             };
             const response = await axios.post<tipoDataClienteBase>(`${host.secret}/cliente-base`,addClienteBase,{withCredentials:true});
             set((state)=>({
-                /* clientesBase:[...state.clientesBase,response.data], */
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -550,11 +556,10 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         }
     },
     paises:[],
-    getEstados:async()=>{
+    getEstados:async(idPais)=>{
         set({loading:true,error:null});
-        const idMexico=142;
         try {
-            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados/${idMexico}`,{withCredentials:true});
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados/${idPais}`,{withCredentials:true});
             set({
                 estados:response.data,
                 loading:false
@@ -565,20 +570,6 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         }
     },
     estados:[],
-    getMunicipios:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios`,{withCredentials:true});
-            set({
-                municipios:response.data,
-                loading:false
-            });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    municipios:[],
     getCodigosPostal:async()=>{
         set({loading:true,error:null});
         try {
@@ -607,4 +598,19 @@ export const useClienteStore=create<ClienteStore>((set)=>({
         }
     },
     esquemasComisiones:[],
+    getCantidadContenedor:async()=>{
+        set({loading:true,error:null});
+        try {
+            const response = await axios.get<tipoDataCantidadContenedor[]>(`${host.secret}/cantidad-contenedor/proveedor-uno`,{withCredentials:true});
+
+            set({
+                cantidadContenedor:response.data,
+                loading:false
+            });
+        } catch (error:any) {
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    cantidadContenedor:[],
 }))

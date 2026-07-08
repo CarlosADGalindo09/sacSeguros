@@ -116,10 +116,10 @@ const Header = ({ layoutType }: HeaderPropsType) => {
             <FullLogo />
           </div>
 
-          <Navbar.Collapse className="xl:block hidden">
+          <Navbar.Collapse className="xl:block hidden relative">
             <div className="flex gap-3 items-center">
               {/* Theme Toggle */}
-              {activeMode === "light" ? (
+              {/* {activeMode === "light" ? (
                 <div
                   className="h-10 w-10 hover:text-primary hover:bg-lightprimary dark:hover:bg-darkminisidebar  dark:hover:text-primary focus:ring-0 rounded-full flex justify-center items-center cursor-pointer text-darklink  dark:text-white"
 
@@ -149,7 +149,7 @@ const Header = ({ layoutType }: HeaderPropsType) => {
                     />
                   </span>
                 </div>
-              )}
+              )} */}
               {/* Language Dropdown*/}
               {/* <Language  /> */}
 

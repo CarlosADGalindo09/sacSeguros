@@ -51,7 +51,7 @@ export const useAseguradoStore=create<AseguradoStore>((set)=>({
             };
             const response = await axios.post<tipoDataAsegurado>(`${host.secret}/asegurados`,addAsegurado,{withCredentials:true});
             set((state)=>({
-                asegurados:[...state.asegurados,response.data],
+                //asegurados:[...state.asegurados,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -69,7 +69,7 @@ export const useAseguradoStore=create<AseguradoStore>((set)=>({
             };
             const response = await axios.patch<tipoDataAsegurado>(`${host.secret}/asegurados/${id}`,updateAsegurado,{withCredentials:true});
             set((state)=>({
-                asegurados:state.asegurados.map((asegurado)=>(asegurado.idAsegurado===id ? response.data:asegurado)),
+                //asegurados:state.asegurados.map((asegurado)=>(asegurado.idAsegurado===id ? response.data:asegurado)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -83,7 +83,7 @@ export const useAseguradoStore=create<AseguradoStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/asegurados/${id}`,{withCredentials:true});
             set((state)=>({
-                asegurados:state.asegurados.filter((asegurado)=>(asegurado.idAsegurado!==id)),
+                //asegurados:state.asegurados.filter((asegurado)=>(asegurado.idAsegurado!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

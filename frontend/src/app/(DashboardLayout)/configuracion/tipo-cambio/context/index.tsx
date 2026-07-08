@@ -54,7 +54,7 @@ export const useTipoCambioStore=create<TipoCambioStore>((set)=>({
             };
             const response = await axios.post<tipoDataTipoCambio>(`${host.secret}/tipo-cambio`,addTipoCambio,{withCredentials:true});
             set((state)=>({
-                tiposCambio:[...state.tiposCambio,response.data],
+                //tiposCambio:[...state.tiposCambio,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -68,7 +68,7 @@ export const useTipoCambioStore=create<TipoCambioStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/tipo-cambio/${id}`,{withCredentials:true});
             set((state)=>({
-                tiposCambio:state.tiposCambio.filter((tipoCambio)=>(tipoCambio.idTipoCambio!==id)),
+                //tiposCambio:state.tiposCambio.filter((tipoCambio)=>(tipoCambio.idTipoCambio!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

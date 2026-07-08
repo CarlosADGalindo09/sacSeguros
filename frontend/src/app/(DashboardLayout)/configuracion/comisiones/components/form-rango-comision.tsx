@@ -73,11 +73,11 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
     } else if (Number(vendidoDosRC)<0){
         error.vendidoDosRCErr = "No puede ser menor de 0";
         setErrorMessages(error);
-    } else if (!comisionRangoRC){
-        error.comisionRangoRCErr = "Campo obligatorio";
-        setErrorMessages(error);
     } else if (Number(comisionRangoRC)<0){
         error.comisionRangoRCErr = "No puede ser menor de 0";
+        setErrorMessages(error);
+    } else if (Number(comisionRangoRC)>100 && porcentajeRangoRC){
+        error.comisionRangoRCErr = "No puede ser mayor de 100 en %";
         setErrorMessages(error);
     } else{
 
@@ -126,16 +126,7 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
                         value={idTipoSeguroRC}
                     >
                         <option value="-1">-Selecciona una cobertura-</option>
-                        <option value="1">BÁSICA NORMAL</option>
-                        <option value="2">BÁSICA ESPECIAL</option>
-                        <option value="3">BÁSICA ESPECIAL MOTOS</option>
-                        <option value="4">BÁSICA ESPECIAL VIDRIO</option>
-                        <option value="5">BÁSICA ESPECIAL MINERALES</option>
-                        <option value="6">TODO RIESGO NORMAL</option>
-                        <option value="7">TODO RIESGO ESPECIAL</option>
-                        <option value="8">TODO RIESGO ESPECIAL MOTOS</option>
-                        <option value="9">TODO RIESGO ESPECIAL VIDRIO</option>
-                        <option value="10">TODO RIESGO ESPECIAL MINERALES</option>
+                        <option value="1">SAFELINK</option>
                     </Select>     
                     <span className="text-red-500">{errorMessages.idTipoSeguroRCErr}</span>
                 </div>
@@ -160,6 +151,7 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
                                         type="number"
                                         onChange={(e)=>setVendidoUnoRC(e.target.value)}
                                         value={vendidoUnoRC}
+                                        required
                                     />                                
                                     <span className="text-red-500">{errorMessages.vendidoUnoRCErr}</span>
                                 </div>
@@ -174,6 +166,7 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
                                         type="number"
                                         onChange={(e)=>setVendidoDosRC(e.target.value)}
                                         value={vendidoDosRC}
+                                        required
                                     />                                
                                     <span className="text-red-500">{errorMessages.vendidoDosRCErr}</span>
                                 </div>
@@ -193,6 +186,7 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
                         type="number"
                         onChange={(e)=>setComisionRangoRC(e.target.value)}
                         value={comisionRangoRC}
+                        required
                     />                                
                     <span className="text-red-500">{errorMessages.comisionRangoRCErr}</span>
                 </div>

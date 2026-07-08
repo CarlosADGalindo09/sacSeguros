@@ -48,7 +48,7 @@ export const useTrasladoStore=create<TrasladoStore>((set)=>({
             const addTraslado={nomTraslado:nomTraslado?.trim()};
             const response = await axios.post<tipoDataTraslado>(`${host.secret}/traslados`,addTraslado,{withCredentials:true});
             set((state)=>({
-                traslados:[...state.traslados,response.data],
+                //traslados:[...state.traslados,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -63,7 +63,7 @@ export const useTrasladoStore=create<TrasladoStore>((set)=>({
             const updateTraslado={nomTraslado:nomTraslado?.trim()};
             const response = await axios.patch<tipoDataTraslado>(`${host.secret}/traslados/${id}`,updateTraslado,{withCredentials:true});
             set((state)=>({
-                traslados:state.traslados.map((traslado)=>(traslado.idTraslado===id ? response.data:traslado)),
+                //traslados:state.traslados.map((traslado)=>(traslado.idTraslado===id ? response.data:traslado)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -77,7 +77,7 @@ export const useTrasladoStore=create<TrasladoStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/traslados/${id}`,{withCredentials:true});
             set((state)=>({
-                traslados:state.traslados.filter((traslado)=>(traslado.idTraslado!==id)),
+                //traslados:state.traslados.filter((traslado)=>(traslado.idTraslado!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

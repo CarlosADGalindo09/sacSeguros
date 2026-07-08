@@ -200,7 +200,7 @@ function page() {
       }, 3000);
       return ()=> clearTimeout(timer);
       }
-    },[getTraslado,alert,clearAlert]);
+    },[alert,clearAlert]);
 
   return (
     <>

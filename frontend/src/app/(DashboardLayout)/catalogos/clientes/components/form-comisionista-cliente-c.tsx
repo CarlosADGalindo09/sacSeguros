@@ -51,7 +51,6 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
         setIsModalOpenComisionistas(true);
     };
   
-
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         e.stopPropagation();

@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Button,
@@ -21,6 +21,8 @@ import { tipoDataDomicilioCliente } from "@/app/(DashboardLayout)/types/domicili
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { tipoDataEstado } from "@/app/(DashboardLayout)/types/estado/type-estado";
+import { tipoDataPais } from "@/app/(DashboardLayout)/types/pais/type-pais";
 
 interface DomicilioClienteFormProp{
     domicilioClienteToEdit?:Omit<tipoDataDomicilioCliente,'acciones'> | null;
@@ -29,8 +31,8 @@ interface DomicilioClienteFormProp{
 
 interface ErrorMessage {
     codigoPostalDCErr: string;
-    paisDCErr: string;
-    estadoDCErr: string;
+    idPaisDCErr: string;
+    idEstadoDCErr: string;
     municipioDCErr: string;
     coloniaDCErr: string;
     calleDCErr: string;
@@ -39,10 +41,11 @@ interface ErrorMessage {
     diasVencimientoDCErr: string;
     defaultDCErr: string;
 }
+
 const errorMessage: ErrorMessage = {
     codigoPostalDCErr: "",
-    paisDCErr: "",
-    estadoDCErr: "",
+    idPaisDCErr: "",
+    idEstadoDCErr: "",
     municipioDCErr: "",
     coloniaDCErr: "",
     calleDCErr: "",
@@ -52,71 +55,85 @@ const errorMessage: ErrorMessage = {
     defaultDCErr: "",
 };
 
+const sinEstado:tipoDataEstado[] = [{
+    idEstado:-1,
+    idPaisE:-1,
+    claveEstado:'SE',
+    nomEstado:'No hay datos'
+}];
+
 const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domicilioClienteToEdit}) => {
-  const pathName = usePathname();
-  const idString = pathName.split("/").pop();
-  const idClienteDC=Number(idString);
-  const {updateDomicilioClienteC,addDomicilioClienteC,codigosPostal,getCodigosPostal,getPaises,paises,getEstados,estados,getMunicipios,municipios,getDomicilioClienteC}=useClienteStore();
-  const [codigoPostalDC,setCodigoPostalDC]=useState(domicilioClienteToEdit?.codigoPostalDC || '');
-  const [queryCodigoPostalDC, setQueryCodigoPostalDC] = useState<string>(domicilioClienteToEdit?.codigoPostalDC || '');
-  const [paisDC,setPaisDC]=useState(domicilioClienteToEdit?.paisDC || '');
-  const [estadoDC,setEstadoDC]=useState(domicilioClienteToEdit?.estadoDC || '');
-  const [municipioDC,setMunicipioDC]=useState(domicilioClienteToEdit?.municipioDC || '');
-  const [queryPaisDC, setQueryPaisDC] = useState<string>("");
-  const [queryEstadoDC, setQueryEstadoDC] = useState<string>("");
-  const [queryMunicipioDC, setQueryMunicipioDC] = useState<string>("");
-  const [coloniaDC,setColoniaDC]=useState(domicilioClienteToEdit?.coloniaDC || '');
-  const [calleDC,setCalleDC]=useState(domicilioClienteToEdit?.calleDC || '');
-  const [numExteriorDC,setNumExteriorDC]=useState(domicilioClienteToEdit?.numExteriorDC || '');
-  const [numInteriorDC,setNumInteriorDC]=useState(domicilioClienteToEdit?.numInteriorDC || '');
-  const [diasVencimientoDC,setDiasVencimientoDC]=useState(domicilioClienteToEdit?.diasVencimientoDC || '');
+    const pathName = usePathname();
+    const idString = pathName.split("/").pop();
+    const idClienteDC=Number(idString);
+    const {updateDomicilioClienteC,addDomicilioClienteC,codigosPostal,getCodigosPostal,getPaises,paises,getEstados,estados,getDomicilioClienteC}=useClienteStore();
+    const [codigoPostalDC,setCodigoPostalDC]=useState(domicilioClienteToEdit?.codigoPostalDC || '');
+    const [queryCodigoPostalDC, setQueryCodigoPostalDC] = useState<string>(domicilioClienteToEdit?.codigoPostalDC || '');
+    const [idPaisDC,setIdPaisDC]=useState(domicilioClienteToEdit?.idPaisDC || null);
+    const [paisInfo, setPaisInfo] = useState<tipoDataPais | null>(null);
+    const [idEstadoDC,setIdEstadoDC]=useState(domicilioClienteToEdit?.idEstadoDC || null);
+    const [estadoInfo, setEstadoInfo] = useState<tipoDataEstado | null>(null);
+    const [estadoSeleccionado, setEstadoSeleccionado] = useState<tipoDataEstado[]>(sinEstado);
+    const [municipioDC,setMunicipioDC]=useState(domicilioClienteToEdit?.municipioDC || '');
+    const [queryIdPaisDC, setQueryIdPaisDC] = useState<string>("");
+    const [queryIdEstadoDC, setQueryIdEstadoDC] = useState<string>("");
+    const [coloniaDC,setColoniaDC]=useState(domicilioClienteToEdit?.coloniaDC || '');
+    const [calleDC,setCalleDC]=useState(domicilioClienteToEdit?.calleDC || '');
+    const [numExteriorDC,setNumExteriorDC]=useState(domicilioClienteToEdit?.numExteriorDC || '');
+    const [numInteriorDC,setNumInteriorDC]=useState(domicilioClienteToEdit?.numInteriorDC || '');
+    const [diasVencimientoDC,setDiasVencimientoDC]=useState(domicilioClienteToEdit?.diasVencimientoDC || '');
 
-  let editDefaultDC;
-  if(domicilioClienteToEdit?.defaultDC){
-    if(domicilioClienteToEdit?.defaultDC===1){
-        editDefaultDC=true;
-    }else{
-        editDefaultDC=false;
+    let editDefaultDC;
+    if(domicilioClienteToEdit?.defaultDC){
+        if(domicilioClienteToEdit?.defaultDC===1){
+            editDefaultDC=true;
+        }else{
+            editDefaultDC=false;
+        }
     }
-  }
-  const [defaultDC,setDefaultDC]=useState(editDefaultDC || false);
-  const [errorMessages, setErrorMessages] = useState(errorMessage);
+    const [defaultDC,setDefaultDC]=useState(editDefaultDC || false);
+    const [errorMessages, setErrorMessages] = useState(errorMessage);
 
-  const filterPaisDC =
-        queryPaisDC === ""
-            ? paises
-            : paises.filter((PaisCobertura:any) => {
-                return PaisCobertura.nomPais.toUpperCase().includes(queryPaisDC.toUpperCase());
-            });
+    const filterIdPaisDC = useMemo(() => {
+        if (!queryIdPaisDC) return paises;
+        return paises.filter(p =>
+            p.nomPais?.toUpperCase().includes(queryIdPaisDC.toUpperCase())
+        );
+    }, [queryIdPaisDC, paises]);
 
-    const selectPaisDC = (valor:any) => {
-        setPaisDC(valor);
-        setQueryPaisDC(valor);
+    const selectIdPaisDC = async (valor:any) => {
+        if(valor){
+            setPaisInfo(valor);
+            setIdPaisDC(valor.idPais);
+
+            setEstadoInfo(null);
+            setIdEstadoDC(null);
+            await getEstados(valor.idPais);
+        }
     }; 
 
-    const filterEstadoDC =
-        queryEstadoDC === ""
-            ? estados
-            : estados.filter((estadoCobertura:any) => {
-                return estadoCobertura.nomEstado.toUpperCase().includes(queryEstadoDC.toUpperCase());
-            });
+    useEffect(() => {
+        setEstadoSeleccionado(estados);   
+    }, [estados]);
 
-    const selectEstadoDC = (valor:any) => {
-        setEstadoDC(valor);
-        setQueryEstadoDC(valor);
+    const filterIdEstadoDC = useMemo(() => {
+        if (!queryIdEstadoDC) return estadoSeleccionado;
+        if (queryIdEstadoDC.length>2){
+            return estadoSeleccionado.filter(p =>
+                p.nomEstado?.toUpperCase().includes(queryIdEstadoDC.toUpperCase())
+            );
+        }else{
+            return sinEstado;
+        }
+        
+    }, [queryIdEstadoDC, estadoSeleccionado]);
+
+    const selectIdEstadoDC = (valor:any) => {
+        if(valor){
+            setEstadoInfo(valor);
+            setIdEstadoDC(valor.idEstado);
+        }
     }; 
-
-    const filterMunicipioDC =
-        queryMunicipioDC === ""
-            ? municipios
-            : municipios.filter((municipioCobertura:any) => {
-                return municipioCobertura.nomMunicipio.toUpperCase().includes(queryMunicipioDC.toUpperCase());
-            });
-
-    const selectMunicipioDC = (valor:any) => {
-        setMunicipioDC(valor);
-        setQueryMunicipioDC(valor);
-    };
   
     const filterCodigoPostalDC =
         queryCodigoPostalDC.length<3
@@ -135,7 +152,6 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
     const selectCodigoPostalDC = (valor:any) => {
         setCodigoPostalDC(valor.nomCodigoPostal);
         setQueryCodigoPostalDC(valor.nomCodigoPostal);
-        setEstadoDC(valor.estadoCP);
         setMunicipioDC(valor.municipioCP);
         setColoniaDC(valor.coloniaCP);
     };
@@ -146,8 +162,8 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
 
         const error: ErrorMessage = {
             codigoPostalDCErr: "",
-            paisDCErr: "",
-            estadoDCErr: "",
+            idPaisDCErr: "",
+            idEstadoDCErr: "",
             municipioDCErr: "",
             coloniaDCErr: "",
             calleDCErr: "",
@@ -163,11 +179,11 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
         } else if (codigoPostalDC.length<5){
             error.codigoPostalDCErr = "Faltan números";
             setErrorMessages(error);
-        } else if (!paisDC.trim()){
-            error.paisDCErr = "Campo obligatorio";
+        } else if (!idPaisDC){
+            error.idPaisDCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!estadoDC.trim()){
-            error.estadoDCErr = "Campo obligatorio";
+        } else if (!idEstadoDC){
+            error.idEstadoDCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (!municipioDC.trim()){
             error.municipioDCErr = "Campo obligatorio";
@@ -190,8 +206,8 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
         } else{
             const sinError: ErrorMessage = {
                 codigoPostalDCErr: "",
-                paisDCErr: "",
-                estadoDCErr: "",
+                idPaisDCErr: "",
+                idEstadoDCErr: "",
                 municipioDCErr: "",
                 coloniaDCErr: "",
                 calleDCErr: "",
@@ -203,7 +219,7 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
 
             setErrorMessages(sinError);
 
-            const formDomicilioCliente = {idClienteDC,codigoPostalDC,paisDC,estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,diasVencimientoDC,defaultDC}
+            const formDomicilioCliente = {idClienteDC,codigoPostalDC,idPaisDC,idEstadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,diasVencimientoDC,defaultDC}
         
             if(domicilioClienteToEdit?.idDomicilioCliente){
                 await updateDomicilioClienteC(domicilioClienteToEdit.idDomicilioCliente,formDomicilioCliente);
@@ -220,10 +236,26 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
     useEffect(()=>{
         /* CARGAMOS LA LISTA DE REGISTROS */
         getPaises();
-        getEstados();
-        getMunicipios();
         getCodigosPostal();
-    },[getPaises,getEstados,getMunicipios,getCodigosPostal]);
+    },[]);
+
+    //SE BUSCA EL PAIS Y EL ESTADO SI SE VA A EDITAR
+    useEffect(() => {
+
+        if(domicilioClienteToEdit?.idPaisDC){
+            const paisesNew = paises?.find((pais)=>(pais.idPais===domicilioClienteToEdit?.idPaisDC));
+
+            setPaisInfo(paisesNew || null);
+            getEstados(domicilioClienteToEdit?.idPaisDC);
+        }
+        
+        if(domicilioClienteToEdit?.idEstadoDC){
+            //getEstadoEdit(domicilioClienteToEdit?.idEstadoDC);
+            const estadoNew = estados?.find((estado)=>(estado.idEstado===domicilioClienteToEdit?.idEstadoDC));
+            setEstadoInfo(estadoNew || null);
+        } 
+        
+    }, []); 
 
   return (
     <>
@@ -238,53 +270,104 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
                     </label>
 
                     <Combobox
-                        value={paisDC}
-                        onChange={(value) => setPaisDC(value || '')}
-                        /* onClose={() => setQueryPaisDestinoCobertura("")} */
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(paisDC: any) => paisDC || queryPaisDC}
-                                onChange={(event) => selectPaisDC(event.target.value.toUpperCase())}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
+                    value={paisInfo}
+                    onChange={(value) => selectIdPaisDC(value)}
+                    onClose={() => setQueryIdPaisDC("")}
+                    >
+                        <div className="relative">
+                            <ComboboxInput
+                            className={clsx(
+                                "w-full ui-form-control rounded-md p-2 text-black",
+                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                            )}
+                            displayValue={(pais: any) => pais?.nomPais}
+                            onChange={(event) => setQueryIdPaisDC(event.target.value)}
+                            />
+                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                            </ComboboxButton>
+                        </div>
 
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
+                        <ComboboxOptions
+                            anchor="bottom"
+                            transition
+                            className={clsx(
+                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                            )}
+                        >
+                            {filterIdPaisDC.map((pais) => (
+                            <ComboboxOption
+                                key={pais.idPais}
+                                value={pais}
+                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
                             >
-                                {filterPaisDC.map((paisDC) => (
-                                <ComboboxOption
-                                    key={paisDC.idPais}
-                                    value={paisDC.nomPais}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <Icon
-                                    icon="solar:check-read-linear"
-                                    className="invisible  group-data-[paisDC]:visible"
-                                    height={20}
-                                    />
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {paisDC.nomPais}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
+                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
+                                {pais.clavePais}
+                                </b>
+                                </div>
+                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                {pais.nomPais}
+                                </div>
+                            </ComboboxOption>
+                            ))}
+                        </ComboboxOptions>
                     </Combobox>
-                    <span className="text-red-500">{errorMessages.paisDCErr}</span>
+                    <span className="text-red-500">{errorMessages.idPaisDCErr}</span>
                     
                 </div> 
+
+                <div className="md:col-span-4 col-span-12">
+                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                        <span className="text-red-500">*</span>Estado:
+                    </label>
+
+                    <Combobox
+                    value={estadoInfo}
+                    onChange={(value) => selectIdEstadoDC(value)}
+                    onClose={() => setQueryIdEstadoDC("")} 
+                    >
+                        <div className="relative">
+                            <ComboboxInput
+                            className={clsx(
+                                "w-full ui-form-control rounded-md p-2 text-black",
+                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                            )}
+                            displayValue={(estado: any) => estado?.nomEstado}
+                            onChange={(event) => setQueryIdEstadoDC(event.target.value)}
+                            />
+                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                            </ComboboxButton>
+                        </div>
+
+                        <ComboboxOptions
+                            anchor="bottom"
+                            transition
+                            className={clsx(
+                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                            )}
+                        >
+                            {filterIdEstadoDC.map((estado:any) => (
+                            <ComboboxOption
+                                key={estado.idEstado}
+                                value={estado}
+                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                            >
+                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
+                                {estado.claveEstado}
+                                </b>
+                                </div>
+                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                {estado.nomEstado}
+                                </div>
+                            </ComboboxOption>
+                            ))}
+                        </ComboboxOptions>
+                    </Combobox>
+                    <span className="text-red-500">{errorMessages.idEstadoDCErr}</span>
+                </div>  
 
                 <div className="md:col-span-5 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
@@ -293,9 +376,7 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
 
                     <Combobox
                         value={codigoPostalDC}
-                        /* onChange={(value) => setCodigoPostalDC(value || '')} */
                         onChange={(value) => selectCodigoPostalDC(value)}
-                        /* onClose={() => setQueryPaisDestinoCobertura("")} */
                         >
                             <div className="relative">
                                 <ComboboxInput
@@ -351,107 +432,17 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,domici
 
                 <div className="md:col-span-4 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
-                        <span className="text-red-500">*</span>Estado:
-                    </label>
-
-                    <Combobox
-                        value={estadoDC}
-                        onChange={(value) => setEstadoDC(value || '')}
-                        /* onClose={() => setQueryPaisOrigenCobertura("")} */
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(estadoDC: any) => estadoDC || queryEstadoDC}
-                                onChange={(event) => selectEstadoDC(event.target.value.toUpperCase())}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterEstadoDC.map((estadoDC) => (
-                                <ComboboxOption
-                                    key={estadoDC.idEstado}
-                                    value={estadoDC.nomEstado}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <Icon
-                                    icon="solar:check-read-linear"
-                                    className="invisible  group-data-[estadoDC]:visible"
-                                    height={20}
-                                    />
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {estadoDC.nomEstado}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                    </Combobox>
-                    <span className="text-red-500">{errorMessages.estadoDCErr}</span>
-                </div>  
-
-                <div className="md:col-span-4 col-span-12">
-                    <label htmlFor="" className="mb-2 block capitalize text-black">
                         <span className="text-red-500">*</span>Municipio:
                     </label>
 
-                    <Combobox
+                    <TextInput
+                        name="municipioDC"
+                        className="form-control"
+                        type="text"
+                        onChange={(e)=>setMunicipioDC(e.target.value.toUpperCase())}
                         value={municipioDC}
-                        onChange={(value) => setMunicipioDC(value || '')}
-                        /* onClose={() => setQueryPaisOrigenCobertura("")} */
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(municipioDC: any) => municipioDC || queryMunicipioDC}
-                                onChange={(event) => selectMunicipioDC(event.target.value.toUpperCase())}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterMunicipioDC.map((municipioDC) => (
-                                <ComboboxOption
-                                    key={municipioDC.idMunicipio}
-                                    value={municipioDC.nomMunicipio}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <Icon
-                                    icon="solar:check-read-linear"
-                                    className="invisible  group-data-[municipioDC]:visible"
-                                    height={20}
-                                    />
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {municipioDC.nomMunicipio}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                    </Combobox>
+                        maxLength={200}
+                    />
                     <span className="text-red-500">{errorMessages.municipioDCErr}</span>
                 </div>       
 

@@ -50,6 +50,10 @@ export class TipoCambioService {
     return this.tipoCambioRepository.query(`SELECT idTipoCambio,nomMoneda,importeTC,fechaAltaTC,idEstatusTC FROM tipo_cambio INNER JOIN monedas ON tipo_cambio.idMonedaTC=monedas.idMoneda WHERE fechaAltaTC>=CURDATE() - INTERVAL 7 DAY AND fechaAltaTC<CURDATE() + INTERVAL 1 DAY ORDER BY idEstatusTC DESC,fechaAltaTC DESC`);
   }
 
+  findAllCalculoCertificado() {
+    return this.tipoCambioRepository.findBy({idEstatusTC:1});
+  }
+
   async findOne(id: number) {
 
     const tipoCambioFound = await this.tipoCambioRepository.query(`SELECT idTipoCambio,nomMoneda,importeTC,fechaAltaTC FROM tipo_cambio INNER JOIN monedas ON tipo_cambio.idMonedaTC=monedas.idMoneda WHERE idTipoCambio=${id} AND idEstatusTC=1 LIMIT 1`);

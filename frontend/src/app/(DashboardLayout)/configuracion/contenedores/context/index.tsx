@@ -51,7 +51,7 @@ export const useContenedorStore=create<ContenedorStore>((set)=>({
             };
             const response = await axios.post<tipoDataContenedor>(`${host.secret}/contenedores`,addContenedor,{withCredentials:true});
             set((state)=>({
-                contenedores:[...state.contenedores,response.data],
+                //contenedores:[...state.contenedores,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -69,7 +69,7 @@ export const useContenedorStore=create<ContenedorStore>((set)=>({
             };
             const response = await axios.patch<tipoDataContenedor>(`${host.secret}/contenedores/${id}`,updateContenedor,{withCredentials:true});
             set((state)=>({
-                contenedores:state.contenedores.map((contenedor)=>(contenedor.idContenedor===id ? response.data:contenedor)),
+                //contenedores:state.contenedores.map((contenedor)=>(contenedor.idContenedor===id ? response.data:contenedor)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -83,7 +83,7 @@ export const useContenedorStore=create<ContenedorStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/contenedores/${id}`,{withCredentials:true});
             set((state)=>({
-                contenedores:state.contenedores.filter((contenedor)=>(contenedor.idContenedor!==id)),
+                //contenedores:state.contenedores.filter((contenedor)=>(contenedor.idContenedor!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

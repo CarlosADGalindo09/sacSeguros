@@ -1,212 +1,329 @@
-import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator";
+import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class UpdateSegurosDto {
 
-    @IsNotEmpty()
-    @IsNumber()
-    @IsPositive()
-    idClienteBaseSeg?: number;
+    @IsOptional()
+    idProveedorSeg!:number
+
+    @IsOptional()
+    idClienteBaseSeg!:number
+
+    @IsOptional()
+    idBeneficiarioSeg!:number
     
-    @IsNotEmpty()
-    @IsNumber()
-    @IsPositive()
-    idBeneficiarioSeg?: number;
-    
     @IsOptional()
-    nomBeneficiarioDosSeg?:string;
+    nomBeneficiarioDosSeg!:string
 
     @IsOptional()
-    numGuiaSeg?:string;
+    numGuiaSeg!:string
 
     @IsOptional()
-    numContenedorSeg?: string;
+    idCargaViajaSeg!:number
 
     @IsOptional()
-    idContenedorSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    remolqueFullSeg?:number; //si/no
-
-    @IsNotEmpty()
-    @IsNumber()
-    cargaSobreDimencionadaSeg?:number; //si/no
-
-    @IsNotEmpty()
-    @IsNumber()
-    aseguraContenedorSeg?:number;    //si/no
+    idCargaViajaDosSeg!:number
 
     @IsOptional()
-    fechaCoberturaSeg?:string;
+    remolqueFullSeg!:number //si/no
 
     @IsOptional()
-    horaCoberturaSeg?:string;
+    cargaSobredimensionadaSeg!:number //si/no
 
     @IsOptional()
-    nomLineaTransporteSeg?:string;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idLineaTransporteSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idVehiculoSeg?: number;
+    aseguraContenedorSeg!:number    //si/no
 
     @IsOptional()
-    placasSeg?:string;
+    fechaCoberturaSeg!:string
 
     @IsOptional()
-    marcaSeg?:string;
+    horaCoberturaSeg!:string
 
     @IsOptional()
-    serieSeg?:string;
+    fechaLlegadaSeg!:string
 
     @IsOptional()
-    colorSeg?:string;
+    numCajaSeg!:string
 
     @IsOptional()
-    modeloSeg?:string;
-
-    @IsNotEmpty()
-    aceptoModeloSeg?:boolean;    //si/no
+    calcularCajaSeg!:number
 
     @IsOptional()
-    motorSeg?:string;
+    numContenedorUnoSeg!:string
 
     @IsOptional()
-    nomChoferSeg?:string;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idTransporteSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idEmbarqueSeg?: number;
-
-    @IsNotEmpty()
-    tieneGpsSeg?:boolean; //si/no
-
-    @IsNotEmpty()
-    @IsNumber()
-    idTrasladoSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idPaisOrigenSeg?: number;
+    idTipoContenedorUnoSeg!:number
 
     @IsOptional()
-    referenciaSeg?:string;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idPaisOrigenCoberturaSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idPaisDestinoCoberturaSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idEstadoOrigenCoberturaSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idEstadoDestinoCoberturaSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idMunicipioOrigenCoberturaSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idMunicipioDestinoCoberturaSeg?: number;
+    idCantidadContenedorUnoSeg!:number;
 
     @IsOptional()
-    mercanciaSeg?:string;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idMercanciaSeg?: number;
-
-    @IsNotEmpty()
-    @IsNumber()
-    idEmpaqueSeg?: number;
+    calcularContenedorUnoSeg!:number
 
     @IsOptional()
-    fechaLlegadaSeg?:string;
+    numContenedorDosSeg!:string
 
-    @IsNotEmpty()
-    @IsNumber()
-    idMonedaSeg?: number;
+    @IsOptional()
+    idTipoContenedorDosSeg!:number
 
-    @IsNotEmpty()   
-    costoEmbarqueSeg?:number;
+    @IsOptional()
+    idCantidadContenedorDosSeg!:number;
 
-    @IsNotEmpty()
-    @IsNumber()
-    estadoEmbarqueSeg?:number;   //si/no
+    @IsOptional()
+    calcularContenedorDosSeg!:number
 
-    @IsNotEmpty()
-    @IsNumber()
-    seguroContratadoSeg?:number;   //basico/todoriesgo
+    @IsOptional()
+    nomLineaTransporteSeg!:string
 
-    @IsNotEmpty()   
-    cuotaAsignadaProvSeg?:number;
+    @IsOptional()
+    idLineaTransporteSeg!:number
 
-    @IsNotEmpty()   
-    gastoExpedicionProvSeg?:number;
+    @IsOptional()
+    idVehiculoSeg!:number
 
-    @IsNotEmpty()   
-    primaNetaMercanciaProvSeg?:number; 
+    @IsOptional()
+    placasSeg!:string
+
+    @IsOptional()
+    marcaSeg!:string
+
+    @IsOptional()
+    serieSeg!:string
+
+    @IsOptional()
+    colorSeg!:string
+
+    @IsOptional()
+    modeloSeg!:string
+
+    @IsOptional()
+    aceptoModeloSeg!:number   //si/no
+
+    @IsOptional()
+    motorSeg!:string
+
+    @IsOptional()
+    nomChoferSeg!:string
+
+    @IsOptional()
+    idTransporteSeg!:number
+
+    @IsOptional()
+    idBuqueSeg!:number
+
+    @IsOptional()
+    numViajeBuqueSeg!:string
+
+    @IsOptional()
+    idEmbarqueSeg!:number
+
+    @IsOptional()
+    tieneGpsSeg!:number //si/no
+
+    @IsOptional()
+    idTrasladoSeg!:number
+
+    @IsOptional()
+    idPaisOrigenSeg!:number
+
+    @IsOptional()
+    referenciaSeg!:string
+
+    @IsOptional()
+    idPaisOrigenCoberturaSeg!:number
+
+    @IsOptional()
+    idPaisDestinoCoberturaSeg!:number
+
+    @IsOptional()
+    idEstadoOrigenCoberturaSeg!:number
+
+    @IsOptional()
+    idEstadoDestinoCoberturaSeg!:number
+
+    @IsOptional()
+    municipioOrigenCoberturaSeg?:string
+
+    @IsOptional()
+    municipioDestinoCoberturaSeg?:string
+
+    @IsOptional()
+    redondoSeg!:number //si/no
+
+    @IsOptional()
+    idPaisDestinoRedondoSeg!:number
+
+    @IsOptional()
+    idEstadoDestinoRedondoSeg!:number
+
+    @IsOptional()
+    ciudadDestinoRedondoSeg!:string
+
+    @IsOptional()
+    idUbicacionBienesSeg!:number
+
+    @IsOptional()
+    idPuertoCargaSeg!:number
+
+    @IsOptional()
+    idPuertoDescargaSeg!:number
+
+    @IsOptional()
+    rutaViajeSeg!:string
+
+    @IsOptional()
+    mercanciaSeg!:string
+
+    @IsOptional()
+    idMercanciaSeg!:number
+
+    @IsOptional()
+    idEmpaqueSeg!:number
+
+    @IsOptional()
+    idMonedaSeg!:number
+
+    @IsOptional()   
+    costoMercanciaSeg!:number
+
+    @IsOptional()   
+    tipoCambioMxnSeg!:number
+
+    @IsOptional()   
+    costoMercanciaMxnSeg!:number
+
+    @IsOptional()   
+    incrementalSeg?:number
+
+    @IsOptional()
+    estadoMercanciaSeg!:number   //si/no
+
+    @IsOptional()
+    seguroContratadoSeg!:number   //basico/todoriesgo
+
+    @IsOptional()   
+    cuotaAsignadaProvSeg!:number
+
+    @IsOptional()   
+    gastoExpedicionProvSeg!:number
+
+    @IsOptional()   
+    primaNetaMercanciaProvSeg!:number 
         
-    @IsNotEmpty()  
-    cuotaAsignadaSecoProvSeg?:number; 
-    
-    @IsNotEmpty()  
-    cuotaAsignadaRefrigeradoProvSeg?:number; 
+    @IsOptional()  
+    cuotaAsignadaContenedorProvSeg!:number 
 
-    @IsNotEmpty()  
-    gastoExpedicionContenedorProvSeg?:number; 
+    @IsOptional()  
+    gastoExpedicionContenedorProvSeg!:number 
     
-    @IsNotEmpty()  
-    costoContenedorUnoProvSeg?:number; 
+    @IsOptional()  
+    valorMaximoCajaProvSeg!:number 
     
-    @IsNotEmpty()  
-    costoContenedorDosProvSeg?:number; 
+    @IsOptional()  
+    valorMaximoContenedorUnoProvSeg!:number 
+    
+    @IsOptional()  
+    valorMaximoContenedorDosProvSeg!:number 
+    
+    @IsOptional()  
+    costoCajaProvSeg!:number 
+    
+    @IsOptional()  
+    costoContenedorUnoProvSeg!:number 
+    
+    @IsOptional()  
+    costoContenedorDosProvSeg!:number 
         
-    @IsNotEmpty()  
-    costoPrimaNetaAgenteProvSeg?:number; 
-    
-    @IsNotEmpty()  
-    costoPrimaTotalProvSeg?:number; 
+    @IsOptional()  
+    costoPrimaNetaContenedorProvSeg!:number 
         
-    @IsNotEmpty()  
-    costoContenedorUnoClienteSeg?:number; 
-    
-    @IsNotEmpty()  
-    costoContenedorDosClienteSeg?:number; 
-    
-    @IsNotEmpty()  
-    cuotaAsignadaClienteSeg?:number; 
+    @IsOptional()  
+    costoPrimaNetaAgenteProvSeg!:number 
 
-    @IsNotEmpty() 
-    costoPrimaCobradaClienteSeg?:number;
+    @IsOptional() 
+    ivaAsignadoSeg!:number 
+
+    @IsOptional() 
+    ivaPrimaTotalProvSeg!:number 
+    
+    @IsOptional()  
+    costoPrimaTotalProvSeg!:number 
+        
+    @IsOptional()  
+    costoCajaClienteSeg!:number 
+        
+    @IsOptional()  
+    costoContenedorUnoClienteSeg!:number 
+    
+    @IsOptional()  
+    costoContenedorDosClienteSeg!:number 
+    
+    @IsOptional()  
+    cuotaAsignadaClienteSeg!:number 
+    
+    @IsOptional() 
+    costoPrimaCobradaSinIvaSeg!:number 
+
+    @IsOptional() 
+    ivaPrimaCobradaClienteSeg!:number 
+
+    @IsOptional() 
+    costoPrimaCobradaClienteSeg!:number
 
     @IsOptional()
-    medidaSeguridadSeg?:number;
+    idCarreteraSeg!:number
 
     @IsOptional()
-    observacionSeg?:string;
+    observacionSeg!:string
 
-    @IsNotEmpty()
-    @IsNumber()
-    @IsPositive()
-    idClienteSeg?: number;
+    @IsOptional()
+    idClienteSeg!:number
 
-    @IsNotEmpty()
-    @IsNumber()
-    @IsPositive()
-    idDomicilioClienteSeg?: number;
+    @IsOptional()
+    idDomicilioClienteSeg!:number
+    
+    @IsOptional() 
+    idCoberturaMercanciaSeg!:number
+
+    @IsOptional() 
+    idCoberturaContenedorSeg!:number
+
+    @IsOptional() 
+    idDeducibleMercanciaSeg!:number
+
+    @IsOptional() 
+    idDeducibleContenedorSeg!:number
+
+    @IsOptional()
+    idAseguradoSeg!:number
+
+    @IsOptional()
+    idTipoSolicitudSeg!:number
+
+    @IsOptional()
+    idUsuarioSeg!:number
+
+    @IsOptional() 
+    idSeguroSafeLinkSeg!:number
+
+    @IsOptional() 
+    numOperacionSafeLinkSeg!:string
+
+    @IsOptional() 
+    numSeguridadSafeLinkSeg!:string
+
+    @IsOptional()
+    idCertificadoSeg!:number
+
+    @IsOptional()
+    idFacturaSeg!:number
+
+    @IsOptional()
+    idEstatusSeg!:number
+
+    @IsOptional()
+    idCotizacionSeg!:number
+
+    @IsOptional()
+    fijarSeg!:number
+
 }

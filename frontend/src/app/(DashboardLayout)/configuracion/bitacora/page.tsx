@@ -33,6 +33,7 @@ function page() {
   const [filters, setFilters] = useState<{ [key: string]: string }>({
           nomUsuario: '',
           nomTablaB: '',
+          fechaB: '',
       }); 
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
@@ -138,14 +139,7 @@ function page() {
     /* CARGAMOS LA LISTA DE REGISTROS */
     getBitacora();
 
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[getBitacora,alert,clearAlert]);
+  },[]);
 
   return (
     <>
@@ -180,7 +174,7 @@ function page() {
                     <div className="w-full">
                         <input
                             id="fechaB"
-                            type="text"
+                            type="date"
                             name="fechaB"
                             placeholder="Buscar por la fecha"
                             value={filters.fechaB}
@@ -317,23 +311,6 @@ function page() {
         </div>
       </TitleIconCard>
 
-      {/* ALERTAS DE ACCION */}
-        {alert && (
-          <Alert
-            color={alert.type}
-            rounded
-            className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-            icon={() => (
-              <Icon
-                icon={alert.icon}
-                className="text-green"
-                height={25}
-              />
-            )}
-          >
-            <span className="ms-2 font-medium">{alert.message}</span>
-          </Alert>
-        )}
     </>
   );
 }

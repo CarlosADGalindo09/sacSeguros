@@ -14,16 +14,14 @@ export class CreateDomicilioClienteDto {
     codigoPostalDC:string;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El pais debe tener minimo 1 caracteres'})
-    @MaxLength(250,{message: 'El pais debe tener maximo 250 caracteres'})
-    paisDC:string;
+    @IsNumber()
+    @IsPositive()
+    idPaisDC:number;
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El estado debe tener minimo 1 caracteres'})
-    @MaxLength(250,{message: 'El estado debe tener maximo 250 caracteres'})
-    estadoDC:string;
+    @IsNumber()
+    @IsPositive()
+    idEstadoDC:number;
 
     @IsNotEmpty()
     @IsString()

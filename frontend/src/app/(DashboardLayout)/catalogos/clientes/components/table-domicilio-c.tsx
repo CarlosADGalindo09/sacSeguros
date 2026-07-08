@@ -20,7 +20,6 @@ import {
   IconPlus,
   IconSquareX,
 } from "@tabler/icons-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useClienteStore } from "../context";
 import { tipoDataDomicilioCliente } from "@/app/(DashboardLayout)/types/domicilio-cliente/type-domicilio-cliente"; 
 import FormDomiiclioCliente from "../components/form-domicilio-cliente-c";
@@ -45,21 +44,21 @@ function page() {
   const pathName = usePathname();
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
-  const {domiciliosClientes,loading,error,getDomicilioClienteC,updateDomicilioClienteC,deleteDomicilioClienteC}=useClienteStore();
+  const {domiciliosClientes,loading,alert,getDomicilioClienteC,updateDomicilioClienteC,deleteDomicilioClienteC}=useClienteStore();
   const [editingDomicilioCliente,setEditingDomicilioCliente]=useState<Omit<tipoDataDomicilioCliente,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [domicilioClienteToDelete,setDomicilioClienteToDelete]=useState<number | null>(null);
   const [isModalOpenDomicilioCliente,setIsModalOpenDomicilioCliente]=useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
-          paisDC: '',
-          estadoDC: '',
+          nomPais: '',
+          nomEstado: '',
           municipioDC: ''
       }); 
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = [
-    columnasDomiciliosClientes.accessor("paisDC", {
+    columnasDomiciliosClientes.accessor("nomPais", {
       cell: (info) => (
         <p className="text-darklink dark:text-bodytext text-sm">
           {info.getValue()}
@@ -67,7 +66,7 @@ function page() {
       ),
       header: () => <span>Pais</span>,
     }),
-    columnasDomiciliosClientes.accessor("estadoDC", {
+    columnasDomiciliosClientes.accessor("nomEstado", {
       cell: (info) => (
         <p className="text-darklink dark:text-bodytext text-sm">
           {info.getValue()}
@@ -148,51 +147,6 @@ function page() {
     debugColumns: false, */
   });
 
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  /* const handleDownload = () => {
-    const headers = ["Cliente base","Cliente","RFC","Regimen fiscal","Forma pago","Correo","Codigo postal","Pais","Estado","Municipio","Colonia","Calle","Num exterior","Num interior","Dias de vencimiento","Cuota basica","Cuota basica minima","Cuota todo riesgo","Cuota todo riesgo minima","Cuota contenedor seco","Cuota contenedor refrigerado","Cuota final contenedor uno","Cuota fina contenedor dos"];
-    const rows = domiciliosClientes.map((item) => [
-      item.paisDC,
-      item.estadoDC,
-      item.municipioDC,
-      item.nomRegimenFiscal,
-      item.nomFromaPago,
-      item.correoC,
-      item.codigoPostalC,
-      item.paisDC,
-      item.estadoDC,
-      item.municipioDC,
-      item.coloniaC,
-      item.calleC,
-      item.numExteriorC,
-      item.numInteriorC,
-      item.diasVencimientoC,
-      item.cuotaBasicaC,
-      item.cuotaMinBasicaC,
-      item.cuotaTodoRiesgoC,
-      item.cuotaMinTodoRiesgoC,
-      item.cuotaContenedorSecoC,
-      item.cuotaContenedorRefrigeradoC,
-      item.cuotaContenedorUnoC,
-      item.cuotaContenedorDosC,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-domiciliosClientes.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }; */
-
   /* ABRIMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
     setEditingDomicilioCliente(null);
@@ -235,7 +189,8 @@ function page() {
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
     getDomicilioClienteC(idNum);
-  },[getDomicilioClienteC]);
+    
+  },[alert]);
 
   return (
     <>
@@ -246,24 +201,24 @@ function page() {
                 <div className="flex sm:flex-row flex-col gap-6   mb-4">
                     <div className="w-full">
                         <input
-                            id="paisDC"
+                            id="nomPais"
                             type="text"
-                            name="paisDC"
+                            name="nomPais"
                             placeholder="Buscar por el pais"
-                            value={filters.paisDC}
-                            onChange={(e) => setFilters(prev => ({ ...prev, paisDC: e.target.value }))}
+                            value={filters.nomPais}
+                            onChange={(e) => setFilters(prev => ({ ...prev, nomPais: e.target.value }))}
                             className="form-control-input"
 
                         />
                     </div>
                     <div className="w-full">
                         <input
-                            id="estadoDC"
+                            id="nomEstado"
                             type="text"
-                            name="estadoDC"
+                            name="nomEstado"
                             placeholder="Buscar por el estado"
-                            value={filters.estadoDC}
-                            onChange={(e) => setFilters(prev => ({ ...prev, estadoDC: e.target.value }))}
+                            value={filters.nomEstado}
+                            onChange={(e) => setFilters(prev => ({ ...prev, nomEstado: e.target.value }))}
                             className="form-control-input"
 
                         />
@@ -416,7 +371,7 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR CLIENTE */}
       <Modal show={isModalOpenDomicilioCliente} size="6xl" onClose={closeModalDomicilioCliente} >
-        <Modal.Header className="pb-0">{editingDomicilioCliente ? 'Editar un cliente ' : 'Agregar un cliente '}</Modal.Header>
+        <Modal.Header className="pb-0">{editingDomicilioCliente ? 'Editar un domicilio ' : 'Agregar un domicilio '}</Modal.Header>
         <Modal.Body>
           <FormDomiiclioCliente domicilioClienteToEdit={editingDomicilioCliente} onClose={closeModalDomicilioCliente} />
         </Modal.Body>
@@ -448,24 +403,6 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
-      {/* ALERTAS DE ACCION */}
-      {/* {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )} */}
     </>
   );
 }

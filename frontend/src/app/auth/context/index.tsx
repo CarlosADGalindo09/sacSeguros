@@ -24,17 +24,14 @@ export const useSessionStore = create<SessionStore>()(
   persist(
     (set) => ({
       user: null,
-
       login: (userData) =>
         set({
           user: userData,
         }),
-
       logout: () =>
         set({
           user: null,
         }),
-
       setUser: (user) =>
         set({
           user,
@@ -43,7 +40,7 @@ export const useSessionStore = create<SessionStore>()(
     {
       name: 'session-storage', // clave en el storage
       storage: createJSONStorage(() => sessionStorage), // Usa sessionStorage (cambia a localStorage si quieres que dure más)
-      // storage: createJSONStorage(() => localStorage), // alternativa
+      //storage: createJSONStorage(() => localStorage), // alternativa
     }
   )
 );

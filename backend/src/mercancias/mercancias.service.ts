@@ -3,7 +3,7 @@ import { CreateMercanciasDto } from './dto/create-mercancias.dto';
 import { UpdateMercanciasDto } from './dto/update-mercancias.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Mercancias } from './entities/mercancias.entity';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { RegisterBitacoraMercanciasDto } from './dto/register-bitacora-mercancias.dto';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 
@@ -56,7 +56,16 @@ export class MercanciasService {
       throw new HttpException('La mercancia no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const mercanciaUpdate=Object.assign(mercanciaFound,mercancia);
+    let mercanciaNew;
+    if(mercancia.excluidoM==true && mercanciaFound.excluidoM==true){
+      const { excluidoM, ...cliente } = mercancia;
+      mercanciaNew=cliente
+    }else{
+      mercanciaNew=mercancia
+    }
+    const { excluidoM, ...mercanciaFoundNew } = mercanciaFound;
+
+    const mercanciaUpdate=Object.assign(mercanciaFoundNew,mercancia);
     const mercanciaSave=await this.mercanciaRepository.save(mercanciaUpdate);
 
     if(!mercanciaSave){

@@ -3,32 +3,32 @@ import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 @Entity()
 export class Comisiones {
     @PrimaryGeneratedColumn()
-    idComision: number;
+    idComision!: number;
 
     @Column({type:'varchar',length:35})
-    nomComisionC:string;
+    nomComisionC!:string;
 
     @Column({type:'int'})
-    idMonedaC: number;
+    idMonedaC!: number;
 
     @Column({ type: "float"})
-    comisionContenedorSecoUnoC:number;
+    comisionContenedorSecoC!:number;
 
     @Column()
-    porcentajeContenedorSecoUnoC:boolean;
+    porcentajeContenedorSecoC!:boolean;
 
     @Column({ type: "float"})
-    comisionContenedorSecoDosC:number;
+    comisionContenedorRefrigeradoC!:number;
 
     @Column()
-    porcentajeContenedorSecoDosC:boolean;
+    porcentajeContenedorRefrigeradoC!:boolean;
 
     @Column({ type: "float"})
-    comisionContenedorRefrigerado:number;
+    comisionContenedorIsotanqueC!:number;
 
     @Column()
-    porcentajeContenedorRefrigerado:boolean;
+    porcentajeContenedorIsotanqueC!:boolean;
 
     @Column({type: 'int', default: 1})
-    idEstatusC:number;
+    idEstatusC!:number;
 }

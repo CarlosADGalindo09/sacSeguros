@@ -189,7 +189,6 @@ function page() {
   };
 
   useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
     getVehiculo();
 
     /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
@@ -199,7 +198,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getVehiculo,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>

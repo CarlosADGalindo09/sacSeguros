@@ -9,7 +9,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Alert, Badge, Button, Modal, Textarea } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -17,27 +17,40 @@ import {
   IconChevronsRight,
   IconEdit,
   IconInfoCircle,
+  IconPackage,
   IconPlus,
   IconSquareX,
+  IconTruck,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { Input, Transition, TransitionChild } from '@headlessui/react'
 import { useSeguroStore } from "./context";
 import {tipoDataSeguro} from './type/type-seguro'
-import FormSeguroMercancia from "./components/form-seguro-mercancia";
-import FormSeguroContenedor from "./components/form-seguro-contenedor";
+import FormSeleccion from "./components/form-seleccion";
+import FormSeguroMercanciaSafe from "./components/form-seguro-mercancia-safe";
+import FormSeguroContenedorSafe from "./components/form-seguro-contenedor-safe";
+import VistaPreviaMercancia from "./components/vista-previa-mercancia";
+import VistaPreviaContenedor from "./components/vista-previa-contenedor";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
 import { redirect } from "next/navigation";
 import { formatearComoPesos, formatToDate,formatToDateTime,formatToTime } from "@/app/api/globalFetcher";
 import { HiInformationCircle } from "react-icons/hi";
 import { useSessionStore } from "@/app/auth/context";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import EmailTagsInput from "./components/correos";
 const columnasSeguros = createColumnHelper<tipoDataSeguro>();
 
 const colorMap: Record<string, string> = {
-  0:'bg-blue-500 text-blue-500',
+  0:'bg-red-700 text-red-700',
   1:'bg-orange-400 text-orange-400',
-  2:'bg-green-500 text-green-500',
+  2:'bg-blue-500 text-blue-500',
+  3:'bg-green-500 text-green-500',
+  4:'bg-purple-500 text-purple-500',
+};
+
+const facturaMap: Record<string, string> = {
+  4:'bg-purple-200',
 };
 
 const colorText:{ [key: number]: string } = {
@@ -48,7 +61,10 @@ const colorText:{ [key: number]: string } = {
 
 const tipoSeguro:{ [key: number]: string } = {
    1: "DE CARGA",
-   2: "DE MERCANCIA",
+   2: "DE CONTENEDOR",
+   18018: "DE CONTENEDOR",
+   17980: "DE CARGA",
+   18013:"DE CARGA" //DEDUCIBLE 0%
 };
 
 const statusColorMapping: { [key: number]: string } = {
@@ -59,10 +75,13 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {seguros,getSeguroEditar,loading,error,alert,getSeguro,getMisSeguro,deleteSeguro,clearAlert,getContenedores,getCarreteras,getContenedoresSeguroMer,contenedoresSeguroMer,getCajasSeguroMer,cajasSeguroMer,deleteRegisterCajasContenedores}=useSeguroStore();
+  const {seguros,getSeguroEditar,alert,loading,getSeguro,getMisSeguro,deleteSeguro,clearAlert,handleDownloadFilePdfSafeLink,sendMailPdfSafeLink,fijarSeguro,downloadFileExcelClient,sendMailExcelCliente,loginSafeLinkPersonalSac,loginSafeLinkPersonalCliente,sendSolicitudSafeLink,updateCertificarSeguro}=useSeguroStore();
   const [editingSeguro,setEditingSeguro]=useState<Omit<tipoDataSeguro,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
+  const [tipoPregunta,setTipoPregunta]=useState(1);
+  const [idTipoSolicitud,setIdTipoSolicitud]=useState(0);
   const [seguroToDelete,setSeguroToDelete]=useState<number | null>(null);
+  //const [isModalOpenSeleccion,setIsModalOpenSeleccion]=useState(false);
   const [isModalOpenMercancia,setIsModalOpenMercancia]=useState(false);
   const [isModalOpenContenedor,setIsModalOpenContenedor]=useState(false);
   const [openVistaRepContenedor, setOpenVistaRepContenedor] = useState(false)
@@ -70,90 +89,91 @@ function page() {
   const [seguroDetalle,setSeguroDetalle]=useState<tipoDataSeguro | null>(null);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
-          /* nomBeneficiario: '',
-          certificadoUnoCS:'',
+          nomBeneficiario: '',
+          numOperacionSafeLinkSeg:'',
           numGuiaSeg:'',
           nomUsuario:'',
-          fechaAltaSeg:'', */
+          fechaAltaSeg:'',
       }); 
   const {user}=useSessionStore();
   const userNew=JSON.parse(user);
+
+  const [emails, setEmails] = useState<string[]>([]);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = [
     columnasSeguros.accessor("nomBeneficiario", {
       cell: (info) => (
-        <div className="truncate line-clamp-2 w-[250px] flex gap-2">
+        <div className={`flex gap-2 min-w-[330px]`}>
           <div
-            /* className={`h-12 w-1 ${colorMap[info.row.original.idEstatusSeg || 0] || 'bg-gray-400'}`} */
             className={`h-12 w-1 ${colorMap[info.row.original.idEstatusSeg || 0] || 'bg-gray-400'} `}
           >
           .
           </div>
           <div className="w-full">
             <h6 className="text-[11px]">{info.row.original.nomBeneficiario}</h6>
-            {info.row.original.idTipoSeguroSeg===1 
-              ? <p className="text-[11px] card-subtitle mb-0 mt-1 flex items-center">
-                  <Icon icon='ic:baseline-local-shipping' className="text-base me-1" width={24} /> DE CARGA
-                </p> 
-              : <p className="text-[11px] card-subtitle mb-0 mt-1 flex items-center">
-                  <Icon icon='mdi:view-compact' className="text-base me-1" width={24} /> DE CONTENEDOR
-                </p>}
+            <p className="text-[11px] card-subtitle mb-0 mt-1 flex items-center">
+               
+              {
+                info.row.original.idTipoSolicitudSeg===2
+                  ? <Icon icon='ph:shipping-container-fill' className="text-base me-1" width={24} />
+                  : info.row.original.idTipoSolicitudSeg===18018
+                    ? <Icon icon='ph:shipping-container-fill' className="text-base me-1" width={24} />
+                    : <Icon icon='ic:baseline-local-shipping' className="text-base me-1" width={24} />
+              }
+              {
+                tipoSeguro[Number(info.row.original.idTipoSolicitudSeg)]
+              }
+            </p> 
           </div>
             
         </div>
       ),
-      header: () => <div className="truncate line-clamp-2 w-[250px] text-[11px]">Beneficiario</div>,
+      header: () => <div className="min-w-[330px] text-[11px]">Beneficiario</div>,
     }),
-    columnasSeguros.accessor("idCertificadoSeg", {
+    columnasSeguros.accessor("idSeguroSafeLinkSeg", {
       cell: (info) => (
-        info.getValue()==0 
-          ? (
-              <div className="truncate line-clamp-1 text-center w-[200px]">
-                <p className="text-darklink dark:text-bodytext text-[11px]">
-                  PENDIENTE
-                </p>
-              </div>
-            )
-          : (
-              <div className="truncate line-clamp-2 text-center w-[200px]">
-                  <h6 className="text-[11px]">{info.row.original.certificadoUnoCS}</h6>
-                  <p className="text-[11px]">{formatToDateTime(info.row.original.fechaAltaCS)}</p>
-              </div>
-          )
+        info.row.original.numOperacionSafeLinkSeg
+          ?
+          <div className={`text-center min-w-[150px]`}>
+              <h6 className="text-[11px]">{info.row.original.numOperacionSafeLinkSeg}</h6>
+              <p className="text-[11px]">{info.row.original.numSeguridadSafeLinkSeg}</p>
+          </div>
+          : 'PENDIENTE DE GENERAR'
+          
       ),
-      header: () => <div className="truncate line-clamp-2 w-[200px] text-[11px]">Certificado</div>,
+      header: () => <div className="min-w-[150px] text-[11px]">Certificado</div>,
     }),
-    columnasSeguros.accessor("idTipoSeguroSeg", {
+    columnasSeguros.accessor("idTipoSolicitudSeg", {
       cell: (info) => (
-        info.getValue()==2
+        info.getValue()==2 || info.getValue()==18018
           ? (
-              <div className="truncate line-clamp-2 text-center w-[100px]">
+              <div className={`text-center min-w-[150px]`}>
                   <h6 className="text-[11px]">{info.row.original.numGuiaSeg}</h6>
-                  <p className="text-[11px]">{info.row.original.numContenedorSeg}</p>
+                  <p className="text-[11px]">{info.row.original.numContenedorUnoSeg}</p>
               </div>
           )
           : (
-              <div className="truncate line-clamp-1 text-center w-[100px]">
+              <div className={`text-center min-w-[150px]`}>
                   <h6 className="text-[11px]">{info.row.original.numGuiaSeg}</h6>
               </div>
           )
 
       ),
-      header: () => <div className="truncate line-clamp-2 w-[100px] text-[11px]">Documento|Contenedor</div>,
+      header: () => <div className="min-w-[150px] text-[11px]">Documento|Contenedor</div>,
     }),
     columnasSeguros.accessor("nomUsuario", {
       cell: (info) => (
-        <div className="truncate line-clamp-2 w-[220px]">
+        <div className={`min-w-[250px]`}>
             <h6 className="text-[11px]">{info.row.original.nomClienteBase}</h6>
             <p className="text-[11px]">{info.row.original.nomUsuario}</p>
         </div>
       ),
-      header: () => <div className="truncate line-clamp-2 w-[220px] text-[11px]">Cliente base | Usuario</div>,
+      header: () => <div className="min-w-[250px] text-[11px]">Cliente base | Usuario</div>,
     }),
     columnasSeguros.accessor("fechaAltaSeg", {
       cell: (info) => (
-        <div className="truncate line-clamp-2 text-center w-[100px]">
+        <div className={`text-center min-w-[120px]`}>
           <h6 className="text-[11px]">
             {formatToDate(info.getValue())}
           </h6>
@@ -162,61 +182,179 @@ function page() {
           </p>
         </div>
       ),
-      header: () => <div className="truncate line-clamp-2 w-[100px] text-[11px]">Fecha creación</div>,
+      header: () => <div className="min-w-[120px] text-[11px]">Fecha creación</div>,
     }),
     columnasSeguros.accessor("idSeguro", {
       cell: (info:any) => (
         <>
-          {info.row.original.idTipoSeguroSeg===1
-            ? (
-              <button
-                onClick={() => openVistaPrevioSeguroMercancia(info.getValue())}
-                className="hover:text-orange-500 mr-2"
-                title="Vista previa"
-              >
-                <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
-              </button>
-            )
-            : (
-              <button
-                onClick={() => openVistaPrevioSeguroContenedor(info.getValue())}
-                className="hover:text-orange-500 mr-2"
-                title="Vista previa"
-              >
-                <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
-              </button>
-            )
-          }
+          <div className={userNew.idPerfilU!=3 ? 'flex flex-wrap items-center justify-center gap-1 w-[340px]' : 'flex flex-wrap items-center justify-center gap-1 w-[180px]'}>
+            {/* BOTON FIJAR SOLICITUD */}
+            <button
+                onClick={() =>{fijarSeguro(info.row.original.idSeguro)}}
+                className={info.row.original.fijarSeg==1 ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
+                title="Fijar seguro"
+            >
+                <Icon icon='ic:sharp-push-pin' className="text-base me-1" width={24} />
+            </button>
 
-          <button
-          onClick={()=>{
-            openModalDetalles(info.getValue());
-          }}
-          className="hover:text-amber-500 mr-2"
-          title="Certificado"
-        >
-          <Icon icon='mdi:decagram' className="text-base me-1" width={20} />
-        </button>
-        
-          <button
-            onClick={()=>{
-              openEditModal(info.getValue());
-            }}
-            className="hover:text-primary mr-2"
-            title="Editar"
-          >
-            <Icon icon='ic:baseline-border-color' className="text-base me-1" width={20} />
-          </button>
-          <button
-            onClick={() =>openDeleteModal(info.getValue())}
-            className="hover:text-error"
-            title="Eliminar"
-          >
-            <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={20} />
-          </button>
+            {
+              userNew.idPerfilU!=3
+              ?<>{/* PARA PERSONAL SAC */}
+                {/* BOTON ENVIAR A CLIENTE BORRADOR EXCEL */}
+                {/* <button
+                  onClick={() =>{sendMailExcelCliente(info.row.original.idSeguro)}}
+                  className="hover:text-success mr-2"
+                  title="Enviar borrador a cliente"
+                >
+                    <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={24} />
+                </button> */}
+                {/* BOTON DESCARGAR BORRADOR EXCEL */}
+                <button
+                  onClick={()=>{downloadFileExcelClient(info.row.original.idSeguro)}}
+                  className="hover:text-primary mr-2"
+                  title="Descargar borrador del cliente"
+                >
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                </button>
+                {/* BOTON ENVIAR SOLICITUD A SAFELINK */}
+                {
+                  info.row.original.idEstatusSeg==0
+                    ? <button
+                      onClick={() =>{openDeleteModal(info.getValue(),3)}}
+                      className="hover:text-success mr-2"
+                      title="Enviar solicitud a SafeLink"
+                      disabled={info.row.original.idEstatusSeg===0 ? false : true}
+                    >
+                        <Icon icon='ic:baseline-send' className="text-base me-1" width={24} />
+                    </button>
+                    :<button
+                      onClick={() =>{openDeleteModal(info.getValue(),4)}}
+                      className="hover:text-success mr-2"
+                      title="Certificar solicitud"
+                      disabled={info.row.original.idEstatusSeg===1 ? false : true}
+                    >
+                        <Icon icon='ic:baseline-send' className="text-base me-1" width={24} />
+                    </button>
+                }
+                
+                {/* VISTA PREVIA DEL SEGURO */}
+                {info.row.original.idTipoSolicitudSeg!==18018
+                  ? (
+                    <button
+                      onClick={() => openVistaPrevioSeguroMercancia(info.getValue())}
+                      className="hover:text-orange-500 mr-2"
+                      title="Vista previa"
+                    >
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                    </button>
+                  )
+                  : (
+                    <button
+                      onClick={() => openVistaPrevioSeguroContenedor(info.getValue())}
+                      className="hover:text-orange-500 mr-2"
+                      title="Vista previa"
+                    >
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                    </button>
+                  )
+                }
+                {/* BOTON PARA REENVIAR CORREO DESDE SAFELINK */}
+                <button
+                  onClick={() =>{openDeleteModal(info.getValue(),2)}}
+                  className="hover:text-success mr-2"
+                  title="Enviar certificado por correo"
+                  disabled={info.row.original.idEstatusSeg>1 ? false : true}
+                >
+                    <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={24} />
+                </button> 
+                {/* BOTON PARA DESCARGAR CERTIFICADO DESDE SAFELINK */}
+                <button
+                  onClick={()=>{handleDownloadFilePdfSafeLink(info.row.original.idSeguroSafeLinkSeg,userNew.idUsuario)}} 
+                  className="hover:text-primary mr-2"
+                  title="Descargar certificado"
+                  disabled={info.row.original.idEstatusSeg>1 ? false : true}
+                >
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                </button>
+                {/* BOTON EDITAR */}
+                <button
+                  onClick={()=>{
+                    openEditModal(info.getValue());
+                  }}
+                  className="hover:text-primary mr-2"
+                  title="Editar"
+                >
+                  <Icon icon='ic:baseline-border-color' className="text-base me-1" width={20} /> 
+                </button>
+                {/* BOTON PARA ENTRAR A DETALLES Y HACER CALCULO */}
+                <button
+                  onClick={()=>{
+                    openModalDetalles(info.getValue());
+                  }}
+                  className="hover:text-amber-500 mr-2"
+                  title="Certificado"
+                  disabled={info.row.original.idEstatusSeg>1 ? false : true}
+                >
+                  <Icon icon='mdi:decagram' className="text-base me-1" width={20} />
+                </button>
+                {/* BOTON ELIMINAR */}
+                <button
+                  onClick={() =>openDeleteModal(info.getValue(),1)}
+                  className="hover:text-error"
+                  title="Eliminar"
+                  disabled={info.row.original.idEstatusSeg===0 ? false : true}
+                >
+                  <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={20} />
+                </button>
+              </>
+
+              :<> {/* PARA PERSONAL DEL CLIENTE */}
+                {/* BOTON DESCARGAR BORRADOR EXCEL */}
+                <button
+                  onClick={()=>{downloadFileExcelClient(info.row.original.idSeguro)}}
+                  className="hover:text-primary mr-2"
+                  title="Descargar borrador de la solicitud"
+                >
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                </button>
+
+                {/* VISTA PREVIA DEL SEGURO */}
+                {info.row.original.idTipoSolicitudSeg!==18018
+                  ? (
+                    <button
+                      onClick={() => openVistaPrevioSeguroMercancia(info.getValue())}
+                      className="hover:text-orange-500 mr-2"
+                      title="Vista previa"
+                    >
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                    </button>
+                  )
+                  : (
+                    <button
+                      onClick={() => openVistaPrevioSeguroContenedor(info.getValue())}
+                      className="hover:text-orange-500 mr-2"
+                      title="Vista previa"
+                    >
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                    </button>
+                  )
+                }
+                {/* BOTON PARA DESCARGAR CERTIFICADO DESDE SAFELINK */}
+                <button
+                  onClick={()=>{handleDownloadFilePdfSafeLink(info.row.original.idSeguroSafeLinkSeg,userNew.idUsuario)}} 
+                  className="hover:text-primary mr-2"
+                  title="Descargar certificado"
+                  disabled={info.row.original.idEstatusSeg>1 ? false : true}
+                >
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                </button>
+              </>
+            }
+
+          </div>          
         </>
       ),
-      header: () => <div className="truncate line-clamp-2 w-[120px] text-[11px]">Acciones</div>,
+      header: () => <div className={userNew.idPerfilU!=3 ? 'w-[340px] text-[11px] text-center' : 'w-[180px] text-[11px] text-center'}>Acciones</div>,
     }),
   ]; 
 
@@ -225,7 +363,34 @@ function page() {
       return seguros.filter(item => {
           return Object.keys(filters).every(key => {
               const filterValue = filters[key].toLowerCase();
-              return (item[key as keyof tipoDataSeguro]?.toLowerCase().includes(filterValue)) || false;
+
+              if (!filterValue) return true;
+
+              if (key === "numOperacionSafeLinkSeg") {
+                return (
+                  item.numOperacionSafeLinkSeg?.toLowerCase().includes(filterValue) ||
+                  item.numSeguridadSafeLinkSeg?.toLowerCase().includes(filterValue)
+                );
+              }else if(key === "nomBeneficiario"){
+                return (
+                  item.nomBeneficiario?.toLowerCase().includes(filterValue)
+                );
+              }else if(key === "numGuiaSeg"){
+                return (
+                  item.numGuiaSeg?.toLowerCase().includes(filterValue) ||
+                  item.numCajaSeg?.toLowerCase().includes(filterValue) ||
+                  item.numContenedorUnoSeg?.toLowerCase().includes(filterValue) ||
+                  item.numContenedorDosSeg?.toLowerCase().includes(filterValue)
+                );
+              }else if(key === "nomUsuario"){
+                return (
+                  item.nomUsuario?.toLowerCase().includes(filterValue)
+                );
+              }else if(key === "fechaAltaSeg"){
+                return (
+                  item.fechaAltaSeg?.toLowerCase().includes(filterValue)
+                );
+              }
           });
       });
   }, [seguros, filters]); 
@@ -271,39 +436,35 @@ function page() {
     document.body.removeChild(link);
   };
 
-  /* IMPRIMIMOS PANTALLA */
-  const imprimirPantlla = () => {
-    window.print();
-  };
-
   /* ABRIMOS LA PANTALLA DE VISTA PREVIO Y OBTENEMOS LOS DATOS DEL SEGURO CONTENEDOR*/
   const openVistaPrevioSeguroContenedor = async (idSeguro:number) => {
-    setOpenVistaRepContenedor(true);
     const seguroFind:any= seguros.find(p => p.idSeguro === idSeguro);
     setSeguroDetalle(seguroFind);
+    setOpenVistaRepContenedor(true);
   };
 
   /* ABRIMOS LA PANTALLA DE VISTA PREVIO Y OBTENEMOS LOS DATOS DEL SEGURO MERCANCIA*/
   const openVistaPrevioSeguroMercancia = async (idSeguro:number) => {
-    setOpenVistaRepMercancia(true);
-    const seguroFind:any= seguros.find(p => p.idSeguro === idSeguro);
+    const seguroFind:any= seguros?.find(p => p.idSeguro === idSeguro);
     setSeguroDetalle(seguroFind);
-    await getContenedoresSeguroMer(seguroFind.idSeguro);
-    await getCajasSeguroMer(seguroFind.idSeguro);
+    setOpenVistaRepMercancia(true);
   };
 
-  /* CERRAMOS LA VENTANA MODAL DE ADD MERCANCIA */
-  const openAddModalMercancia = async () => {
-    setEditingSeguro(null);
-    await deleteRegisterCajasContenedores(1);
-    setIsModalOpenMercancia(true);
+  /* ABRIMOS EL MODAL DE SELECCION DE PROVEEDOR */
+  const openModalSeleccion = async (valor:number) => {
+    if(valor==18018){
+      setIdTipoSolicitud(valor)
+      setIsModalOpenContenedor(true)
+    }else{      
+      setIdTipoSolicitud(valor)
+      setIsModalOpenMercancia(true)
+    }
   };
 
-  /* CERRAMOS LA VENTANA MODAL DE ADD  CONTENEDOR*/
-  const openAddModalContenedor = () => {
-    setEditingSeguro(null);
-    setIsModalOpenContenedor(true);
-  };
+  /* CERRAMOS EL MODAL DE SELECCION DE PROVEEDOR */
+  /* const closeModalSeleccion=()=>{
+    setIsModalOpenSeleccion(false);
+  } */
 
   /* CERRAMOS LA VENTANA MODAL DE UPDATE */
   const openEditModal = (id:any) => {
@@ -312,11 +473,11 @@ function page() {
     setEditingSeguro(seguroEdit)
 
     //MERCANCIA
-    if(seguroEdit.idTipoSeguro==1){
-      setIsModalOpenMercancia(true);
-    //CONTENEDOR
-    } else if(seguroEdit.idTipoSeguro==2){
+    if(seguroEdit.idTipoSolicitudSeg==18018){
       setIsModalOpenContenedor(true);
+    //CONTENEDOR
+    } else{
+      setIsModalOpenMercancia(true);
     }
     
   };
@@ -339,8 +500,10 @@ function page() {
   }
 
   /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
-  const openDeleteModal = (id: number) => {
+  const openDeleteModal = (id: number,tipoProceso:number) => {
+    setTipoPregunta(tipoProceso)
     setSeguroToDelete(id);
+    setEmails([])
     setIsDeleteModalOpen(true);
   };
 
@@ -358,6 +521,32 @@ function page() {
     }
   };
 
+  /* CONFIRMAMOS ENVIAR EL CORREO*/
+  const confirmSendMail = async () => {
+      if (seguroToDelete !== null) {
+        const seguroFind:any= seguros?.find(p => p.idSeguro === seguroToDelete);
+        await sendMailPdfSafeLink(seguroFind,userNew.idUsuario,emails);
+        closeDeleteModal();
+      }
+  };
+
+  /* CONFIRMAMOS ENVIAR LA SOLICITUD A SAFELINK*/
+  const confirmSendSolicitud = async () => {
+      if (seguroToDelete !== null) {
+        await sendSolicitudSafeLink(seguroToDelete,userNew.idUsuario);
+        closeDeleteModal();
+      }
+  };
+
+  /* CONFIRMAMOS CERTIFICAR LA SOLICUTUD CON SAFELINK*/
+  const confirmCertificarSolicitud = async () => {
+      if (seguroToDelete !== null) {
+        const seguroFind:any= seguros?.find(p => p.idSeguro === seguroToDelete);
+        await updateCertificarSeguro(seguroFind,userNew.idUsuario);
+        closeDeleteModal();
+      }
+  };
+
   const handleDownloadFile = () => {
     // URL del archivo a descargar (puede ser una URL externa o un archivo local)
     const fileUrl = '/documents/base/formato_solicitud.xlsx'; // Reemplaza con tu URL
@@ -372,37 +561,64 @@ function page() {
     document.body.removeChild(link); // Limpia el DOM
   };
 
-  useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
-    if(userNew.idPerfilU!==3){
-      getSeguro();
-    }else{
-      getMisSeguro(Number(userNew.idUsuario));
-    }
-    getContenedores();
-    getCarreteras();
+  useEffect(() => {
+      //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
+      if(userNew.idPerfilU!==3){
+        getSeguro();
+      }else{
+        getMisSeguro(Number(userNew.idUsuario));
+      }
 
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
+      if(alert){
+        const timer=setTimeout(() => {
+          clearAlert();
+        }, 3000);
+        return ()=> clearTimeout(timer);
+      }
+  }, [alert, clearAlert]);
+
+  const botones = [
+    {
+      visible: userNew.btnCargaSafeLinkU == 1,
+      title: "Solicitud de carga",
+      onClick: () => openModalSeleccion(17980),
+      content: <Icon icon="ic:baseline-local-shipping" width={26} />,
+    },
+    {
+      visible: userNew.btnCargaDeducibleSafeLinkU == 1,
+      title: "Solicitud de carga",
+      onClick: () => openModalSeleccion(18013),
+      content: <Icon icon="ic:baseline-local-shipping" width={26} />,
+    },
+    {
+      visible: userNew.btnContenedorSafeLinkU == 1,
+      title: "Solicitud de contenedor",
+      onClick: () => openModalSeleccion(18018),
+      content: <Icon icon="ph:shipping-container-fill" width={26} />,
+    },
+  ].filter((b) => b.visible);
+
+  //INICIAMOS SESION EN SAFELINK SOLO PARA OBTENER LAS SUMAS ASEGURADAS DE LOS CONTENEDORES
+  /* useEffect(()=>{
+    if(userNew.idPerfilU!=3){
+      loginSafeLinkPersonalSac(Number(userNew.idUsuario))
+    }else{
+      loginSafeLinkPersonalCliente()
     }
-  },[getSeguro,getMisSeguro,getContenedores,getCarreteras,alert,clearAlert]);
+  },[]);  */
 
   return (
     <>
       {/* CUERPO DE PAGINA */}
       {/* <TitleIconCard title="Seguros" onDownload={handleDownload} > */}
-        <div className="border rounded-md border-ld overflow-hidden bg-white">
+        <div className="border rounded-xl border-ld overflow-hidden bg-white shadow-sm">
           <div className="flex justify-between items-center border-b border-ld px-6 py-4">
             <h5 className="text-xl font-semibold">Solicitudes de seguro</h5>
           </div>
           
-          <div className="p-4">
+          <div className="p-5 bg-gray-100 border-b">
               {/* Filtering Inputs */}
-              <div className="flex sm:flex-row flex-col gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
                     <div className="w-full">
                       <Input
                           id="nomBeneficiario"
@@ -417,12 +633,12 @@ function page() {
                   </div>
                   <div className="w-full">
                       <input
-                          id="certificadoUnoCS"
+                          id="numOperacionSafeLinkSeg"
                           type="text"
-                          name="certificadoUnoCS"
+                          name="numOperacionSafeLinkSeg"
                           placeholder="Certificado"
-                          value={filters.certificadoUnoCS}
-                          onChange={(e) => setFilters(prev => ({ ...prev, certificadoUnoCS: e.target.value }))}
+                          value={filters.numOperacionSafeLinkSeg}
+                          onChange={(e) => setFilters(prev => ({ ...prev, numOperacionSafeLinkSeg: e.target.value }))}
                           className="form-control-input"
                       />
                   </div>
@@ -461,15 +677,21 @@ function page() {
                   </div>
               </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
+          <div className="overflow-x-auto relative max-w-full">
+            <table className="w-max table-auto">
               <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
                       <th
                         key={header.id}
-                        className="text-base text-ld font-semibold py-3 text-center border-b border-ld px-2 py-3"
+                        className={`text-base text-ld font-semibold text-center border-b border-ld px-2 py-3 
+                          ${
+                            header.column.id === "idSeguro"
+                              ? "sticky right-0 bg-white z-0 border-l"
+                              : ""
+                          }`
+                        }
                       >
                         {header.isPlaceholder
                           ? null
@@ -484,9 +706,20 @@ function page() {
               </thead>
               <tbody className="divide-y divide-border dark:divide-darkborder">
                 {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
+                  <tr key={row.id} className={
+                    facturaMap[
+                      Number(row.original.idEstatusSeg)
+                    ] || ""
+                  }>
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="whitespace-nowrap px-2">
+                      <td key={cell.id} className={`
+                        whitespace-nowrap px-2
+                        ${
+                          cell.column.id === "idSeguro"
+                            ? "sticky right-0 bg-white z-0 border-l"
+                            : ""
+                        }
+                      `}>
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()
@@ -589,14 +822,129 @@ function page() {
       {/* </TitleIconCard> */}
 
       {/* BOTON AGREGAR REGISTRO */}
-      <div className="h-14 w-30 flex justify-center items-center fixed bottom-6 end-12">
-        <button className="rounded-md rounded-r-none bg-blue-600 py-2 px-4 border border-transparent text-center text-sm text-white transition-all shadow-md hover:shadow-lg focus:bg-blue-700 focus:shadow-none active:bg-blue-700 hover:bg-blue-700 active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none" title="Solicitud de mercancia"  color={"success"} onClick={openAddModalMercancia} >
-          <Icon icon='mdi:truck' className="text-base me-1" width={24} />
-        </button>
-        <button className="rounded-md rounded-l-none bg-blue-600 py-2 px-4 border border-transparent text-center text-sm text-white transition-all shadow-md hover:shadow-lg focus:bg-blue-700 focus:shadow-none active:bg-blue-700 hover:bg-blue-700 active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none" title="Solicitud de contenedor" color={"success"} onClick={openAddModalContenedor} >
-          <Icon icon='mdi:view-compact' className="text-base me-1" width={24} />
-        </button>
+      {/* <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openModalSeleccion} >
+        <IconPlus />
+      </Button> */}
+
+      
+
+      <div className="fixed bottom-6 right-6 z-50">
+        <div
+          className="
+            flex h-14 w-36 overflow-hidden rounded-full
+            bg-[rgb(0,88,151)]
+            shadow-lg
+            border border-white/10
+          "
+        >
+          {
+            userNew.idPerfilU!==3
+              ? <>
+                {/* BOTON CARGA */}
+                <button
+                  className="
+                    flex-1
+                    rounded-l-full
+                    flex items-center justify-center
+                    text-white
+                    transition-all duration-300
+                    hover:bg-[rgb(244,114,36)]
+                    active:scale-95
+                  "
+                  title="Solicitud de carga"
+                  onClick={()=>openModalSeleccion(17980)}
+                >
+                  <Icon icon='ic:baseline-local-shipping' className="text-base me-1" width={26} />
+                </button>
+
+                <div className="w-px bg-white/20 self-stretch my-2" />
+
+                {/* BOTON CARGA DEDUCIBLE 0% */}
+                <button
+                  className="
+                    flex-1
+                    flex items-center justify-center
+                    text-white
+                    transition-all duration-300
+                    hover:bg-[rgb(244,114,36)]
+                    active:scale-95
+                  "
+                  title="Solicitud de carga deducible 0%"
+                  onClick={()=>openModalSeleccion(18013)}
+                >
+                  0%
+                </button>
+
+                <div className="w-px bg-white/20 self-stretch my-2" />
+
+                {/* BOTON CONTENEDOR */}
+                <button
+                  className="
+                    flex-1
+                    rounded-r-full
+                    flex items-center justify-center
+                    text-white
+                    transition-all duration-300
+                    hover:bg-[rgb(244,114,36)]
+                    active:scale-95
+                  "
+                  title="Solicitud de contenedor"
+                  onClick={()=>openModalSeleccion(18018)}
+                >
+                  <Icon icon='ph:shipping-container-fill' className="text-base me-1" width={26} />
+                </button>
+              </>
+              : <>
+                {botones.map((boton, index) => {
+                  const esPrimero = index === 0;
+                  const esUltimo = index === botones.length - 1;
+                  const soloUno = botones.length === 1;
+
+                  return (
+                    <React.Fragment key={`${boton.title}-${index}`}>
+                      <button
+                        title={boton.title}
+                        onClick={boton.onClick}
+                        className={`
+                          flex-1
+                          flex items-center justify-center
+                          text-white
+                          transition-all duration-300
+                          hover:bg-[rgb(244,114,36)]
+                          active:scale-95
+                          ${soloUno ? "rounded-full" : ""}
+                          ${esPrimero && !soloUno ? "rounded-l-full" : ""}
+                          ${esUltimo && !soloUno ? "rounded-r-full" : ""}
+                        `}
+                      >
+                        {boton.content}
+                      </button>
+
+                      {!esUltimo && (
+                        <div className="w-px bg-white/20 self-stretch my-2" />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </>
+          }
+
+        </div>
       </div>
+
+      {/* MODAL PARA SELECCIONAL PROVEEDOR*/}
+      {/* <Modal show={isModalOpenSeleccion} size={'3xl'} onClose={closeModalSeleccion} >
+        <Modal.Header className="pb-0">
+          <div className="grid grid-cols-12 gap-6">
+            <div className="md:col-span-12 col-span-12">
+              Seleccion de proveedor
+            </div>
+          </div>
+        </Modal.Header>
+        <Modal.Body>
+          <FormSeleccion onCloseSeleccion={closeModalSeleccion} />
+        </Modal.Body>
+      </Modal> */}
       
       {/* MODAL PARA AGREGAR SOLICITUD DE MERCANCIA*/}
       <Modal show={isModalOpenMercancia} size={'7xl'} onClose={closeModalMercancia} >
@@ -611,7 +959,7 @@ function page() {
           </div>
         </Modal.Header>
         <Modal.Body>
-          <FormSeguroMercancia seguroMerToEdit={editingSeguro} onClose={closeModalMercancia} />
+          <FormSeguroMercanciaSafe idTipoSolicitud={idTipoSolicitud} seguroMerToEdit={editingSeguro} onClose={closeModalMercancia} />
         </Modal.Body>
       </Modal>
 
@@ -628,7 +976,7 @@ function page() {
           </div>
         </Modal.Header>
         <Modal.Body>
-          <FormSeguroContenedor seguroConToEdit={editingSeguro} onClose={closeModalContenedor} />
+          <FormSeguroContenedorSafe idTipoSolicitud={idTipoSolicitud} seguroConToEdit={editingSeguro} onClose={closeModalContenedor} /> 
         </Modal.Body>
       </Modal>
 
@@ -645,12 +993,51 @@ function page() {
             <div className="text-center">
             <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
-                ¿Estás seguro que deseas eliminar el registro?
+                {tipoPregunta===1
+                  ? '¿Estás seguro que deseas eliminar el registro?'
+                  : tipoPregunta===2
+                    ? '¿Estás seguro que deseas enviar el certificado por correo?'
+                    : tipoPregunta===3
+                      ? '¿Estás seguro que deseas enviar la solicitud a SafeLink?'
+                      : '¿Estás seguro que deseas certificar la solicitud con SafeLink?'
+                }
             </h3>
+            
+            {
+              tipoPregunta==2
+                ? <>
+                  <div className="md:col-span-6 col-span-12 pb-3">
+                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                        Agregar correos adicionales:
+                    </label>
+                    <EmailTagsInput
+                      value={emails}
+                      onChange={setEmails}
+                    />
+                  </div>
+                </>
+                
+                : null
+            }
+            
+
             <div className="flex justify-center gap-4">
-                <Button color="failure" onClick={confirmDelete}>
-                Si, eliminar
-                </Button>
+                {tipoPregunta===1
+                  ? <Button color="failure" onClick={confirmDelete} disabled={loading}>
+                      Si, eliminar
+                  </Button>
+                  : tipoPregunta===2
+                    ? <Button color="success" onClick={confirmSendMail} disabled={loading}>
+                        Si, enviar
+                    </Button>
+                    : tipoPregunta===3
+                      ? <Button color="success" onClick={confirmSendSolicitud} disabled={loading}>
+                          Si, enviar
+                      </Button>
+                      : <Button color="success" onClick={confirmCertificarSolicitud} disabled={loading}>
+                            Si, certificar
+                        </Button>
+                }
                 <Button color="gray" onClick={closeDeleteModal}>
                 No, cancelar
                 </Button>
@@ -658,6 +1045,49 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
+
+
+{/* RESPALDO MODAL ELIMINAR */}
+      {/* <Modal
+      show={isDeleteModalOpen}
+      size="md"
+      onClose={closeDeleteModal}
+      popup
+      className="rounded-t-md"
+      >
+      <Modal.Header />
+        <Modal.Body>
+            <div className="text-center">
+            <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
+            <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
+                {tipoPregunta===1
+                  ? '¿Estás seguro que deseas eliminar el registro?'
+                  : tipoPregunta===2
+                    ? '¿Estás seguro que deseas reenviar el correo?'
+                    : '¿Estás seguro que deseas enviar la solicitud a SafeLink?'
+                }
+            </h3>
+
+            <div className="flex justify-center gap-4">
+                {tipoPregunta===1
+                  ? <Button color="failure" onClick={confirmDelete} disabled={loading}>
+                      Si, eliminar
+                  </Button>
+                  : tipoPregunta===2
+                    ? <Button color="success" onClick={confirmSendMail} disabled={loading}>
+                        Si, enviar
+                    </Button>
+                    : <Button color="success" onClick={confirmSendSolicitud} disabled={loading}>
+                        Si, enviar
+                    </Button>
+                }
+                <Button color="gray" onClick={closeDeleteModal}>
+                No, cancelar
+                </Button>
+            </div> 
+            </div>
+        </Modal.Body>   
+      </Modal> */}
 
       {/* VISTA PREVIA SEGURO CONTENEDOR */}
       <Transition show={openVistaRepContenedor}>
@@ -669,294 +1099,12 @@ function page() {
           />
         </TransitionChild>
 
-        {/* Slide-in sidebar */}
         <TransitionChild>
           <div className='fixed inset-y-0 z-[50] left-0 w-[1000px] bg-white dark:bg-dark transition duration-300 data-[closed]:-translate-x-full p-4'>
-
-            <div className="border-b-4 flex">
-              <div className="w-full">
-                <h3 className='text-lg mb-2'>Vista previa de la solicitud</h3>
-              </div>
-              <div>
-                <button 
-                  onClick={() => imprimirPantlla()}
-                  className="w-[30px] hover:text-primary"
-                  title="Imprimir"
-                >
-                  <Icon icon='ic:baseline-local-printshop' className="text-base me-1" width={30} />
-                </button>
-              </div>
-            </div>
-
-            {/* 
-              Div del cuerpo: utiliza flex-1 para ocupar el espacio restante 
-              dentro del contenedor flexbox principal. 
-              'overflow-y-auto' habilita el scroll vertical solo cuando el contenido excede su altura.
-            */}
-            <div className="flex-1 overflow-y-scroll pr-4 pl-4 h-full mt-5 pb-15 mb-15">
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Tipo de seguro:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.idTipoSeguroSeg===1 
-                      ? 'DE CARGA'
-                      : 'DE CONTENEDOR'
-                  }</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Fecha de cobertura:</h6>
-                  <p className="text-sm ">{formatToDate(seguroDetalle?.fechaCoberturaSeg)}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Hora de cobertura:</h6>
-                  <p className="text-sm ">{seguroDetalle?.horaCoberturaSeg}</p>
-                </div>
-
-                <div className="md:col-span-8 col-span-12">
-                  <h6 className="text-base">No. guía de embarque / factura / bl / pedimento:</h6>
-                  <p className="text-sm ">{seguroDetalle?.numGuiaSeg}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Referencia:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.referenciaSeg
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.referenciaSeg
-                  }</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Asegurado y beneficiario</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-12 col-span-12">
-                  <h6 className="text-base">Asegurado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomAsegurado}</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">Beneficiario:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomBeneficiario}</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">y/o:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.nomBeneficiarioDosSeg
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.nomBeneficiarioDosSeg
-                  }</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">R.F.C.:</h6>
-                  <p className="text-sm ">{seguroDetalle?.rfcB}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Código postal:</h6>
-                  <p className="text-sm ">{seguroDetalle?.codigoPostalB}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.estadoB}</p>
-                </div>               
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Municipio:</h6>
-                  <p className="text-sm ">{seguroDetalle?.municipioB}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Colonia:</h6>
-                  <p className="text-sm ">{seguroDetalle?.coloniaB}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Calle:</h6>
-                  <p className="text-sm ">{seguroDetalle?.calleB}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Número exterior:</h6>
-                  <p className="text-sm ">{seguroDetalle?.numExteriorB}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Número interior:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.numInteriorB
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.numInteriorB
-                  }</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Datos del contenedor</span>
-                  </Alert>
-              </div>
-              
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-3 col-span-12">
-                  <h6 className="text-base">Número:</h6>
-                  <p className="text-sm ">{seguroDetalle?.numContenedorSeg}</p>
-                </div>
-
-                <div className="md:col-span-5 col-span-12">
-                  <h6 className="text-base">Tipo:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomContenedor}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Origen de coberura:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.nomEstadoOrigenCobertura+' - '+seguroDetalle?.nomMunicipioOrigenCobertura
-                  }</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Destino de cobertura:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.nomEstadoDestinoCobertura+' - '+seguroDetalle?.nomMunicipioDestinoCobertura
-                  }</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Medidas de seguridad:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomCarretera}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Fecha tentativa de llegada:</h6>
-                  <p className="text-sm ">{formatToDate(seguroDetalle?.fechaLlegadaSeg)}</p>
-                </div>
-
-                <div className="md:col-span-12 col-span-12">
-                  <h6 className="text-base">Observaciones:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.observacionSeg
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.observacionSeg
-                  }</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Datos de facturación</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-5 col-span-12">
-                  <h6 className="text-base">Razón social:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomCliente}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">R.F.C.:</h6>
-                  <p className="text-sm ">{seguroDetalle?.rfcC}</p>
-                </div>
-
-                <div className="md:col-span-3 col-span-12">
-                  <h6 className="text-base">Método de pago:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomFormaPago}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Código postal:</h6>
-                  <p className="text-sm ">{seguroDetalle?.codigoPostalC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.estadoC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Municipio:</h6>
-                  <p className="text-sm ">{seguroDetalle?.municipioC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Colonia:</h6>
-                  <p className="text-sm ">{seguroDetalle?.coloniaC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Calle:</h6>
-                  <p className="text-sm ">{seguroDetalle?.calleC}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Núm exterior:</h6>
-                  <p className="text-sm ">{seguroDetalle?.numExteriorC}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Núm interior:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.numInteriorC
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.numInteriorC
-                  }</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Correo electrónico:</h6>
-                  <p className="text-sm ">{seguroDetalle?.correoC}</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">FIN DE VISTA PREVIA</span>
-                  </Alert>
-              </div>
-              
-            </div>
-                        
+            <VistaPreviaContenedor seguroDetalle={seguroDetalle} />
           </div>
         </TransitionChild>
+        
       </Transition>
 
       {/* VISTA PREVIA SEGURO MERCANCIA */}
@@ -969,524 +1117,12 @@ function page() {
           />
         </TransitionChild>
 
-        {/* Slide-in sidebar */}
         <TransitionChild>
           <div className='fixed inset-y-0 z-[50] left-0 w-[1000px] bg-white dark:bg-dark transition duration-300 data-[closed]:-translate-x-full p-4'>
-
-            <div className="border-b-4 flex">
-              <div className="w-full">
-                <h3 className='text-lg mb-2'>Vista previa de la solicitud</h3>
-              </div>
-              <div>
-                <button 
-                  onClick={() => imprimirPantlla()}
-                  className="w-[30px] hover:text-primary"
-                  title="Imprimir"
-                >
-                  <Icon icon='ic:baseline-local-printshop' className="text-base me-1" width={30} />
-                </button>
-              </div>
-            </div>
-
-            {/* 
-              Div del cuerpo: utiliza flex-1 para ocupar el espacio restante 
-              dentro del contenedor flexbox principal. 
-              'overflow-y-auto' habilita el scroll vertical solo cuando el contenido excede su altura.
-            */}
-            <div className="flex-1 overflow-y-scroll pr-4 pl-4 h-full mt-5 pb-15 mb-15">
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Tipo de seguro:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.idTipoSeguroSeg===1 
-                      ? 'DE CARGA'
-                      : 'DE CONTENEDOR'
-                  }</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Fecha de cobertura:</h6>
-                  <p className="text-sm ">{formatToDate(seguroDetalle?.fechaCoberturaSeg)}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Hora de cobertura:</h6>
-                  <p className="text-sm ">{seguroDetalle?.horaCoberturaSeg}</p>
-                </div>
-
-                <div className="md:col-span-8 col-span-12">
-                  <h6 className="text-base">No. guía de embarque / factura / bl / pedimento:</h6>
-                  <p className="text-sm ">{seguroDetalle?.numGuiaSeg}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Referencia:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.referenciaSeg
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.referenciaSeg
-                  }</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Asegurado y beneficiario</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-12 col-span-12">
-                  <h6 className="text-base">Asegurado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomAsegurado}</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">Beneficiario:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomBeneficiario}</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">y/o:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.nomBeneficiarioDosSeg
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.nomBeneficiarioDosSeg
-                  }</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">R.F.C.:</h6>
-                  <p className="text-sm ">{seguroDetalle?.rfcB}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Código postal:</h6>
-                  <p className="text-sm ">{seguroDetalle?.codigoPostalB}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.estadoB}</p>
-                </div>               
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Municipio:</h6>
-                  <p className="text-sm ">{seguroDetalle?.municipioB}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Colonia:</h6>
-                  <p className="text-sm ">{seguroDetalle?.coloniaB}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Calle:</h6>
-                  <p className="text-sm ">{seguroDetalle?.calleB}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Número exterior:</h6>
-                  <p className="text-sm ">{seguroDetalle?.numExteriorB}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Número interior:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.numInteriorB
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.numInteriorB
-                  }</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Embarque</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">¿Es un doble remolque (carga full)?:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.remolqueFullSeg===1
-                      ? 'SI'
-                      : 'NO'
-                  }</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">¿Además de la carga se asegura el contenedor?:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.aseguraContenedorSeg===1
-                      ? 'SI'
-                      : 'NO'
-                  }</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Contenedores</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                {contenedoresSeguroMer.map((contenedorMercancia, index, arr) => 
-
-                  ( <div key={`${index}`}>
-                    <div className="md:col-span-1 col-span-12">
-                      <h6 className="text-base">#:</h6>
-                      <p className="text-sm ">{index}</p>
-                    </div>
-
-                    <div className="md:col-span-5 col-span-12">
-                      <h6 className="text-base">Núm contenedor:</h6>
-                      <p className="text-sm ">{contenedorMercancia?.numContenedorCSM}</p>
-                    </div>
-
-                    <div className="md:col-span-6 col-span-12">
-                      <h6 className="text-base">Tipo:</h6>
-                      <p className="text-sm ">{contenedorMercancia?.nomContenedor}</p>
-                    </div>
-                  </div> )
-
-                )}
-
-              </div>
-
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Cajas</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                {cajasSeguroMer.map((cajaMercancia, index, arr) => 
-
-                  ( <div key={`${index}`}>
-                    <div className="md:col-span-1 col-span-12">
-                      <h6 className="text-base">#:</h6>
-                      <p className="text-sm ">{index}</p>
-                    </div>
-
-                    <div className="md:col-span-5 col-span-12">
-                      <h6 className="text-base">Número:</h6>
-                      <p className="text-sm ">{cajaMercancia?.numCajaCSM}</p>
-                    </div>
-
-                    <div className="md:col-span-6 col-span-12">
-                      <h6 className="text-base">Tipo:</h6>
-                      <p className="text-sm ">{cajaMercancia?.tipoCajaCSM}</p>
-                    </div>
-                  </div> )
-
-                )}
-
-              </div>
-              
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Medio de transporte:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomTransporte}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Embarque:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomEmbarque}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">¿Cuenta con GPS?:</h6>
-                  <p className="text-sm ">SI</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">El traslado se efectúa por:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.nomTraslado
-                  }</p>
-                </div>
-
-                <div className="md:col-span-3 col-span-12">
-                  <h6 className="text-base">Origen del embarque:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomPaisOrigen}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Tipo de mercancías:</h6>
-                  <p className="text-sm ">{seguroDetalle?.mercanciaSeg}</p>
-                </div>
-
-                <div className="md:col-span-12 col-span-12">
-                  <h6 className="text-base">Origen de cobertura:</h6>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">País::</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomPaisOrigenCobertura}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomEstadoOrigenCobertura}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Población, Municipio o Delegación:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomMunicipioOrigenCobertura}</p>
-                </div>
-
-                <div className="md:col-span-12 col-span-12">
-                  <h6 className="text-base">Destino final:</h6>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">País::</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomPaisDestinoCobertura}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomEstadoDestinoCobertura}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Población, Municipio o Delegación:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomMunicipioDestinoCobertura}</p>
-                </div>
-
-                <div className="md:col-span-3 col-span-12">
-                  <h6 className="text-base">Fecha tentativa de llegada:</h6>
-                  <p className="text-sm ">{formatToDate(seguroDetalle?.fechaLlegadaSeg)}</p>
-                </div>
-
-                <div className="md:col-span-5 col-span-12">
-                  <h6 className="text-base">Tipo de empaque:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomEmpaque}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Moneda:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomMoneda}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Valor del embarque:</h6>
-                  <p className="text-sm ">{formatearComoPesos(Number(seguroDetalle?.costoEmbarqueSeg))}</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">¿Se trata de embarques usados, reconstruidos y/o de desperdicio?:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.estadoEmbarqueSeg==1
-                      ? 'SI'
-                      : 'NO'
-                  }</p>
-                </div>
-
-                <div className="md:col-span-6 col-span-12">
-                  <h6 className="text-base">¿El trayecto es continuación de viaje?:</h6>
-                  <p className="text-sm ">{
-                    seguroDetalle?.estadoEmbarqueSeg==1
-                      ? 'SI'
-                      : 'NO'
-                  }</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Linea de transportista</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Nombre de la linea transportista:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomLineaTransporteSeg}</p>
-                </div>
-
-                <div className="md:col-span-3 col-span-12">
-                  <h6 className="text-base">Tipo de línea transportista:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomLineaTransporte}</p>
-                </div>
-
-                <div className="md:col-span-3 col-span-12">
-                  <h6 className="text-base">Tipo de vehículo:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomVehiculo}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Placas:</h6>
-                  <p className="text-sm ">{seguroDetalle?.placasSeg}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Marca:</h6>
-                  <p className="text-sm ">{seguroDetalle?.marcaSeg}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Serie:</h6>
-                  <p className="text-sm ">{seguroDetalle?.serieSeg}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Color:</h6>
-                  <p className="text-sm ">{seguroDetalle?.colorSeg}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Modelo:</h6>
-                  <p className="text-sm ">{seguroDetalle?.modeloSeg}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Motor:</h6>
-                  <p className="text-sm ">{seguroDetalle?.motorSeg}</p>
-                </div>
-
-                <div className="md:col-span-12 col-span-12">
-                  <h6 className="text-base">Nombre del chofer:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomChoferSeg}</p>
-                </div>
-
-                <div className="md:col-span-12 col-span-12">
-                  <h6 className="text-base">Observaciones:</h6>
-                  <p className="text-sm ">{seguroDetalle?.observacionSeg}</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">Datos de facturación</span>
-                  </Alert>
-              </div>
-
-              <div className="grid grid-cols-12 gap-6">
-
-                <div className="md:col-span-5 col-span-12">
-                  <h6 className="text-base">Razón social:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomCliente}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">R.F.C.:</h6>
-                  <p className="text-sm ">{seguroDetalle?.rfcC}</p>
-                </div>
-
-                <div className="md:col-span-3 col-span-12">
-                  <h6 className="text-base">Método de pago:</h6>
-                  <p className="text-sm ">{seguroDetalle?.nomFormaPago}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Código postal:</h6>
-                  <p className="text-sm ">{seguroDetalle?.codigoPostalC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Estado:</h6>
-                  <p className="text-sm ">{seguroDetalle?.estadoC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Municipio:</h6>
-                  <p className="text-sm ">{seguroDetalle?.municipioC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Colonia:</h6>
-                  <p className="text-sm ">{seguroDetalle?.coloniaC}</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Calle:</h6>
-                  <p className="text-sm ">{seguroDetalle?.calleC}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Núm exterior:</h6>
-                  <p className="text-sm ">{seguroDetalle?.numExteriorC}</p>
-                </div>
-
-                <div className="md:col-span-2 col-span-12">
-                  <h6 className="text-base">Núm interior:</h6>
-                  <p className="text-sm ">{
-                    !seguroDetalle?.numInteriorC
-                      ? 'NO ESPECIFICADO'
-                      : seguroDetalle?.numInteriorC
-                  }</p>
-                </div>
-
-                <div className="md:col-span-4 col-span-12">
-                  <h6 className="text-base">Correo electrónico:</h6>
-                  <p className="text-sm ">{seguroDetalle?.correoC}</p>
-                </div>
-
-              </div>
-
-              {/* TITULO */}
-              <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-                  <Alert
-                      color="primary"
-                      icon={HiInformationCircle}
-                      className="rounded-md"
-                      >
-                      <span className="text-[20px] ">FIN DE VISTA PREVIA</span>
-                  </Alert>
-              </div>
-              
-            </div>
-                        
+            <VistaPreviaMercancia seguroDetalle={seguroDetalle} />
           </div>
         </TransitionChild>
+        
       </Transition>
 
       {/* ALERTAS DE ACCION */}
@@ -1506,6 +1142,8 @@ function page() {
           <span className="ms-2 font-medium">{alert.message}</span>
         </Alert>
       )}
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
     </>
   );
 }

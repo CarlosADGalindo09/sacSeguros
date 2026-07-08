@@ -198,7 +198,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getAsegurado,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>

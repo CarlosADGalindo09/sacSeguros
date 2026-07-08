@@ -4,7 +4,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ContenedoresModule } from './contenedores/contenedores.module';
 import { PaisesModule } from './paises/paises.module';
 import { EstadosModule } from './estados/estados.module';
-import { MunicipiosSegurosModule } from './municipios-seguros/municipios-seguros.module';
 import { TransportesModule } from './transportes/transportes.module';
 import { EmbarquesModule } from './embarques/embarques.module';
 import { CarreterasModule } from './carreteras/carreteras.module';
@@ -35,8 +34,6 @@ import { RegimenFiscalModule } from './regimen-fiscal/regimen-fiscal.module';
 import { BeneficiariosModule } from './beneficiarios/beneficiarios.module';
 import { DomicilioClienteModule } from './domicilio-cliente/domicilio-cliente.module';
 import { SegurosModule } from './seguros/seguros.module';
-import { ContenedorMercanciaModule } from './contenedor-mercancia/contenedor-mercancia.module';
-import { CajaMercanciaModule } from './caja-mercancia/caja-mercancia.module';
 import { ComisionesModule } from './comisiones/comisiones.module';
 import { RangoComisionModule } from './rango-comision/rango-comision.module';
 import { DistribuidorClienteModule } from './distribuidor-cliente/distribuidor-cliente.module';
@@ -45,8 +42,20 @@ import { CertificadoSeguroModule } from './certificado-seguro/certificado-seguro
 import { AseguradosModule } from './asegurados/asegurados.module';
 import { TipoMercanciaModule } from './tipo-mercancia/tipo-mercancia.module';
 import { CuotasProveedorModule } from './cuotas-proveedor/cuotas-proveedor.module';
-import { MunicipiosModule } from './municipios/municipios.module';
 import { PerfilesModule } from './perfiles/perfiles.module';
+import { UbicacionesBienesModule } from './ubicaciones-bienes/ubicaciones-bienes.module';
+import { CoberturasModule } from './coberturas/coberturas.module';
+import { DeduciblesModule } from './deducibles/deducibles.module';
+import { ComoditiesModule } from './comodities/comodities.module';
+import { BuquesModule } from './buques/buques.module';
+import { PuertoAeropuertoModule } from './puerto-aeropuerto/puerto-aeropuerto.module';
+import { CantidadContenedorModule } from './cantidad-contenedor/cantidad-contenedor.module';
+import { MailerModule } from '@nestjs-modules/mailer';
+import { CotizacionesModule } from './cotizaciones/cotizaciones.module';
+import { ProcesoModule } from './proceso/proceso.module';
+import { FacturasModule } from './facturas/facturas.module';
+import { ClaveProductoSatModule } from './clave-producto-sat/clave-producto-sat.module';
+import { UsoCfdiModule } from './uso-cfdi/uso-cfdi.module';
 
 @Module({
   imports: [
@@ -68,7 +77,6 @@ import { PerfilesModule } from './perfiles/perfiles.module';
     ContenedoresModule,
     PaisesModule,
     EstadosModule,
-    MunicipiosSegurosModule,
     TransportesModule,
     EmbarquesModule,
     CarreterasModule,
@@ -96,8 +104,6 @@ import { PerfilesModule } from './perfiles/perfiles.module';
     BeneficiariosModule,
     DomicilioClienteModule,
     SegurosModule,
-    ContenedorMercanciaModule,
-    CajaMercanciaModule,
     ComisionesModule,
     RangoComisionModule,
     DistribuidorClienteModule,
@@ -106,8 +112,19 @@ import { PerfilesModule } from './perfiles/perfiles.module';
     AseguradosModule,
     TipoMercanciaModule,
     CuotasProveedorModule,
-    MunicipiosModule,
-    PerfilesModule,],
+    PerfilesModule,
+    UbicacionesBienesModule,
+    CoberturasModule,
+    DeduciblesModule,
+    ComoditiesModule,
+    BuquesModule,
+    PuertoAeropuertoModule,
+    CantidadContenedorModule,
+    CotizacionesModule,
+    ProcesoModule,
+    FacturasModule,
+    ClaveProductoSatModule,
+    UsoCfdiModule,],
   controllers: [],
   providers: [],
 })

@@ -2,8 +2,10 @@ export interface tipoDataDomicilioCliente {
   idDomicilioCliente?: number;
   idClienteDC?:number| null; //este
   codigoPostalDC?:string | null; //este
-  paisDC?:string; //este
-  estadoDC?:string; //este
+  idPaisDC?:number| null; //este
+  nomPais?:string; //este
+  idEstadoDC?:number| null; //este
+  nomEstado?:string; //este
   municipioDC?:string; //este
   coloniaDC?:string;
   calleDC?:string;

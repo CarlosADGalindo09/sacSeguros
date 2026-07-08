@@ -54,10 +54,6 @@ export class AuthService {
       }
     }); 
 
-    /* const usuarioFound= await this.usuarioRepository.query(`SELECT *,nomPerfil FROM usuarios LEFT JOIN perfiles ON usuarios.idPerfilU=perfiles.idPerfil WHERE correoU='${usuario.correoU}' AND idEstatusU=1 LIMIT 1`);
-
-    console.log() */
-
     if(!usuarioFound){
       throw new HttpException('El correo no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
@@ -72,6 +68,9 @@ export class AuthService {
       id:usuarioFound.idUsuario,
       nombre:usuarioFound.nomUsuario,
       rol:usuarioFound.idPerfilU,
+      btnCargaSafeLink:usuarioFound.btnCargaSafeLinkU,
+      btnCargaDeducibleSafeLink:usuarioFound.btnCargaDeducibleSafeLinkU,
+      btnContenedorSafeLink:usuarioFound.btnContenedorSafeLinkU,
     };
     const token=this.jwtService.sign(payload);
     const { passwordU, ...usuarioNew } = usuarioFound;

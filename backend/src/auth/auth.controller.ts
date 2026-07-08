@@ -35,7 +35,7 @@ export class AuthController {
   @Get('logout')
   logout(@Res() res: Response){
     res.clearCookie('tokenCookieUser',{path: '/'});
-    return res.status(200).json({message:'sesion cerrada'});
+    return res.status(200).json({message:'sesion_cerrada'});
   }
 
 }

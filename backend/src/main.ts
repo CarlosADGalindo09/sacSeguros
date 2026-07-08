@@ -13,7 +13,8 @@ async function bootstrap() {
 
   app.enableCors({
     origin:process.env.HOST_FRONTEND,
-    credentials:true
+    credentials:true,
+    exposedHeaders: ['Content-Disposition'],
   });
 
   app.useGlobalPipes(
@@ -26,6 +27,10 @@ async function bootstrap() {
 
   app.useStaticAssets(join(__dirname, '..', 'uploads'),{
     prefix:'/uploads'
+  });
+
+  app.useStaticAssets(join(__dirname, '..', 'public'),{
+    prefix:'/public'
   });
 
   // Agregar el prefijo global a la API

@@ -18,6 +18,9 @@ export interface tipoDataCuotasProveedor {
     cuotaExpedicionMineralesProvCP?:number | string | null;
     cuotaContenedoresProvCP?:number | string | null;
     cuotaExpedicionContenedoresProvCP?:number | string | null;
+    costoContenedorSecoUnoProvCP?:number | string | null;
+    costoContenedorSecoDosProvCP?:number | string | null;
+    costoContenedorRefrigeradoProvCP?:number | string | null;
     cuotaMinimaCargaProvCP?:number | string | null;
     acciones?: any;
 }

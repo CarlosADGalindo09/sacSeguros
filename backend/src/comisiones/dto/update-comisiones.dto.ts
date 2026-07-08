@@ -5,26 +5,26 @@ export class UpdateComisionesDto {
     @IsString()
     @MinLength(1,{message: 'El nombre debe tener minimo 1 caracteres'})
     @MaxLength(30,{message: 'El nombre debe tener maximo 30 caracteres'})
-    nomComisionC:string;
+    nomComisionC!:string;
 
     @IsNotEmpty()
-    idMonedaC: number;
+    idMonedaC!: number;
     
     @IsNotEmpty()
-    comisionContenedorSecoUnoC:number;
+    comisionContenedorSecoC!:number;
 
     @IsNotEmpty()
-    porcentajeContenedorSecoUnoC:boolean;
+    porcentajeContenedorSecoC!:boolean;
     
     @IsNotEmpty()
-    comisionContenedorSecoDosC:number;
+    comisionContenedorRefrigeradoC!:number;
 
     @IsNotEmpty()
-    porcentajeContenedorSecoDosC:boolean;
+    porcentajeContenedorRefrigeradoC!:boolean;
 
     @IsNotEmpty()
-    comisionContenedorRefrigerado:number;
+    comisionContenedorIsotanqueC!:number;
 
     @IsNotEmpty()
-    porcentajeContenedorRefrigerado:boolean;
+    porcentajeContenedorIsotanqueC!:boolean;
 }

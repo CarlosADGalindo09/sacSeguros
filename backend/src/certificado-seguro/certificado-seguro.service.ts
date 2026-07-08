@@ -7,14 +7,17 @@ import { CertificadoSeguro } from './entities/certificado-seguro.entity';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { RegisterBitacoraCertificadoSeguroDto } from './dto/register-bitacora-certificado-seguro.dto';
 import { Seguros } from 'src/seguros/entities/seguros.entity';
+import { Cotizaciones } from 'src/cotizaciones/entities/cotizaciones.entity';
 
 @Injectable()
 export class CertificadoSeguroService {
 
   constructor(@InjectRepository(CertificadoSeguro) private certificadoSeguroRepository:Repository<CertificadoSeguro>,
   @InjectRepository(Seguros) private segurosRepository:Repository<Seguros>,
+  @InjectRepository(Cotizaciones) private cotizacionesRepository:Repository<Cotizaciones>,
   @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
 
+  //NO SE USA
   async create(certificadoSeguro: CreateCertificadoSeguroDto,idUsuarioReq:number) {
     certificadoSeguro.idUsuarioCS=idUsuarioReq;
 
@@ -42,7 +45,7 @@ export class CertificadoSeguroService {
   }
 
   async findAllByIdSeguro(idSeguro: number) {
-    const certificadosFound = await this.certificadoSeguroRepository.query(`SELECT *,nomProveedor,nomMoneda,nomUsuario FROM certificado_seguro LEFT JOIN proveedores ON certificado_seguro.idProveedorCS=proveedores.idProveedor LEFT JOIN monedas ON certificado_seguro.idMonedaCS=monedas.idMoneda LEFT JOIN usuarios ON certificado_seguro.idUsuarioCS=usuarios.idUsuario WHERE idSeguroCS=${idSeguro}`);
+    const certificadosFound = await this.certificadoSeguroRepository.query(`SELECT *,cuotaAsignadaClienteSeg,nomUsuario FROM certificado_seguro LEFT JOIN seguros ON certificado_seguro.idSeguroCS=seguros.idSeguro LEFT JOIN usuarios ON certificado_seguro.idUsuarioCS=usuarios.idUsuario WHERE idSeguroCS=${idSeguro}`);
 
     return certificadosFound.map(certificado => ({
       ...certificado,
@@ -60,24 +63,6 @@ export class CertificadoSeguroService {
 
     return false;
   }
-
-  /* async updateCertificados(id: number, certificadoSeguro: UpdateCertificadoSeguroDto,idUsuarioReq:number) {
-    const certificadoSeguroFound=await this.certificadoSeguroRepository.findOneBy({idCertificadoSeguro:id});
-
-    if(!certificadoSeguroFound){
-      throw new HttpException('El certificado del seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    const certificadoSeguroUpdate=Object.assign(certificadoSeguroFound,certificadoSeguro);
-    const certificadoSeguroSave= await this.certificadoSeguroRepository.save(certificadoSeguroUpdate);
-
-    if(!certificadoSeguroSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
-
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'CERTIFICADOS SEGUROS',idAccionB:2,idRegistroB:id}
-    return this.registerBitacora(bitacora);
-  } */
 
   async uploadPdf(id: number,pdf:UpdateCertificadoSeguroDto,idUsuarioReq:number) {
     const certificadoSeguroFound=await this.certificadoSeguroRepository.findOneBy({idCertificadoSeguro:id});
@@ -118,7 +103,7 @@ export class CertificadoSeguroService {
       { 
         idCertificadoSeguro:id
         }, // Criterio: donde el ID esté en la lista userIds
-      { idEstatusCS: certificadoSeguro.idEstatusCS,
+      { idEstatusCS: 0,
         motivoCS: certificadoSeguro.motivoCS,
       } // Valores a actualizar
     );
@@ -127,8 +112,57 @@ export class CertificadoSeguroService {
       throw new HttpException('Error al poner inactivo', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
+    const seguroFound=await this.segurosRepository.findOneBy({idSeguro:certificadoSeguroFound.idSeguroCS});
+
+    if(!seguroFound){
+      throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    if(seguroFound.idCotizacionSeg!=0){
+      const cotizacionUpdate= await this.cotizacionesRepository.update(
+        { 
+          idCotizacion:seguroFound.idCotizacionSeg
+          }, // Criterio: donde el ID esté en la lista userIds
+        { idEstatusCot: 2,
+        } // Valores a actualizar
+      );
+
+      if(!cotizacionUpdate){
+        throw new HttpException('Error al actualizar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      }
+
+      const seguroUpdate= await this.segurosRepository.update(
+        { 
+          idSeguro:seguroFound.idSeguro
+          }, // Criterio: donde el ID esté en la lista userIds
+        { idCotizacionSeg: 0,
+          idEstatusSeg: 1,
+        } // Valores a actualizar
+      );
+
+      if(!seguroUpdate){
+        throw new HttpException('Error al actualizar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      }
+    }
+
+    const seguroUpdateEstado= await this.segurosRepository.update(
+        { 
+          idSeguro:seguroFound.idSeguro
+          }, // Criterio: donde el ID esté en la lista userIds
+        { idEstatusSeg: 1,
+        } // Valores a actualizar
+      );
+
+      if(!seguroUpdateEstado){
+        throw new HttpException('Error al actualizar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      }
+  
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'CERTIFICADOS SEGUROS',idAccionB:3,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    await this.registerBitacora(bitacora);
+
+    const certificadosFound= await this.findAllByIdSeguro(seguroFound.idSeguro)
+
+    return certificadosFound[0]
   }
 
   async updateFacturas(id: number, certificadoSeguro: UpdateCertificadoSeguroDto,idUsuarioReq:number) {

@@ -10,8 +10,10 @@ export interface tipoDataCliente {
   nomFormaPago?:string | null;
   correoC?:string;
   codigoPostalC?:string | null; //este
-  paisC?:string; //este
-  estadoC?:string; //este
+  idPaisC?:number | null; //este
+  nomPais?:string;
+  idEstadoC?:number | null; //este
+  nomEstado?:string;
   municipioC?:string; //este
   coloniaC?:string;
   calleC?:string;
@@ -19,21 +21,14 @@ export interface tipoDataCliente {
   numInteriorC?:string;
   diasVencimientoC?: number | string | null;
   cuotaBasicaNormalC?: number | string | null;
-  cuotaBasicaVariosC?: number | string | null;
-  cuotaBasicaMotoC?: number | string | null;
-  cuotaBasicaVidrioC?: number | string | null;
-  cuotaBasicaMineralesC?: number | string | null;
   cuotaTodoRiesgoNormalC?: number | string | null;
-  cuotaTodoRiesgoVariosC?: number | string | null;
-  cuotaTodoRiesgoMotoC?: number | string | null;
-  cuotaTodoRiesgoVidrioC?: number | string | null;
-  cuotaTodoRiesgoMineralesC?: number | string | null;
-  cuotaContenedorSecoUnoC?: number | string | null;
-  cuotaContenedorSecoDosC?: number | string | null;
-  cuotaContenedorRefrigeradoC?: number | string | null;
   cuotaContenedorUnoC?:number | string | null;
   cuotaContenedorDosC?:number | string | null;
   calculoCuotaBasica?: boolean;
+  calcularContenedorSecoC?:number;
+  costoContenedorSecoSafeC?:number | string | null;
+  costoContenedorRefrigeradoSafeC?:number | string | null;
+  costoContenedorIsotanqueSafeC?:number | string | null;
   idEstatusC?:number;
   idUsuarioC?:number;
   acciones?: any;
@@ -45,15 +40,9 @@ export interface tipoDataDistribuidorCliente{
   idDistribuidorDC?:number;
   nomDistribuidor?:string;
   cuotaBasicaNormalD?: number | string | null;
-  cuotaBasicaVariosD?: number | string | null;
-  cuotaBasicaMotoD?: number | string | null;
-  cuotaBasicaVidrioD?: number | string | null;
-  cuotaBasicaMineralesD?: number | string | null;
   cuotaTodoRiesgoNormalD?: number | string | null;
-  cuotaTodoRiesgoVariosD?: number | string | null;
-  cuotaTodoRiesgoMotoD?: number | string | null;
-  cuotaTodoRiesgoVidrioD?: number | string | null;
-  cuotaTodoRiesgoMineralesD?: number | string | null;
+  costoMinimoBasicaD?: number | string | null;
+  costoMinimoTodoRiesgoD?: number | string | null;
   acciones?: any;
 }
 

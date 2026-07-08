@@ -31,7 +31,7 @@ const errorMessage: ErrorMessage = {
 const FormMercancia:React.FC<MercanciaFormProp> = ({onClose,mercanciaToEdit}) => {
   const [nomMercancia,setNomMercancia]=useState(mercanciaToEdit?.nomMercancia || '');
   const [idTipoMercanciaM,setIdTipoMercanciaM]=useState(mercanciaToEdit?.idTipoMercanciaM || -1);
-  const [valorMaximoM,setValorMaximoM]=useState(mercanciaToEdit?.valorMaximoM || '');
+  const [valorMaximoM,setValorMaximoM]=useState(mercanciaToEdit?.valorMaximoM || 0);
   const [excluidoM,setExcluidoM]=useState(mercanciaToEdit?.excluidoM || false);
   const {addMercancia,updateMercancia,getTipoMercancia,tipoMercancia}=useMercanciaStore();
   const [errorMessages, setErrorMessages] = useState(errorMessage);
@@ -60,10 +60,10 @@ const FormMercancia:React.FC<MercanciaFormProp> = ({onClose,mercanciaToEdit}) =>
     } else if(idTipoMercanciaM===-1){
       error.idTipoMercanciaMErr = "Campo obligatorio";
       setErrorMessages(error);
-    } else if(!valorMaximoM){
+    } else if(!valorMaximoM && !excluidoM){
       error.valorMaximoMErr = "Campo obligatorio";
       setErrorMessages(error);
-    } else if(Number(valorMaximoM)<1 && excluidoM===false){
+    } else if(Number(valorMaximoM)<1 && !excluidoM){
       error.valorMaximoMErr = "No puede ser menor a 1";
       setErrorMessages(error);
     } else{

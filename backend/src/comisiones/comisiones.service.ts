@@ -46,7 +46,39 @@ export class ComisionesService {
       throw new HttpException('La comision no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const comisionUpdate=Object.assign(comisionFound,comision);
+    let comisionUnoNew,comisionDosNew,comisionFinalNew;
+    if(comision.porcentajeContenedorSecoC==true && comisionFound.porcentajeContenedorSecoC==true){
+      const { porcentajeContenedorSecoC, ...comisiones } = comision;
+      comisionUnoNew=comisiones
+      comisionFinalNew=comisiones
+    }else{
+      comisionUnoNew=comision
+      comisionFinalNew=comision
+    }
+
+    if(comision.porcentajeContenedorRefrigeradoC==true && comisionFound.porcentajeContenedorRefrigeradoC==true){
+      const { porcentajeContenedorRefrigeradoC, ...comisiones } = comisionUnoNew;
+      comisionDosNew=comisiones
+      comisionFinalNew=comisiones
+    }else{
+      comisionDosNew=comisionUnoNew
+      comisionFinalNew=comisionUnoNew
+    }
+
+    if(comision.porcentajeContenedorIsotanqueC==true && comisionFound.porcentajeContenedorIsotanqueC==true){
+      const { porcentajeContenedorIsotanqueC, ...comisiones } = comisionDosNew;
+      comisionFinalNew=comisiones
+    }else{
+      comisionFinalNew=comisionDosNew
+    }
+
+    if(comision.porcentajeContenedorSecoC!=comisionFound.porcentajeContenedorSecoC && comision.porcentajeContenedorRefrigeradoC!=comisionFound.porcentajeContenedorRefrigeradoC && comision.porcentajeContenedorIsotanqueC!=comisionFound.porcentajeContenedorIsotanqueC){
+      comisionFinalNew=comision
+    }
+    
+    const { porcentajeContenedorSecoC,porcentajeContenedorRefrigeradoC,porcentajeContenedorIsotanqueC, ...comisionFoundNew } = comisionFound;
+
+    const comisionUpdate=Object.assign(comisionFoundNew,comisionFinalNew);
     const comisionSave= await this.comisionesRepository.save(comisionUpdate);
 
     if(!comisionSave){

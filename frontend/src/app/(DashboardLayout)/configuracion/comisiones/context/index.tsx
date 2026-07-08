@@ -68,16 +68,16 @@ export const useComisionStore=create<ComisionStore>((set)=>({
             const addComision={
                 nomComisionC:formComision.nomComisionC?.trim(),
                 idMonedaC:formComision.idMonedaC,
-                comisionContenedorSecoUnoC:formComision.comisionContenedorSecoUnoC,
-                porcentajeContenedorSecoUnoC:formComision.porcentajeContenedorSecoUnoC,
-                comisionContenedorSecoDosC:formComision.comisionContenedorSecoDosC,
-                porcentajeContenedorSecoDosC:formComision.porcentajeContenedorSecoDosC,
-                comisionContenedorRefrigerado:formComision.comisionContenedorRefrigerado,
-                porcentajeContenedorRefrigerado:formComision.porcentajeContenedorRefrigerado,
+                comisionContenedorSecoC:formComision.comisionContenedorSecoC,
+                porcentajeContenedorSecoC:formComision.porcentajeContenedorSecoC,
+                comisionContenedorRefrigeradoC:formComision.comisionContenedorRefrigeradoC,
+                porcentajeContenedorRefrigeradoC:formComision.porcentajeContenedorRefrigeradoC,
+                comisionContenedorIsotanqueC:formComision.comisionContenedorIsotanqueC,
+                porcentajeContenedorIsotanqueC:formComision.porcentajeContenedorIsotanqueC,
             };
             const response = await axios.post<tipoDataComision>(`${host.secret}/comisiones`,addComision,{withCredentials:true});
             set((state)=>({
-                comisiones:[...state.comisiones,response.data],
+                //comisiones:[...state.comisiones,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -92,16 +92,16 @@ export const useComisionStore=create<ComisionStore>((set)=>({
             const updateComision={
                 nomComisionC:formComision.nomComisionC?.trim(),
                 idMonedaC:formComision.idMonedaC,
-                comisionContenedorSecoUnoC:formComision.comisionContenedorSecoUnoC,
-                porcentajeContenedorSecoUnoC:formComision.porcentajeContenedorSecoUnoC,
-                comisionContenedorSecoDosC:formComision.comisionContenedorSecoDosC,
-                porcentajeContenedorSecoDosC:formComision.porcentajeContenedorSecoDosC,
-                comisionContenedorRefrigerado:formComision.comisionContenedorRefrigerado,
-                porcentajeContenedorRefrigerado:formComision.porcentajeContenedorRefrigerado,
+                comisionContenedorSecoC:formComision.comisionContenedorSecoC,
+                porcentajeContenedorSecoC:formComision.porcentajeContenedorSecoC,
+                comisionContenedorRefrigeradoC:formComision.comisionContenedorRefrigeradoC,
+                porcentajeContenedorRefrigeradoC:formComision.porcentajeContenedorRefrigeradoC,
+                comisionContenedorIsotanqueC:formComision.comisionContenedorIsotanqueC,
+                porcentajeContenedorIsotanqueC:formComision.porcentajeContenedorIsotanqueC,
             };
             const response = await axios.patch<tipoDataComision>(`${host.secret}/comisiones/${id}`,updateComision,{withCredentials:true});
             set((state)=>({
-                comisiones:state.comisiones.map((comision)=>(comision.idComision===id ? response.data:comision)),
+                //comisiones:state.comisiones.map((comision)=>(comision.idComision===id ? response.data:comision)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -115,7 +115,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/comisiones/${id}`,{withCredentials:true});
             set((state)=>({
-                comisiones:state.comisiones.filter((comision)=>(comision.idComision!==id)),
+                //comisiones:state.comisiones.filter((comision)=>(comision.idComision!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
@@ -189,7 +189,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
             };
             const response = await axios.post<tipoDataRangoComision>(`${host.secret}/rango-comision/update`,addRangoComision,{withCredentials:true});
             set((state)=>({
-                rangoComision:[...state.rangoComision,response.data],
+                //rangoComision:[...state.rangoComision,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -209,8 +209,9 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 porcentajeRangoRC:formRangoComision.porcentajeRangoRC,
             };
             const response = await axios.patch<tipoDataRangoComision>(`${host.secret}/rango-comision/${id}`,updateRangoComision,{withCredentials:true});
+            
             set((state)=>({
-                rangoComision:state.rangoComision.map((rangoComision)=>(rangoComision.idRangoComision===id ? response.data:rangoComision)),
+                //rangoComision:state.rangoComision.map((rangoComision)=>(rangoComision.idRangoComision===id ? response.data:rangoComision)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -224,7 +225,7 @@ export const useComisionStore=create<ComisionStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/rango-comision/${id}`,{withCredentials:true});
             set((state)=>({
-                rangoComision:state.rangoComision.filter((comision)=>(comision.idRangoComision!==id)),
+                //rangoComision:state.rangoComision.filter((comision)=>(comision.idRangoComision!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

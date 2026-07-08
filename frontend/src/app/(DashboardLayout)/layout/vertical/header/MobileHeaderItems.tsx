@@ -26,7 +26,7 @@ const MobileHeaderItems = () => {
     <div className="xl:hidden block w-full">
       <div className="flex gap-3 justify-center items-center">
          {/* Theme Toggle */}
-         {activeMode === "light" ? (
+         {/* {activeMode === "light" ? (
                 <div
                   className="h-10 w-10 hover:text-primary hover:bg-lightprimary dark:hover:bg-darkminisidebar  dark:hover:text-primary focus:ring-0 rounded-full flex justify-center items-center cursor-pointer text-darklink  dark:text-white"
 
@@ -56,7 +56,7 @@ const MobileHeaderItems = () => {
                     />
                   </span>
                 </div>
-              )}
+              )} */}
 
          {/* Notification Dropdown */}
             {/* <Notifications  /> */}

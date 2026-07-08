@@ -12,11 +12,11 @@ export class DomicilioCliente {
     @Column({type:'varchar',length:10})
     codigoPostalDC:string;
 
-    @Column({type:'varchar',length:255})
-    paisDC:string;
+    @Column({type:'int'})
+    idPaisDC:number;
 
-    @Column({type:'varchar',length:255})
-    estadoDC:string;
+    @Column({type:'int'})
+    idEstadoDC:number;
 
     @Column({type:'varchar',length:255})
     municipioDC:string;

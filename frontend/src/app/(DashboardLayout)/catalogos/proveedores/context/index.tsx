@@ -33,10 +33,8 @@ export type ProveedorStore = {
     formasPago:tipoDataFormaPago[];
     getPaises:()=> Promise<void>;
     paises:tipoDataPais[];
-    getEstados:()=> Promise<void>;
+    getEstados:(idPais:number)=> Promise<void>;
     estados:tipoDataEstado[];
-    getMunicipios:()=> Promise<void>;
-    municipios:tipoDataMunicipio[];
     getCodigosPostal:()=> Promise<void>;
     codigosPostal:tipoDataCodigoPostal[];
 };
@@ -71,8 +69,8 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
                 idFormaPagoP:formProveedor.idFormaPagoP,
                 correoP:formProveedor.correoP?.trim(),
                 codigoPostalP:formProveedor.codigoPostalP?.trim(),
-                paisP:formProveedor.paisP?.trim(),
-                estadoP:formProveedor.estadoP?.trim(),
+                idPaisP:formProveedor.idPaisP,
+                idEstadoP:formProveedor.idEstadoP,
                 municipioP:formProveedor.municipioP?.trim(),
                 coloniaP:formProveedor.coloniaP?.trim(),
                 calleP:formProveedor.calleP?.trim(),
@@ -81,7 +79,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
             };
             const response = await axios.post<tipoDataProveedor>(`${host.secret}/proveedores`,addProveedor,{withCredentials:true});
             set((state)=>({
-                proveedores:[...state.proveedores,response.data],
+                //proveedores:[...state.proveedores,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -100,8 +98,8 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
                 idFormaPagoP:formProveedor.idFormaPagoP,
                 correoP:formProveedor.correoP?.trim(),
                 codigoPostalP:formProveedor.codigoPostalP?.trim(),
-                paisP:formProveedor.paisP?.trim(),
-                estadoP:formProveedor.estadoP?.trim(),
+                idPaisP:formProveedor.idPaisP,
+                idEstadoP:formProveedor.idEstadoP,
                 municipioP:formProveedor.municipioP?.trim(),
                 coloniaP:formProveedor.coloniaP?.trim(),
                 calleP:formProveedor.calleP?.trim(),
@@ -110,7 +108,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
             };
             const response = await axios.patch<tipoDataProveedor>(`${host.secret}/proveedores/${id}`,updateProveedor,{withCredentials:true});
             set((state)=>({
-                proveedores:state.proveedores.map((proveedor)=>(proveedor.idProveedor===id ? response.data:proveedor)),
+                //proveedores:state.proveedores.map((proveedor)=>(proveedor.idProveedor===id ? response.data:proveedor)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -124,7 +122,7 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/proveedores/${id}`,{withCredentials:true});
             set((state)=>({
-                proveedores:state.proveedores.filter((proveedor)=>(proveedor.idProveedor!==id)),
+                //proveedores:state.proveedores.filter((proveedor)=>(proveedor.idProveedor!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));
@@ -177,11 +175,10 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
         }
     },
     paises:[],
-    getEstados:async()=>{
+    getEstados:async(idPais)=>{
         set({loading:true,error:null});
-        const idMexico=142;
         try {
-            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados/${idMexico}`,{withCredentials:true});
+            const response = await axios.get<tipoDataEstado[]>(`${host.secret}/estados/${idPais}`,{withCredentials:true});
             set({
                 estados:response.data,
                 loading:false
@@ -192,20 +189,6 @@ export const useProveedorStore=create<ProveedorStore>((set)=>({
         }
     },
     estados:[],
-    getMunicipios:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataMunicipio[]>(`${host.secret}/municipios`,{withCredentials:true});
-            set({
-                municipios:response.data,
-                loading:false
-            });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    municipios:[],
     getCodigosPostal:async()=>{
         set({loading:true,error:null});
         try {

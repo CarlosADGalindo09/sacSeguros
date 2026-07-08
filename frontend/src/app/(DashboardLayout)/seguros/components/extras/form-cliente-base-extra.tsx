@@ -63,7 +63,7 @@ const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdi
 
             <div className="grid grid-cols-12 gap-6">
 
-                <div className="md:col-span-9 col-span-12">
+                <div className="md:col-span-12 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
                         <span className="text-red-500">*</span>Cliente base:
                     </label>
@@ -94,6 +94,7 @@ const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdi
             </Modal.Footer>
         </form>
       </div>
+
     </>
   );
 };

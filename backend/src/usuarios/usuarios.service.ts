@@ -6,12 +6,15 @@ import { Usuarios } from './entities/usuarios.entity';
 import { Repository } from 'typeorm';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { RegisterBitacoraUsuariosDto } from './dto/register-bitacora-usuarios.dto';
+import { generatePassword } from './utils/generate_password';
+import { MailService } from './utils/mail.service';
 
 @Injectable()
 export class UsuariosService {
 
   constructor(@InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
-  @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
+  @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>,
+  private readonly mailService: MailService,){}
 
   async create(usuario: CreateUsuariosDto,idUsuarioReq) {
     const emailExist= await this.usuarioRepository.findOneBy({correoU:usuario.correoU});
@@ -20,6 +23,8 @@ export class UsuariosService {
       throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 404
     }
 
+    const newPassword = usuario.passwordU
+
     const newUsuario= this.usuarioRepository.create(usuario);
     const usuarioSave=await this.usuarioRepository.save(newUsuario);
 
@@ -27,12 +32,56 @@ export class UsuariosService {
       throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
+    const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:usuarioSave.idUsuario});
+        
+    if(!usuarioFound){
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
+    } 
+
+    // Enviar correo
+    await this.mailService.sendCuentaCliente(
+      usuarioFound.correoU,
+      newPassword,
+    ); 
+
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'USUARIOS',idAccionB:1,idRegistroB:usuarioSave.idUsuario}
     return this.registerBitacora(bitacora);
   }
 
+  async forgotPassword(email: any) {
+    const userFound = await this.usuarioRepository.findOneBy({correoU:email.correoU});
+
+    if(!userFound){
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    const newPassword = generatePassword()
+
+    const updateContrasena={passwordU:newPassword};
+
+    const usuarioUpdate=Object.assign(userFound,updateContrasena);
+    const usuarioSave=await this.usuarioRepository.save(usuarioUpdate);
+
+    if(!usuarioSave){
+      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    }
+
+    // Enviar correo
+    await this.mailService.sendNewPassword(
+      email.correoU,
+      newPassword,
+    );
+
+    return 'ok';
+
+  }
+
   findAll() {
-    return this.usuarioRepository.query(`SELECT idUsuario,nomUsuario,correoU,idPerfilU,nomPerfil,idEstatusU FROM usuarios LEFT JOIN perfiles ON usuarios.idPerfilU=perfiles.idPerfil`);
+    return this.usuarioRepository.query(`SELECT idUsuario,nomUsuario,correoU,idPerfilU,nomPerfil,idEmpresaU,btnCargaSafeLinkU,btnCargaDeducibleSafeLinkU,btnContenedorSafeLinkU,idEstatusU FROM usuarios LEFT JOIN perfiles ON usuarios.idPerfilU=perfiles.idPerfil`);
+  }
+
+  findAllEmail() {
+    return this.usuarioRepository.query(`SELECT correoU FROM usuarios WHERE idPerfilU=1`);
   }
 
   async findOne(id: number) {
@@ -42,7 +91,13 @@ export class UsuariosService {
       } 
     });
 
-    return usuarioFound;
+    if(!usuarioFound){
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+    
+    const { passwordU, ...usuarioNew } = usuarioFound;
+
+    return usuarioNew;
   }
 
   async update(id: number, usuario: UpdateUsuariosDto,idUsuarioReq:number) {

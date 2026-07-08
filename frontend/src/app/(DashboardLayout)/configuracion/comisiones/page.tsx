@@ -26,6 +26,7 @@ import { useComisionStore } from "./context";
 import {tipoDataComision} from './type/type-comision'
 import FormComision from "./components/form-comision";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import { formatearComoPesos } from "@/app/api/globalFetcher";
 const columnasComisiones = createColumnHelper<tipoDataComision>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -72,26 +73,41 @@ function page() {
       ),
       header: () => <span>Moneda</span>,
     }),
-    columnasComisiones.accessor("comisionContenedorSecoUnoC", {
-      cell: (info) => (
-        <div className="truncate line-clamp-2">
-          <p className="text-sm ">Seco 100K:
-            {info.row.original.comisionContenedorSecoUnoC}
-          </p>
-          <p className="text-sm ">Seco 150K:
-            {info.row.original.comisionContenedorSecoDosC}
-          </p>
-        </div>
-      ),
-      header: () => <span>Contenedores seco</span>,
-    }),
-    columnasComisiones.accessor("comisionContenedorRefrigerado", {
+    columnasComisiones.accessor("comisionContenedorSecoC", {
       cell: (info) => (
         <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
+          {
+            info.row.original.porcentajeContenedorSecoC
+              ? `${info.getValue()}%`
+              : formatearComoPesos(Number(info.getValue()))
+          } 
+        </p>
+      ),
+      header: () => <span>Seco</span>,
+    }),
+    columnasComisiones.accessor("comisionContenedorRefrigeradoC", {
+      cell: (info) => (
+        <p className="text-darklink dark:text-bodytext text-sm">
+          {
+            info.row.original.porcentajeContenedorRefrigeradoC
+              ? `${info.getValue()}%`
+              : formatearComoPesos(Number(info.getValue()))
+          }
         </p>
       ),
       header: () => <span>Refrigerado</span>,
+    }),
+    columnasComisiones.accessor("comisionContenedorIsotanqueC", {
+      cell: (info) => (
+        <p className="text-darklink dark:text-bodytext text-sm">
+          {
+            info.row.original.porcentajeContenedorIsotanqueC
+              ? `${info.getValue()}%`
+              : formatearComoPesos(Number(info.getValue()))
+          }
+        </p>
+      ),
+      header: () => <span>Isotanque</span>,
     }),
     columnasComisiones.accessor("idEstatusC", {
       cell: (info:any) => (
@@ -159,13 +175,13 @@ function page() {
 
   /* DESCARGAMOS LOS DATOS A EXCEL */
   const handleDownload = () => {
-    const headers = ["Comisiones","Moneda","Seco 100K","Seco 150K","Refrigerado"];
+    const headers = ["Comisiones","Moneda","Seco","Refrigerado","Isotanque"];
     const rows = comisiones.map((item) => [
       item.nomComisionC,
       item.nomMoneda,
-      item.comisionContenedorSecoUnoC,
-      item.comisionContenedorSecoDosC,
-      item.comisionContenedorRefrigerado,
+      item.comisionContenedorSecoC,
+      item.comisionContenedorRefrigeradoC,
+      item.comisionContenedorIsotanqueC,
     ]);
 
     const csvContent = [

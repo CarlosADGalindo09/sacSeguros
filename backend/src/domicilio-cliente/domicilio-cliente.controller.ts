@@ -16,8 +16,8 @@ export class DomicilioClienteController {
   }
 
   @Get(':id')
-  findAll(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.domicilioClienteService.findAll(id);
+  async findAll(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
+    return await this.domicilioClienteService.findAll(id);
   }
 
   /* @Get(':id')

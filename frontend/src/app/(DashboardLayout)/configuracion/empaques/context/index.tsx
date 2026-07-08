@@ -48,7 +48,7 @@ export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
             const addEmpaque={nomEmpaque:nomEmpaque?.trim()};
             const response = await axios.post<tipoDataEmpaque>(`${host.secret}/empaques`,addEmpaque,{withCredentials:true});
             set((state)=>({
-                empaques:[...state.empaques,response.data],
+                //empaques:[...state.empaques,response.data],
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             }));
@@ -63,7 +63,7 @@ export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
             const updateEmpaque={nomEmpaque:nomEmpaque?.trim()};
             const response = await axios.patch<tipoDataEmpaque>(`${host.secret}/empaques/${id}`,updateEmpaque,{withCredentials:true});
             set((state)=>({
-                empaques:state.empaques.map((empaque)=>(empaque.idEmpaque===id ? response.data:empaque)),
+                //empaques:state.empaques.map((empaque)=>(empaque.idEmpaque===id ? response.data:empaque)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             }));
@@ -78,7 +78,7 @@ export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
         try {
             await axios.delete(`${host.secret}/empaques/${id}`,{withCredentials:true});
             set((state)=>({
-                empaques:state.empaques.filter((empaque)=>(empaque.idEmpaque!==id)),
+               // empaques:state.empaques.filter((empaque)=>(empaque.idEmpaque!==id)),
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             }));

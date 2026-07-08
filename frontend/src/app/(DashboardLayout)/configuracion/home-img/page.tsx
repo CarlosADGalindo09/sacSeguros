@@ -169,7 +169,7 @@ function page() {
     }, 3000);
     return ()=> clearTimeout(timer);
     }
-  },[getImagen,alert,clearAlert]);
+  },[alert,clearAlert]);
 
   return (
     <>

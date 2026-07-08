@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { CreateBeneficiariosDto } from './dto/create-beneficiarios.dto';
 import { UpdateBeneficiariosDto } from './dto/update-beneficiarios.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { Beneficiarios } from './entities/beneficiarios.entity';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { RegisterBitacoraBeneficiarioDto } from './dto/register-bitacora-beneficiario.dto';
@@ -16,6 +16,17 @@ export class BeneficiariosService {
         @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
 
   async create(beneficiario: CreateBeneficiariosDto,idUsuarioReq:number) {
+    const emailExist= await this.beneficiariosRepository.findOne({
+      where:{
+        correoB:beneficiario.correoB,
+        idEstatusB:1
+      }
+    });
+
+    if(emailExist){
+      throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 404
+    }
+
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
 
     if(usuarioFound?.idPerfilU===3){
@@ -34,20 +45,32 @@ export class BeneficiariosService {
   }
 
   findAll() {
-    return this.beneficiariosRepository.query('SELECT *,nomClienteBase FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase WHERE idEstatusB=1');
+    return this.beneficiariosRepository.query('SELECT *,nomClienteBase,nomPais,nomEstado FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase LEFT JOIN paises ON beneficiarios.idPaisB=paises.idPais INNER JOIN estados ON beneficiarios.idEstadoB=estados.idEstado WHERE idEstatusB=1');
   }
 
-  /* async findAllId(idUsuario: number) {
+  async findAllId(idUsuario: number) {
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuario});
     
-    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase WHERE idEstatusB=1 AND idClienteBaseB=${usuarioFound?.idEmpresaU}`);
-  } */
+    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase,nomPais,nomEstado FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase LEFT JOIN paises ON beneficiarios.idPaisB=paises.idPais INNER JOIN estados ON beneficiarios.idEstadoB=estados.idEstado WHERE idEstatusB=1 AND idClienteBaseB=${usuarioFound?.idEmpresaU}`);
+  } 
 
   async findAllIdSeguros(idClienteBase: number) {
-    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase WHERE idEstatusB=1 AND idClienteBaseB=${idClienteBase}`);
+    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase,nomPais,nomEstado FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase LEFT JOIN paises ON beneficiarios.idPaisB=paises.idPais INNER JOIN estados ON beneficiarios.idEstadoB=estados.idEstado WHERE idEstatusB=1 AND idClienteBaseB=${idClienteBase}`);
   }
 
   async update(id: number, beneficiario: UpdateBeneficiariosDto,idUsuarioReq:number) {
+    const emailExist= await this.beneficiariosRepository.findOne({
+      where:{
+        correoB:beneficiario.correoB,
+        idEstadoB:1,
+        idBeneficiario: Not(id)
+      }
+    });
+
+    if(emailExist){
+      throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 404
+    }
+
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
 
     if(usuarioFound?.idPerfilU===3){
