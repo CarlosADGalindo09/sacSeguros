@@ -16,7 +16,7 @@ import {
   ComboboxOptions,
   RadioGroup
 } from "@headlessui/react";
-import { useCuotasProveedorStore } from "../context"; 
+import { useProveedorStore } from "../context"; 
 import { tipoDataCuotasProveedor } from "../type/type-cuotas-proveedor";
 import { Icon } from '@iconify/react/dist/iconify.js';
 import clsx from "clsx";
@@ -77,7 +77,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormCuotaProveedor:React.FC<CuotasProveedorFormProp> = ({onClose,cuotasProveedorToEdit}) => {
-    const {addCuotasProveedor,updateCuotasProveedor,alert}=useCuotasProveedorStore();
+    const {updateProveedor,alert}=useProveedorStore();
     const [nomCuotaProveedor,setNomCuotaProveedor]=useState(cuotasProveedorToEdit?.nomCuotaProveedor || '');
     const [cuotaBasicaNormalProvCP,setCuotaBasicaNormalProvCP]=useState(cuotasProveedorToEdit?.cuotaBasicaNormalProvCP || 0);
     const [cuotaTodoRiesgoNormalProvCP,setCuotaTodoRiesgoNormalProvCP]=useState(cuotasProveedorToEdit?.cuotaTodoRiesgoNormalProvCP || 0);
@@ -290,12 +290,9 @@ const FormCuotaProveedor:React.FC<CuotasProveedorFormProp> = ({onClose,cuotasPro
             setErrorMessages(sinError);
 
             const formCuotaProveedor = {nomCuotaProveedor,cuotaBasicaNormalProvCP,cuotaTodoRiesgoNormalProvCP,cuotaExpedicionNormalProvCP,cuotaBasicaVariosProvCP,cuotaTodoRiesgoVariosProvCP,cuotaExpedicionVariosProvCP,cuotaBasicaMotoProvCP,cuotaTodoRiesgoMotoProvCP,cuotaExpedicionMotoProvCP,cuotaBasicaVidrioProvCP,cuotaTodoRiesgoVidrioProvCP,cuotaExpedicionVidrioProvCP,cuotaBasicaMineralesProvCP,cuotaTodoRiesgoMineralesProvCP,cuotaExpedicionMineralesProvCP,cuotaContenedoresProvCP,cuotaExpedicionContenedoresProvCP,costoContenedorSecoUnoProvCP,costoContenedorSecoDosProvCP,costoContenedorRefrigeradoProvCP,cuotaMinimaCargaProvCP}
-        
-            if(cuotasProveedorToEdit?.idCuotaProveedor){
-            await updateCuotasProveedor(cuotasProveedorToEdit.idCuotaProveedor,formCuotaProveedor);
-            }else{
-            await addCuotasProveedor(formCuotaProveedor);
-            }
+    
+            await updateProveedor(Number(cuotasProveedorToEdit?.idCuotaProveedor),formCuotaProveedor);
+            
             onClose();
 
         }
