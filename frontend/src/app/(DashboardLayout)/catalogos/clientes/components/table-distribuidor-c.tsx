@@ -49,7 +49,7 @@ function page() {
           {info.getValue()}
         </p>
       ),
-      header: () => <span>Pais</span>,
+      header: () => <span>Distribuidor</span>,
     }),
     columnasDistribuidorClientes.accessor("cuotaBasicaNormalD", {
       cell: (info:any) => (

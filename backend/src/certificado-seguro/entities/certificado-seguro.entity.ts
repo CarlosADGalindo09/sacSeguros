@@ -29,14 +29,11 @@ export class CertificadoSeguro {
     @Column({type: "varchar", length: 255,nullable:true})
     urlArchivoTresCS!:string | null
 
+    @Column({type: 'int',nullable:true})
+    idFacturaCS!:number | null
+
     @Column({type:'varchar',length:65,nullable:true})
     facturaCS!:string | null
-
-    @Column({type: "varchar", length: 255,nullable:true})
-    urlFacturaCS!:string | null
-
-    @Column({type: "varchar", length: 255,nullable:true})
-    urlXmlCS!:string | null
 
     @Column({type: "varchar", length: 255,nullable:true})
     motivoCS!:string | null

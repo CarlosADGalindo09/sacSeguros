@@ -83,6 +83,9 @@ export class Clientes {
     @Column({ type:"float",nullable:true})
     costoContenedorIsotanqueSafeC!:number | null
 
+    @Column({ type:"float",nullable:true})
+    costoMinimoSafeLinkC!:number | null
+
     @Column({type:'int',default:1})
     idEstatusC!:number
 

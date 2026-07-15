@@ -13,9 +13,9 @@ export class SendSolicitudMailService {
 
     let tipoSolicitud
     if(seguro.idTipoSolicitudSeg==18018){
-        tipoSolicitud='contenedor'
+        tipoSolicitud='Contenedor'
     }else{
-        tipoSolicitud='carga'
+        tipoSolicitud='Carga'
     }
 
     const htmlTemplate=`
@@ -23,7 +23,7 @@ export class SendSolicitudMailService {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Solicitud de Carga</title>
+    <title>Solicitud de ${tipoSolicitud} </title>
 </head>
 <body style="margin:0;padding:0;background:#f4f7fb;font-family:Arial,Helvetica,sans-serif;">
 
@@ -37,7 +37,7 @@ export class SendSolicitudMailService {
                     <tr>
                         <td style="background:#005897;padding:30px;text-align:center;">
                             <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:bold;">
-                                Solicitud de Carga
+                                Solicitud de ${tipoSolicitud} 
                             </h1>
                             <p style="margin:10px 0 0;color:#dbefff;font-size:16px;">
                                 Se ha generado una nueva solicitud.

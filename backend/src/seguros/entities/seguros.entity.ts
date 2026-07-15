@@ -254,6 +254,9 @@ export class Seguros {
     @Column({type: 'float',nullable: true})
     cuotaAsignadaClienteSeg!:number | null
 
+    @Column({type: 'int', default: 0})
+    isCuotaMinimaSeg!:number
+
     @Column({type: 'float',nullable: true})
     costoPrimaCobradaSinIvaSeg!:number | null
 
@@ -316,6 +319,9 @@ export class Seguros {
 
     @Column({type: 'varchar',length:105,nullable: true})
     numSeguridadSafeLinkSeg!: string | null
+
+    @Column({ type: "datetime",nullable: true})
+    fechaCertificadoSeg!:string | null
 
     @Column({type: 'int', default: 0})
     idCotizacionSeg!:number

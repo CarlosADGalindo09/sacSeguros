@@ -24,6 +24,7 @@ export interface tipoDataCotizacion {
     calcularContenedorSecoCot?:number
     calcularContenedorRefrigeradoCot?:number
     calcularContenedorIsotanqueCot?:number
+    cuotaVisibleCot?:number
     fechaAltaCot?:string
     idEstatusCot?:number
     acciones?: any

@@ -1,2 +1,7 @@
+import { IsOptional } from "class-validator";
 
-export class UpdateFacturasDto {}
+export class UpdateFacturasDto {
+    
+    @IsOptional()
+    fijarSeg!:number
+}

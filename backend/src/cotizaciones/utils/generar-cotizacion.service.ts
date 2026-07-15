@@ -224,7 +224,7 @@ export class PdfCotizacionService {
                         <div class="fila"><div class="label">Moneda</div><div class="value">${cotizacion.monedaCot}</div></div>
                         <div class="fila"><div class="label">Valor de la Mercancía</div><div class="value">${this.formatearMoneda(cotizacion.sumaAseguradaCot)}</div></div>
                         <div class="fila"><div class="label">Estado de la Mercancía</div><div class="value">${cotizacion.estadoMercanciaCot}</div></div>
-                        <div class="fila"><div class="label">% Cuota</div><div class="value">${cotizacion.cuotaSeguroCot}%</div></div>
+                        <div class="fila"><div class="label">% Cuota</div><div class="value">${cotizacion.cuotaVisibleCot==1 ? cotizacion.cuotaSeguroCot : ''}%</div></div>
                         <div class="fila"><div class="label">¿Es Carga Sobredimensionada?</div><div class="value">${cotizacion.sobredimensionadaCot}</div></div>
                     </div>
 
@@ -273,8 +273,6 @@ export class PdfCotizacionService {
 
         const page = await browser.newPage();
         await page.setContent(htmlTemplate, { 
-            //waitUntil: 'networkidle0' as any 
-            //waitUntil: ['networkidle0', 'domcontentloaded', 'load']
             waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
             //waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
         });
@@ -649,7 +647,7 @@ export class PdfCotizacionService {
                 <div class="page">
                     <img class="background" src="${hojaCinco}" alt="">
                     <div class="cuota">
-                        ${cotizacion.cuotaSeguroCot}%
+                        ${cotizacion.cuotaVisibleCot==1 ? cotizacion.cuotaSeguroCot : ''}%
                     </div>
                 </div>
 

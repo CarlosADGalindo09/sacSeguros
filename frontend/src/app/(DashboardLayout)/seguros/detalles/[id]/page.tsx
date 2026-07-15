@@ -35,6 +35,7 @@ import FormCertificadoContenedor from "../../components/form-certificado-contene
 import FormCertificadoContenedorSafe from "../../components/form-certificado-contenedor-safe";
 import DialogoModal from '../../../../components/modal-information/modal-information';
 import FormFactura from "../../components/form-factura";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
 const columnasCertificadosSeguros = createColumnHelper<tipoDataCertificadoSeguro>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -64,7 +65,7 @@ function page() {
     const idString = pathName.split("/").pop();
     const idSeguroDet=Number(idString);    
     const [seguroDetalle,setSeguroDetalle]=useState<tipoDataSeguro | null>(null);
-    const {seguros,loading,error,alert,clearAlert,getCertificadoSeguro,certificadoSeguro,deleteCertificadoSeguro,getClienteDetalle,messageNoAddCertificado,getSeguroFactura}=useSeguroStore();
+    const {seguros,loading,error,alert,clearAlert,getCertificadoSeguro,certificadoSeguro,deleteCertificadoSeguro,getClienteDetalle,messageNoAddCertificado,getSeguroFactura,descargarFacturaPdf,descargarFacturaXml}=useSeguroStore();
     const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
     const [isMotivoDeleteModalOpen,setIsMotivoDeleteModalOpen]=useState(false);
     const [motivoVar,setMotivoVar]=useState('');
@@ -106,11 +107,20 @@ function page() {
       }),
       columnasCertificadosSeguros.accessor("certificadoUnoCS", {
         cell: (info) => (
-                <div className="truncate line-clamp-3 text-center w-[200px]">
-                    <p className="text-[12px]">{info.row.original.certificadoUnoCS}</p>
+          <>
+          {
+            info.row.original.idTipoSolicitudSeg==18018
+              ? <div className="truncate line-clamp-2 text-center w-[200px]">
+                    <h6 className="text-[12px]">{info.row.original.certificadoUnoCS}</h6>
+                    <p className="text-[12px]">{info.row.original.nomUsuario}</p>
+                </div>
+              : <div className="truncate line-clamp-3 text-center w-[200px]">
+                    <h6 className="text-[12px]">{info.row.original.certificadoUnoCS}</h6>
                     <p className="text-[12px]">{info.row.original.nomUsuario}</p>
                     <p className="text-[12px]">Vendido a: {info.row.original.cuotaAsignadaClienteSeg}</p>
                 </div>
+          }
+          </>                
         ),
         header: () => <div className="truncate line-clamp-3 w-[200px] text-[12px]">Certificado</div>,
       }),
@@ -170,45 +180,52 @@ function page() {
                   <Icon icon='ic:outline-error' className="text-base me-1" width={20} />
                 </button>
               : <>
-                  {
-                    info.row.original.facturaCS
-                      ? <button
-                            /* onClick={() => openVistaPrevioSeguro(info.getValue())} */
-                            className="hover:text-orange-500 mr-2"
-                            title="XML"
-                          >
-                            <Icon icon='mdi:file-code' className="text-base me-1" width={20} />
-                          </button>
-                      : <button
-                          disabled
-                          className="mr-2"
-                          title="XML"
-                        >
-                          <Icon icon='mdi:file-code' className="text-base me-1" width={20} />
-                        </button>
-                  }
+                  <button //BOTON DESCARGAR XML
+                    onClick={() => descargarFacturaXml(info.row.original.idFacturaCS)}
+                    className="hover:text-orange-500 mr-2"
+                    title="Descargar XML"
+                    disabled={info.row.original.facturaCS ? false : true}
+                  >
+                    <Icon icon='mdi:file-code' className="text-base me-1" width={20} />
+                  </button>
+
+                  <button
+                    onClick={()=>{
+                      descargarFacturaPdf(info.row.original.idFacturaCS);
+                    }}
+                    className="hover:text-amber-500 mr-2"
+                    title="Descargar factura"
+                    disabled={info.row.original.facturaCS ? false : true}
+                  >
+                    <Icon icon='mdi:file-pdf' className="text-base me-1" width={20} />
+                  </button>
 
                   {
                     info.row.original.facturaCS
-                      ? <button
-                          /* onClick={()=>{
-                            openModalDetalles(info.getValue());
-                          }} */
-                          className="hover:text-amber-500 mr-2"
-                          title="Factura"
+                      ? null
+                      : <>
+                        {/* <button //FACTURAR
+                          onClick={()=>{
+                            openModalFacturar(info.row.original.idSeguroCS);
+                          }} 
+                          className="hover:text-success mr-2"
+                          title="Generar factura"
                         >
-                          <Icon icon='mdi:file-pdf' className="text-base me-1" width={20} />
-                        </button>
-                      : <button
-                          disabled
-                          className="mr-2"
-                          title="Factura"
+                          <Icon icon='ic:baseline-folder-zip' className="text-base me-1" width={20} />
+                        </button>  */}
+
+                        <button //ELIMINAR CERTIFICADO
+                          onClick={() =>openDeleteModal(info.getValue())}
+                          className="hover:text-error"
+                          title="Eliminar"
                         >
-                          <Icon icon='mdi:file-pdf' className="text-base me-1" width={20} />
+                          <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={20} />
                         </button>
+                      </>
+                      
                   }
                 
-                  {
+                  {/* { NO SE USA
                     info.row.original.idTipoSolicitudSeg<3
                     ? <>
                       {
@@ -280,32 +297,8 @@ function page() {
                       <Icon icon='ic:baseline-upload' className="text-base me-1" width={20} />
                     </button>
                     : null
-                  }
+                  } */}
 
-                  {
-                    info.row.original.facturaCS
-                      ? null
-                      : <>
-                        {/* <button
-                          onClick={()=>{
-                            openModalFacturar(info.row.original.idSeguroCS);
-                          }} 
-                          className="hover:text-success mr-2"
-                          title="Generar factura"
-                        >
-                          <Icon icon='ic:baseline-folder-zip' className="text-base me-1" width={20} />
-                        </button> */}
-
-                        <button
-                          onClick={() =>openDeleteModal(info.getValue())}
-                          className="hover:text-error"
-                          title="Eliminar"
-                        >
-                          <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={20} />
-                        </button>
-                      </>
-                      
-                  }
                 </>
           }
             
@@ -531,12 +524,12 @@ function page() {
                 seguroDetalle?.idEstatusSeg===0
                   ? 'NUEVA'
                   : seguroDetalle?.idEstatusSeg===1
-                    ? 'EN PROCESO'
+                    ? 'NUEVA'
                     : seguroDetalle?.idEstatusSeg===2
                       ? 'CERTIFICADO EMITIDO'
                       : seguroDetalle?.idEstatusSeg===3
-                        ? 'FACTURADO'
-                        : 'EXCLUIDO'
+                        ? 'CALCULADO'
+                        : 'FACTURADO'
               }</label>
             </div>
           </div>
@@ -816,6 +809,8 @@ function page() {
           <span className="ms-2 font-medium">{alert.message}</span>
         </Alert>
       )}
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
     </>
   );
 }

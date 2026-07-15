@@ -9,7 +9,7 @@ const nextConfig = {
         hostname: 'sacseguros.cloud',
         port: '4000',
         pathname: '/uploads/**',
-      }, 
+      },  
       /* {
         protocol: 'http',
         hostname: 'localhost',

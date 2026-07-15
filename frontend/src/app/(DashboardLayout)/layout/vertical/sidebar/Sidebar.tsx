@@ -34,6 +34,12 @@ const rol:{ [key: number]: any } = {
       {
       heading: "SAC - Seguros",
       children: [
+        {
+          name: "Inicio",
+          id: uniqueId(),
+          icon: "ic:baseline-home",
+          url: "/",
+        },
         /* {
           name: "Dashboard",
           id: uniqueId(),
@@ -249,6 +255,12 @@ const rol:{ [key: number]: any } = {
       heading: "SAC - Seguros",
       children: [
         {
+          name: "Inicio",
+          id: uniqueId(),
+          icon: "ic:baseline-home",
+          url: "/",
+        },
+        {
           name: "Seguros",
           id: uniqueId(),
           icon: "solar:document-add-bold",
@@ -415,6 +427,12 @@ const rol:{ [key: number]: any } = {
       heading: "SAC - Seguros",
       children: [
         {
+          name: "Inicio",
+          id: uniqueId(),
+          icon: "ic:baseline-home",
+          url: "/",
+        },
+        {
           name: "Seguros",
           id: uniqueId(),
           icon: "solar:document-add-bold",
@@ -446,6 +464,12 @@ const rol:{ [key: number]: any } = {
       {
       heading: "SAC - Seguros",
       children: [
+        {
+          name: "Inicio",
+          id: uniqueId(),
+          icon: "ic:baseline-home",
+          url: "/",
+        },
         /* {
           name: "Dashboard",
           id: uniqueId(),
@@ -665,7 +689,7 @@ const SidebarLayout = () => {
 
   if(!userNew){
     redirect('/auth/login');
-  }
+  } 
 
   const SidebarContent: MenuItem[] = rol[userNew.idPerfilU]; 
 

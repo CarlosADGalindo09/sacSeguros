@@ -8,7 +8,6 @@ import { redirect } from "next/navigation";
 import { useSessionStore } from "../context"; 
 import { host } from '@/app/(DashboardLayout)/host.constants';
 
-
 const AuthLogin = () => {
   const [error, setError] = useState("");
   /* const [user, setUser] = useState(""); */

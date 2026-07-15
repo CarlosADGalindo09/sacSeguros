@@ -150,6 +150,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 costoContenedorSecoSafeC:formCliente.costoContenedorSecoSafeC || 0,
                 costoContenedorRefrigeradoSafeC:formCliente.costoContenedorRefrigeradoSafeC || 0,
                 costoContenedorIsotanqueSafeC:formCliente.costoContenedorIsotanqueSafeC || 0,
+                costoMinimoSafeLinkC:formCliente.costoMinimoSafeLinkC || 0,
                 defaultC:true,
                 idUsuarioC:0
             };
@@ -192,6 +193,7 @@ export const useClienteStore=create<ClienteStore>((set)=>({
                 costoContenedorSecoSafeC:formCliente.costoContenedorSecoSafeC || 0,
                 costoContenedorRefrigeradoSafeC:formCliente.costoContenedorRefrigeradoSafeC || 0,
                 costoContenedorIsotanqueSafeC:formCliente.costoContenedorIsotanqueSafeC || 0,
+                costoMinimoSafeLinkC:formCliente.costoMinimoSafeLinkC || 0,
             };
             const response = await axios.patch<tipoDataCliente>(`${host.secret}/clientes/${id}`,updateCliente,{withCredentials:true});
             set((state)=>({

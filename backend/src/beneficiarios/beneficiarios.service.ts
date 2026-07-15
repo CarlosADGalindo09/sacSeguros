@@ -16,17 +16,7 @@ export class BeneficiariosService {
         @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
 
   async create(beneficiario: CreateBeneficiariosDto,idUsuarioReq:number) {
-    const emailExist= await this.beneficiariosRepository.findOne({
-      where:{
-        correoB:beneficiario.correoB,
-        idEstatusB:1
-      }
-    });
-
-    if(emailExist){
-      throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 404
-    }
-
+    
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
 
     if(usuarioFound?.idPerfilU===3){
@@ -59,18 +49,7 @@ export class BeneficiariosService {
   }
 
   async update(id: number, beneficiario: UpdateBeneficiariosDto,idUsuarioReq:number) {
-    const emailExist= await this.beneficiariosRepository.findOne({
-      where:{
-        correoB:beneficiario.correoB,
-        idEstadoB:1,
-        idBeneficiario: Not(id)
-      }
-    });
-
-    if(emailExist){
-      throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 404
-    }
-
+    
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
 
     if(usuarioFound?.idPerfilU===3){

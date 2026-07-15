@@ -577,6 +577,11 @@ function page() {
       }
   }, [alert, clearAlert]);
 
+  //PRUEBA
+  /* useEffect(() => {
+      loginSicofi()
+  }, []); */
+
   const botones = [
     {
       visible: userNew.btnCargaSafeLinkU == 1,

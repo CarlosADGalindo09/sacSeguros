@@ -35,17 +35,6 @@ export class ClientesService {
       throw new HttpException('El RFC ya existe', HttpStatus.CONFLICT);//codigo 404
     }
 
-    const emailExist= await this.clientesRepository.findOne({
-      where:{
-        correoC:clientes.correoC,
-        idEstatusC:1
-      }
-    });
-
-    if(emailExist){
-      throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 404
-    }
-
     const newCliente= this.clientesRepository.create(clientes);
     const clienteSave=await this.clientesRepository.save(newCliente);
 
@@ -102,18 +91,6 @@ export class ClientesService {
 
     if(rfcExist){
       throw new HttpException('El RFC ya existe', HttpStatus.CONFLICT);//codigo 404
-    }
-
-    const emailExist= await this.clientesRepository.findOne({
-      where:{
-        correoC:clientes.correoC,
-        idEstatusC:1,
-        idCliente: Not(id)
-      }
-    });
-
-    if(emailExist){
-      throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 404
     }
     
     const clienteFound=await this.clientesRepository.findOne({

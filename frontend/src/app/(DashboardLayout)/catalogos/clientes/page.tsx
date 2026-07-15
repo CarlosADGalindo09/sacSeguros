@@ -29,6 +29,7 @@ import { Omit } from "lodash";
 import { redirect } from "next/navigation";
 import { useSessionStore } from "@/app/auth/context";
 const columnasClientes = createColumnHelper<tipoDataCliente>();
+import { HiOutlineBuildingOffice2, HiOutlineUser, HiOutlineEnvelope } from "react-icons/hi2";
 
 const statusOptions:{ [key: number]: string } = {
    1: "Activo",
@@ -71,66 +72,74 @@ function page() {
   const columns = [
     columnasClientes.accessor("nomClienteBase", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className={` min-w-[150px]`}>
+            <p className="text-[11px]">{info.getValue()}</p>
+        </div>
       ),
-      header: () => <span>Cliente base</span>,
+      header: () => <div className="min-w-[150px] text-[13px]">Cliente base</div>,
     }),
     columnasClientes.accessor("nomCliente", {
       cell: (info) => (
-        <div className="truncate line-clamp-3 max-w-30">
-            <h6 className="text-base">{info.row.original.nomCliente}</h6>
-            <p className="text-sm ">Cuota básica 
-              {Number(info.row.original.calculoCuotaBasica)==1 ? '(default)' : ''}:
+        <div className={`min-w-[100px]`}>
+            <h6 className="text-[11px]">{info.row.original.nomCliente}</h6>
+            <p className="text-[11px]">{info.row.original.rfcC}</p>
+        </div>
+      ),
+      header: () => <div className="min-w-[100px] text-[13px]">Clientes</div>,
+    }),
+    columnasClientes.accessor("calculoCuotaBasica", {
+      cell: (info) => (
+        <div className={` min-w-[100px]`}>
+          <p className="text-[11px]">Cuota básica 
+              {Number(info.row.original.calculoCuotaBasica)==1 ? ' (default): ' : ': '}
               {info.row.original.cuotaBasicaNormalC}
             </p>
-            <p className="text-sm ">Cuota todo riesgo 
-              {Number(info.row.original.calculoCuotaBasica)==0 ? '(default)' : ''}:
+            <p className="text-[11px]">Cuota todo riesgo 
+              {Number(info.row.original.calculoCuotaBasica)==0 ? ' (default): ' : ': '}
               {info.row.original.cuotaTodoRiesgoNormalC}
             </p>
         </div>
       ),
-      header: () => <span>Cliente</span>,
-    }),
-    columnasClientes.accessor("rfcC", {
-      cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
-      ),
-      header: () => <span>RFC</span>,
+      header: () => <div className="min-w-[100px] text-[13px]">Cuotas</div>,
     }),
     columnasClientes.accessor("correoC", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className={` min-w-[100px]`}>
+          <p className="text-[12px]">{info.getValue()}</p>
+        </div>
       ),
-      header: () => <span>Correo</span>,
+      header: () => <div className="min-w-[100px] text-[13px]">Correo</div>,
     }),
     columnasClientes.accessor("idEstatusC", {
       cell: (info:any) => (
-        <Badge
-          color={`light${statusColorMapping[info.getValue()]}`}
-          className="capitalize"
-        >
-          {`${statusOptions[info.getValue()]}`} 
-        </Badge>
+        <div className={`min-w-[100px] flex justify-center`}>
+          <Badge
+            color={`light${statusColorMapping[info.getValue()]}`}
+            className="capitalize"
+          >
+            {`${statusOptions[info.getValue()]}`} 
+          </Badge>
+        </div>
       ),
-      header: () => <span>Estatus</span>,
+      header: () => <div className="min-w-[100px] text-[13px]">Estatus</div>,
     }),
     columnasClientes.accessor("idCliente", {
       cell: (info:any) => (
         <>
+        <div className={'flex flex-wrap items-center justify-center gap-1 w-[150px]'}>
           {/* BOTON BLOQUEAR CLIENTE */}
-          <button
-              onClick={() =>{openDeleteModal(info.getValue(),2)}}
-              className={info.row.original.idEstatusC==2 ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
-              title="Bloquear cliente"
-          >
-              <Icon icon='ic:baseline-do-disturb-alt' className="text-base me-1" width={24} />
-          </button>
+          {
+            userNew.idPerfilU!=3
+              ? <button
+                  onClick={() =>{openDeleteModal(info.getValue(),2)}}
+                  className={info.row.original.idEstatusC==2 ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
+                  title="Bloquear cliente"
+              >
+                  <Icon icon='ic:baseline-do-disturb-alt' className="text-base me-1" width={24} />
+              </button>
+              : null
+          }
+          
           <button
             onClick={()=>{
               openModalDetalles(info.getValue());
@@ -158,9 +167,10 @@ function page() {
           >
             <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
           </button>
+        </div>
         </>
       ),
-      header: () => <span>Acciones</span>,
+      header: () => <div className={'w-[150px] text-[13px] text-center'}>Acciones</div>,
     }),
   ]; 
 
@@ -169,7 +179,23 @@ function page() {
       return clientes.filter(item => {
           return Object.keys(filters).every(key => {
               const filterValue = filters[key].toLowerCase();
-              return (item[key as keyof tipoDataCliente]?.toLowerCase().includes(filterValue)) || false;
+
+              if (!filterValue) return true;
+
+              if(key === "nomClienteBase"){
+                  return (
+                  item.nomClienteBase?.toLowerCase().includes(filterValue)
+                  );
+              }else if(key === "nomCliente"){
+                  return (
+                  item.nomCliente?.toLowerCase().includes(filterValue) ||
+                  item.rfcC?.toLowerCase().includes(filterValue)
+                  );
+              }else if(key === "correoC"){
+                  return (
+                  item.correoC?.toLowerCase().includes(filterValue)
+                  );
+              }
           });
       });
   }, [clientes, filters]); 
@@ -305,70 +331,66 @@ function page() {
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      <TitleIconCard title="Clientes" onDownload={handleDownload}>
-        <div className="border rounded-md border-ld overflow-hidden">
-            <div className="p-4">
-                {/* Filtering Inputs */}
-                <div className="flex sm:flex-row flex-col gap-6   mb-4">
+      {/* <TitleIconCard title="Clientes" onDownload={handleDownload}> */}
+        <div className="border rounded-xl border-ld overflow-hidden bg-white shadow-sm">
+          <div className="flex justify-between items-center border-b border-ld px-6 py-4">
+            <h5 className="text-xl font-semibold">Clientes</h5>
+          </div>
+          
+          <div className="p-5 bg-gray-100 border-b">
+              {/* Filtering Inputs */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                     <div className="w-full">
-                        <input
-                            id="nomClienteBase"
-                            type="text"
-                            name="nomClienteBase"
-                            placeholder="Buscar por el cliente base"
-                            value={filters.nomClienteBase}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomClienteBase: e.target.value }))}
-                            className="form-control-input"
+                      <input
+                          id="nomClienteBase"
+                          type="text"
+                          name="nomClienteBase"
+                          placeholder="Cliente base"
+                          value={filters.nomClienteBase}
+                          onChange={(e) => setFilters(prev => ({ ...prev, nomClienteBase: e.target.value }))}
+                          className="form-control-input"
 
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="nomCliente"
-                            type="text"
-                            name="nomCliente"
-                            placeholder="Buscar por el cliente"
-                            value={filters.nomCliente}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomCliente: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="rfcCliente"
-                            type="text"
-                            name="rfcCliente"
-                            placeholder="Buscar por el RFC"
-                            value={filters.rfcC}
-                            onChange={(e) => setFilters(prev => ({ ...prev, rfcC: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="correoC"
-                            type="text"
-                            name="correoC"
-                            placeholder="Buscar por el correo"
-                            value={filters.correoC}
-                            onChange={(e) => setFilters(prev => ({ ...prev, correoC: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                </div>
-            </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
+                      />
+                  </div>
+                  <div className="w-full">
+                      <input
+                          id="nomCliente"
+                          type="text"
+                          name="nomCliente"
+                          placeholder="Cliente/RFC"
+                          value={filters.nomCliente}
+                          onChange={(e) => setFilters(prev => ({ ...prev, nomCliente: e.target.value }))}
+                          className="form-control-input"
+                      />
+                  </div>
+                  <div className="w-full">
+                      <input
+                          id="correoC"
+                          type="text"
+                          name="correoC"
+                          placeholder="Correo electrónico"
+                          value={filters.correoC}
+                          onChange={(e) => setFilters(prev => ({ ...prev, correoC: e.target.value }))}
+                          className="form-control-input"
+                      />
+                  </div>
+              </div>
+          </div>
+          <div className="overflow-x-auto relative max-w-full">
+            <table className="w-max table-auto">
               <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
                       <th
                         key={header.id}
-                        className="text- text-ld font-semibold py-3 text-left border-b border-ld px-4 py-3"
+                        className={`text-base text-ld font-semibold text-center border-b border-ld px-2 py-3 
+                          ${
+                            header.column.id === "idCliente"
+                              ? "sticky right-0 bg-white z-0 border-l"
+                              : ""
+                          }`
+                        }
                       >
                         {header.isPlaceholder
                           ? null
@@ -385,7 +407,14 @@ function page() {
                 {table.getRowModel().rows.map((row) => (
                   <tr key={row.id}>
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="whitespace-nowrap py-3 px-4">
+                      <td key={cell.id} className={`
+                        whitespace-nowrap px-2
+                        ${
+                          cell.column.id === "idCliente"
+                            ? "sticky right-0 bg-white z-0 border-l"
+                            : ""
+                        }
+                      `}>
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()
@@ -407,7 +436,7 @@ function page() {
               </h1>
             </div>
             <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-             
+              
               <div className="sm:flex items-center gap-2">
                 <div className="flex ">
                   <h2 className="text-gray-700 pe-1">Pagina</h2>
@@ -485,7 +514,7 @@ function page() {
             </div>
           </div>
         </div>
-      </TitleIconCard>
+      {/* </TitleIconCard> */}
 
       {/* BOTON AGREGAR REGISTRO */}
       <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >

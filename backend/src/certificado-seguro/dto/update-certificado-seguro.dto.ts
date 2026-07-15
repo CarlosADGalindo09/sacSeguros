@@ -19,15 +19,12 @@ export class UpdateCertificadoSeguroDto {
 
     @IsOptional()
     urlArchivoTresCS?:string;
+
+    @IsOptional()
+    idFacturaCS?:number;
     
     @IsOptional()
     facturaCS?:string;
-    
-    @IsOptional()
-    urlFacturaCS?:string;
-    
-    @IsOptional()
-    urlXmlCS?:string;
 
     @IsOptional()
     motivoCS?:string;

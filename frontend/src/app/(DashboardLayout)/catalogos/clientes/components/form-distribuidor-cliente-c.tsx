@@ -132,7 +132,7 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
 
         {/* MODAL PARA AGREGAR O EDITAR */}
         <Modal show={isModalOpenDistribuidores} size="4xl" onClose={closeModal} >
-            <Modal.Header className="pb-0">{'Agregar un cliente base'}</Modal.Header>
+            <Modal.Header className="pb-0">{'Agregar un distribuidor'}</Modal.Header>
             <Modal.Body>
             <FormDistribuidor onClose={closeModal} />
             </Modal.Body>

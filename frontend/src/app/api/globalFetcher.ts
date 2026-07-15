@@ -98,4 +98,13 @@ const formatToDateTime=(dateString:any)=>{
   }
 }
 
-export {getAxios,postAxios,putAxios,deleteAxios,patchAxios,formatearComoPesos,formatearComoPesosTipoCambio,formatToDate,formatToDateMysql,formatToTime,formatToDateTime}
+const formatToDateTimeMysql=(dateString:any)=>{
+  try {
+    const date= new Date(dateString);
+    return format(date,'yyyy-MM-dd HH:mm:ss',{locale:es});
+  } catch (error) {
+    return 'Fechainvalida';
+  }
+}
+
+export {getAxios,postAxios,putAxios,deleteAxios,patchAxios,formatearComoPesos,formatearComoPesosTipoCambio,formatToDate,formatToDateMysql,formatToTime,formatToDateTime,formatToDateTimeMysql}

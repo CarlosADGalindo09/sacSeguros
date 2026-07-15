@@ -1,6 +1,7 @@
 export interface tipoDataCertificadoSeguro {
     idCertificadoSeguro?:number
     idSeguroCS?:number 
+    idTipoSolicitudSeg?:number 
     cuotaAsignadaClienteSeg?:number
     idUsuarioCS?:number
     nomUsuario?:string
@@ -13,9 +14,8 @@ export interface tipoDataCertificadoSeguro {
     certificadoTresCS?:string
     archivoTresCS?:File | null
     urlArchivoTresCS?:string
+    idFacturaCS?:number
     facturaCS?:string
-    urlFacturaCS?:string
-    urlXlmCS?:string
     motivoCS?:string
     fechaSubioCertificadoCS?:string
     fechaAltaCS?:string

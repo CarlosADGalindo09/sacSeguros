@@ -73,6 +73,9 @@ export class Cotizaciones {
     
     @Column({ type:"float",nullable:true})
     calcularContenedorIsotanqueCot!:number | null
+    
+    @Column({ type:"float",nullable:true})
+    cuotaVisibleCot!:number | null
 
     @Column({type:"int",default:0})
     idSeguroUtilizadoCot!:number

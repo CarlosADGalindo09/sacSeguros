@@ -47,10 +47,12 @@ export class CertificadoSeguroService {
   async findAllByIdSeguro(idSeguro: number) {
     const certificadosFound = await this.certificadoSeguroRepository.query(`SELECT *,cuotaAsignadaClienteSeg,nomUsuario FROM certificado_seguro LEFT JOIN seguros ON certificado_seguro.idSeguroCS=seguros.idSeguro LEFT JOIN usuarios ON certificado_seguro.idUsuarioCS=usuarios.idUsuario WHERE idSeguroCS=${idSeguro}`);
 
-    return certificadosFound.map(certificado => ({
+    return certificadosFound
+
+    /* return certificadosFound.map(certificado => ({
       ...certificado,
       urlArchivoUnoCS:`${process.env.HOST_BACKEND}${certificado.urlArchivoUnoCS}`
-    }));
+    })); */
   }
 
   async findOneCertificado(certificado: string) {

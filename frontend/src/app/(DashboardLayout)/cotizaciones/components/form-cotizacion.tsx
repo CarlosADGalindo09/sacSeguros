@@ -89,6 +89,14 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
     const [calcularContenedorRefrigeradoCot,setCalcularContenedorRefrigeradoCot]=useState(cotizacionToEdit?.calcularContenedorRefrigeradoCot || -1)
     const [calcularContenedorIsotanqueCot,setCalcularContenedorIsotanqueCot]=useState(cotizacionToEdit?.calcularContenedorIsotanqueCot || -1)
     const [porDefault,setPorDefault]=useState(false)
+    const [cuotaVisibleCot,setcuotaVisibleCot]=useState(1)
+    const [cuotaVisibleVar,setcuotaVisibleVar]=useState(
+        cotizacionToEdit?.cuotaVisibleCot 
+            ? cotizacionToEdit?.cuotaVisibleCot==1
+                ? false
+                :true
+            : false
+    )
 
     const [isVisibleCarga,setIsVisibleCarga] = useState(
         cotizacionToEdit?.idTipoCotizacionCot 
@@ -107,11 +115,19 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                 ? true
                 : false 
         : false
-    )
+    )    
 
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
-    const handleValoresPorDefault = (valor:Boolean) => {
+    const handleCuotaVisible = (valor:boolean) => {
+        setcuotaVisibleVar(valor)
+
+        const isVisible = !valor ? 1 : 2
+
+        setcuotaVisibleCot(isVisible)
+    }
+
+    const handleValoresPorDefault = (valor:boolean) => {
         setPorDefault(Boolean(valor))
 
         if(valor){
@@ -250,14 +266,8 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
         }else if(!contactoCot.trim()){
             error.contactoCotErr = "Campo obligatorio";
             setErrorMessages(error);
-        }else if(!telefonoContactoCot.trim()){
-            error.telefonoContactoCotErr = "Campo obligatorio";
-            setErrorMessages(error);
-        }else if(telefonoContactoCot.length<10){
-            error.telefonoContactoCotErr = "Campo obligatorio";
-            setErrorMessages(error);
-        }else if(!correoContactoCot.trim()){
-            error.correoContactoCotErr = "Campo obligatorio";
+        }else if(telefonoContactoCot && telefonoContactoCot.length<10){
+            error.telefonoContactoCotErr = "Le faltan caracteres";
             setErrorMessages(error);
         }else if(!mercanciaCot.trim() && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
             error.mercanciaCotErr = "Campo obligatorio";
@@ -274,10 +284,10 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
         }else if(sobredimensionadaCot=='-1' && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
             error.sobredimensionadaCotErr = "Campo obligatorio";
             setErrorMessages(error);
-        }else if(Number(sumaAseguradaCot)<0 && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(Number(sumaAseguradaCot)<0 && idTipoCotizacionCot==1){
             error.sumaAseguradaCotErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        }else if(!sumaAseguradaCot && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(!sumaAseguradaCot && idTipoCotizacionCot==1){
             error.sumaAseguradaCotErr = "Campo obligatorio";
             setErrorMessages(error);
         }else if(Number(cuotaSeguroCot)<0 && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
@@ -286,22 +296,22 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
         }else if(!cuotaSeguroCot && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
             error.cuotaSeguroCotErr = "Campo obligatorio";
             setErrorMessages(error);
-        }else if(Number(costoSeguroCot)<0 && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(Number(costoSeguroCot)<0 && idTipoCotizacionCot==1){
             error.costoSeguroCotErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        }else if(!costoSeguroCot && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(!costoSeguroCot && idTipoCotizacionCot==1){
             error.costoSeguroCotErr = "Campo obligatorio";
             setErrorMessages(error);
-        }else if(Number(ivaSeguroCot)<0 && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(Number(ivaSeguroCot)<0 && idTipoCotizacionCot==1){
             error.ivaSeguroCotErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        }else if(!ivaSeguroCot && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(!ivaSeguroCot && idTipoCotizacionCot==1){
             error.ivaSeguroCotErr = "Campo obligatorio";
             setErrorMessages(error);
-        }else if(Number(costoTotalSeguroCot)<0 && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(Number(costoTotalSeguroCot)<0 && idTipoCotizacionCot==1){
             error.costoTotalSeguroCotErr = "No puede ser menor a 0";
             setErrorMessages(error);
-        }else if(!costoTotalSeguroCot && (idTipoCotizacionCot==1 || idTipoCotizacionCot==3)){
+        }else if(!costoTotalSeguroCot && idTipoCotizacionCot==1){
             error.costoTotalSeguroCotErr = "Campo obligatorio";
             setErrorMessages(error);
         }else if(Number(costoContenedorSecoCot)<0 && (idTipoCotizacionCot==2 || idTipoCotizacionCot==3)){
@@ -377,7 +387,8 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                     cuotaSeguroCot,
                     costoSeguroCot,
                     ivaSeguroCot,
-                    costoTotalSeguroCot
+                    costoTotalSeguroCot,
+                    cuotaVisibleCot
                 }
             }else if(idTipoCotizacionCot==2){
                 formCotizacion = {
@@ -403,20 +414,17 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                     monedaCot,
                     estadoMercanciaCot, 
                     sobredimensionadaCot, 
-                    sumaAseguradaCot,
                     contactoCot,
                     telefonoContactoCot,
                     correoContactoCot,
                     cuotaSeguroCot,
-                    costoSeguroCot,
-                    ivaSeguroCot,
-                    costoTotalSeguroCot,
                     costoContenedorSecoCot,
                     costoContenedorRefrigeradoCot,
                     costoContenedorIsotanqueCot,
                     calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot,
+                    cuotaVisibleCot
                 }
 
             }
@@ -474,7 +482,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
 
                     <div className="md:col-span-4 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Teléfono:
+                            Teléfono:
                         </label>
                         <TextInput
                             name="telefonoContactoCot"
@@ -483,14 +491,13 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                             onChange={(e)=>setTelefonoContactoCot(e.target.value)}
                             value={telefonoContactoCot}
                             maxLength={10}
-                            required
                         />
                         <span className="text-red-500">{errorMessages.telefonoContactoCotErr}</span>
                     </div>
 
                     <div className="md:col-span-8 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Correo electrónico:
+                            Correo electrónico:
                         </label>
                         <TextInput
                             name="correoContactoCot"
@@ -499,7 +506,6 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                             onChange={(e)=>setCorreoContactoCot(e.target.value.toUpperCase())}
                             value={correoContactoCot}
                             maxLength={100}
-                            required
                         />
                         <span className="text-red-500">{errorMessages.correoContactoCotErr}</span>
                     </div>
@@ -616,7 +622,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                                     <span className="text-red-500">{errorMessages.sobredimensionadaCotErr}</span>
                                 </div>
                                 
-                                <div className="md:col-span-4 col-span-12">
+                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : 'md:col-span-4 col-span-12'}>
                                     <label htmlFor="" className="mb-2 block capitalize text-black">
                                         <span className="text-red-500">*</span>Suma asegurada:
                                     </label>
@@ -646,6 +652,19 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                                 </div>
 
                                 <div className="md:col-span-4 col-span-12">
+                                    <div className="flex items-center space-x-2 pt-9">
+                                        <Checkbox 
+                                            id="mostrarCuota" 
+                                            onChange={(e)=>handleCuotaVisible(e.target.checked)}
+                                            checked={cuotaVisibleVar}
+                                        />
+                                        <label htmlFor="mostrarCuota" className="text-ld">
+                                        No mostrar cuota en cotización
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : "md:col-span-4 col-span-12"}>
                                     <label htmlFor="" className="mb-2 block capitalize text-black">
                                         <span className="text-red-500">*</span>Costo del seguro:
                                     </label>
@@ -659,7 +678,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                                     <span className="text-red-500">{errorMessages.costoSeguroCotErr}</span>
                                 </div>
 
-                                <div className="md:col-span-4 col-span-12">
+                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : "md:col-span-4 col-span-12"}>
                                     <label htmlFor="" className="mb-2 block capitalize text-black">
                                         <span className="text-red-500">*</span>IVA:
                                     </label>
@@ -673,7 +692,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                                     <span className="text-red-500">{errorMessages.ivaSeguroCotErr}</span>
                                 </div>
 
-                                <div className="md:col-span-4 col-span-12">
+                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : "md:col-span-4 col-span-12"}>
                                     <label htmlFor="" className="mb-2 block capitalize text-black">
                                         <span className="text-red-500">*</span>Costo total seguro:
                                     </label>
@@ -693,7 +712,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                     {
                         isVisibleContenedor
                         ? <>
-                            <div className="md:col-span-6 col-span-12">
+                            <div className="md:col-span-4 col-span-12">
                                 <div className="flex items-center space-x-2 pt-9">
                                     <Checkbox 
                                         id="porDefault" 

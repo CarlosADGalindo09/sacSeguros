@@ -131,6 +131,7 @@ function List() {
                 onClick={() =>openDeleteModal(info.getValue(),2)}
                 className="hover:text-success mr-2"
                 title="Enviar por email"
+                disabled={info.row.original.correoContactoCot ? false : true}
             >
                 <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={24} />
             </button>

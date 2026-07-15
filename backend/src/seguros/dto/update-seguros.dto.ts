@@ -260,6 +260,9 @@ export class UpdateSegurosDto {
     @IsOptional()  
     cuotaAsignadaClienteSeg!:number 
     
+    @IsOptional()  
+    isCuotaMinimaSeg!:number 
+    
     @IsOptional() 
     costoPrimaCobradaSinIvaSeg!:number 
 
@@ -310,6 +313,9 @@ export class UpdateSegurosDto {
 
     @IsOptional() 
     numSeguridadSafeLinkSeg!:string
+    
+    @IsOptional() 
+    fechaCertificadoSeg!:string
 
     @IsOptional()
     idCertificadoSeg!:number

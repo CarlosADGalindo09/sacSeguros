@@ -95,7 +95,7 @@ function page() {
         <>
         {
           info.row.original.idPerfilU===1
-            ? userNew.idPerfilU===1
+            ? userNew.idPerfilU===1 || userNew.idPerfilU===4
                 ? <>
                   <button
                     onClick={()=>{
@@ -125,34 +125,65 @@ function page() {
                   }
                 </>
                 : 'Sin acciones'
-            : <>
-              <button
-                onClick={()=>{
-                  openEditModal(info.getValue());
-                }}
-                className="hover:text-primary mr-2"
-                title="Editar"
-              >
-                <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
-              </button>
+            : info.row.original.idPerfilU===4
+                ? userNew.idPerfilU===4
+                    ? <>
+                      <button
+                        onClick={()=>{
+                          openEditModal(info.getValue());
+                        }}
+                        className="hover:text-primary mr-2"
+                        title="Editar"
+                      >
+                        <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
+                      </button>
 
-              {info.row.original.idEstatusU==1
-                ? <button
-                    onClick={() =>openDeleteModal(info.getValue())}
-                    className="hover:text-error"
-                    title="Desactivar"
+                      {info.row.original.idEstatusU==1
+                        ? <button
+                            onClick={() =>openDeleteModal(info.getValue())}
+                            className="hover:text-error"
+                            title="Desactivar"
+                          >
+                            <Icon icon='ic:baseline-thumb-down-alt' className="text-base me-1" width={24} />
+                          </button>
+                        : <button
+                            onClick={() =>openDeleteModal(info.getValue())}
+                            className="hover:text-success"
+                            title="Activar"
+                          >
+                            <Icon icon='ic:baseline-thumb-up-alt' className="text-base me-1" width={24} />
+                          </button>
+                      }
+                    </>
+                    : 'SIN ACCIONES'
+                : <>
+                  <button
+                    onClick={()=>{
+                      openEditModal(info.getValue());
+                    }}
+                    className="hover:text-primary mr-2"
+                    title="Editar"
                   >
-                    <Icon icon='ic:baseline-thumb-down-alt' className="text-base me-1" width={24} />
+                    <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
                   </button>
-                : <button
-                    onClick={() =>openDeleteModal(info.getValue())}
-                    className="hover:text-success"
-                    title="Activar"
-                  >
-                    <Icon icon='ic:baseline-thumb-up-alt' className="text-base me-1" width={24} />
-                  </button>
-              }
-            </>
+
+                  {info.row.original.idEstatusU==1
+                    ? <button
+                        onClick={() =>openDeleteModal(info.getValue())}
+                        className="hover:text-error"
+                        title="Desactivar"
+                      >
+                        <Icon icon='ic:baseline-thumb-down-alt' className="text-base me-1" width={24} />
+                      </button>
+                    : <button
+                        onClick={() =>openDeleteModal(info.getValue())}
+                        className="hover:text-success"
+                        title="Activar"
+                      >
+                        <Icon icon='ic:baseline-thumb-up-alt' className="text-base me-1" width={24} />
+                      </button>
+                  }
+                </>
         }
           
           

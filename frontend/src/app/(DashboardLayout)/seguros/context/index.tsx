@@ -22,7 +22,7 @@ import { tipoDataCodigoPostal } from '../../types/codigo-postal/type-codigo-post
 import { tipoDataRegimenFiscal } from '../../types/regimen-fiscal/type-regimen-fiscal';
 import { tipoDataFormaPago } from '../../types/forma-pago/type-forma-pago';
 import { tipoDataCertificadoSeguro } from '../../types/certificado-seguro/type-certificado-seguro';
-import { formatToDate, formatToDateMysql, formatToDateTime, formatToTime } from '@/app/api/globalFetcher';
+import { formatToDate, formatToDateMysql, formatToDateTime, formatToDateTimeMysql, formatToTime } from '@/app/api/globalFetcher';
 import { tipoDataTipoMercancia } from '../../types/tipo-mercancia/type-tipo-mercancia';
 import { tipoDataUbicacionBien } from '../../types/ubicaciones-bienes/type-ubicaciones-bienes';
 import { tipoDataUsuario } from '../../configuracion/usuarios/type/type-usuario';
@@ -43,174 +43,6 @@ interface Alert {
     message:string;
 }
 
-export interface FacturaCFDI {
-    serie: string;
-    folio: string;
-    fecha: string;
-    subtotal: number;
-    total: number;
-    moneda: string;
-    formaPago: string;
-    metodoPago: string;
-    lugarExpedicion: string;
-
-    emisor: {
-        rfc: string;
-        nombre: string;
-        regimenFiscal: string;
-    };
-
-    receptor: {
-        rfc: string;
-        nombre: string;
-        regimenFiscal: string;
-        usoCFDI: string;
-        domicilioFiscal: string;
-    };
-
-    conceptos: Array<{
-        claveProdServ: string;
-        cantidad: number;
-        claveUnidad: string;
-        unidad: string;
-        descripcion: string;
-        valorUnitario: number;
-        importe: number;
-        objetoImp: string;
-    }>;
-
-    uuid: string;
-    fechaTimbrado: string;
-    certificadoSAT: string;
-    certificadoEmisor: string;
-
-    selloCFDI: string;
-    selloSAT: string;
-    cadenaOriginal: string;
-
-    qrData: string;
-}
-
-export const parseCFDI = (xml: string): FacturaCFDI => {
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(xml, "text/xml");
-
-    const comprobante =
-        doc.getElementsByTagName("cfdi:Comprobante")[0] ||
-        doc.getElementsByTagName("Comprobante")[0];
-
-    const emisor =
-        doc.getElementsByTagName("cfdi:Emisor")[0] ||
-        doc.getElementsByTagName("Emisor")[0];
-
-    const receptor =
-        doc.getElementsByTagName("cfdi:Receptor")[0] ||
-        doc.getElementsByTagName("Receptor")[0];
-
-    const timbre =
-        doc.getElementsByTagName("tfd:TimbreFiscalDigital")[0] ||
-        doc.getElementsByTagName("TimbreFiscalDigital")[0];
-
-    const conceptosNodes = Array.from(
-        doc.getElementsByTagName("cfdi:Concepto").length
-            ? doc.getElementsByTagName("cfdi:Concepto")
-            : doc.getElementsByTagName("Concepto")
-    );
-
-    const conceptos = conceptosNodes.map((concepto) => ({
-        claveProdServ: concepto.getAttribute("ClaveProdServ") || "",
-        cantidad: Number(concepto.getAttribute("Cantidad") || 0),
-        claveUnidad: concepto.getAttribute("ClaveUnidad") || "",
-        unidad: concepto.getAttribute("Unidad") || "",
-        descripcion: concepto.getAttribute("Descripcion") || "",
-        valorUnitario: Number(concepto.getAttribute("ValorUnitario") || 0),
-        importe: Number(concepto.getAttribute("Importe") || 0),
-        objetoImp: concepto.getAttribute("ObjetoImp") || ""
-    }));
-
-    const uuid = timbre?.getAttribute("UUID") || "";
-
-    const selloCFDI =
-        timbre?.getAttribute("SelloCFD") || "";
-
-    const selloSAT =
-        timbre?.getAttribute("SelloSAT") || "";
-
-    const fechaTimbrado =
-        timbre?.getAttribute("FechaTimbrado") || "";
-
-    const certificadoSAT =
-        timbre?.getAttribute("NoCertificadoSAT") || "";
-
-    const certificadoEmisor =
-        comprobante?.getAttribute("NoCertificado") || "";
-
-    const total = Number(
-        comprobante?.getAttribute("Total") || 0
-    );
-
-    const rfcEmisor =
-        emisor?.getAttribute("Rfc") || "";
-
-    const rfcReceptor =
-        receptor?.getAttribute("Rfc") || "";
-
-    const ultimos8 =
-        selloCFDI.substring(
-            Math.max(0, selloCFDI.length - 8)
-        );
-
-    const cadenaOriginal =
-        `||1.1|${uuid}|${fechaTimbrado}|${selloCFDI}|${certificadoSAT}||`;
-
-    const qrData =
-        `https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=${uuid}&re=${rfcEmisor}&rr=${rfcReceptor}&tt=${total.toFixed(6)}&fe=${ultimos8}`;
-
-    return {
-        serie: comprobante?.getAttribute("Serie") || "",
-        folio: comprobante?.getAttribute("Folio") || "",
-        fecha: comprobante?.getAttribute("Fecha") || "",
-        subtotal: Number(comprobante?.getAttribute("SubTotal") || 0),
-        total,
-        moneda: comprobante?.getAttribute("Moneda") || "",
-        formaPago: comprobante?.getAttribute("FormaPago") || "",
-        metodoPago: comprobante?.getAttribute("MetodoPago") || "",
-        lugarExpedicion:
-            comprobante?.getAttribute("LugarExpedicion") || "",
-
-        emisor: {
-            rfc: rfcEmisor,
-            nombre: emisor?.getAttribute("Nombre") || "",
-            regimenFiscal:
-                emisor?.getAttribute("RegimenFiscal") || ""
-        },
-
-        receptor: {
-            rfc: rfcReceptor,
-            nombre: receptor?.getAttribute("Nombre") || "",
-            regimenFiscal:
-                receptor?.getAttribute("RegimenFiscalReceptor") || "",
-            usoCFDI:
-                receptor?.getAttribute("UsoCFDI") || "",
-            domicilioFiscal:
-                receptor?.getAttribute("DomicilioFiscalReceptor") || ""
-        },
-
-        conceptos,
-
-        uuid,
-        fechaTimbrado,
-        certificadoSAT,
-        certificadoEmisor,
-
-        selloCFDI,
-        selloSAT,
-        cadenaOriginal,
-
-        qrData
-    };
-};
 
 const now = new Date();
 
@@ -255,6 +87,8 @@ export type SeguroStore = {
     updateCertificadoSeguro:(id:number,formCertificadoSeguro: Omit<tipoDataCertificadoSeguro,'acciones'>) => Promise<void>;
     deleteCertificadoSeguro:(id:number,formCertificadoSeguro: Omit<tipoDataCertificadoSeguro,'acciones'>) => Promise<void>;
     messageNoAddCertificado:() => Promise<void>;
+    descargarFacturaPdf:(idFactura:number)=> Promise<void>;
+    descargarFacturaXml:(idFactura:number)=> Promise<void>;
 
     //SAFELINK
     loginSafeLinkPersonalSac: (idUsuario:number) => Promise<void>;
@@ -268,10 +102,7 @@ export type SeguroStore = {
     sendMailExcelCliente:(idSeguro:number)=> Promise<void>;
 
     //FACTURA
-    //LOGIN SICOFI
-    loginSicofi: () => Promise<void>;
-    tokenSicofi:string | null;
-    facturarSeguro:(formFactura:any,tokenSicofi:string) => Promise<void>;
+    facturarSeguro:(formFactura:any) => Promise<void>;
 
     //FORMAS DE PAGO
     getFormasPago:()=> Promise<void>;
@@ -468,6 +299,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
         });
     },
     getSeguro:async()=>{
+
         set({loading:true,error:null});
         try {
             const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/seguros`,{withCredentials:true});
@@ -690,7 +522,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             }
 
             //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
-            /* if (totalMilliseconds >= 0 && totalMilliseconds<=28800000 && usuarioFound.data.idPerfilU==3) {
+            if (totalMilliseconds >= 0 && totalMilliseconds<=28800000 && usuarioFound.data.idPerfilU==3) {
 
                 //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
                 const getAtributoMarineSafeLinkCarga = await axios.get(`${host.urlApiSafeLink}/findAtributoMarine`,{params:{
@@ -854,7 +686,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
                 }
             
-            } */
+            }
                     
             const addSeguroCarga={
                 idProveedorSeg:2,
@@ -928,18 +760,17 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idTipoSolicitudSeg:formSeguro.idTipoSolicitudSeg,
                 idAseguradoSeg:0,
                 idUsuarioSeg:0,
-                //idEstatusSeg: responseSafeLinkCarga?.data.data.id ? 1 : 0,
-                idEstatusSeg: 0,
+                idEstatusSeg: responseSafeLinkCarga?.data.data.id ? 1 : 0,
 
                 //SAFELINK
                 tipoCambioMxnSeg:tipoCambioMxnVar,
-                //idSeguroSafeLinkSeg:responseSafeLinkCarga?.data.data.id || null,
-                //numOperacionSafeLinkSeg:responseSafeLinkCarga?.data.data.no_operacion || null,
-                //numSeguridadSafeLinkSeg:responseSafeLinkCarga?.data.data.no_seguridad || null,
+                idSeguroSafeLinkSeg:responseSafeLinkCarga?.data.data.id || null,
+                numOperacionSafeLinkSeg:responseSafeLinkCarga?.data.data.no_operacion || null,
+                numSeguridadSafeLinkSeg:responseSafeLinkCarga?.data.data.no_seguridad || null,
 
-                //costoPrimaNetaAgenteProvSeg:responseSafeLinkCarga?.data.data.totalOperacion.subTotal || null,
-                //ivaPrimaTotalProvSeg:responseSafeLinkCarga?.data.data.totalOperacion.montoIva || null,
-                //costoPrimaTotalProvSeg:responseSafeLinkCarga?.data.data.totalOperacion.importe || null, 
+                costoPrimaNetaAgenteProvSeg:responseSafeLinkCarga?.data.data.totalOperacion.subTotal || null,
+                ivaPrimaTotalProvSeg:responseSafeLinkCarga?.data.data.totalOperacion.montoIva || null,
+                costoPrimaTotalProvSeg:responseSafeLinkCarga?.data.data.totalOperacion.importe || null, 
             } 
 
             const responseCarga = await axios.post<tipoDataSeguro>(`${host.secret}/seguros`,addSeguroCarga,{withCredentials:true});
@@ -984,18 +815,17 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     idTipoSolicitudSeg:18018,
                     idAseguradoSeg: 0,
                     idUsuarioSeg: 0,
-                    //idEstatusSeg: responseSafeLinkContenedorUno?.data.data.id ? 1 : 0,
-                    idEstatusSeg: 0,
+                    idEstatusSeg: responseSafeLinkContenedorUno?.data.data.id ? 1 : 0,
 
                     //SAFELINK
                     tipoCambioMxnSeg:tipoCambioMxnVar,
-                    //idSeguroSafeLinkSeg:responseSafeLinkContenedorUno?.data.data.id || null,
-                    //numOperacionSafeLinkSeg:responseSafeLinkContenedorUno?.data.data.no_operacion || null,
-                    //numSeguridadSafeLinkSeg:responseSafeLinkContenedorUno?.data.data.no_seguridad || null,
+                    idSeguroSafeLinkSeg:responseSafeLinkContenedorUno?.data.data.id || null,
+                    numOperacionSafeLinkSeg:responseSafeLinkContenedorUno?.data.data.no_operacion || null,
+                    numSeguridadSafeLinkSeg:responseSafeLinkContenedorUno?.data.data.no_seguridad || null,
 
-                    //costoPrimaNetaAgenteProvSeg:responseSafeLinkContenedorUno?.data.data.totalOperacion.subTotal || null,
-                    //ivaPrimaTotalProvSeg:responseSafeLinkContenedorUno?.data.data.totalOperacion.montoIva || null,
-                    //costoPrimaTotalProvSeg:responseSafeLinkContenedorUno?.data.data.totalOperacion.importe || null,
+                    costoPrimaNetaAgenteProvSeg:responseSafeLinkContenedorUno?.data.data.totalOperacion.subTotal || null,
+                    ivaPrimaTotalProvSeg:responseSafeLinkContenedorUno?.data.data.totalOperacion.montoIva || null,
+                    costoPrimaTotalProvSeg:responseSafeLinkContenedorUno?.data.data.totalOperacion.importe || null,
 
                 };
 
@@ -1041,18 +871,17 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         idTipoSolicitudSeg:18018,
                         idAseguradoSeg: 0,
                         idUsuarioSeg: 0,
-                        //idEstatusSeg: responseSafeLinkContenedorDos?.data.data.id ? 1 : 0,
-                        idEstatusSeg: 0,
+                        idEstatusSeg: responseSafeLinkContenedorDos?.data.data.id ? 1 : 0,
 
                         //SAFELINK
                         tipoCambioMxnSeg:tipoCambioMxnVar,
-                        //idSeguroSafeLinkSeg:responseSafeLinkContenedorDos?.data.data.id || null,
-                        //numOperacionSafeLinkSeg:responseSafeLinkContenedorDos?.data.data.no_operacion || null,
-                        //numSeguridadSafeLinkSeg:responseSafeLinkContenedorDos?.data.data.no_seguridad || null,
+                        idSeguroSafeLinkSeg:responseSafeLinkContenedorDos?.data.data.id || null,
+                        numOperacionSafeLinkSeg:responseSafeLinkContenedorDos?.data.data.no_operacion || null,
+                        numSeguridadSafeLinkSeg:responseSafeLinkContenedorDos?.data.data.no_seguridad || null,
 
-                        //costoPrimaNetaAgenteProvSeg:responseSafeLinkContenedorDos?.data.data.totalOperacion.subTotal || null,
-                        //ivaPrimaTotalProvSeg:responseSafeLinkContenedorDos?.data.data.totalOperacion.montoIva || null,
-                        //costoPrimaTotalProvSeg:responseSafeLinkContenedorDos?.data.data.totalOperacion.importe || null,
+                        costoPrimaNetaAgenteProvSeg:responseSafeLinkContenedorDos?.data.data.totalOperacion.subTotal || null,
+                        ivaPrimaTotalProvSeg:responseSafeLinkContenedorDos?.data.data.totalOperacion.montoIva || null,
+                        costoPrimaTotalProvSeg:responseSafeLinkContenedorDos?.data.data.totalOperacion.importe || null,
 
                     };
 
@@ -1108,10 +937,8 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
             for (const input of inputs) {
 
-                
-
                 //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
-                /* if (totalMilliseconds >= 0 && totalMilliseconds<=28800000 && usuarioFound.data.idPerfilU==3){
+                if (totalMilliseconds >= 0 && totalMilliseconds<=28800000 && usuarioFound.data.idPerfilU==3){
 
                     const tipoContenedorMap: Record<number, number> = {
                         1: 1,
@@ -1170,7 +997,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD
                     responseSafeLinkContenedor = await axios.post(`${host.urlApiSafeLink}/genDraft`,addSeguroSafeLink,{headers:{'Content-Type':'application/json','x-api-key':`${host.apiKeyPruebas}`,'Authorization':`Bearer ${responseLoginSafeLink.data.token}`}}); 
 
-                } */
+                }
                 //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
 
                 const addSeguro={
@@ -1211,18 +1038,17 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     idTipoSolicitudSeg:18018,
                     idAseguradoSeg: 0,
                     idUsuarioSeg: 0,
-                    //idEstatusSeg: responseSafeLinkContenedor?.data.data.id ? 1 : 0,
-                    idEstatusSeg: 0,
+                    idEstatusSeg: responseSafeLinkContenedor?.data.data.id ? 1 : 0,
 
                     //SAFELINK
                     tipoCambioMxnSeg:getTipoCambioSafeLink.data.data.tipo_cambio,
-                    //idSeguroSafeLinkSeg:responseSafeLinkContenedor?.data.data.id || null,
-                    //numOperacionSafeLinkSeg:responseSafeLinkContenedor?.data.data.no_operacion || null,
-                    //numSeguridadSafeLinkSeg:responseSafeLinkContenedor?.data.data.no_seguridad || null,
+                    idSeguroSafeLinkSeg:responseSafeLinkContenedor?.data.data.id || null,
+                    numOperacionSafeLinkSeg:responseSafeLinkContenedor?.data.data.no_operacion || null,
+                    numSeguridadSafeLinkSeg:responseSafeLinkContenedor?.data.data.no_seguridad || null,
 
-                    //costoPrimaNetaAgenteProvSeg:responseSafeLinkContenedor?.data.data.totalOperacion.subTotal || null,
-                    //ivaPrimaTotalProvSeg:responseSafeLinkContenedor?.data.data.totalOperacion.montoIva || null,
-                    //costoPrimaTotalProvSeg:responseSafeLinkContenedor?.data.data.totalOperacion.importe || null, 
+                    costoPrimaNetaAgenteProvSeg:responseSafeLinkContenedor?.data.data.totalOperacion.subTotal || null,
+                    ivaPrimaTotalProvSeg:responseSafeLinkContenedor?.data.data.totalOperacion.montoIva || null,
+                    costoPrimaTotalProvSeg:responseSafeLinkContenedor?.data.data.totalOperacion.importe || null, 
 
                 };
 
@@ -1282,7 +1108,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             if(Number(formSeguro.idTipoSolicitudSeg)==18018){
 
                 //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
-                /* if(Number(formSeguro.idEstatusSeg)==1){         
+                if(Number(formSeguro.idEstatusSeg)==1){         
 
                     const tipoContenedorMap: Record<number, number> = {
                         1: 1,
@@ -1340,7 +1166,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD
                     responseSafeLink = await axios.post(`${host.urlApiSafeLink}/updateOperacion/${Number(formSeguro.idSeguroSafeLinkSeg)}`,addSeguroSafeLink,{headers:{'Content-Type':'application/json','x-api-key':`${host.apiKeyPruebas}`,'Authorization':`Bearer ${responseLoginSafeLink.data.token}`}});
 
-                } */
+                }
 
                 updateSeguro={
                     idClienteBaseSeg:usuarioFound.data.idPerfilU!=3 ? formSeguro.idClienteBaseSeg : 0,
@@ -1379,13 +1205,13 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
                     //SAFELINK
                     tipoCambioMxnSeg:getTipoCambioSafeLink.data.data.tipo_cambio,
-                    //idSeguroSafeLinkSeg:responseSafeLink?.data.data.id || null,
-                    //numOperacionSafeLinkSeg:responseSafeLink?.data.data.no_operacion || null,
-                    //numSeguridadSafeLinkSeg:responseSafeLink?.data.data.no_seguridad || null,
+                    idSeguroSafeLinkSeg:responseSafeLink?.data.data.id || null,
+                    numOperacionSafeLinkSeg:responseSafeLink?.data.data.no_operacion || null,
+                    numSeguridadSafeLinkSeg:responseSafeLink?.data.data.no_seguridad || null,
 
-                    //costoPrimaNetaAgenteProvSeg:responseSafeLink?.data.data.totalOperacion.subTotal || null,
-                    //ivaPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.montoIva || null,
-                    //costoPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.importe || null, 
+                    costoPrimaNetaAgenteProvSeg:responseSafeLink?.data.data.totalOperacion.subTotal || null,
+                    ivaPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.montoIva || null,
+                    costoPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.importe || null, 
 
                 };
 
@@ -1393,7 +1219,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             }else{
 
                 //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
-                /* if(Number(formSeguro.idEstatusSeg)==1){
+                if(Number(formSeguro.idEstatusSeg)==1){
 
                     //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
                     if(formSeguro.idMonedaSeg!=1){
@@ -1449,10 +1275,8 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
                     //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD DE CARGA
                     responseSafeLink = await axios.post(`${host.urlApiSafeLink}/updateOperacion/${formSeguro.idSeguroSafeLinkSeg}`,addSeguroSafeLinkCarga,{headers:{'Content-Type':'application/json','x-api-key':`${host.apiKeyPruebas}`,'Authorization':`Bearer ${responseLoginSafeLink.data.token}`}});  
-                    
-                    console.log(responseSafeLink?.data)
 
-                } */
+                }
 
                 updateSeguro={
                     idClienteBaseSeg:usuarioFound.data.idPerfilU!=3 ? formSeguro.idClienteBaseSeg : 0,
@@ -1525,13 +1349,13 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
                     //SAFELINK
                     tipoCambioMxnSeg:tipoCambioMxnVar,
-                    //idSeguroSafeLinkSeg:responseSafeLink?.data.data.id || null,
-                    //numOperacionSafeLinkSeg:responseSafeLink?.data.data.no_operacion || null,
-                    //numSeguridadSafeLinkSeg:responseSafeLink?.data.data.no_seguridad || null,
+                    idSeguroSafeLinkSeg:responseSafeLink?.data.data.id || null,
+                    numOperacionSafeLinkSeg:responseSafeLink?.data.data.no_operacion || null,
+                    numSeguridadSafeLinkSeg:responseSafeLink?.data.data.no_seguridad || null,
 
-                    //costoPrimaNetaAgenteProvSeg:responseSafeLink?.data.data.totalOperacion.subTotal || null,
-                    //ivaPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.montoIva || null,
-                    //costoPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.importe || null, 
+                    costoPrimaNetaAgenteProvSeg:responseSafeLink?.data.data.totalOperacion.subTotal || null,
+                    ivaPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.montoIva || null,
+                    costoPrimaTotalProvSeg:responseSafeLink?.data.data.totalOperacion.importe || null, 
                 } 
 
             }
@@ -1557,7 +1381,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
         try {
 
-            /* //OBTENEMOS CORREO Y CONTRASEÑA DEL USUARIO DE SAFELINK
+            //OBTENEMOS CORREO Y CONTRASEÑA DEL USUARIO DE SAFELINK
             const usuarioFound = await axios.get<tipoDataUsuario>(`${host.secret}/usuarios/verifyConfirm/${idUsuario}`,{withCredentials:true});
 
             let formLogin
@@ -1571,12 +1395,17 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             //INICIAMOS SESION EN SAFELINK
             const responseLoginSafeLink = await axios.post(`${host.urlLoginApiSafeLink}/login`,formLogin,{headers:{'Content-Type':'application/json','x-api-key':host.apiKey}});
 
-            const getTipoCambioSafeLink = await axios.get(`${host.urlApiSafeLink}/getTipoCambio/date/${today}`,{headers:{'Content-Type':'application/json','x-api-key':`${host.apiKey}`,'Authorization':`Bearer ${responseLoginSafeLink.data.token}`}});
+            /* const getTipoCambioSafeLink = await axios.get(`${host.urlApiSafeLink}/getTipoCambio/date/${today}`,{headers:{'Content-Type':'application/json','x-api-key':`${host.apiKey}`,'Authorization':`Bearer ${responseLoginSafeLink.data.token}`}});
 
             tipoCambioMxnVar=Number(getTipoCambioSafeLink.data.data.tipo_cambio) */
 
+            const emails= ["seguromercancia@sacseguros.com.mx"]
+
+            const certificarSafeLink = await axios.post(`${host.urlApiSafeLink}/certificarOperacion/${formSeguro.idSeguroSafeLinkSeg}`,emails,{headers:{'Content-Type':'application/json','x-api-key':`${host.apiKey}`,'Authorization':`Bearer ${responseLoginSafeLink.data.token}`}});
+
             updateSeguro={
                     idEstatusSeg:2,
+                    fechaCertificadoSeg:formatToDateTimeMysql(now),
                 }
 
             if(formSeguro.idTipoSolicitudSeg==18018){
@@ -1610,10 +1439,10 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             set((state)=>({
                 //seguros:state.seguros.map((seguro)=>(seguro.idSeguro===id ? response.data:seguro)),
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud certificado con exito!'}
             }));
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
+            set({error:'Error al certificar la solicitud',loading:false,
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },
@@ -1779,6 +1608,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 idSeguroSafeLinkSeg:responseSafeLink.data.data.id,
                 numOperacionSafeLinkSeg:responseSafeLink.data.data.no_operacion,
                 numSeguridadSafeLinkSeg:responseSafeLink.data.data.no_seguridad,
+                fechaCertificadoSeg:formatToDateTimeMysql(now),
 
                 costoPrimaNetaAgenteProvSeg:responseSafeLink.data.data.totalOperacion.subTotal,
                 ivaPrimaTotalProvSeg:responseSafeLink.data.data.totalOperacion.montoIva,
@@ -1909,6 +1739,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     costoPrimaCobradaClienteSeg:formCertificadoSeguro.primaNetaCobradaTotalCS,
                     cuotaAsignadaClienteSeg:formCertificadoSeguro.cuotaAplicadaClienteCS,
                     idCotizacionSeg:formCertificadoSeguro.cotizacionCS,
+                    isCuotaMinimaSeg:formCertificadoSeguro.isCuotaMinimaSeg,
                     idEstatusSeg:3
                 };
             
@@ -1991,6 +1822,84 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 message:'No se puede agregar un nuevo certificado hasta que se elimine el existente!'
             }
         });
+    },
+    descargarFacturaPdf: async(idFactura)=>{
+        set({loading:true,error:null});
+        try {
+
+            const responseSac = await axios.get(`${host.secret}/facturas/download-pdf/${idFactura}`,{withCredentials:true,responseType: 'blob'});
+
+            const disposition = responseSac.headers['content-disposition'];
+
+            let filename = 'facturaPdf.pdf';
+
+            if (disposition) {
+                const match = disposition.match(/filename="?([^"]+)"?/);
+
+                if (match?.[1]) {
+                    filename = match[1];
+                }
+            }
+
+            const url = window.URL.createObjectURL(
+            new Blob([responseSac.data], {
+                type: 'application/pdf',
+            })
+            );
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+
+            window.URL.revokeObjectURL(url);
+
+            set(({
+                loading:false
+            }));
+        } catch (error:any) {
+            set({error:'Error al actualizar obtener la factura',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    descargarFacturaXml: async(idFactura)=>{
+        set({loading:true,error:null});
+        try {
+
+            const responseSac = await axios.get(`${host.secret}/facturas/download-xml/${idFactura}`,{withCredentials:true,responseType: "blob"});
+
+            const disposition = responseSac.headers['content-disposition'];
+
+            let filename = 'facturaXml.xml';
+
+            if (disposition) {
+                const match = disposition.match(/filename="?([^"]+)"?/);
+
+                if (match?.[1]) {
+                    filename = match[1];
+                }
+            }
+
+            const url = window.URL.createObjectURL(
+            new Blob([responseSac.data], {
+                type: 'application/xml',
+            })
+            );
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+
+            window.URL.revokeObjectURL(url);
+
+            set(({
+                loading:false
+            }));
+        } catch (error:any) {
+            set({error:'Error al actualizar obtener la factura',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
     },
     
     //SAFELINK LOGINS NO SE USAN AHORITA
@@ -2286,159 +2195,24 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },
-
     
     //FACTURA
-    //LOGIN SICOFI
-    loginSicofi: async()=>{
+    facturarSeguro: async(formFactura)=>{
         set({loading:true,error:null});
-        try {
-            const formLogin={
-                usuario:host.correoSicofi,
-                contrasena:host.passwordSicofi,
-            };
+        try {            
 
-            //INICIAMOS SESION EN SAFELINK
-            const responseSicofi = await axios.post(`${host.urlLoginSicofi}/auth/token`,formLogin,{headers:{'Content-Type':'application/json'}});
-
-            console.log(responseSicofi)
-
-            set(({
-                tokenSicofi:'Bearer '+responseSicofi.data.token,
-            }));
-        } catch (error:any) {
-            console.log(error)
-            set({error:'Error al iniciar sesion en Sicofi',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.responseSicofi.data.message}});
-        }
-    },
-    tokenSicofi:null,
-    facturarSeguro: async(formFactura,tokenSicofi)=>{
-        set({loading:true,error:null});
-        try {
-
-            //MENSAJE EN FACTURA
-            let mensajeFacturaPdf
-            if(formFactura.seguroFactura==18018){
-                mensajeFacturaPdf=`Amparado por el Certificado No. ${formFactura.seguroFactura.numSeguridadSafeLinkSeg}, No. Guía de Embarque/BL/Pedimento: ${formFactura.seguroFactura.numGuiaSeg}, Referencía: ${formFactura.seguroFactura.referenciaSeg}, No. de contenedores: ${formFactura.seguroFactura.numContenedorUnoSeg} ${formFactura.seguroFactura.numContenedorDosSeg} ${formFactura.seguroFactura.numCajaSeg}`
-            }else{
-                mensajeFacturaPdf=`Amparado por el Certificado No. ${formFactura.seguroFactura.numSeguridadSafeLinkSeg}, No. Guía de Embarque/BL/Pedimento: ${formFactura.seguroFactura.numGuiaSeg}, Referencía: ${formFactura.seguroFactura.referenciaSeg}, No. de contenedores: ${formFactura.seguroFactura.numContenedorUnoSeg} ${formFactura.seguroFactura.numContenedorDosSeg} ${formFactura.seguroFactura.numCajaSeg}, SE INCLUYE EN LA SUMA ASEGURADA GASTOS LOGISTICOS CON VALOR DE ${formFactura.seguroFactura.costoMercanciaMxnSeg}`
-            }
-            
-            const factura=
-                {
-                Usuario: host.correoSicofi,
-                Contrasena: host.passwordSicofi,
-                DatosCFDI40: {
-                    Folio: "117631",
-                    Fecha: new Date(),
-                    FormadePago: formFactura.idFormaPagoFound.claveFormaPago,
-                    Subtotal: String(formFactura.seguroFactura.costoPrimaCobradaSinIvaSeg),
-                    Moneda: "MXN",//no cambia
-                    Total: String(formFactura.seguroFactura.costoPrimaCobradaClienteSeg),
-                    Descuento:"0.00",
-                    TipodeComprobante: "FA",//no cambia
-                    MetodoPago: formFactura.metodoPagoF,
-                    LugarDeExpedicion: formFactura.empresa.codigoPostalE,
-                    MensajePDF: mensajeFacturaPdf,
-                    Exportacion:"01"//no cambia
-                },
-                ReceptorCFDI40: {
-                    RFC: formFactura.clienteDetalle.rfcC,
-                    RazonSocial: formFactura.clienteDetalle.nomCliente,
-                    UsoCfdi: formFactura.idUsoCfdiFound.claveCfdi,
-                    DomicilioFiscalReceptor: formFactura.clienteDetalle.codigoPostalC,
-                    RegimenFiscalReceptor: String(formFactura.clienteDetalle.idRegimenFiscalC),
-                    Email: formFactura.clienteDetalle.correoC
-                },
-                ConceptosCFDI40: {
-                    Conceptos: [
-                        {
-                            ClaveProdServ: formFactura.idClaveServiciosFound.claveCPS,
-                            Cantidad: "1",//no cambia
-                            ClaveUnidad: formFactura.idClaveServiciosFound.claveUnidadCPS,
-                            Unidad: formFactura.idClaveServiciosFound.unidadCPS,
-                            Descripcion: formFactura.idClaveServiciosFound.descripcionCPS,
-                            ValorUnitario: String(formFactura.seguroFactura.costoPrimaCobradaSinIvaSeg),
-                            Importe: String(formFactura.seguroFactura.costoPrimaCobradaSinIvaSeg),
-                            Descuento:"0.00",
-                            ObjetoImp: "02", //cuando es complemento de pago es 01
-                            Traslados: [
-                                {
-                                    Base: "1",//no cambia
-                                    Impuesto: "002",//no cambia
-                                    TipoFactor: "Tasa",//no cambia
-                                    TasaOCuota: "0.160000",//no cambia
-                                    Importe: String(formFactura.seguroFactura.ivaPrimaCobradaClienteSeg)
-                                }
-                            ]
-                        }
-                    ]
-                }
-            }
-
-            /* const responseSicofi = await axios.post(`${host.urlSicofi}/Comprobante40/Factura40`,factura,{withCredentials:true}); */
-
-            const xml=`<?xml version="1.0" encoding="UTF-8"?>
-<cfdi:Comprobante Version="4.0" Folio="788512" Fecha="2025-08-18T16:52:55" Sello="b5EE5AodaoBONjNs39aKNozU3ui5ytqRV1DW2zXDj3pcihCj4yPsnfGYoe1K/JQrOtFAoL4BM+YVNuBGo4Lpl2+PJyLwyZqtgSRo0EmuHSI9P5+XuQiuVofoCG+bNKaMEP8rh4UEionNSU12OH7Nj7Yn2e5eiF7Y6DIWZZ818xNWpyUyBCr5iXLuCZTVoBueP/n9YwrwGdAfUZHs24uPWXJYECIdXdWVevzTKGNSDJKHazu+hvtzspYjcTRLfoLgy+mZt4lghma0K35Yt7YTS/UZYu9CJmg6V0TSY57Nld25rMSDCwCI9HfcamYI9lObR4tjDOW9RYmT3AiOT3LvZQ==" FormaPago="01" MetodoPago="PUE" NoCertificado="30001000000500003416" Certificado="MIIFsDCCA5igAwIBAgIUMzAwMDEwMDAwMDA1MDAwMDM0MTYwDQYJKoZIhvcNAQELBQAwggErMQ8wDQYDVQQDDAZBQyBVQVQxLjAsBgNVBAoMJVNFUlZJQ0lPIERFIEFETUlOSVNUUkFDSU9OIFRSSUJVVEFSSUExGjAYBgNVBAsMEVNBVC1JRVMgQXV0aG9yaXR5MSgwJgYJKoZIhvcNAQkBFhlvc2Nhci5tYXJ0aW5lekBzYXQuZ29iLm14MR0wGwYDVQQJDBQzcmEgY2VycmFkYSBkZSBjYWxpejEOMAwGA1UEEQwFMDYzNzAxCzAJBgNVBAYTAk1YMRkwFwYDVQQIDBBDSVVEQUQgREUgTUVYSUNPMREwDwYDVQQHDAhDT1lPQUNBTjERMA8GA1UELRMIMi41LjQuNDUxJTAjBgkqhkiG9w0BCQITFnJlc3BvbnNhYmxlOiBBQ0RNQS1TQVQwHhcNMjMwNTE4MTE0MzUxWhcNMjcwNTE4MTE0MzUxWjCB1zEnMCUGA1UEAxMeRVNDVUVMQSBLRU1QRVIgVVJHQVRFIFNBIERFIENWMScwJQYDVQQpEx5FU0NVRUxBIEtFTVBFUiBVUkdBVEUgU0EgREUgQ1YxJzAlBgNVBAoTHkVTQ1VFTEEgS0VNUEVSIFVSR0FURSBTQSBERSBDVjElMCMGA1UELRMcRUtVOTAwMzE3M0M5IC8gVkFEQTgwMDkyN0RKMzEeMBwGA1UEBRMVIC8gVkFEQTgwMDkyN0hTUlNSTDA1MRMwEQYDVQQLEwpTdWN1cnNhbCAxMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtmecO6n2GS0zL025gbHGQVxznPDICoXzR2uUngz4DqxVUC/w9cE6FxSiXm2ap8Gcjg7wmcZfm85EBaxCx/0J2u5CqnhzIoGCdhBPuhWQnIh5TLgj/X6uNquwZkKChbNe9aeFirU/JbyN7Egia9oKH9KZUsodiM/pWAH00PCtoKJ9OBcSHMq8Rqa3KKoBcfkg1ZrgueffwRLws9yOcRWLb02sDOPzGIm/jEFicVYt2Hw1qdRE5xmTZ7AGG0UHs+unkGjpCVeJ+BEBn0JPLWVvDKHZAQMj6s5Bku35+d/MyATkpOPsGT/VTnsouxekDfikJD1f7A1ZpJbqDpkJnss3vQIDAQABox0wGzAMBgNVHRMBAf8EAjAAMAsGA1UdDwQEAwIGwDANBgkqhkiG9w0BAQsFAAOCAgEAFaUgj5PqgvJigNMgtrdXZnbPfVBbukAbW4OGnUhNrA7SRAAfv2BSGk16PI0nBOr7qF2mItmBnjgEwk+DTv8Zr7w5qp7vleC6dIsZFNJoa6ZndrE/f7KO1CYruLXr5gwEkIyGfJ9NwyIagvHHMszzyHiSZIA850fWtbqtythpAliJ2jF35M5pNS+YTkRB+T6L/c6m00ymN3q9lT1rB03YywxrLreRSFZOSrbwWfg34EJbHfbFXpCSVYdJRfiVdvHnewN0r5fUlPtR9stQHyuqewzdkyb5jTTw02D2cUfL57vlPStBj7SEi3uOWvLrsiDnnCIxRMYJ2UA2ktDKHk+zWnsDmaeleSzonv2CHW42yXYPCvWi88oE1DJNYLNkIjua7MxAnkNZbScNw01A6zbLsZ3y8G6eEYnxSTRfwjd8EP4kdiHNJftm7Z4iRU7HOVh79/lRWB+gd171s3d/mI9kte3MRy6V8MMEMCAnMboGpaooYwgAmwclI2XZCczNWXfhaWe0ZS5PmytD/GDpXzkX0oEgY9K/uYo5V77NdZbGAjmyi8cE2B2ogvyaN2XfIInrZPgEffJ4AB7kFA2mwesdLOCh0BLD9itmCve3A1FGR4+stO2ANUoiI3w3Tv2yQSg4bjeDlJ08lXaaFCLW2peEXMXjQUk7fmpb5MNuOUTW6BE=" SubTotal="1.00" Moneda="MXN" TipoCambio="1"
- Total="1.00" TipoDeComprobante="I" LugarExpedicion="55621" Exportacion="01" xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd">
-    <cfdi:Emisor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" RegimenFiscal="601"/>
-    <cfdi:Receptor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" DomicilioFiscalReceptor="55060" RegimenFiscalReceptor="601" UsoCFDI="S01"/>
-    <cfdi:Conceptos>
-        <cfdi:Concepto ClaveProdServ="84141602" Cantidad="1.00" ClaveUnidad="E48" Unidad="Unidad de servicio" Descripcion="GASOLINA MAGNA FLEET CARGA DE SALDOS" ValorUnitario="1.00" Importe="1.00" ObjetoImp="02">
-            <cfdi:Impuestos>
-                <cfdi:Traslados>
-                    <cfdi:Traslado Base="1.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="0.16"/>
-                </cfdi:Traslados>
-                <cfdi:Retenciones>
-                    <cfdi:Retencion Base="1.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="0.16"/>
-                </cfdi:Retenciones>
-            </cfdi:Impuestos>
-        </cfdi:Concepto>
-    </cfdi:Conceptos>
-    <cfdi:Impuestos TotalImpuestosRetenidos="0.16" TotalImpuestosTrasladados="0.16">
-        <cfdi:Retenciones>
-            <cfdi:Retencion Impuesto="002" Importe="0.16"/>
-        </cfdi:Retenciones>
-        <cfdi:Traslados>
-            <cfdi:Traslado Base="1.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="0.16"/>
-        </cfdi:Traslados>
-    </cfdi:Impuestos>
-    <cfdi:Complemento>
-        <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sat.gob.mx/TimbreFiscalDigital http://www.sat.gob.mx/sitio_internet/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd" Version="1.1" UUID="E725400A-85B0-4E76-8B2C-F2BD44F65860" FechaTimbrado="2025-08-18T16:52:56" RfcProvCertif="TBN040609RKA" SelloCFD="b5EE5AodaoBONjNs39aKNozU3ui5ytqRV1DW2zXDj3pcihCj4yPsnfGYoe1K/JQrOtFAoL4BM+YVNuBGo4Lpl2+PJyLwyZqtgSRo0EmuHSI9P5+XuQiuVofoCG+bNKaMEP8rh4UEionNSU12OH7Nj7Yn2e5eiF7Y6DIWZZ818xNWpyUyBCr5iXLuCZTVoBueP/n9YwrwGdAfUZHs24uPWXJYECIdXdWVevzTKGNSDJKHazu+hvtzspYjcTRLfoLgy+mZt4lghma0K35Yt7YTS/UZYu9CJmg6V0TSY57Nld25rMSDCwCI9HfcamYI9lObR4tjDOW9RYmT3AiOT3LvZQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="htmc8orwP9Rnp6Bw5Ravnf/pwTu2K6MEt5S5wfDcVfpeSd6VLVkPczfMNj+CeDrEVVcdTiSQY/ITFp+b+MTnkqYbdbKLo+1/EJWHcyi+m0dYQRUAobOvTVxx8ijs8pT44t72d+7gxzbJMoDJsEfGO7KHJNTdutxhseZ5hZbKPyqNF0WGb3bx78c8ofF2BsUU5pVPlJgay5M/cdqBUZOJtlSazz8AnbkWxMEIziNyFYUGIjSkqsVtNoxMOxXdeJDZTB9B04zim061BEnSwnG78E/hEDjMrDA9sDkCfGJyinTWiY8TpI8yy5aPAAtVhL+5c9189ptjy0b/4kyI2QSVew=="/>
-    </cfdi:Complemento>
-</cfdi:Comprobante> `
-
-
-            const facturaData = parseCFDI(xml);
-
-            const addFactura={
-                idSeguroF:formFactura.seguroFactura.idSeguro,
-                idClienteF: formFactura.clienteDetalle.idCliente,
-                serieLocalF: 'SRS',
-                folioLocalF: '123456',
-                fechaFacturaF: facturaData.fecha,
-                idFormaPagoF: formFactura.idFormaPagoFound.idFormaPago,
-                metodoPagoF: formFactura.metodoPagoF,
-                subtotalF: formFactura.seguroFactura.costoPrimaCobradaSinIvaSeg,
-                ivaF: formFactura.seguroFactura.ivaPrimaCobradaClienteSeg,
-                totalF: formFactura.seguroFactura.costoPrimaCobradaClienteSeg,
-                idClaveProductoF: formFactura.idClaveServiciosFound.idClaveProductoSat,
-                uuidF: facturaData.uuid,
-                fechaTimbradoF: facturaData.fechaTimbrado,
-                certificadoSatF: facturaData.certificadoSAT,
-                certificadoEmisorF: facturaData.certificadoEmisor,
-                selloCfdiF: facturaData.selloCFDI,
-                selloSatF: facturaData.selloSAT,
-                cadenaOriginalF: facturaData.cadenaOriginal,
-                qrDataF: facturaData.qrData,
-                objetoImpF: '02',
-                lugarExpedicionF: formFactura.empresa.codigoPostalE,
+            const iniciarFactura={
+                metodoPagoF:formFactura.metodoPagoF,
+                idFormaPagoF:formFactura.idFormaPagoF,
+                idClaveProductoF:formFactura.idClaveConceptoF,
+                idUsoCfdiF:formFactura.idUsoCfdiF,
+                idSeguroF:formFactura.idSeguro,
+                idClienteF:formFactura.idClienteSeg,
             }
 
             const response = await axios.post(
                 `${host.secret}/facturas`,
-                addFactura,
+                iniciarFactura,
                 { withCredentials: true }
             );
 
@@ -3180,6 +2954,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 cuotaContenedorDosC:formCliente.cuotaContenedorDosC,
                 calculoCuotaBasica:formCliente.calculoCuotaBasica,
                 calcularContenedorSecoC:formCliente.calcularContenedorSecoC,
+                costoMinimoSafeLinkC:formCliente.costoMinimoSafeLinkC,
                 defaultC:true,
                 idUsuarioC:0
             };

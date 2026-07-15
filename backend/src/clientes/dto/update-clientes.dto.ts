@@ -105,4 +105,7 @@ export class UpdateClientesDto {
 
     @IsOptional()
     costoContenedorIsotanqueSafeC!:number
+
+    @IsOptional()
+    costoMinimoSafeLinkC!:number
 }

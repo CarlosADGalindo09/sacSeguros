@@ -86,6 +86,7 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     costoSeguroCot:formCotizacion.costoSeguroCot,
                     ivaSeguroCot:formCotizacion.ivaSeguroCot,
                     costoTotalSeguroCot:formCotizacion.costoTotalSeguroCot,
+                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
                 };
 
             }else if(formCotizacion.idTipoCotizacionCot==2){
@@ -130,6 +131,7 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     calcularContenedorSecoCot:formCotizacion.calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot:formCotizacion.calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot:formCotizacion.calcularContenedorIsotanqueCot,
+                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
                 };
 
             }
@@ -169,6 +171,7 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     costoSeguroCot:formCotizacion.costoSeguroCot,
                     ivaSeguroCot:formCotizacion.ivaSeguroCot,
                     costoTotalSeguroCot:formCotizacion.costoTotalSeguroCot,
+                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
                 };
 
             }else if(formCotizacion.idTipoCotizacionCot==2){
@@ -197,20 +200,17 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     monedaCot:formCotizacion.monedaCot, 
                     estadoMercanciaCot:formCotizacion.estadoMercanciaCot, 
                     sobredimensionadaCot:formCotizacion.sobredimensionadaCot, 
-                    sumaAseguradaCot:formCotizacion.sumaAseguradaCot,
                     contactoCot:formCotizacion.contactoCot?.trim(),
                     telefonoContactoCot:formCotizacion.telefonoContactoCot?.trim(),
                     correoContactoCot:formCotizacion.correoContactoCot?.trim(),
                     cuotaSeguroCot:formCotizacion.cuotaSeguroCot,
-                    costoSeguroCot:formCotizacion.costoSeguroCot,
-                    ivaSeguroCot:formCotizacion.ivaSeguroCot,
-                    costoTotalSeguroCot:formCotizacion.costoTotalSeguroCot,
                     costoContenedorSecoCot:formCotizacion.costoContenedorSecoCot,
                     costoContenedorRefrigeradoCot:formCotizacion.costoContenedorRefrigeradoCot,
                     costoContenedorIsotanqueCot:formCotizacion.costoContenedorIsotanqueCot,
                     calcularContenedorSecoCot:formCotizacion.calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot:formCotizacion.calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot:formCotizacion.calcularContenedorIsotanqueCot,
+                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
                 };
 
             }

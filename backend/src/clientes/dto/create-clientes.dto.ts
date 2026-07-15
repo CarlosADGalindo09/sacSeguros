@@ -109,6 +109,9 @@ export class CreateClientesDto {
 
     @IsOptional()
     costoContenedorIsotanqueSafeC!:number
+
+    @IsOptional()
+    costoMinimoSafeLinkC!:number
     
     @IsNotEmpty()
     idUsuarioC!:number

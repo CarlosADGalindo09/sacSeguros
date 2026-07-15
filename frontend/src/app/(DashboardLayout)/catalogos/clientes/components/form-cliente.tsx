@@ -107,6 +107,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
     const [costoContenedorSecoSafeC,setCostoContenedorSecoSafeC]=useState(clienteToEdit?.costoContenedorSecoSafeC || '');
     const [costoContenedorRefrigeradoSafeC,setCostoContenedorRefrigeradoSafeC]=useState(clienteToEdit?.costoContenedorRefrigeradoSafeC || '');
     const [costoContenedorIsotanqueSafeC,setCostoContenedorIsotanqueSafeC]=useState(clienteToEdit?.costoContenedorIsotanqueSafeC || '');
+    const [costoMinimoSafeLinkC,setCostoMinimoSafeLinkC]=useState(clienteToEdit?.costoMinimoSafeLinkC || '');
 
 
     const [idClienteBaseC,setIdClienteBaseC]=useState(clienteToEdit?.idClienteBaseC || -1);
@@ -228,7 +229,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
     };
 
     //VERIFICAMOS SI EL EMAIL DEL CLIENTE YA SE AGREGO
-    const verificarEmailCliente = (correoCliente:any) => {
+    /* const verificarEmailCliente = (correoCliente:any) => {
         if(clienteToEdit?.idCliente){
             const foundCliente:any=clientes.find((cliente)=>(cliente.correoC===correoCliente && cliente.idCliente!==clienteToEdit.idCliente));
             if(foundCliente){
@@ -245,7 +246,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
             }
         }
         
-    };  
+    };   */
 
     const handleSubmit = async (e: { preventDefault: () => void }) => {
         e.preventDefault();
@@ -298,9 +299,9 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         } else if (!correoC.trim()){
             error.correoCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (verificarEmailCliente(correoC)){
+        /* } else if (verificarEmailCliente(correoC)){
             error.correoCErr = "El correo ya se asigno a otro cliente";
-            setErrorMessages(error);
+            setErrorMessages(error); */
         } else if (!codigoPostalC.trim()){
             error.codigoPostalCErr = "Campo obligatorio";
             setErrorMessages(error);
@@ -383,7 +384,7 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
 
             setErrorMessages(sinError);
             
-            const formCliente = {idClienteBaseC,nomCliente,rfcC,idRegimenFiscalC,idFormaPagoC,correoC,codigoPostalC,idPaisC,idEstadoC,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaBasicaNormalC,cuotaTodoRiesgoNormalC,cuotaContenedorUnoC,cuotaContenedorDosC,calculoCuotaBasica,calcularContenedorSecoC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC}
+            const formCliente = {idClienteBaseC,nomCliente,rfcC,idRegimenFiscalC,idFormaPagoC,correoC,codigoPostalC,idPaisC,idEstadoC,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaBasicaNormalC,cuotaTodoRiesgoNormalC,cuotaContenedorUnoC,cuotaContenedorDosC,calculoCuotaBasica,calcularContenedorSecoC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC,costoMinimoSafeLinkC}
         
             if(clienteToEdit?.idCliente){
             await updateCliente(clienteToEdit.idCliente,formCliente);
@@ -919,9 +920,9 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                         <span className="text-red-500">{errorMessages.calcularContenedorSecoCErr}</span>
                     </div>
 
-                    <div className="md:col-span-4 col-span-12">
+                    <div className="md:col-span-3 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Costo contenedor seco:
+                            Costo contenedor seco:
                         </label>
                         <TextInput
                             name="costoContenedorSecoSafeC"
@@ -933,9 +934,9 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                         />
                     </div>
                     
-                    <div className="md:col-span-4 col-span-12">
+                    <div className="md:col-span-3 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Costo contenedor refrigerado:
+                            Costo contenedor refrigerado:
                         </label>
                         <TextInput
                             name="costoContenedorRefrigeradoSafeC"
@@ -947,9 +948,9 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                         />
                     </div>
 
-                    <div className="md:col-span-4 col-span-12">
+                    <div className="md:col-span-3 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Costo isotanque:
+                            Costo isotanque:
                         </label>
                         <TextInput
                             name="costoContenedorIsotanqueSafeC"
@@ -957,6 +958,20 @@ const FormCliente:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                             type="number"
                             onChange={(e)=>setCostoContenedorIsotanqueSafeC(e.target.value)}
                             value={costoContenedorIsotanqueSafeC}
+                            maxLength={7}
+                        />
+                    </div>
+
+                    <div className="md:col-span-3 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            Costo minimo SafeLink:
+                        </label>
+                        <TextInput
+                            name="costoMinimoSafeLinkC"
+                            className="form-control"
+                            type="number"
+                            onChange={(e)=>setCostoMinimoSafeLinkC(e.target.value)}
+                            value={costoMinimoSafeLinkC}
                             maxLength={7}
                         />
                     </div>

@@ -29,6 +29,7 @@ export interface tipoDataCliente {
   costoContenedorSecoSafeC?:number | string | null;
   costoContenedorRefrigeradoSafeC?:number | string | null;
   costoContenedorIsotanqueSafeC?:number | string | null;
+  costoMinimoSafeLinkC?:number | string | null;
   idEstatusC?:number;
   idUsuarioC?:number;
   acciones?: any;

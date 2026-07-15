@@ -68,4 +68,17 @@ export class Facturas {
 
     @Column({type:'varchar',length:10})
     lugarExpedicionF!:string;
+
+    @Column({type: 'longtext'})
+    xmlF!: string;
+
+    @Column({ type: "datetime", default: () => '(CURRENT_TIMESTAMP)' })
+    fechaAltaF!:string    
+
+    @Column({type:'int'})
+    idEstatusF!:number
+
+    @Column({type: 'int', default: 0})
+    fijarF!:number
+
 }

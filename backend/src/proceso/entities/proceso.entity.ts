@@ -7,4 +7,7 @@ export class Proceso {
 
     @Column({type: "date"})
     fechaProceso!:string
+
+    @Column({type: "varchar", length: 505})
+    tokenSicofi!:string
 }

@@ -16,14 +16,4 @@ export const host={
     //CUENTA PARA PERSONAL DEL CLIENTE EN SAFELINK
     emailSafeLink:'apisafelink@hotmail.com',
     passwordSafeLink:'Pako10031980.',
-
-    //SICOFI
-    urlLoginSicofi: 'https://demo.sicofi.com.mx/api', //DEMO
-    //urlLoginSicofi: 'https://ws.sicofi.com.mx/api', //PRODUCCION
-
-    urlSicofi:'https://demo.sicofi.com.mx/DFWSR/api', //DEMO
-    //urlSicofi:'https://ws.sicofi.com.mx/DFWSR/api', //PRODUCCION
-
-    correoSicofi: 'webmaster@sacseguros.com.mx',
-    passwordSicofi: 'S4C.2917$',
 }

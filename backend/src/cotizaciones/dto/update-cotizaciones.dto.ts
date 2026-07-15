@@ -23,7 +23,7 @@ export class UpdateCotizacionesDto {
     monedaCot!:string
 
     @IsOptional()   
-    sumaAseguradaCot!:number
+    sumaAseguradaCot!:number | null
     
     @IsOptional()
     estadoMercanciaCot!:string
@@ -45,13 +45,13 @@ export class UpdateCotizacionesDto {
     cuotaSeguroCot!:number
 
     @IsOptional()   
-    costoSeguroCot!:number
+    costoSeguroCot!:number | null
         
     @IsOptional()  
-    ivaSeguroCot!:number
+    ivaSeguroCot!:number | null
 
     @IsOptional()   
-    costoTotalSeguroCot!:number
+    costoTotalSeguroCot!:number | null
         
     @IsOptional()
     costoContenedorSecoCot!:number | null
@@ -70,4 +70,7 @@ export class UpdateCotizacionesDto {
     
     @IsOptional()
     calcularContenedorIsotanqueCot!:number | null
+    
+    @IsOptional()
+    cuotaVisibleCot!:number | null
 }

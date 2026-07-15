@@ -45,7 +45,7 @@ const statusColorMapping: { [key: number]: string } = {
 
 
 function page() {
-  const {beneficiarios,loading,error,alert,getBeneficiario,getMisBeneficiario,deleteBeneficiario,clearAlert,loginSafeLinkPersonalSac,loginSafeLinkPersonalCliente,tokenSafeLink}=useBeneficiarioStore();
+  const {beneficiarios,loading,error,alert,getBeneficiario,getMisBeneficiario,deleteBeneficiario,clearAlert}=useBeneficiarioStore();
   const [editingBeneficiario,setEditingBeneficiario]=useState<Omit<tipoDataBeneficiario,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [beneficiarioToDelete,setBeneficiarioToDelete]=useState<number | null>(null);
@@ -56,6 +56,7 @@ function page() {
           nomClienteBase: '',
           nomBeneficiario: '',
           rfcB: '',
+          correoB: '',
       }); 
   const {user}=useSessionStore();
   const userNew=JSON.parse(user);
@@ -64,42 +65,46 @@ function page() {
   const columns = [
     columnasBeneficiarios.accessor("nomClienteBase", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className={` min-w-[150px]`}>
+            <p className="text-[11px]">{info.getValue()}</p>
+        </div>
       ),
-      header: () => <span>Cliente base</span>,
+      header: () => <div className="min-w-[150px] text-[13px]">Cliente base</div>,
     }),
     columnasBeneficiarios.accessor("nomBeneficiario", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className={`min-w-[100px]`}>
+            <h6 className="text-[11px]">{info.row.original.nomBeneficiario}</h6>
+            <p className="text-[11px]">{info.row.original.rfcB}</p>
+        </div>
       ),
-      header: () => <span>Beneficiario</span>,
+      header: () => <div className="min-w-[100px] text-[13px]">Beneficiarios</div>,
     }),
-    columnasBeneficiarios.accessor("rfcB", {
+    columnasBeneficiarios.accessor("correoB", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className={` min-w-[100px]`}>
+          <p className="text-[12px]">{info.getValue()}</p>
+        </div>
       ),
-      header: () => <span>RFC</span>,
+      header: () => <div className="min-w-[100px] text-[13px]">Correo</div>,
     }),
     columnasBeneficiarios.accessor("idEstatusB", {
       cell: (info:any) => (
-        <Badge
-          color={`light${statusColorMapping[info.getValue()]}`}
-          className="capitalize"
-        >
-          {`${statusOptions[info.getValue()]}`} 
-        </Badge>
+        <div className={`min-w-[130px] flex justify-center`}>
+          <Badge
+            color={`light${statusColorMapping[info.getValue()]}`}
+            className="capitalize"
+          >
+            {`${statusOptions[info.getValue()]}`} 
+          </Badge>
+        </div>
       ),
-      header: () => <span>Estatus</span>,
+      header: () => <div className="min-w-[130px] text-[13px]">Estatus</div>,
     }),
     columnasBeneficiarios.accessor("idBeneficiario", {
       cell: (info:any) => (
         <>
+        <div className={'flex flex-wrap items-center justify-center gap-1 w-[150px]'}>
           <button
             onClick={()=>{
               openEditModal(info.getValue());
@@ -116,9 +121,10 @@ function page() {
           >
             <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
           </button>
+        </div>
         </>
       ),
-      header: () => <span>Acciones</span>,
+      header: () => <div className={'w-[150px] text-[13px] text-center'}>Acciones</div>,
     }),
   ]; 
 
@@ -126,8 +132,24 @@ function page() {
   const filteredData = useMemo(() => {
       return beneficiarios.filter(item => {
           return Object.keys(filters).every(key => {
+            
               const filterValue = filters[key].toLowerCase();
-              return (item[key as keyof tipoDataBeneficiario]?.toLowerCase().includes(filterValue)) || false;
+              if (!filterValue) return true;
+
+              if(key === "nomClienteBase"){
+                  return (
+                  item.nomClienteBase?.toLowerCase().includes(filterValue)
+                  );
+              }else if(key === "nomBeneficiario"){
+                  return (
+                  item.nomBeneficiario?.toLowerCase().includes(filterValue) ||
+                  item.rfcB?.toLowerCase().includes(filterValue)
+                  );
+              }else if(key === "correoB"){
+                  return (
+                  item.correoB?.toLowerCase().includes(filterValue)
+                  );
+              }
           });
       });
   }, [beneficiarios, filters]); 
@@ -253,58 +275,66 @@ function page() {
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      <TitleIconCard title="Beneficiarios" onDownload={handleDownload}>
-        <div className="border rounded-md border-ld overflow-hidden">
-            <div className="p-4">
-                {/* Filtering Inputs */}
-                <div className="flex sm:flex-row flex-col gap-6   mb-4">
+      {/* <TitleIconCard title="Beneficiarios" onDownload={handleDownload}> */}
+        <div className="border rounded-xl border-ld overflow-hidden bg-white shadow-sm">
+          <div className="flex justify-between items-center border-b border-ld px-6 py-4">
+            <h5 className="text-xl font-semibold">Beneficiarios</h5>
+          </div>
+          
+          <div className="p-5 bg-gray-100 border-b">
+              {/* Filtering Inputs */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                     <div className="w-full">
-                        <input
-                            id="nomClienteBase"
-                            type="text"
-                            name="nomClienteBase"
-                            placeholder="Buscar por el cliente base"
-                            value={filters.nomClienteBase}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomClienteBase: e.target.value }))}
-                            className="form-control-input"
+                      <input
+                          id="nomClienteBase"
+                          type="text"
+                          name="nomClienteBase"
+                          placeholder="Cliente base"
+                          value={filters.nomClienteBase}
+                          onChange={(e) => setFilters(prev => ({ ...prev, nomClienteBase: e.target.value }))}
+                          className="form-control-input"
 
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="nomBeneficiario"
-                            type="text"
-                            name="nomBeneficiario"
-                            placeholder="Buscar por el nombre"
-                            value={filters.nomBeneficiario}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomBeneficiario: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="rfcB"
-                            type="text"
-                            name="rfcB"
-                            placeholder="Buscar por el RFC"
-                            value={filters.rfcB}
-                            onChange={(e) => setFilters(prev => ({ ...prev, rfcB: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                </div>
-            </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
+                      />
+                  </div>
+                  <div className="w-full">
+                      <input
+                          id="nomBeneficiario"
+                          type="text"
+                          name="nomBeneficiario"
+                          placeholder="Beneficiario/RFC"
+                          value={filters.nomBeneficiario}
+                          onChange={(e) => setFilters(prev => ({ ...prev, nomBeneficiario: e.target.value }))}
+                          className="form-control-input"
+                      />
+                  </div>
+                  <div className="w-full">
+                      <input
+                          id="correoB"
+                          type="text"
+                          name="correoB"
+                          placeholder="Correo"
+                          value={filters.correoB}
+                          onChange={(e) => setFilters(prev => ({ ...prev, correoB: e.target.value }))}
+                          className="form-control-input"
+                      />
+                  </div>
+              </div>
+          </div>
+          <div className="overflow-x-auto relative max-w-full">
+            <table className="w-max table-auto">
               <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
                       <th
                         key={header.id}
-                        className="text-base text-ld font-semibold py-3 text-left border-b border-ld px-4 py-3"
+                        className={`text-base text-ld font-semibold text-center border-b border-ld px-2 py-3 
+                          ${
+                            header.column.id === "idBeneficiario"
+                              ? "sticky right-0 bg-white z-0 border-l"
+                              : ""
+                          }`
+                        }
                       >
                         {header.isPlaceholder
                           ? null
@@ -321,7 +351,14 @@ function page() {
                 {table.getRowModel().rows.map((row) => (
                   <tr key={row.id}>
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="whitespace-nowrap py-3 px-4">
+                      <td key={cell.id} className={`
+                        whitespace-nowrap px-2
+                        ${
+                          cell.column.id === "idBeneficiario"
+                            ? "sticky right-0 bg-white z-0 border-l"
+                            : ""
+                        }
+                      `}>
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()
@@ -343,7 +380,7 @@ function page() {
               </h1>
             </div>
             <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-             
+              
               <div className="sm:flex items-center gap-2">
                 <div className="flex ">
                   <h2 className="text-gray-700 pe-1">Pagina</h2>
@@ -421,7 +458,7 @@ function page() {
             </div>
           </div>
         </div>
-      </TitleIconCard>
+      {/* </TitleIconCard> */}
 
       {/* BOTON AGREGAR REGISTRO */}
       <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >

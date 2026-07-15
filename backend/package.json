@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@nestjs-modules/mailer": "^2.3.6",
+    "@nestjs/axios": "^4.0.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
@@ -36,6 +37,7 @@
     "cookie-parser": "^1.4.7",
     "date-fns": "^4.1.0",
     "exceljs": "^4.4.0",
+    "fast-xml-parser": "^5.9.3",
     "libreoffice": "^0.4.5",
     "mysql2": "^3.14.3",
     "nodemailer": "^8.0.7",

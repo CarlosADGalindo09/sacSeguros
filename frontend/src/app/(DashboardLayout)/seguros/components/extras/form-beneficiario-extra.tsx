@@ -193,7 +193,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
     };
 
     //VERIFICAMOS SI EL EMAIL DEL BENEFICIARIO YA SE AGREGO
-    const verificarEmailBeneficiario = (correoBeneficiario:any) => {
+    /* const verificarEmailBeneficiario = (correoBeneficiario:any) => {
         if(beneficiarioToEdit?.idBeneficiario){
             const foundBeneficiario:any=beneficiarios.find((beneficiario)=>(beneficiario.correoB===correoBeneficiario && beneficiario.idBeneficiario!==beneficiarioToEdit?.idBeneficiario));
             if(foundBeneficiario){
@@ -209,7 +209,7 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
                 return false;
             }
         }
-    };  
+    };   */
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -247,9 +247,9 @@ const FormBeneficiario:React.FC<BeneficiarioFormProp> = ({onClose,beneficiarioTo
         } else if (!correoB.trim()){
             error.correoBErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (verificarEmailBeneficiario(correoB)){
+        /* } else if (verificarEmailBeneficiario(correoB)){
             error.correoBErr = "El correo ya esta asignado a otro beneficiario";
-            setErrorMessages(error);
+            setErrorMessages(error); */
         } else if (!codigoPostalB.trim()){
             error.codigoPostalBErr = "Campo obligatorio";
             setErrorMessages(error);

@@ -26,6 +26,7 @@ import FormSeguroMercancia from "../components/form-seguro-mercancia";
 import FormSeguroMercanciaSafe from "../components/form-seguro-mercancia-safe";
 import FormSeguroContenedor from "../components/form-seguro-contenedor";
 import FormSeguroContenedorSafe from "../components/form-seguro-contenedor-safe";
+import { tipoDataFormaPago } from "../../types/forma-pago/type-forma-pago";
 
 interface FacturaFormProp{
     idSeguroCertificado:number;
@@ -46,14 +47,37 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormFactura:React.FC<FacturaFormProp> = ({idSeguroCertificado,onCloseFactura}) => {
-    const {getClienteDetalle,clienteDetalle,empresa,getEmpresa,seguroFactura,getSeguroFactura,formasPago,getFormasPago,usoCfdi,getUsoCfdi,clavesServicios,getClavesServicios,loginSicofi,tokenSicofi,facturarSeguro,alert,clearAlert}=useSeguroStore();
+    const {seguroFactura,formasPago,getFormasPago,usoCfdi,getUsoCfdi,clavesServicios,getClavesServicios,facturarSeguro,alert,clearAlert}=useSeguroStore();
     const [metodoPagoF, setMetodoPagoF] = useState('-1');
     const [idUsoCfdiF, setIdUsoCfdiF] = useState(-1);
     const [idClaveConceptoF, setIdClaveConceptoF] = useState(-1);
     const [idFormaPagoF, setIdFormaPagoF] = useState(-1);
+    const [formasPagoVar, setFormasPagoVar] = useState<tipoDataFormaPago[] | null>(null);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    const idClienteSeg=Number(seguroFactura?.idClienteSeg)
+    const idSeguro=Number(seguroFactura?.idSeguro)
     const {user}=useSessionStore();
     const userNew=JSON.parse(user);
+
+    const handleMetodoPago = (valor:string) => {
+        setMetodoPagoF(valor)
+
+        if(valor=='-1'){
+            setFormasPagoVar(null)
+        }else if(valor=='PUE'){
+            const formasPagoArray = formasPago.filter(
+                (item) => item.claveFormaPago !== '99'
+            )
+
+            setFormasPagoVar(formasPagoArray)
+        }else if(valor=='PPD'){
+            const formasPagoArray = formasPago.filter(
+                (item) => item.claveFormaPago === '99'
+            )
+
+            setFormasPagoVar(formasPagoArray)
+        }
+    }
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.stopPropagation();
@@ -89,21 +113,16 @@ const FormFactura:React.FC<FacturaFormProp> = ({idSeguroCertificado,onCloseFactu
 
             setErrorMessages(sinError);
 
-            const idFormaPagoFound = formasPago.find(p => p.idFormaPago === idFormaPagoF);
-            const idClaveServiciosFound = clavesServicios.find(p => p.idClaveProductoSat === idClaveConceptoF);
-            const idUsoCfdiFound = usoCfdi.find(p => p.idUsoCfdi === idUsoCfdiF);
-
             const formFactura={
                 metodoPagoF,
-                idFormaPagoFound,
-                idClaveServiciosFound,
-                idUsoCfdiFound,
-                empresa,
-                seguroFactura,
-                clienteDetalle
+                idFormaPagoF,
+                idClaveConceptoF,
+                idUsoCfdiF,
+                idSeguro,
+                idClienteSeg,
             }
 
-            facturarSeguro(formFactura,'tokenSicofi')
+            facturarSeguro(formFactura)
 
             onCloseFactura()
             
@@ -111,12 +130,9 @@ const FormFactura:React.FC<FacturaFormProp> = ({idSeguroCertificado,onCloseFactu
     };
 
     useEffect(() => {
-        getEmpresa()
         getFormasPago()
         getClavesServicios()
         getUsoCfdi()
-        getClienteDetalle(Number(seguroFactura?.idClienteSeg))
-        //loginSicofi()
     }, []);
 
     useEffect(() => {
@@ -144,12 +160,12 @@ const FormFactura:React.FC<FacturaFormProp> = ({idSeguroCertificado,onCloseFactu
                             id="metodoPagoF"
                             className="select-md"
                             name="metodoPagoF"
-                            onChange={(e)=>setMetodoPagoF(e.target.value)}
+                            onChange={(e)=>handleMetodoPago(e.target.value)}
                             value={metodoPagoF}
                         >
                             <option value="-1">-Selecciona metodo de pago-</option>
-                            <option value="PUE">(PUE) PAGO EN PARCIALIDADES O DIFERIDO</option>
-                            <option value="PPD">(PPD) PAGO EN UNA SOLA EXIBICION</option>
+                            <option value="PUE">(PUE) PAGO EN UNA SOLA EXIBICION</option>
+                            <option value="PPD">(PPD) PAGO EN PARCIALIDADES O DIFERIDO</option>
                         </Select>
                         <span className="text-red-500">{errorMessages.metodoPagoFErr}</span>
                     </div>
@@ -166,7 +182,7 @@ const FormFactura:React.FC<FacturaFormProp> = ({idSeguroCertificado,onCloseFactu
                             value={idFormaPagoF}
                         >
                             <option value="-1">-Selecciona una forma de pago-</option>
-                            {formasPago.map((item) => [
+                            {formasPagoVar?.map((item) => [
                                 <option key={item.idFormaPago} value={item.idFormaPago}>{item.claveFormaPago + ` - ` + item.nomFormaPago}</option>
                             ])}
                         </Select>

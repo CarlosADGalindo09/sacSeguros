@@ -116,6 +116,7 @@ export interface tipoDataSeguro {
     costoContenedorUnoClienteSeg?:number
     costoContenedorDosClienteSeg?:number
     cuotaAsignadaClienteSeg?:number
+    isCuotaMinimaSeg?:number
     costoPrimaCobradaSinIvaSeg?:number 
     ivaPrimaCobradaClienteSeg?:number
     costoPrimaCobradaClienteSeg?:number
@@ -158,6 +159,7 @@ export interface tipoDataSeguro {
     idSeguroSafeLinkSeg?:number
     numOperacionSafeLinkSeg?:string
     numSeguridadSafeLinkSeg?:string
+    fechaCertificadoSeg?:string
     fijarSeg?:number
     acciones?:any
 }

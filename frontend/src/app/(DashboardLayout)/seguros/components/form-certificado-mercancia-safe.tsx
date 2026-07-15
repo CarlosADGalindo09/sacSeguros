@@ -55,6 +55,7 @@ const FormCertificadoSafe:React.FC<CertificadoMercanciaFormProp> = ({onClose,seg
     const [ivaPrimaNetaCobradaCS,setIvaPrimaNetaCobradaCS]=useState(0);
     const [primaNetaCobradaTotalCS,setPrimaNetaCobradaTotalCS]=useState(0);
     const [cotizacionCS,setCotizacionCS]=useState(0);    
+    const [isCuotaMinimaSeg,setIsCuotaMinimaSeg]=useState(0);    
 
     const [cotizacionIniCS,setCotizacionIniCS]=useState<tipoDataCotizacion | null>(null);  
     const [queryCotizacionCS, setQueryCotizacionCS] = useState<string>("");
@@ -84,22 +85,38 @@ const FormCertificadoSafe:React.FC<CertificadoMercanciaFormProp> = ({onClose,seg
         if(Number(primaNetaCobradaForm)===0){
             const primaNetaCobrada=Number(seguroDetalles?.costoMercanciaMxnSeg)*(Number(cuotaAplicadaClienteCS)/100);
 
-            if(primaNetaCobrada>Number(empresa.costoMinimoCargaSafeSacE)){
+            const cuotaMinimaEsteCliente = 
+                Number(clienteDetalle.costoMinimoSafeLinkC)>0 
+                    ? Number(clienteDetalle.costoMinimoSafeLinkC) 
+                    : Number(empresa.costoMinimoCargaSafeSacE)
+
+            if(primaNetaCobrada>cuotaMinimaEsteCliente){
                 primaNetaCobradaVar=primaNetaCobrada
                 setPrimaNetaCobradaCS(primaNetaCobrada)
+                setIsCuotaMinimaSeg(0)
             }else{
-                primaNetaCobradaVar=Number(empresa.costoMinimoCargaSafeSacE)
-                setPrimaNetaCobradaCS(Number(empresa.costoMinimoCargaSafeSacE))
+                primaNetaCobradaVar=cuotaMinimaEsteCliente
+                setPrimaNetaCobradaCS(cuotaMinimaEsteCliente)
+                setIsCuotaMinimaSeg(1)
             }            
+
+            setCuotaAplicadaClienteCS((primaNetaCobradaVar/Number(seguroDetalles?.costoMercanciaMxnSeg))*100)
             
         }else if(Number(primaNetaCobradaForm)>0){
 
-            if(Number(primaNetaCobradaForm)>Number(empresa.costoMinimoCargaSafeSacE)){
+            const cuotaMinimaEsteCliente = 
+                Number(clienteDetalle.costoMinimoSafeLinkC)>0 
+                    ? Number(clienteDetalle.costoMinimoSafeLinkC) 
+                    : Number(empresa.costoMinimoCargaSafeSacE)
+
+            if(Number(primaNetaCobradaForm)>cuotaMinimaEsteCliente){
                 primaNetaCobradaVar=Number(primaNetaCobradaForm)
                 setPrimaNetaCobradaCS(Number(primaNetaCobradaForm))
+                setIsCuotaMinimaSeg(0)
             }else{
-                primaNetaCobradaVar=Number(empresa.costoMinimoCargaSafeSacE)
-                setPrimaNetaCobradaCS(Number(empresa.costoMinimoCargaSafeSacE))
+                primaNetaCobradaVar=cuotaMinimaEsteCliente
+                setPrimaNetaCobradaCS(cuotaMinimaEsteCliente)
+                setIsCuotaMinimaSeg(1)
             }  
 
             setCuotaAplicadaClienteCS((primaNetaCobradaVar/Number(seguroDetalles?.costoMercanciaMxnSeg))*100)
@@ -139,7 +156,7 @@ const FormCertificadoSafe:React.FC<CertificadoMercanciaFormProp> = ({onClose,seg
         e.preventDefault();
         e.stopPropagation();
 
-        const formCertificado = {idSeguroCS,primaNetaCobradaCS,ivaPrimaNetaCobradaCS,primaNetaCobradaTotalCS,cuotaAplicadaClienteCS,cotizacionCS}
+        const formCertificado = {idSeguroCS,primaNetaCobradaCS,ivaPrimaNetaCobradaCS,primaNetaCobradaTotalCS,cuotaAplicadaClienteCS,cotizacionCS,isCuotaMinimaSeg}
 
         await addCertificadoSeguro(formCertificado,3);
         
