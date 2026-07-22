@@ -42,14 +42,16 @@ const statusOptions:{ [key: number]: string } = {
    0: "CANCELADO",
    1: "PENDIENTE",
    2: "EMITIDO",
-   3: "FACTURADO",
+   3: "FACTURA PENDIENTE",
+   4: "FACTURADO",
 };
 
 const statusColorMapping: { [key: number]: string } = {
   0: "error",
   1: "warning",
-  2: "success",
+  2: "primary",
   3: "primary",
+  4: "success",
 };
 
 interface ErrorMessage {
@@ -65,7 +67,8 @@ function page() {
     const idString = pathName.split("/").pop();
     const idSeguroDet=Number(idString);    
     const [seguroDetalle,setSeguroDetalle]=useState<tipoDataSeguro | null>(null);
-    const {seguros,loading,error,alert,clearAlert,getCertificadoSeguro,certificadoSeguro,deleteCertificadoSeguro,getClienteDetalle,messageNoAddCertificado,getSeguroFactura,descargarFacturaPdf,descargarFacturaXml}=useSeguroStore();
+    const {seguros,loading,error,alert,clearAlert,getCertificadoSeguro,certificadoSeguro,deleteCertificadoSeguro,getClienteDetalle,messageNoAddCertificado,getSeguroFactura,descargarFacturaPdf,descargarFacturaXml,sendSolcitudFactura}=useSeguroStore();
+    const [tipoPregunta,setTipoPregunta]=useState(0);
     const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
     const [isMotivoDeleteModalOpen,setIsMotivoDeleteModalOpen]=useState(false);
     const [motivoVar,setMotivoVar]=useState('');
@@ -177,7 +180,7 @@ function page() {
                   className="hover:text-error"
                   title="Motivo"
                 >
-                  <Icon icon='ic:outline-error' className="text-base me-1" width={20} />
+                  <Icon icon='ic:outline-error' className="text-base me-1" width={22} />
                 </button>
               : <>
                   <button //BOTON DESCARGAR XML
@@ -186,7 +189,7 @@ function page() {
                     title="Descargar XML"
                     disabled={info.row.original.facturaCS ? false : true}
                   >
-                    <Icon icon='mdi:file-code' className="text-base me-1" width={20} />
+                    <Icon icon='mdi:file-code' className="text-base me-1" width={22} />
                   </button>
 
                   <button
@@ -197,33 +200,40 @@ function page() {
                     title="Descargar factura"
                     disabled={info.row.original.facturaCS ? false : true}
                   >
-                    <Icon icon='mdi:file-pdf' className="text-base me-1" width={20} />
+                    <Icon icon='mdi:file-pdf' className="text-base me-1" width={22} />
                   </button>
 
-                  {
-                    info.row.original.facturaCS
-                      ? null
-                      : <>
-                        {/* <button //FACTURAR
-                          onClick={()=>{
-                            openModalFacturar(info.row.original.idSeguroCS);
-                          }} 
-                          className="hover:text-success mr-2"
-                          title="Generar factura"
-                        >
-                          <Icon icon='ic:baseline-folder-zip' className="text-base me-1" width={20} />
-                        </button>  */}
+                  <button //FACTURAR
+                    onClick={()=>{
+                      openModalFacturar(info.row.original.idSeguroCS);
+                    }} 
+                    className="hover:text-success mr-2"
+                    title="Generar factura"
+                    disabled={
+                      info.row.original.facturaCS 
+                        ? true 
+                        : info.row.original.idEstatusCS===3
+                          ? true
+                          : false
+                    }
+                  >
+                    <Icon icon='ic:baseline-folder-zip' className="text-base me-1" width={22} />
+                  </button>  
 
-                        <button //ELIMINAR CERTIFICADO
-                          onClick={() =>openDeleteModal(info.getValue())}
-                          className="hover:text-error"
-                          title="Eliminar"
-                        >
-                          <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={20} />
-                        </button>
-                      </>
-                      
-                  }
+                  <button //ELIMINAR CERTIFICADO
+                    onClick={() =>openDeleteModal(info.getValue(),1)}
+                    className="hover:text-error"
+                    title="Eliminar"
+                    disabled={
+                      info.row.original.facturaCS 
+                        ? true 
+                        : info.row.original.idEstatusCS===3
+                          ? true
+                          : false
+                    }
+                  >
+                    <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={22} />
+                  </button>
                 
                   {/* { NO SE USA
                     info.row.original.idTipoSolicitudSeg<3
@@ -235,14 +245,14 @@ function page() {
                               className="hover:text-primary mr-2"
                               title="Descargar certificado"
                             >
-                              <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                              <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                             </button>
                           : <button
                               disabled
                               className="mr-2"
                               title="Descargar certificado"
                             >
-                              <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                              <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                             </button>
                       }
 
@@ -253,14 +263,14 @@ function page() {
                               className="hover:text-primary mr-2"
                               title="Descargar certificado"
                             >
-                              <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                              <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                             </button>
                           : <button
                               disabled
                               className="mr-2"
                               title="Descargar certificado"
                             >
-                              <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                              <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                             </button>
                       }
 
@@ -271,14 +281,14 @@ function page() {
                               className="hover:text-primary mr-2"
                               title="Descargar certificado"
                             >
-                              <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                              <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                             </button>
                           : <button
                               disabled
                               className="mr-2"
                               title="Descargar certificado"
                             >
-                              <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                              <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                             </button>
                       }
                     </>
@@ -294,7 +304,7 @@ function page() {
                       className="hover:text-success mr-2"
                       title="Subir certificado"
                     >
-                      <Icon icon='ic:baseline-upload' className="text-base me-1" width={20} />
+                      <Icon icon='ic:baseline-upload' className="text-base me-1" width={22} />
                     </button>
                     : null
                   } */}
@@ -371,8 +381,9 @@ function page() {
   }
 
   /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
-  const openDeleteModal = (id: number) => {
+  const openDeleteModal = (id: number,tipoPregunta:number) => {
     setCertificadoSeguroToDelete(id);
+    setTipoPregunta(tipoPregunta)
     setIsDeleteModalOpen(true);
   };
 
@@ -380,6 +391,7 @@ function page() {
   const closeDeleteModal = () => {
     setIsDeleteModalOpen(false);
     setCertificadoSeguroToDelete(null);
+    setTipoPregunta(0)
   };
 
   /* ABRIMOS LA VENTANA MODAL PARA VER EL MOTIVO DE ELIMINACION */
@@ -393,14 +405,14 @@ function page() {
     setIsMotivoDeleteModalOpen(false);
   };
 
-  /* ABRIMOS LA VENTANA MODAL PARA VER EL MOTIVO DE ELIMINACION */
+  /* ABRIMOS LA VENTANA MODAL DE FACTURAR */
   const openModalFacturar = async (idSeguro: number) => {
     setIdSeguroCertificado(idSeguro)
     await getSeguroFactura(idSeguro)
     setIsFacturarModalOpen(true);
   };
 
-  /* CERRAMOS LA VENTANA MODAL PARA VER EL MOTIVO DE ELIMINACION */
+  /* CERRAMOS LA VENTANA MODAL DE FACTURAR */
   const closeModalFacturar = () => {
     setIsFacturarModalOpen(false);
   };
@@ -409,7 +421,7 @@ function page() {
   const confirmDelete = async () => {
     if (certificadoSeguroToDelete !== null) {
 
-      if(!motivoCS){
+      if(!motivoCS && tipoPregunta==1){
         errorMessage.motivoCSErr = "Campo obligatorio";
         setErrorMessages(errorMessage);
       }else{
@@ -425,6 +437,16 @@ function page() {
       
     }
   };
+
+  /* CONFIRMAMOS ENVIAR SOLICITUD DE FACTURACION */
+  /* const confirmSendSolicitud = async () => {
+    if (certificadoSeguroToDelete !== null && tipoPregunta==2) {
+
+      await sendSolcitudFactura(certificadoSeguroToDelete)
+      closeDeleteModal()
+      
+    }
+  }; */
 
   //DESCARGAR ARCHIVOS
   const handleDownloadFile = (numArchivo:number,idCertificadoSeguro:any) => {
@@ -760,27 +782,44 @@ function page() {
             <div className="text-center">
             <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
-                ¿Estás seguro que deseas eliminar el registro?
+              {
+                tipoPregunta==1
+                  ? '¿Estás seguro que deseas eliminar el registro?'
+                  : '¿Estás seguro que deseas enviar la solicitud para facturar?'
+              }
+                
             </h3>
             <form >
-              <div className="md:col-span-6 col-span-12">
-                <label htmlFor="" className="mb-2 block capitalize text-black">
-                    <span className="text-red-500">*</span>Motivo de cancelación:
-                </label>
-                <Textarea
-                    placeholder="Motivo de cancelación"
-                    className="resize-none w-full h-[150px]"
-                    onChange={(e)=>setMotivoCS(e.target.value.toUpperCase())}
-                    value={motivoCS}
-                    maxLength={250}
-                />
-                <span className="text-red-500">{errorMessage.motivoCSErr}</span>
-              </div>
+              {
+                tipoPregunta==1
+                  ? <div className="md:col-span-6 col-span-12">
+                      <label htmlFor="" className="mb-2 block capitalize text-black">
+                          <span className="text-red-500">*</span>Motivo de cancelación:
+                      </label>
+                      <Textarea
+                          placeholder="Motivo de cancelación"
+                          className="resize-none w-full h-[150px]"
+                          onChange={(e)=>setMotivoCS(e.target.value.toUpperCase())}
+                          value={motivoCS}
+                          maxLength={250}
+                      />
+                      <span className="text-red-500">{errorMessage.motivoCSErr}</span>
+                    </div>
+                  : null
+              }
+              
             
             <div className="flex justify-center gap-4 pt-3">
-                <Button color="failure" onClick={confirmDelete}>
-                Si, eliminar
-                </Button>
+              {
+                tipoPregunta==1
+                  ? <Button color="failure" onClick={confirmDelete}>
+                      Si, eliminar
+                    </Button>
+                  : <Button color="success" /* onClick={confirmSendSolicitud} */>
+                      Si, enviar
+                    </Button>
+              }
+                
                 <Button color="gray" onClick={closeDeleteModal}>
                 No, cancelar
                 </Button>

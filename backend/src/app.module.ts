@@ -72,7 +72,11 @@ import { UsoCfdiModule } from './uso-cfdi/uso-cfdi.module';
       password: process.env.PASSWORD_DB,
       database: process.env.DATABASE,
       entities: [__dirname+'/**/*.entity{.ts,.js}'],
-      synchronize: true
+      synchronize: true,
+
+      extra: {
+        dateStrings: ['DATE'],
+      }
     }),
     ContenedoresModule,
     PaisesModule,

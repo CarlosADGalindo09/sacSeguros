@@ -1,8 +1,12 @@
 import  { create } from 'zustand';
 import { tipoDataFactura } from '../type/type-factura'; 
 import axios from 'axios';
+import qs from 'qs';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { Omit } from 'lodash';
+import { tipoDataFormaPago } from '../../types/forma-pago/type-forma-pago';
+import { tipoDataUsoCfdi } from '../../types/uso-cfdi/type-uso-cfdi';
+import { tipoDataClavesServicios } from '../../types/claves-servicios/type-claves-servicios';
 //import { tipoDataEmpresa } from '../../configuracion/empresa/type/type-empresa';
 
 interface Alert {
@@ -18,12 +22,29 @@ export type FacturaStore = {
     error:string | null;
     alert:Alert | null;
     getFactura:() => Promise<void>;
-    /* deleteFactura:(id:number) => Promise<void>; */
+    deleteSolicitudFactura:(idFactura:number) => Promise<void>; 
+    cancelFactura:(idFactura:number) => Promise<void>; 
     descargarFacturaPdf:(idFactura:number)=> Promise<void>;
     descargarFacturaXml:(idFactura:number)=> Promise<void>;
-    /* addFactura: (formFactura: Omit<tipoDataFactura,'acciones'>) => Promise<void>;
-    updateFactura:(id:number,formFactura: Omit<tipoDataFactura,'acciones'>) => Promise<void>; */
-    //sendMailFactura:(idFactura:number) => Promise<void>;
+    //FACTURA
+    facturarSeguro:(formFactura:any) => Promise<void>;
+    sendFacturasProcesar:(selectedIds:number[]) => Promise<void>;
+    procesarComplementosPago:(selectedIds:number[]) => Promise<void>;
+    listaFacturasSolicitudes:(idFactura:number) => Promise<void>;
+    facturasSolicitudes:any[];
+
+    //FORMAS DE PAGO
+    getFormasPago:()=> Promise<void>;
+    formasPago:tipoDataFormaPago[];
+
+    //USO DE CFDI
+    getUsoCfdi:()=> Promise<void>;
+    usoCfdi:tipoDataUsoCfdi[];
+
+    //CLAVES DE SERVICIOS
+    getClavesServicios:()=> Promise<void>;
+    clavesServicios:tipoDataClavesServicios[];
+
     clearAlert: ()=>void;
     fijarFactura:(idFactura:number) => Promise<void>;
     /* getEmpresa:() => Promise<void>;
@@ -50,10 +71,10 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },
-    /* deleteFactura: async(id)=>{
+    deleteSolicitudFactura: async(idFactura)=>{
         set({loading:true,error:null});
         try {
-            await axios.delete(`${host.secret}/facturas/${id}`,{withCredentials:true});
+            await axios.delete(`${host.secret}/facturas/eliminar/${idFactura}`,{withCredentials:true});
             set((state)=>({
                 //facturas:state.facturas.filter((Factura)=>(Factura.idFactura!==id)),
                 loading:false,
@@ -63,7 +84,21 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
             set({error:'Error al eliminar el registro',loading:false,
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
-    }, */
+    },
+    cancelFactura: async(idFactura)=>{
+        set({loading:true,error:null});
+        try {
+            await axios.delete(`${host.secret}/facturas/cancelar/${idFactura}`,{withCredentials:true});
+            set((state)=>({
+                //facturas:state.facturas.filter((Factura)=>(Factura.idFactura!==id)),
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura cancelada con exito!'}
+            }));
+        } catch (error:any) {
+            set({error:'Error al eliminar el registro',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
     descargarFacturaPdf: async(idFactura)=>{
         set({loading:true,error:null});
         try {
@@ -142,102 +177,148 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },
-    /* addFactura: async(formFactura)=>{
+    //FACTURA
+    facturarSeguro: async(formFactura)=>{
         set({loading:true,error:null});
-        try {
+        try {            
 
-            const addFactura={
-                idTipoFacturaCot:formFactura.idTipoFacturaCot,
-                idUsuarioCot:0,
-                nomClienteCot:formFactura.nomClienteCot?.trim(),
-                mercanciaCot:formFactura.mercanciaCot?.trim(),
-                transporteCot:formFactura.transporteCot,
-                monedaCot:formFactura.monedaCot, 
-                estadoMercanciaCot:formFactura.estadoMercanciaCot, 
-                sobredimensionadaCot:formFactura.sobredimensionadaCot, 
-                sumaAseguradaCot:formFactura.sumaAseguradaCot,
-                contactoCot:formFactura.contactoCot?.trim(),
-                telefonoContactoCot:formFactura.telefonoContactoCot?.trim(),
-                correoContactoCot:formFactura.correoContactoCot?.trim(),
-                cuotaSeguroCot:formFactura.cuotaSeguroCot,
-                costoSeguroCot:formFactura.costoSeguroCot,
-                ivaSeguroCot:formFactura.ivaSeguroCot,
-                costoTotalSeguroCot:formFactura.costoTotalSeguroCot,
-                costoContenedorSecoCot:formFactura.costoContenedorSecoCot,
-                costoContenedorRefrigeradoCot:formFactura.costoContenedorRefrigeradoCot,
-                costoContenedorIsotanqueCot:formFactura.costoContenedorIsotanqueCot,
-                calcularContenedorSecoCot:formFactura.calcularContenedorSecoCot,
-                calcularContenedorRefrigeradoCot:formFactura.calcularContenedorRefrigeradoCot,
-                calcularContenedorIsotanqueCot:formFactura.calcularContenedorIsotanqueCot,
-            };
+            const iniciarFactura={
+                metodoPagoF:formFactura.metodoPagoF,
+                idFormaPagoF:formFactura.idFormaPagoF,
+                idClaveProductoF:formFactura.idClaveConceptoF,
+                idUsoCfdiF:formFactura.idUsoCfdiF,
+                idFactura:formFactura.idFactura,
+            }
 
-            
-            const response = await axios.post<tipoDataFactura>(`${host.secret}/facturas`,addFactura,{withCredentials:true});
-            set((state)=>({
-                //facturas:[...state.facturas,response.data],
+            const response = await axios.post(
+                `${host.secret}/facturas`,
+                iniciarFactura,
+                { withCredentials: true }
+            );
+
+            set(({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura generada con exito!'}
+            })); 
         } catch (error:any) {
             console.log(error)
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    updateFactura: async(idFactura,formFactura)=>{
-        set({loading:true,error:null});
-        try {
-
-            const updateFactura={
-                idTipoFacturaCot:formFactura.idTipoFacturaCot,
-                nomClienteCot:formFactura.nomClienteCot?.trim(),
-                mercanciaCot:formFactura.mercanciaCot?.trim(),
-                transporteCot:formFactura.transporteCot,
-                monedaCot:formFactura.monedaCot, 
-                estadoMercanciaCot:formFactura.estadoMercanciaCot, 
-                sobredimensionadaCot:formFactura.sobredimensionadaCot, 
-                sumaAseguradaCot:formFactura.sumaAseguradaCot,
-                contactoCot:formFactura.contactoCot?.trim(),
-                telefonoContactoCot:formFactura.telefonoContactoCot?.trim(),
-                correoContactoCot:formFactura.correoContactoCot?.trim(),
-                cuotaSeguroCot:formFactura.cuotaSeguroCot,
-                costoSeguroCot:formFactura.costoSeguroCot,
-                ivaSeguroCot:formFactura.ivaSeguroCot,
-                costoTotalSeguroCot:formFactura.costoTotalSeguroCot,
-                costoContenedorSecoCot:formFactura.costoContenedorSecoCot,
-                costoContenedorRefrigeradoCot:formFactura.costoContenedorRefrigeradoCot,
-                costoContenedorIsotanqueCot:formFactura.costoContenedorIsotanqueCot,
-                calcularContenedorSecoCot:formFactura.calcularContenedorSecoCot,
-                calcularContenedorRefrigeradoCot:formFactura.calcularContenedorRefrigeradoCot,
-                calcularContenedorIsotanqueCot:formFactura.calcularContenedorIsotanqueCot,
-            };
-            
-            const response = await axios.patch<tipoDataFactura>(`${host.secret}/facturas/${idFactura}`,updateFactura,{withCredentials:true});
-            set((state)=>({
-                //facturas:state.facturas.map((Factura)=>(Factura.idFactura===idFactura ? response.data:Factura)),
-                loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
-        } catch (error:any) {
             set({error:'Error al actualizar el registro',loading:false,
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
-    }, */
-    /* sendMailFactura:async(idFactura)=>{
+    },  
+    sendFacturasProcesar:async(selectedIds)=>{
         set({loading:true,error:null});
         try {
-            const response = await axios.get<tipoDataFactura>(`${host.secret}/facturas/send-mail/${idFactura}`,{withCredentials:true});
-            set((state)=>({
-                facturas:state.facturas.map((Factura)=>(Factura.idFactura===idFactura ? response.data:Factura)),
+            const response = await axios.get(`${host.secret}/facturas/procesar-facturas-pue`,
+                {
+                    params: {
+                        ids:selectedIds
+                    },
+                    paramsSerializer: params =>
+                    qs.stringify(params, { arrayFormat: 'repeat' }),
+                    withCredentials:true
+                }
+            );
+
+            set(({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Cotización enviada con exito!'}
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
             }));
+        } catch (error:any) {
+            console.log(error)
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    procesarComplementosPago:async(selectedIds)=>{
+        set({loading:true,error:null});
+        try {
+
+            const response = await axios.get(
+                `${host.secret}/facturas/complemento-pago`,
+                {
+                    params: {
+                        ids:selectedIds
+                    },
+                    paramsSerializer: params =>
+                    qs.stringify(params, { arrayFormat: 'repeat' }),
+                    withCredentials:true
+                }
+            );
+
+            set(({
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
+            }));
+        } catch (error:any) {
+            console.log(error)
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    listaFacturasSolicitudes:async(idFactura)=>{
+        set({loading:true,error:null});
+        try {
+            const response = await axios.get<any[]>(`${host.secret}/facturas/listar-facturas-solicitudes/${idFactura}`,{withCredentials:true});
+            set({
+                facturasSolicitudes:response.data,
+                loading:false
+            });
         } catch (error:any) {
             set({error:'Error al obtener registros',loading:false,
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
-    }, */
-    
+    },
+    facturasSolicitudes:[],
+
+    //FORMAS DE PAGO
+    getFormasPago:async()=>{
+        set({loading:true,error:null});
+        try {
+            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/forma-pago`,{withCredentials:true});
+            set({
+                formasPago:response.data,
+                loading:false
+            });
+        } catch (error:any) {
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    formasPago:[],
+
+    //USO CFDI
+    getUsoCfdi:async()=>{
+        set({loading:true,error:null});
+        try {
+            const response = await axios.get<tipoDataUsoCfdi[]>(`${host.secret}/uso-cfdi`,{withCredentials:true});
+            set({
+                usoCfdi:response.data,
+                loading:false
+            });
+        } catch (error:any) {
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    usoCfdi:[],
+
+    //CLAVES DE SERVICIO
+    getClavesServicios:async()=>{
+        set({loading:true,error:null});
+        try {
+            const response = await axios.get<tipoDataClavesServicios[]>(`${host.secret}/clave-producto-sat`,{withCredentials:true});
+            set({
+                clavesServicios:response.data,
+                loading:false
+            });
+        } catch (error:any) {
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
+    clavesServicios:[],
+
     clearAlert:()=>set({alert:null}),
     //FIJAR FACTURA
     fijarFactura: async(idFactura)=>{

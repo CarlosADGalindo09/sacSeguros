@@ -1,5 +1,6 @@
 export interface tipoDataFactura {
     idFactura:number
+    idTipoF:number
     idSeguroF:number
     idClienteF:number
     numOperacionSafeLinkSeg:string
@@ -8,14 +9,15 @@ export interface tipoDataFactura {
     nomCliente:string
     rfcC:string
     correoC:string
-    diasVencimientoDC:number
-    serieLocalF:string
-    folioLocalF:string
+    diasVencimientoC:number
+    serieLocalF?:string
+    folioLocalF?:string
     metodoPagoF:string
     subtotalF:number
     ivaF:number
     totalF:number
-    uuidF:string
+    uuidF?:string
+    idComplementoPagoF?:number
     fechaAltaF:string    
     idEstatusF:number
     fijarF:number

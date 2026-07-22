@@ -119,7 +119,7 @@ const FormCertificadoSafe:React.FC<CertificadoMercanciaFormProp> = ({onClose,seg
                 setIsCuotaMinimaSeg(1)
             }  
 
-            setCuotaAplicadaClienteCS((primaNetaCobradaVar/Number(seguroDetalles?.costoMercanciaMxnSeg))*100)
+            setCuotaAplicadaClienteCS(((primaNetaCobradaVar/Number(seguroDetalles?.costoMercanciaMxnSeg))*100).toFixed(2))
         }
 
         const ivaPrimaNetaCobradaVar=primaNetaCobradaVar*(Number(seguroDetalles?.ivaAsignadoSeg)/100)

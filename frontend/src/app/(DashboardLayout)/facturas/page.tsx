@@ -31,12 +31,16 @@ import { formatearComoPesos, formatToDate, formatToDateMysql, formatToDateTime, 
 //import DialogoModal from '../../../../components/modal-information/modal-information';
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useSessionStore } from "@/app/auth/context";
+import FormFactura from "./components/form-factura";
+import TableFactura from "./components/table-factura";
+import TableSolicitudes from "./components/table-solicitudes";
 const columnasFacturas = createColumnHelper<tipoDataFactura>();
 
 const colorMap: Record<string, string> = {
   0:'bg-red-700 text-red-700',
-  1:'bg-blue-500 text-blue-500',
-  2:'bg-green-500 text-green-500',
+  1:'bg-yellow-500 text-yellow-500',
+  2:'bg-blue-500 text-blue-500',
+  3:'bg-green-500 text-green-500',
 };
 
 const diasTranscurridos = (
@@ -60,15 +64,19 @@ const diasTranscurridos = (
 };
 
 function page() {
-  const {facturas,getFactura,descargarFacturaPdf,descargarFacturaXml,fijarFactura,alert,clearAlert,loading}=useFacturaStore();
+  const {facturas,getFactura,descargarFacturaPdf,descargarFacturaXml,fijarFactura,sendFacturasProcesar,deleteSolicitudFactura,cancelFactura,procesarComplementosPago,listaFacturasSolicitudes,alert,clearAlert,loading}=useFacturaStore();
   //const [editingSeguro,setEditingSeguro]=useState<Omit<tipoDataFactura,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [tipoPregunta,setTipoPregunta]=useState(1);
-  const [seguroToDelete,setSeguroToDelete]=useState<number | null>(null);
+  const [facturaToDelete,setFacturaToDelete]=useState<number | null>(null);
   //const [isModalOpenSeleccion,setIsModalOpenSeleccion]=useState(false);
   //const [isModalOpenContenedor,setIsModalOpenContenedor]=useState(false);
   //const [openVistaRepContenedor, setOpenVistaRepContenedor] = useState(false)
   //const [seguroDetalle,setSeguroDetalle]=useState<tipoDataFactura | null>(null);
+  const [isFacturarModalOpen,setIsFacturarModalOpen]=useState(false);
+  const [isListaFacturaModalOpen,setIsListaFacturaModalOpen]=useState(false);
+  const [tipoListaFactura,setTipoListaFactura]=useState(0);
+  const [idFactura,setIdFactura]=useState(0);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
           folioLocalF: '',
@@ -80,7 +88,38 @@ function page() {
   const {user}=useSessionStore();
   const userNew=JSON.parse(user);
 
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [idClienteFactura,setIdClienteFactura]=useState<number | null>(null);
+  const [metodoPagoFac,setMetodoPagoFac]=useState<string | null>(null);
   const [emails, setEmails] = useState<string[]>([]);
+
+  const toggleSelected = (id: number) => {
+    setSelectedIds((prev) =>{
+
+      let nuevosIds: number[];
+      const facturaFound:any= facturas?.find(p => p.idFactura === id)
+
+      if((idClienteFactura===Number(facturaFound.idClienteF) || !idClienteFactura) && (metodoPagoFac===facturaFound.metodoPagoF || !metodoPagoFac)){
+        nuevosIds = prev.includes(id)
+          ? prev.filter((item) => item !== id)
+          : [...prev, id];
+
+        if (!nuevosIds.length) {
+          setIdClienteFactura(null)
+          setMetodoPagoFac(null)
+        }else{
+          setIdClienteFactura(Number(facturaFound.idClienteF))
+          setMetodoPagoFac(facturaFound.metodoPagoF)
+        }
+
+        return nuevosIds;
+      }else{
+        return prev
+      }
+
+    });
+
+  };
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = [
@@ -88,22 +127,33 @@ function page() {
       cell: (info) => (
         <div className={`flex gap-2 min-w-[100px]`}>
           <div
-            className={`h-12 w-1 ${colorMap[info.row.original.idEstatusF || 0] || 'bg-gray-400'} `}
+            className={`h-12 w-1 ${colorMap[info.row.original.idEstatusF]} `}
           >
           .
           </div>
           <div className="w-full">
-            <h6 className="text-[11px]">{'SRS - '+info.row.original.folioLocalF}</h6>
+            {
+              info.row.original.idEstatusF==1
+                ? ''
+                : <h6 className="text-[11px]">{info.row.original.serieLocalF+'- '+info.row.original.folioLocalF}</h6>
+            }
+            
             <p className="text-[11px] card-subtitle mb-0 mt-1 flex items-center">
                {
                 
-                info.row.original.idEstatusF==0
+                info.row.original.idTipoF==1
+                ? info.row.original.idEstatusF==0
                     ? 'CANCELADA'
                     : info.row.original.idEstatusF==1
-                        ? diasTranscurridos(formatToDateMysql(info.row.original.fechaAltaF),info.row.original.diasVencimientoDC)<0
-                            ? 'VENCIDA'
-                            : `${diasTranscurridos(formatToDateMysql(info.row.original.fechaAltaF),info.row.original.diasVencimientoDC)} DIAS PARA VENCER`
-                        : 'PAGADA'
+                        ? 'PENDIENTE DE FACTURAR'
+                        : info.row.original.idEstatusF==2
+                          ? info.row.original.metodoPagoF=='PUE'
+                            ? 'PENDIENTE DE PAGO'
+                            : diasTranscurridos(formatToDateMysql(info.row.original.fechaAltaF),info.row.original.diasVencimientoC)<0
+                              ? 'VENCIDA'
+                              : `${diasTranscurridos(formatToDateMysql(info.row.original.fechaAltaF),info.row.original.diasVencimientoC)} DIAS PARA VENCER`
+                          : 'PAGADA'
+                : 'COMPLEMENTO DE PAGO'
                }
             </p> 
           </div>
@@ -116,7 +166,7 @@ function page() {
       cell: (info) => (
         <div className={`text-center min-w-[100px]`}>
             <h6 className="text-[11px]">{formatearComoPesos(info.getValue())}</h6>
-            <p className="text-[11px]">{formatToDateTime(info.row.original.fechaAltaF)}</p>
+            <p className="text-[11px]">{info.row.original.metodoPagoF}</p>
         </div>
       ),
       header: () => <div className="min-w-[100px] text-[11px]">Total</div>,
@@ -124,7 +174,8 @@ function page() {
     columnasFacturas.accessor("nomClienteBase", {
       cell: (info) => (
         <div className={` min-w-[150px]`}>
-            <p className="text-[11px]">{info.getValue()}</p>
+            <h6 className="text-[11px]">{info.getValue()}</h6>
+            <p className="text-[11px]">{formatToDateTime(info.row.original.fechaAltaF)}</p>
         </div>
       ),
       header: () => <div className="min-w-[150px] text-[11px]">Cliente base</div>,
@@ -132,8 +183,8 @@ function page() {
     columnasFacturas.accessor("nomCliente", {
       cell: (info) => (
         <div className={`min-w-[250px]`}>
-            <h6 className="text-[11px]">{info.row.original.rfcC}</h6>
-            <p className="text-[11px]">{info.getValue()}</p>
+            <h6 className="text-[11px]">{info.getValue()}</h6>
+            <p className="text-[11px]">{info.row.original.rfcC}</p>
         </div>
       ),
       header: () => <div className="min-w-[250px] text-[11px]">Cliente</div>,
@@ -141,12 +192,25 @@ function page() {
     columnasFacturas.accessor("numOperacionSafeLinkSeg", {
       cell: (info) => (
         <div className={`text-center min-w-[120px]`}>
-          <h6 className="text-[11px]">
-            {info.getValue()}
-          </h6>
-          <p className="text-[11px]">
-            {info.row.original.numSeguridadSafeLinkSeg}
-          </p>
+          {
+            info.getValue()
+              ? <>
+                <h6 className="text-[11px]">
+                  {info.getValue()}
+                </h6>
+                <p className="text-[11px]">
+                  {info.row.original.numSeguridadSafeLinkSeg}
+                </p>
+              </>
+              : <button
+                  onClick={() =>{openModalListaFactura(info.row.original.idFactura)}}
+                  className={"hover:text-primary"} 
+                  title="Ver certificados"
+                  disabled={info.row.original.idEstatusF==0 ? true : false}
+                >
+                  <Icon icon='ic:baseline-article' className="text-base me-1" width={26} />
+                </button>
+          }
         </div>
       ),
       header: () => <div className="min-w-[120px] text-[11px]">Certificado</div>,
@@ -154,32 +218,46 @@ function page() {
     columnasFacturas.accessor("idFactura", {
       cell: (info:any) => (
         <>
-            <div className={'flex flex-wrap items-center justify-center gap-1 w-[180px]'}>
+            <div className={'flex flex-wrap items-center justify-center gap-1 w-[230px]'}>
                 {/* BOTON FIJAR SOLICITUD */}
                 <button
                     onClick={() =>{fijarFactura(info.getValue())}}
                     className={info.row.original.fijarF==1 ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
                     title="Fijar factura"
                 >
-                    <Icon icon='ic:sharp-push-pin' className="text-base me-1" width={24} />
+                    <Icon icon='ic:sharp-push-pin' className="text-base me-1" width={22} />
                 </button>
-                {/* BOTON PARA REENVIAR CORREO DESDE SAFELINK */}
-                {/* <button
-                  onClick={() =>{openDeleteModal(info.getValue(),2)}}
-                  className="hover:text-success mr-2"
-                  title="Enviar certificado por correo"
-                  disabled={info.row.original.idEstatusF>1 ? false : true}
-                >
-                    <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={24} />
-                </button>  */}
+
+                {
+                  userNew.idPerfilU!=3
+                    ? <>
+                      {/* BOTON SELECCIONAR */}
+                      <button
+                        onClick={()=>{
+                          toggleSelected(info.getValue());
+                        }} 
+                        className={`mr-2 ${
+                            selectedIds.includes(info.getValue())
+                                ? "text-success"
+                                : "hover:text-success"
+                        }`}
+                        title="Seleccionar factura"
+                        disabled={info.row.original.idEstatusF===2 ? false : true}
+                      >
+                          <Icon icon='ic:baseline-check-circle' className="text-base me-1" width={22} />
+                      </button>
+                    </>
+                    : null
+                }
+                 
                 {/* BOTON DESCARGAR XML */}
                 <button 
                     onClick={() => descargarFacturaXml(info.getValue())}
                     className="hover:text-orange-500 mr-2"
                     title="Descargar XML"
-                    disabled={info.row.original.idEstatusF!=0 ? false : true}
+                    disabled={info.row.original.idEstatusF!==1 ? false : true}
                 >
-                    <Icon icon='mdi:file-code' className="text-base me-1" width={20} />
+                    <Icon icon='mdi:file-code' className="text-base me-1" width={22} />
                 </button>
                 {/* BOTON PARA DESCARGAR PDF */}
                 <button
@@ -188,34 +266,59 @@ function page() {
                     }}
                     className="hover:text-amber-500 mr-2"
                     title="Descargar factura"
-                    disabled={info.row.original.idEstatusF!=0 ? false : true}
+                    disabled={info.row.original.idEstatusF!==1 ? false : true}
                 >
-                    <Icon icon='mdi:file-pdf' className="text-base me-1" width={20} />
+                    <Icon icon='mdi:file-pdf' className="text-base me-1" width={22} />
                 </button>
-                {/* BOTON PARA ENTRAR A DETALLES Y HACER CALCULO */}
-                <button
-                  onClick={()=>{
-                    openModalDetalles(info.getValue());
-                  }}
-                  className="hover:text-amber-500 mr-2"
-                  title="Detalles"
-                  disabled={info.row.original.idEstatusF==1 ? false : true}
-                >
-                  <Icon icon='mdi:decagram' className="text-base me-1" width={20} />
-                </button>
-                {/* BOTON ELIMINAR */}
-                <button
-                  onClick={() =>openDeleteModal(info.getValue(),1)}
-                  className="hover:text-error"
-                  title="Eliminar"
-                  disabled={info.row.original.idEstatusF!=0 ? false : true}
-                >
-                  <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={20} />
-                </button>
+                {
+                  userNew.idPerfilU!=3
+                    ? <>
+                      {/* BOTON FACTURAR */}
+                      <button 
+                        onClick={()=>{
+                          openModalFacturar(info.getValue());
+                        }} 
+                        className="hover:text-success mr-2"
+                        title="Generar factura"
+                        disabled={
+                          info.row.original.idEstatusF!==1
+                              ? true
+                              : false
+                        }
+                      >
+                        <Icon icon='ic:baseline-folder-zip' className="text-base me-1" width={22} />
+                      </button>  
+                      {/* BOTON ELIMINAR/CANCELAR */}
+                      <button
+                        onClick={
+                          info.row.original.idEstatusF==3 && info.row.original.metodoPagoF=='PPD'
+                            ? () =>openDeleteModal(info.getValue(),5)//HACER EL PROCESO
+                            : () =>openDeleteModal(info.getValue(),info.row.original.idEstatusF==1 ? 1 : 2)
+                          }
+                        className="hover:text-error"
+                        title={info.row.original.idEstatusF==1 ? 'Eliminar solicitud' : 'Cancelar factura'}
+                        disabled={
+                          info.row.original.idEstatusF==0
+                            ? true
+                            : info.row.original.idEstatusF==1 || info.row.original.idEstatusF==2
+                                ? false
+                                : info.row.original.idEstatusF==3
+                                    ? info.row.original.metodoPagoF=='PPD'
+                                        ? false
+                                        : false
+                                    : true
+                        }
+                      >
+                        <Icon icon={info.row.original.idEstatusF==1 ? 'ic:baseline-delete-forever' : 'ic:round-cancel'} className="text-base me-1" width={22} />
+                      </button>
+                    </>
+                    : null
+                }
+                
             </div>          
         </>
       ),
-      header: () => <div className={'w-[180px] text-[11px] text-center'}>Acciones</div>,
+      header: () => <div className={'w-[230px] text-[11px] text-center'}>Acciones</div>,
     }),
   ]; 
 
@@ -272,21 +375,21 @@ function page() {
         debugColumns: false, */
     });
 
-    /* ABRIMOS LA VENTANA DE DETALLES */
-    const openModalDetalles = (id:any) => {
-        redirect(`/facturas/detalles/${id}`);
+    /* ABRIMOS LA VENTANA MODAL DE FACTURAR */
+    const openModalFacturar = async (idFactura: number) => {
+      setIdFactura(idFactura)
+      setIsFacturarModalOpen(true);
     };
 
-    /* CERRAMOS LA VENTANA MODAL DE ADD/UPDATE MERCANCIA*/
-    /* const closeModalMercancia=()=>{
-        setIsModalOpenMercancia(false);
-        setEditingSeguro(null);
-    } */
+    /* CERRAMOS LA VENTANA MODAL DE FACTURAR */
+    const closeModalFacturar = () => {
+      setIsFacturarModalOpen(false);
+    };
 
     /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
     const openDeleteModal = (id: number,tipoProceso:number) => {
         setTipoPregunta(tipoProceso)
-        setSeguroToDelete(id);
+        setFacturaToDelete(id);
         setEmails([])
         setIsDeleteModalOpen(true);
     };
@@ -294,25 +397,60 @@ function page() {
     /* CERRAMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
     const closeDeleteModal = () => {
         setIsDeleteModalOpen(false);
-        setSeguroToDelete(null);
+        setFacturaToDelete(null);
     };
 
     /* CONFIRMAMOS EL ELIMINAR REGISTRO */
     const confirmDelete = async () => {
-        if (seguroToDelete !== null) {
-        //await deleteSeguro(seguroToDelete);
+        if (facturaToDelete !== null) {
+        await deleteSolicitudFactura(facturaToDelete);
         closeDeleteModal();
         }
     };
 
-    /* CONFIRMAMOS ENVIAR EL CORREO*/
-    /* const confirmSendMail = async () => {
-        if (seguroToDelete !== null) {
-            const seguroFind:any= seg === seguroToDelete);
-            await sendMailPdfSafeLink(seguroFind,userNew.idUsuario,emails);
-            closeDeleteModal();
+    /* CONFIRMAMOS CANCELAR LA FACTURA */
+    const confirmCancel = async () => {
+        if (facturaToDelete !== null) {
+        await cancelFactura(facturaToDelete);
+        closeDeleteModal();
         }
-    }; */
+    };
+
+    /* CONFIRMAMOS ENVIAR LA SOLICITUD A FACTURAR*/
+    const confirmProcessFactura = async () => {
+        if (selectedIds.length>0) {
+          await sendFacturasProcesar(selectedIds);
+          setSelectedIds([])
+          setIdClienteFactura(null)
+          setMetodoPagoFac(null)
+          closeDeleteModal();
+        }
+    };
+
+    /* CONFIRMAMOS CREAR COMPLEMENTO DE PAGO*/
+    const confirmProcessComplementoPago = async () => {
+        if (selectedIds.length>0) {
+          await procesarComplementosPago(selectedIds);
+          setSelectedIds([])
+          setIdClienteFactura(null)
+          setMetodoPagoFac(null)
+          closeDeleteModal();
+        }
+    };
+
+    /* ABRIMOS LA VENTANA MODAL DE FACTURAR */
+    const openModalListaFactura = async (idFactura: number) => {
+      const facturaFound:any=facturas.find((factura)=>(factura.idFactura===idFactura));
+      
+      await listaFacturasSolicitudes(idFactura)
+      setTipoListaFactura(facturaFound.idTipoF)
+      setIsListaFacturaModalOpen(true);
+    };
+
+    /* CERRAMOS LA VENTANA MODAL DE LISTA DE FACTURAR */
+    const closeModalListaFactura = () => {
+      setIsListaFacturaModalOpen(false);
+    };
 
     useEffect(() => {
         //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
@@ -377,7 +515,7 @@ function page() {
                           id="nomCliente"
                           type="text"
                           name="nomCliente"
-                          placeholder="Usuario"
+                          placeholder="Cliente"
                           value={filters.nomCliente}
                           onChange={(e) => setFilters(prev => ({ ...prev, nomCliente: e.target.value }))}
                           className="form-control-input"
@@ -542,19 +680,61 @@ function page() {
       </Button> */}
 
 
-      {/* MODAL PARA SELECCIONAL PROVEEDOR*/}
-      {/* <Modal show={isModalOpenSeleccion} size={'3xl'} onClose={closeModalSeleccion} >
+      <button
+          className={ selectedIds.length > 0 ? 'fixed bottom-6 end-6 z-50 h-14 w-14 bg-[rgb(0,88,151)] hover:bg-[rgb(0,70,120)] rounded-full shadow-lg border border-white/10 text-white flex items-center justify-center' : 'hidden'}
+          onClick={metodoPagoFac=='PUE' ? () =>openDeleteModal(0,3) : () =>openDeleteModal(0,4)}
+      >
+          <Icon
+              icon="ic:baseline-fact-check"
+              width={28}
+          />
+      
+          {selectedIds.length > 0 && (
+              <span
+                  className="
+                      absolute -top-1 -right-1 h-6 min-w-6 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center
+                  "
+              >
+                  {selectedIds.length}
+              </span>
+          )}
+      </button>
+
+      {/* MODAL VISTA DE LISTA DE FACTURAS O SOLICITUDES*/}
+      <Modal show={isListaFacturaModalOpen} size={'5xl'} onClose={closeModalListaFactura} >
         <Modal.Header className="pb-0">
           <div className="grid grid-cols-12 gap-6">
-            <div className="md:col-span-12 col-span-12">
-              Seleccion de proveedor
+            <div className="md:col-span-4 col-span-12">
+              {tipoListaFactura==1 ? 'Lista de solicitudes' : 'Lista de facturas'} 
+            </div>
+            <div className="md:col-span-1 col-span-12">
             </div>
           </div>
         </Modal.Header>
         <Modal.Body>
-          <FormSeleccion onCloseSeleccion={closeModalSeleccion} />
+          {
+            tipoListaFactura==1
+              ? <TableSolicitudes  />
+              : <TableFactura  />
+          }
         </Modal.Body>
-      </Modal> */}
+      </Modal>
+
+      {/* MODAL PARA GENERAR FACTURA*/}
+      <Modal show={isFacturarModalOpen} size={'4xl'} onClose={closeModalFacturar} >
+        <Modal.Header className="pb-0">
+          <div className="grid grid-cols-12 gap-6">
+            <div className="md:col-span-4 col-span-12">
+              Generar factura
+            </div>
+            <div className="md:col-span-1 col-span-12">
+            </div>
+          </div>
+        </Modal.Header>
+        <Modal.Body>
+          <FormFactura idFactura={idFactura} onCloseFactura={closeModalFacturar} />
+        </Modal.Body>
+      </Modal>
 
       {/* MODAL PARA CONFIRMACION DE ELIMINAR REGISTRO */}
       <Modal
@@ -570,53 +750,64 @@ function page() {
             <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
                 {tipoPregunta===1
-                  ? '¿Estás seguro que deseas cancelar la factura?'
+                  ? '¿Estás seguro que deseas eliminar la solicitud?'
                   : tipoPregunta===2
-                    ? '¿Estás seguro que deseas enviar el certificado por correo?'
-                    : tipoPregunta===3
-                      ? '¿Estás seguro que deseas enviar la solicitud a SafeLink?'
-                      : '¿Estás seguro que deseas certificar la solicitud con SafeLink?'
+                    ? '¿Estás seguro que deseas cancelar la factura?'
+                    : tipoPregunta===3 && metodoPagoFac=='PUE'
+                      ? '¿Estás seguro que deseas procesar las facturas?'
+                      : tipoPregunta===4
+                        ? '¿Estás seguro que deseas generar el complemento de pago?'
+                        : 'Para cancelar esta factura primero tiene que cancelar el complemento de pago'
                 }
             </h3>
             
-            {
+            {/* {
               tipoPregunta==2
                 ? <>
                   <div className="md:col-span-6 col-span-12 pb-3">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
                         Agregar correos adicionales:
                     </label>
-                    {/* <EmailTagsInput
+                    <EmailTagsInput
                       value={emails}
                       onChange={setEmails}
-                    /> */}
+                    /> 
                   </div>
                 </>
                 
                 : null
-            }
+            } */}
             
 
             <div className="flex justify-center gap-4">
                 {tipoPregunta===1
                   ? <Button color="failure" onClick={confirmDelete} disabled={loading}>
-                      Si, cancelar
+                      Si, eliminar
                   </Button>
                   : tipoPregunta===2
-                    ? <Button color="success" /* onClick={confirmSendMail} */ disabled={loading}>
-                        Si, enviar
+                    ? <Button color="failure" onClick={confirmCancel} disabled={loading}>
+                        Si, cancelar
                     </Button>
-                    : tipoPregunta===3
-                      ? <Button color="success" /* onClick={confirmSendSolicitud} */ disabled={loading}>
-                          Si, enviar
+                    : tipoPregunta===3 && metodoPagoFac=='PUE'
+                      ? <Button color="success" onClick={confirmProcessFactura} disabled={loading}>
+                          Si, procesar
                       </Button>
-                      : <Button color="success" /* onClick={confirmCertificarSolicitud} */ disabled={loading}>
-                            Si, certificar
+                      : tipoPregunta===4
+                        ? <Button color="success" onClick={confirmProcessComplementoPago} disabled={loading}>
+                          Si, procesar
                         </Button>
+                        : null
                 }
-                <Button color="gray" onClick={closeDeleteModal}>
-                No, cancelar
-                </Button>
+                {
+                  tipoPregunta===5
+                    ? <Button color="gray" onClick={closeDeleteModal}>
+                      Cerrar
+                    </Button>
+                    :<Button color="gray" onClick={closeDeleteModal}>
+                      No, cancelar
+                    </Button>
+                }
+                
             </div> 
             </div>
         </Modal.Body>   

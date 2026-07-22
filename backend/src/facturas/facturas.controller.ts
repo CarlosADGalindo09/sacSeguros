@@ -1,11 +1,12 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res, Query } from '@nestjs/common';
 import { FacturasService } from './facturas.service';
 import { CreateFacturasDto } from './dto/create-facturas.dto';
 import { UpdateFacturasDto } from './dto/update-facturas.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
-import { InicioFacturasDto } from './dto/inicio-factura.dto';
+import { InicioFacturasSegurosDto } from './dto/inicio-factura-seguros.dto';
 import { Response } from 'express';
 import axios from 'axios';
+import { CreateComplementoPagoDto } from './dto/create-complemento-pago.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('facturas')
@@ -13,9 +14,25 @@ export class FacturasController {
   constructor(private readonly facturasService: FacturasService) {}
 
   @Post()
-  create(@Body() dateIniciarFactura: InicioFacturasDto,@Req() req) {
+  create(@Body() formFactura: CreateFacturasDto,@Req() req) {
     const { userId }=req.user;
-    return this.facturasService.create(dateIniciarFactura,userId);
+    return this.facturasService.create(formFactura,userId);
+  }
+
+  @Post('seguros')
+  createFacturaSeguros(@Body() dateIniciarFactura: InicioFacturasSegurosDto,@Req() req) {
+    const { userId }=req.user;
+    return this.facturasService.createFacturaSeguros(dateIniciarFactura,userId);
+  }
+
+  @Get('complemento-pago')
+  crearComplementoPago(@Query('ids') ids: string | string[],@Req() req) {
+    const idsArray = Array.isArray(ids) ? ids : [ids];
+    const idsNumber = idsArray.map(Number);
+
+    const { userId }=req.user;
+
+    return this.facturasService.createComplementoPago(idsNumber,userId);
   }
 
   @Get()
@@ -86,9 +103,36 @@ export class FacturasController {
     return this.facturasService.fijarFactura(idFactura);
   }
 
-  @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
+  @Get('solicitar-factura')
+  solicitarFactura(@Query('ids') ids: string | string[]) {
+    const idsArray = Array.isArray(ids) ? ids : [ids];
+    const idsNumber = idsArray.map(Number);
+
+    return this.facturasService.solicitarFactura(idsNumber);
+  }
+
+  @Get('procesar-facturas-pue')
+  procesarFacturasPue(@Query('ids') ids: string | string[]) {
+    const idsArray = Array.isArray(ids) ? ids : [ids];
+    const idsNumber = idsArray.map(Number);
+
+    return this.facturasService.procesarFacturasPue(idsNumber);
+  }
+
+  @Get('listar-facturas-solicitudes/:id')
+  facturasSolicitudes(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
+    return this.facturasService.facturasSolicitudes(idFactura);
+  }
+
+  @Delete('eliminar/:id')
+  eliminarSolicitud(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;
-    return this.facturasService.remove(id,userId);
+    return this.facturasService.eliminarSolicitud(id,userId);
+  }
+
+  @Delete('cancelar/:id')
+  cancelarFactura(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
+    const { userId }=req.user;
+    return this.facturasService.cancelarFactura(id,userId);
   }
 }

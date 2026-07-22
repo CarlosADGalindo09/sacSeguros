@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
 
 @Entity()
 export class Facturas {
@@ -6,73 +6,79 @@ export class Facturas {
     @PrimaryGeneratedColumn()
     idFactura!:number
 
-    @Column({type:"int"})
-    idSeguroF!:number
+    @Column({type:'int',nullable: true})
+    idTipoF!:number | null
 
-    @Column({type:"int"})
+    @Column({type:'int',nullable: true})
+    idSeguroF!:number | null
+
+    @Column({type:'int'})
     idClienteF!:number
 
-    @Column({type:"varchar", length:25})
-    serieLocalF!:string
+    @Column({type:'varchar', length:25,nullable: true})
+    serieLocalF!:string | null
 
-    @Column({type:"varchar", length:10})
-    folioLocalF!:string
+    @Column({type:'varchar', length:10,nullable: true})
+    folioLocalF!:string | null
 
-    @Column({type:'datetime'})
-    fechaFacturaF!:string;
+    @Column({type:'datetime',nullable: true})
+    fechaFacturaF!:string | null
 
-    @Column({type:'int'})
-    idFormaPagoF!:number;
+    @Column({type:'int',nullable: true})
+    idFormaPagoF!:number | null
 
-    @Column({type:"varchar", length:10})
-    metodoPagoF!:string
+    @Column({type:'varchar', length:10,nullable: true})
+    metodoPagoF!:string | null
 
-    @Column({ type:"float"})
-    subtotalF!:number;
+    @Column({ type:'decimal',precision: 15,scale: 2})
+    subtotalF!:number
 
-    @Column({ type:"float"})
-    ivaF!:number;
+    @Column({ type:'decimal',precision: 15,scale: 2})
+    ivaF!:number
 
-    @Column({ type:"float"})
-    totalF!:number;
+    @Column({ type:'decimal',precision: 15,scale: 2})
+    totalF!:number
 
-    @Column({type:'int'})
-    idClaveProductoF!:number
+    @Column({type:'int',nullable: true})
+    idClaveProductoF!:number | null
 
-    @Column({type:'varchar',length:55})
-    uuidF!:string;
+    @Column({type:'varchar',length:55,nullable: true})
+    uuidF!:string | null
 
-    @Column({type:'datetime'})
-    fechaTimbradoF!:string;
+    @Column({type:'datetime',nullable: true})
+    fechaTimbradoF!:string | null
 
-    @Column({type:'varchar',length:55})
-    certificadoSatF!:string;
+    @Column({type:'varchar',length:55,nullable: true})
+    certificadoSatF!:string | null
 
-    @Column({type:'varchar',length:55})
-    certificadoEmisorF!:string;
+    @Column({type:'varchar',length:55,nullable: true})
+    certificadoEmisorF!:string | null
 
-    @Column({type:'varchar',length:505})
-    selloCfdiF!:string;
+    @Column({type:'varchar',length:505,nullable: true})
+    selloCfdiF!:string | null
 
-    @Column({type:'varchar',length:505})
-    selloSatF!:string;
+    @Column({type:'varchar',length:505,nullable: true})
+    selloSatF!:string | null
 
-    @Column({type:'varchar',length:1005})
-    cadenaOriginalF!:string;
+    @Column({type:'varchar',length:1005,nullable: true})
+    cadenaOriginalF!:string | null
 
-    @Column({type:'varchar',length:1005})
-    qrDataF!:string;
+    @Column({type:'varchar',length:1005,nullable: true})
+    qrDataF!:string | null
 
-    @Column({type:'varchar',length:15})
-    objetoImpF!:string;
+    @Column({type:'varchar',length:15,nullable: true})
+    objetoImpF!:string | null
 
-    @Column({type:'varchar',length:10})
-    lugarExpedicionF!:string;
+    @Column({type:'varchar',length:10,nullable: true})
+    lugarExpedicionF!:string | null
 
-    @Column({type: 'longtext'})
-    xmlF!: string;
+    @Column({type: 'longtext',nullable: true})
+    xmlF!: string | null
 
-    @Column({ type: "datetime", default: () => '(CURRENT_TIMESTAMP)' })
+    @Column({type:'int',nullable: true, default: 0})
+    idComplementoPagoF!:number | null
+
+    @Column({ type: 'datetime', default: () => '(CURRENT_TIMESTAMP)' })
     fechaAltaF!:string    
 
     @Column({type:'int'})

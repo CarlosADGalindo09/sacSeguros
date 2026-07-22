@@ -75,7 +75,7 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {seguros,getSeguroEditar,alert,loading,getSeguro,getMisSeguro,deleteSeguro,clearAlert,handleDownloadFilePdfSafeLink,sendMailPdfSafeLink,fijarSeguro,downloadFileExcelClient,sendMailExcelCliente,loginSafeLinkPersonalSac,loginSafeLinkPersonalCliente,sendSolicitudSafeLink,updateCertificarSeguro}=useSeguroStore();
+  const {seguros,getSeguroEditar,alert,loading,getSeguro,getMisSeguro,deleteSeguro,clearAlert,handleDownloadFilePdfSafeLink,sendMailPdfSafeLink,fijarSeguro,downloadFileExcelClient,sendMailExcelCliente,loginSafeLinkPersonalSac,loginSafeLinkPersonalCliente,sendSolicitudSafeLink,updateCertificarSeguro,sendSolcitudFactura}=useSeguroStore();
   const [editingSeguro,setEditingSeguro]=useState<Omit<tipoDataSeguro,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [tipoPregunta,setTipoPregunta]=useState(1);
@@ -98,7 +98,35 @@ function page() {
   const {user}=useSessionStore();
   const userNew=JSON.parse(user);
 
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [idClienteFactura,setIdClienteFactura]=useState<number | null>(null);
   const [emails, setEmails] = useState<string[]>([]);
+
+  const toggleSelected = (id: number) => {
+    setSelectedIds((prev) =>{
+
+      let nuevosIds: number[];
+      const seguroFind:any= seguros?.find(p => p.idSeguro === id)
+
+      if(idClienteFactura===Number(seguroFind.idClienteSeg) || !idClienteFactura){
+        nuevosIds = prev.includes(id)
+          ? prev.filter((item) => item !== id)
+          : [...prev, id];
+
+        if (!nuevosIds.length) {
+          setIdClienteFactura(null)
+        }else{
+          setIdClienteFactura(Number(seguroFind.idClienteSeg))
+        }
+
+        return nuevosIds;
+      }else{
+        return prev
+      }
+
+    });
+
+  };
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = [
@@ -187,14 +215,14 @@ function page() {
     columnasSeguros.accessor("idSeguro", {
       cell: (info:any) => (
         <>
-          <div className={userNew.idPerfilU!=3 ? 'flex flex-wrap items-center justify-center gap-1 w-[340px]' : 'flex flex-wrap items-center justify-center gap-1 w-[180px]'}>
+          <div className={userNew.idPerfilU!=3 ? 'flex flex-wrap items-center justify-center gap-1 w-[380px]' : 'flex flex-wrap items-center justify-center gap-1 w-[200px]'}>
             {/* BOTON FIJAR SOLICITUD */}
             <button
                 onClick={() =>{fijarSeguro(info.row.original.idSeguro)}}
                 className={info.row.original.fijarSeg==1 ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
                 title="Fijar seguro"
             >
-                <Icon icon='ic:sharp-push-pin' className="text-base me-1" width={24} />
+                <Icon icon='ic:sharp-push-pin' className="text-base me-1" width={22} />
             </button>
 
             {
@@ -206,15 +234,36 @@ function page() {
                   className="hover:text-success mr-2"
                   title="Enviar borrador a cliente"
                 >
-                    <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={24} />
+                    <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={22} />
                 </button> */}
+                {/* BOTON AGREGAR SOLICITUD PARA FACTURAR */}
+                <button
+                  onClick={()=>{
+                    toggleSelected(info.row.original.idSeguro);
+                  }} 
+                  className={`mr-2 ${
+                      selectedIds.includes(info.row.original.idSeguro)
+                          ? "text-primary"
+                          : "hover:text-primary"
+                  }`}
+                  title="Agregar solicitud para facturar"
+                  disabled={
+                    info.row.original.idEstatusSeg===3 
+                    ? info.row.original.idEstatusCS>2
+                      ? true
+                      : false
+                    : true
+                  }
+                >
+                  <Icon icon='ic:baseline-fact-check' className="text-base me-1" width={22} />
+                </button>
                 {/* BOTON DESCARGAR BORRADOR EXCEL */}
                 <button
                   onClick={()=>{downloadFileExcelClient(info.row.original.idSeguro)}}
                   className="hover:text-primary mr-2"
                   title="Descargar borrador del cliente"
                 >
-                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                 </button>
                 {/* BOTON ENVIAR SOLICITUD A SAFELINK */}
                 {
@@ -225,7 +274,7 @@ function page() {
                       title="Enviar solicitud a SafeLink"
                       disabled={info.row.original.idEstatusSeg===0 ? false : true}
                     >
-                        <Icon icon='ic:baseline-send' className="text-base me-1" width={24} />
+                        <Icon icon='ic:baseline-send' className="text-base me-1" width={22} />
                     </button>
                     :<button
                       onClick={() =>{openDeleteModal(info.getValue(),4)}}
@@ -233,7 +282,7 @@ function page() {
                       title="Certificar solicitud"
                       disabled={info.row.original.idEstatusSeg===1 ? false : true}
                     >
-                        <Icon icon='ic:baseline-send' className="text-base me-1" width={24} />
+                        <Icon icon='ic:baseline-send' className="text-base me-1" width={22} />
                     </button>
                 }
                 
@@ -245,7 +294,7 @@ function page() {
                       className="hover:text-orange-500 mr-2"
                       title="Vista previa"
                     >
-                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={22} />
                     </button>
                   )
                   : (
@@ -254,7 +303,7 @@ function page() {
                       className="hover:text-orange-500 mr-2"
                       title="Vista previa"
                     >
-                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={22} />
                     </button>
                   )
                 }
@@ -265,7 +314,7 @@ function page() {
                   title="Enviar certificado por correo"
                   disabled={info.row.original.idEstatusSeg>1 ? false : true}
                 >
-                    <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={24} />
+                    <Icon icon='ic:baseline-attach-email' className="text-base me-1" width={22} />
                 </button> 
                 {/* BOTON PARA DESCARGAR CERTIFICADO DESDE SAFELINK */}
                 <button
@@ -274,7 +323,7 @@ function page() {
                   title="Descargar certificado"
                   disabled={info.row.original.idEstatusSeg>1 ? false : true}
                 >
-                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                 </button>
                 {/* BOTON EDITAR */}
                 <button
@@ -284,7 +333,7 @@ function page() {
                   className="hover:text-primary mr-2"
                   title="Editar"
                 >
-                  <Icon icon='ic:baseline-border-color' className="text-base me-1" width={20} /> 
+                  <Icon icon='ic:baseline-border-color' className="text-base me-1" width={22} /> 
                 </button>
                 {/* BOTON PARA ENTRAR A DETALLES Y HACER CALCULO */}
                 <button
@@ -295,7 +344,7 @@ function page() {
                   title="Certificado"
                   disabled={info.row.original.idEstatusSeg>1 ? false : true}
                 >
-                  <Icon icon='mdi:decagram' className="text-base me-1" width={20} />
+                  <Icon icon='mdi:decagram' className="text-base me-1" width={22} />
                 </button>
                 {/* BOTON ELIMINAR */}
                 <button
@@ -304,7 +353,7 @@ function page() {
                   title="Eliminar"
                   disabled={info.row.original.idEstatusSeg===0 ? false : true}
                 >
-                  <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={20} />
+                  <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={22} />
                 </button>
               </>
 
@@ -315,7 +364,7 @@ function page() {
                   className="hover:text-primary mr-2"
                   title="Descargar borrador de la solicitud"
                 >
-                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                 </button>
 
                 {/* VISTA PREVIA DEL SEGURO */}
@@ -326,7 +375,7 @@ function page() {
                       className="hover:text-orange-500 mr-2"
                       title="Vista previa"
                     >
-                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={22} />
                     </button>
                   )
                   : (
@@ -335,7 +384,7 @@ function page() {
                       className="hover:text-orange-500 mr-2"
                       title="Vista previa"
                     >
-                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={20} />
+                      <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={22} />
                     </button>
                   )
                 }
@@ -346,7 +395,7 @@ function page() {
                   title="Descargar certificado"
                   disabled={info.row.original.idEstatusSeg>1 ? false : true}
                 >
-                  <Icon icon='ic:round-file-download' className="text-base me-1" width={20} />
+                  <Icon icon='ic:round-file-download' className="text-base me-1" width={22} />
                 </button>
               </>
             }
@@ -354,7 +403,7 @@ function page() {
           </div>          
         </>
       ),
-      header: () => <div className={userNew.idPerfilU!=3 ? 'w-[340px] text-[11px] text-center' : 'w-[180px] text-[11px] text-center'}>Acciones</div>,
+      header: () => <div className={userNew.idPerfilU!=3 ? 'w-[380px] text-[11px] text-center' : 'w-[200px] text-[11px] text-center'}>Acciones</div>,
     }),
   ]; 
 
@@ -502,8 +551,10 @@ function page() {
   /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
   const openDeleteModal = (id: number,tipoProceso:number) => {
     setTipoPregunta(tipoProceso)
-    setSeguroToDelete(id);
-    setEmails([])
+    if(tipoProceso<5){
+      setSeguroToDelete(id);
+      setEmails([])
+    }    
     setIsDeleteModalOpen(true);
   };
 
@@ -543,6 +594,16 @@ function page() {
       if (seguroToDelete !== null) {
         const seguroFind:any= seguros?.find(p => p.idSeguro === seguroToDelete);
         await updateCertificarSeguro(seguroFind,userNew.idUsuario);
+        closeDeleteModal();
+      }
+  };
+
+  /* CONFIRMAMOS ENVIAR LA SOLICITUD A FACTURAR*/
+  const confirmSolicitudFacturar = async () => {
+      if (selectedIds.length>0) {
+        await sendSolcitudFactura(selectedIds);
+        setSelectedIds([])
+        setIdClienteFactura(null)
         closeDeleteModal();
       }
   };
@@ -831,6 +892,26 @@ function page() {
         <IconPlus />
       </Button> */}
 
+
+<button
+    className={ selectedIds.length > 0 ? 'fixed bottom-6 left-72 z-50 h-14 w-14 bg-[rgb(0,88,151)] hover:bg-[rgb(0,70,120)] rounded-full shadow-lg border border-white/10 text-white flex items-center justify-center' : 'hidden'}
+    onClick={() =>openDeleteModal(0,5)}
+>
+    <Icon
+        icon="ic:baseline-fact-check"
+        width={28}
+    />
+
+    {selectedIds.length > 0 && (
+        <span
+            className="
+                absolute -top-1 -right-1 h-6 min-w-6 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center
+            "
+        >
+            {selectedIds.length}
+        </span>
+    )}
+</button>
       
 
       <div className="fixed bottom-6 right-6 z-50">
@@ -1004,7 +1085,9 @@ function page() {
                     ? '¿Estás seguro que deseas enviar el certificado por correo?'
                     : tipoPregunta===3
                       ? '¿Estás seguro que deseas enviar la solicitud a SafeLink?'
-                      : '¿Estás seguro que deseas certificar la solicitud con SafeLink?'
+                      : tipoPregunta===4
+                        ? '¿Estás seguro que deseas certificar la solicitud con SafeLink?'
+                        : '¿Estás seguro que deseas enviar la solicitud para facturar?'
                 }
             </h3>
             
@@ -1039,8 +1122,12 @@ function page() {
                       ? <Button color="success" onClick={confirmSendSolicitud} disabled={loading}>
                           Si, enviar
                       </Button>
-                      : <Button color="success" onClick={confirmCertificarSolicitud} disabled={loading}>
+                      : tipoPregunta===4
+                        ? <Button color="success" onClick={confirmCertificarSolicitud} disabled={loading}>
                             Si, certificar
+                        </Button>
+                        : <Button color="success" onClick={confirmSolicitudFacturar} disabled={loading}>
+                            Si, enviar
                         </Button>
                 }
                 <Button color="gray" onClick={closeDeleteModal}>

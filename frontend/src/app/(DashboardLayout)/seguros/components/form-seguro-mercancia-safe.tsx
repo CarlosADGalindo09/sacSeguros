@@ -1098,10 +1098,10 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
     const handleVerificarModelo = (modeloVehiculo:number) => {
 
-        if (modeloVehiculo<anoActual-29){
+        /* if (modeloVehiculo<anoActual-29){
             errorMessage.modeloSegErr = "Modelo mayor a 29 años";
             setErrorMessages(errorMessage);
-        }else if(modeloVehiculo>anoActual){
+        }else  */if(modeloVehiculo>anoActual){
             errorMessage.modeloSegErr = "Modelo incorrecto";
             setErrorMessages(errorMessage);
         } else{
@@ -1989,7 +1989,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (!preguntaContenedorDos && isVisiblePreguntaContenedorDos)
             error.preguntaContenedorDosErr="Campo obligatorio";
 
-        else if (!nomLineaTransporteSeg.trim())
+        /* else if (!nomLineaTransporteSeg.trim())
             error.nomLineaTransporteSegErr="Campo obligatorio";
 
         else if (idLineaTransporteSeg===-1)
@@ -1999,7 +1999,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             error.idVehiculoSegErr="Campo obligatorio";
 
         else if (!placasSeg.trim())
-            error.placasSegErr="Campo obligatorio";
+            error.placasSegErr="Campo obligatorio"; */
 
         else if(Number(modeloSeg)>anoActual)
             error.modeloSegErr="Modelo incorrecto";
@@ -2049,13 +2049,13 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (!municipioDestinoCoberturaSeg.trim())
             error.municipioDestinoCoberturaSegErr = "Campo obligatorio";
 
-        else if (!idPaisDestinoRedondoSeg && redondoSeg)
+        else if (!idPaisDestinoRedondoSeg && redondoVar)
             error.idPaisDestinoRedondoSegErr = "Campo obligatorio";
 
-        else if (!idEstadoDestinoRedondoSeg && redondoSeg)
+        else if (!idEstadoDestinoRedondoSeg && redondoVar)
             error.idEstadoDestinoRedondoSegErr = "Campo obligatorio";
 
-        else if (!ciudadDestinoRedondoSeg.trim() && redondoSeg)
+        else if (!ciudadDestinoRedondoSeg.trim() && redondoVar)
             error.idCiudadDestinoRedondoSegErr = "Campo obligatorio";
             
         else if (idUbicacionBienesSeg===-1)
@@ -2756,7 +2756,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             onChange={(e)=>setNumGuiaSeg(e.target.value.toUpperCase())}
                             onBlur={(e)=>varifyGuiaExiste(e.target.value.toUpperCase())}
                             value={numGuiaSeg}
-                            maxLength={60}
+                            maxLength={100}
                             required
                         />
                         <span className="text-red-500">{errorMessages.numGuiaSegErr}</span>
@@ -2776,7 +2776,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         <span className="text-red-500">{errorMessages.preguntaGuiaErr}</span>
                     </div>
 
-                    <div className="md:col-span-6 col-span-12">
+                    <div className="md:col-span-12 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             Referencia:
                         </label>
@@ -2786,12 +2786,12 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             type="text"
                             onChange={(e)=>setReferenciaSeg(e.target.value.toUpperCase())}
                             value={referenciaSeg}
-                            maxLength={60}
+                            maxLength={100}
                         />
                         <span className="text-red-500">{errorMessages.referenciaSegErr}</span>
                     </div>
 
-                    <div className="md:col-span-3 col-span-12">
+                    <div className="md:col-span-4 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             <span className="text-red-500">*</span>Cobertura apartir de:
                         </label>
@@ -2807,7 +2807,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         <span className="text-red-500">{errorMessages.fechaCoberturaSegErr}</span>
                     </div>
 
-                    <div className="md:col-span-3 col-span-12">
+                    <div className="md:col-span-4 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             <span className="text-red-500">*</span>Hora de cobertura:
                         </label>
@@ -2840,219 +2840,6 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         <span className="text-red-500">{errorMessages.fechaLlegadaSegErr}</span>
                     </div>
 
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>¿Además de la carga se asegura el contenedor?:
-                        </label>
-                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
-                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                                <Radio id="si" name="aseguraContenedor" value="1" checked={aseguraContenedorSeg===1}   onChange={(e) => setAseguraContenedorSeg(Number(e.target.value))} />
-                                <Label htmlFor="si">Si</Label>
-                            </div>
-                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                                <Radio id="no" name="aseguraContenedor" value="2" checked={aseguraContenedorSeg===2}   onChange={(e) => setAseguraContenedorSeg(Number(e.target.value))} />
-                                <Label htmlFor="no">No</Label>
-                            </div>
-                        </div>
-                        <span className="text-red-500">{errorMessages.aseguraContenedorSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                        <span className="text-red-500">*</span>¿Es un doble remolque (Carga full)?:
-                        </label>
-                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="si" name="remolque" value="1" checked={remolqueFullSeg===1}   onChange={(e) => handleContenedorDos(Number(e.target.value))} disabled={!isVisibleContenedorUno} />
-                            <Label htmlFor="si">Si</Label>
-                            
-                        </div>
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="no" name="remolque" value="2" checked={remolqueFullSeg===2}   onChange={(e) => handleContenedorDos(Number(e.target.value))} disabled={!isVisibleContenedorUno} />
-                            <Label htmlFor="no">No</Label>
-                        </div>
-                        </div> 
-                        
-                        <span className="text-red-500">{errorMessages.remolqueFullSegErr}</span>
-                    </div>
-
-                </div>
-
-                <div className="grid grid-cols-12 gap-6 mb-3">
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Tipo contenedor 1:
-                        </label>
-                        <Select
-                            id="idCargaViajaSeg"
-                            className="select-md"
-                            name="idCargaViajaSeg"
-                            onChange={(e)=>handleAseguraContenedorUno(Number(e.target.value))}
-                            value={idCargaViajaSeg}
-                        >
-                            <option value="-1">-Selecciona el tipo-</option>
-                            <option value="1">SECO</option>
-                            <option value="2">REFRIGERADO</option>
-                            <option value="3">ISOTANQUE</option>
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idCargaViajaSegErr}</span>
-                    </div>
-
-                    <div className={ isVisibleContenedorUno ? 'md:col-span-2 col-span-12' : 'hidden md:col-span-2 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Núm contenedor 1:
-                        </label>
-                        <TextInput
-                            name="numContenedorUnoSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNumContenedorUnoSeg(e.target.value.toUpperCase())}
-                            onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),1)}
-                            value={numContenedorUnoSeg}
-                            maxLength={15}
-                        />
-                        <span className="text-red-500">{errorMessages.numContenedorUnoSegErr}</span>
-                    </div>
-
-                    <div className={ isVisiblePreguntaContenedorUno ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="preguntaUno" 
-                                onChange={(e)=>setPreguntaContenedorUno(e.target.checked)}
-                                checked={preguntaContenedorUno}
-                            />
-                            <label htmlFor="preguntaUno" className="text-ld">
-                            ¿Está seguro de que desea procesar la solicitud con el número de contenedor 1 que ya fue registrado anteriormente?
-                            </label>
-                        </div>
-                        <span className="text-red-500">{errorMessages.preguntaContenedorUnoErr}</span>
-                    </div>
-
-                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tamaño de contenedor 1:
-                        </label>
-                        <Select
-                            id="idTipoContenedorUnoSeg"
-                            className="select-md"
-                            name="idTipoContenedorUnoSeg"
-                            onChange={(e)=>setIdTipoContenedorUnoSeg(Number(e.target.value))}
-                            value={idTipoContenedorUnoSeg}
-                        >
-                            <option value="-1">-Selecciona el tamaño-</option>
-                            {tiposContenedorUno?.map((item) => [
-                                <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===2 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idTipoContenedorUnoSegErr}</span>
-                    </div>
-
-                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Asegurar contenedor 1 con?:
-                        </label>
-                        <Select
-                            className="select-md"
-                            name="calcularContenedorUnoSeg"
-                            onChange={(e) => handleCalcularContenedor(Number(e.target.value),1)}
-                            value={idCantidadContenedorUnoSeg}
-                        >
-                            <option value="-1">-Selecciona la suma-</option>
-                            {sumasAseguradasContenedorUno?.map((item:any) => [
-                                <option key={`${item.idCantidadContenedor}-suma`} value={item.idCantidadContenedor}>{formatearComoPesos(item.sumaAseguradaCC)}</option>
-                            ])}
-                        </Select>
-
-                        <span className="text-red-500">{errorMessages.calcularContenedorUnoSegErr}</span>
-                    </div> 
-
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'} >
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Tipo contenedor 2:
-                        </label>
-                        <Select
-                            id="idCargaViajaSeg"
-                            className="select-md"
-                            name="idCargaViajaSeg"
-                            onChange={(e)=>handleAseguraContenedorDos(Number(e.target.value))}
-                            value={idCargaViajaDosSeg}
-                        >
-                            <option value="-1">-Selecciona el tipo-</option>
-                            <option value="1">SECO</option>
-                            <option value="2">REFRIGERADO</option>
-                            <option value="3">ISOTANQUE</option>
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idCargaViajaSegErr}</span>
-                    </div>
-                    
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-2 col-span-12' : 'hidden md:col-span-2 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Núm contenedor 2:
-                        </label>
-                        <TextInput
-                            name="numContenedorDosSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNumContenedorDosSeg(e.target.value.toUpperCase())}
-                            onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),2)}
-                            value={numContenedorDosSeg}
-                            maxLength={15}
-                        />
-                        <span className="text-red-500">{errorMessages.numContenedorDosSegErr}</span>
-                    </div>     
-                    
-                    <div className={ isVisiblePreguntaContenedorDos ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="preguntaDos" 
-                                onChange={(e)=>setPreguntaContenedorDos(e.target.checked)}
-                                checked={preguntaContenedorDos}
-                            />
-                            <label htmlFor="preguntaDos" className="text-ld">
-                            ¿Está seguro de que desea procesar la solicitud con el número de contenedor 2 que ya fue registrado anteriormente?
-                            </label>
-                        </div>
-                        <span className="text-red-500">{errorMessages.preguntaContenedorDosErr}</span>
-                    </div>               
-
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tamaño de contenedor 2:
-                        </label>
-                        <Select
-                            id="idTipoContenedorDosSeg"
-                            className="select-md"
-                            name="idTipoContenedorDosSeg"
-                            onChange={(e)=>setIdTipoContenedorDosSeg(Number(e.target.value))}
-                            value={idTipoContenedorDosSeg}
-                        >
-                            <option value="-1">-Selecciona el tamaño-</option>
-                            {tiposContenedorDos?.map((item) => [
-                                <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===2 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idTipoContenedorDosSegErr}</span>
-                    </div>
-
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Asegurar contenedor 2 con?:
-                        </label>
-                        <Select
-                            className="select-md"
-                            name="calcularContenedorDosSeg"
-                            onChange={(e) => handleCalcularContenedor(Number(e.target.value),2)}
-                            value={idCantidadContenedorDosSeg}
-                        >
-                            <option value="-1">-Selecciona la suma-</option>
-                            {sumasAseguradasContenedorDos?.map((item:any) => [
-                                <option key={`${item.idCantidadContenedor}-suma`} value={item.idCantidadContenedor}>{formatearComoPesos(item.sumaAseguradaCC)}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.calcularContenedorDosSegErr}</span>
-                    </div>
-
                     <div className="md:col-span-12 col-span-12">
                         <Alert
                             color="error"
@@ -3062,10 +2849,6 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             <span className="font-medium">NOTA: Es importante resaltar que, si este embarque ya comenzó su recorrido previo a esta solicitud, se anulará el presente documento.</span>
                         </Alert>
                     </div>
-
-                </div>
-
-                <div className="grid grid-cols-12 gap-6">
 
                     <div className="md:col-span-12 col-span-12">
                         <Alert
@@ -3079,7 +2862,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                     <div className="md:col-span-6 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Nombre de la linea transportista:
+                            Nombre de la linea transportista:
                         </label>
                         <TextInput
                             name="nomLineaTransporteSeg"
@@ -3094,7 +2877,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                     <div className="md:col-span-5 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tipo de linea transportista:
+                            Tipo de linea transportista:
                         </label>
                         <Select
                             id="idLineaTransporteSeg"
@@ -3119,7 +2902,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                     <div className="md:col-span-5 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tipo de vehículo:
+                            Tipo de vehículo:
                         </label>
                         <Select
                             id="idVehiculoSeg"
@@ -3144,7 +2927,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                     <div className="md:col-span-2 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Placa:
+                            Placa:
                         </label>
                         <TextInput
                             name="placasSeg"
@@ -3205,7 +2988,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                     <div className="md:col-span-2 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Modelo:
+                            Modelo:
                         </label>
                         <TextInput
                             name="modeloSeg"
@@ -3512,7 +3295,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                 <div className="grid grid-cols-12 gap-6 mt-4 mb-4">
 
-                    <div className="md:col-span-4 col-span-12">
+                    <div className="md:col-span-6 col-span-12">
                         <Card className="w-full">
                             <CardHeader className="flex flex-row justify-between w-full items-center">
                                 <div>
@@ -3645,7 +3428,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         </Card>
                     </div>
 
-                    <div className="md:col-span-4 col-span-12">
+                    <div className="md:col-span-6 col-span-12">
                         <Card className="w-full">
                             <CardHeader className="flex flex-row justify-between w-full items-center">
                                 <div>
@@ -3772,155 +3555,6 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                                         maxLength={200}
                                     />
                                     <span className="text-red-500">{errorMessages.municipioDestinoCoberturaSegErr}</span>
-
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <Card className="w-full">
-                            <CardHeader className="flex flex-row justify-between w-full items-center">
-                                <div>
-                                <CardTitle>
-                                    <div className="flex items-center space-x-2">
-                                        <Checkbox 
-                                            id="redondoSeg" 
-                                            onChange={(e:any)=>handleRedondo(e.target.checked)}
-                                            checked={redondoVar}
-                                        />
-                                        <label htmlFor="incremental" className="text-ld">
-                                        Viaje redondo
-                                        </label>
-                                    </div>
-                                </CardTitle>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="md:col-span-12 col-span-12">
-
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Pais:
-                                    </label>
-                                    <Combobox
-                                    value={paisRedondoSeg}
-                                    onChange={(value) => selectIdPaisRedondo(value)}
-                                    onClose={() => setQueryIdPaisRedondo("")}
-                                    disabled={!redondoVar}
-                                    >
-                                        <div className="relative">
-                                            <ComboboxInput
-                                            className={clsx(
-                                                "w-full ui-form-control rounded-md p-2 text-black",
-                                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                            )}
-                                            displayValue={(paisRedondo: any) => paisRedondo?.nomPais}
-                                            onChange={(event) => setQueryIdPaisRedondo(event.target.value)}
-                                            />
-                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                            </ComboboxButton>
-                                        </div>
-                
-                                        <ComboboxOptions
-                                            anchor="bottom"
-                                            transition
-                                            className={clsx(
-                                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                            )}
-                                        >
-                                            {filterIdPaisRedondo.map((paisRedondo) => (
-                                            <ComboboxOption
-                                                key={paisRedondo.idPais}
-                                                value={paisRedondo}
-                                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                            >
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                                {paisRedondo.clavePais}
-                                                </b>
-                                                </div>
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                {paisRedondo.nomPais}
-                                                </div>
-                                            </ComboboxOption>
-                                            ))}
-                                        </ComboboxOptions>
-                                    </Combobox>
-                                    <span className="text-red-500">{errorMessages.idPaisDestinoRedondoSegErr}</span>
-                                    
-                                </div>
-
-                                <div className="md:col-span-12 col-span-12 pt-3">
-
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Estado:
-                                    </label>
-                                    <Combobox
-                                    value={estadoRedondoSeg}
-                                    onChange={(value) => selectIdEstadoRedondo(value)}
-                                    onClose={() => setQueryIdEstadoRedondo("")} 
-                                    disabled={!redondoVar}
-                                    >
-                                        <div className="relative">
-                                            <ComboboxInput
-                                            className={clsx(
-                                                "w-full ui-form-control rounded-md p-2 text-black",
-                                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                            )}
-                                            displayValue={(estadoRedondo: any) => estadoRedondo?.nomEstado}
-                                            onChange={(event) => setQueryIdEstadoRedondo(event.target.value)}
-                                            />
-                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                            </ComboboxButton>
-                                        </div>
-                
-                                        <ComboboxOptions
-                                            anchor="bottom"
-                                            transition
-                                            className={clsx(
-                                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                            )}
-                                        >
-                                            {filterIdEstadoRedondo.map((estadoRedondo:any) => (
-                                            <ComboboxOption
-                                                key={estadoRedondo.idEstado}
-                                                value={estadoRedondo}
-                                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                            >
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                                {estadoRedondo.claveEstado}
-                                                </b>
-                                                </div>
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                {estadoRedondo.nomEstado}
-                                                </div>
-                                            </ComboboxOption>
-                                            ))}
-                                        </ComboboxOptions>
-                                    </Combobox>
-                                    <span className="text-red-500">{errorMessages.idEstadoDestinoRedondoSegErr}</span>
-
-                                </div>
-
-                                <div className="md:col-span-12 col-span-12 pt-3">
-
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Población, municipio o delegación:
-                                    </label>
-                
-                                    <TextInput
-                                        name="ciudadDestinoRedondoSeg"
-                                        className="form-control"
-                                        type="text"
-                                        onChange={(e)=>setCiudadDestinoRedondoSeg(e.target.value.toUpperCase())}
-                                        value={ciudadDestinoRedondoSeg}
-                                        maxLength={200}
-                                        disabled={!redondoVar}
-                                    />
-                                    <span className="text-red-500">{errorMessages.idCiudadDestinoRedondoSegErr}</span>
 
                                 </div>
                             </CardContent>
@@ -4077,7 +3711,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                     <div className="md:col-span-9 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Descripción de la mercancia segun tabla:
+                            <span className="text-red-500">*</span>Clasificación de la mercancia:
                         </label>
 
                         <Combobox
@@ -4276,6 +3910,367 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             En importe ($)
                             </label>
                         </div>
+                    </div>
+
+                    <div className="md:col-span-12 col-span-12">
+                        <Alert
+                            color="primary"
+                            icon={HiInformationCircle}
+                            className="rounded-md"
+                            >
+                            <span className="font-medium">Datos del contenedor</span>
+                        </Alert>
+                    </div>
+
+                    <div className="md:col-span-6 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>¿Además de la carga se asegura el contenedor?:
+                        </label>
+                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
+                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
+                                <Radio id="si" name="aseguraContenedor" value="1" checked={aseguraContenedorSeg===1}   onChange={(e) => setAseguraContenedorSeg(Number(e.target.value))} />
+                                <Label htmlFor="si">Si</Label>
+                            </div>
+                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
+                                <Radio id="no" name="aseguraContenedor" value="2" checked={aseguraContenedorSeg===2}   onChange={(e) => setAseguraContenedorSeg(Number(e.target.value))} />
+                                <Label htmlFor="no">No</Label>
+                            </div>
+                        </div>
+                        <span className="text-red-500">{errorMessages.aseguraContenedorSegErr}</span>
+                    </div>
+
+                    <div className="md:col-span-6 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                        <span className="text-red-500">*</span>¿Es un doble remolque (Carga full)?:
+                        </label>
+                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
+                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
+                            <Radio id="si" name="remolque" value="1" checked={remolqueFullSeg===1}   onChange={(e) => handleContenedorDos(Number(e.target.value))} disabled={!isVisibleContenedorUno} />
+                            <Label htmlFor="si">Si</Label>
+                            
+                        </div>
+                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
+                            <Radio id="no" name="remolque" value="2" checked={remolqueFullSeg===2}   onChange={(e) => handleContenedorDos(Number(e.target.value))} disabled={!isVisibleContenedorUno} />
+                            <Label htmlFor="no">No</Label>
+                        </div>
+                        </div> 
+                        
+                        <span className="text-red-500">{errorMessages.remolqueFullSegErr}</span>
+                    </div>
+
+                    <div className="md:col-span-3 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            Tipo contenedor 1:
+                        </label>
+                        <Select
+                            id="idCargaViajaSeg"
+                            className="select-md"
+                            name="idCargaViajaSeg"
+                            onChange={(e)=>handleAseguraContenedorUno(Number(e.target.value))}
+                            value={idCargaViajaSeg}
+                        >
+                            <option value="-1">-Selecciona el tipo-</option>
+                            <option value="1">SECO</option>
+                            <option value="2">REFRIGERADO</option>
+                            <option value="3">ISOTANQUE</option>
+                        </Select>
+                        <span className="text-red-500">{errorMessages.idCargaViajaSegErr}</span>
+                    </div>
+
+                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Núm contenedor 1:
+                        </label>
+                        <TextInput
+                            name="numContenedorUnoSeg"
+                            className="form-control"
+                            type="text"
+                            onChange={(e)=>setNumContenedorUnoSeg(e.target.value.toUpperCase())}
+                            onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),1)}
+                            value={numContenedorUnoSeg}
+                            maxLength={15}
+                        />
+                        <span className="text-red-500">{errorMessages.numContenedorUnoSegErr}</span>
+                    </div>
+
+                    <div className={ isVisiblePreguntaContenedorUno ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
+                        <div className="flex items-center space-x-2 pt-5">
+                            <Checkbox 
+                                id="preguntaUno" 
+                                onChange={(e)=>setPreguntaContenedorUno(e.target.checked)}
+                                checked={preguntaContenedorUno}
+                            />
+                            <label htmlFor="preguntaUno" className="text-ld">
+                            ¿Está seguro de que desea procesar la solicitud con el número de contenedor 1 que ya fue registrado anteriormente?
+                            </label>
+                        </div>
+                        <span className="text-red-500">{errorMessages.preguntaContenedorUnoErr}</span>
+                    </div>
+
+                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Tamaño de contenedor 1:
+                        </label>
+                        <Select
+                            id="idTipoContenedorUnoSeg"
+                            className="select-md"
+                            name="idTipoContenedorUnoSeg"
+                            onChange={(e)=>setIdTipoContenedorUnoSeg(Number(e.target.value))}
+                            value={idTipoContenedorUnoSeg}
+                        >
+                            <option value="-1">-Selecciona el tamaño-</option>
+                            {tiposContenedorUno?.map((item) => [
+                                <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===2 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
+                            ])}
+                        </Select>
+                        <span className="text-red-500">{errorMessages.idTipoContenedorUnoSegErr}</span>
+                    </div>
+
+                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Asegurar contenedor 1 con?:
+                        </label>
+                        <Select
+                            className="select-md"
+                            name="calcularContenedorUnoSeg"
+                            onChange={(e) => handleCalcularContenedor(Number(e.target.value),1)}
+                            value={idCantidadContenedorUnoSeg}
+                        >
+                            <option value="-1">-Selecciona la suma-</option>
+                            {sumasAseguradasContenedorUno?.map((item:any) => [
+                                <option key={`${item.idCantidadContenedor}-suma`} value={item.idCantidadContenedor}>{formatearComoPesos(item.sumaAseguradaCC)}</option>
+                            ])}
+                        </Select>
+
+                        <span className="text-red-500">{errorMessages.calcularContenedorUnoSegErr}</span>
+                    </div> 
+
+                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'} >
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            Tipo contenedor 2:
+                        </label>
+                        <Select
+                            id="idCargaViajaSeg"
+                            className="select-md"
+                            name="idCargaViajaSeg"
+                            onChange={(e)=>handleAseguraContenedorDos(Number(e.target.value))}
+                            value={idCargaViajaDosSeg}
+                        >
+                            <option value="-1">-Selecciona el tipo-</option>
+                            <option value="1">SECO</option>
+                            <option value="2">REFRIGERADO</option>
+                            <option value="3">ISOTANQUE</option>
+                        </Select>
+                        <span className="text-red-500">{errorMessages.idCargaViajaSegErr}</span>
+                    </div>
+                    
+                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Núm contenedor 2:
+                        </label>
+                        <TextInput
+                            name="numContenedorDosSeg"
+                            className="form-control"
+                            type="text"
+                            onChange={(e)=>setNumContenedorDosSeg(e.target.value.toUpperCase())}
+                            onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),2)}
+                            value={numContenedorDosSeg}
+                            maxLength={15}
+                        />
+                        <span className="text-red-500">{errorMessages.numContenedorDosSegErr}</span>
+                    </div>     
+                    
+                    <div className={ isVisiblePreguntaContenedorDos ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
+                        <div className="flex items-center space-x-2 pt-5">
+                            <Checkbox 
+                                id="preguntaDos" 
+                                onChange={(e)=>setPreguntaContenedorDos(e.target.checked)}
+                                checked={preguntaContenedorDos}
+                            />
+                            <label htmlFor="preguntaDos" className="text-ld">
+                            ¿Está seguro de que desea procesar la solicitud con el número de contenedor 2 que ya fue registrado anteriormente?
+                            </label>
+                        </div>
+                        <span className="text-red-500">{errorMessages.preguntaContenedorDosErr}</span>
+                    </div>               
+
+                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Tamaño de contenedor 2:
+                        </label>
+                        <Select
+                            id="idTipoContenedorDosSeg"
+                            className="select-md"
+                            name="idTipoContenedorDosSeg"
+                            onChange={(e)=>setIdTipoContenedorDosSeg(Number(e.target.value))}
+                            value={idTipoContenedorDosSeg}
+                        >
+                            <option value="-1">-Selecciona el tamaño-</option>
+                            {tiposContenedorDos?.map((item) => [
+                                <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===2 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
+                            ])}
+                        </Select>
+                        <span className="text-red-500">{errorMessages.idTipoContenedorDosSegErr}</span>
+                    </div>
+
+                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Asegurar contenedor 2 con?:
+                        </label>
+                        <Select
+                            className="select-md"
+                            name="calcularContenedorDosSeg"
+                            onChange={(e) => handleCalcularContenedor(Number(e.target.value),2)}
+                            value={idCantidadContenedorDosSeg}
+                        >
+                            <option value="-1">-Selecciona la suma-</option>
+                            {sumasAseguradasContenedorDos?.map((item:any) => [
+                                <option key={`${item.idCantidadContenedor}-suma`} value={item.idCantidadContenedor}>{formatearComoPesos(item.sumaAseguradaCC)}</option>
+                            ])}
+                        </Select>
+                        <span className="text-red-500">{errorMessages.calcularContenedorDosSegErr}</span>
+                    </div>
+
+                    <div className="md:col-span-3 col-span-12">
+
+                        <div className="flex items-center space-x-2 pt-5">
+                            <Checkbox 
+                                id="redondoSeg" 
+                                onChange={(e:any)=>handleRedondo(e.target.checked)}
+                                checked={redondoVar}
+                            />
+                            <label htmlFor="incremental" className="text-ld">
+                            Viaje redondo
+                            </label>
+                        </div>
+
+                    </div>
+
+                    <div className={redondoVar ? 'md:col-span-3 col-span-12' : 'hidden'}>
+
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Pais:
+                        </label>
+                        <Combobox
+                        value={paisRedondoSeg}
+                        onChange={(value) => selectIdPaisRedondo(value)}
+                        onClose={() => setQueryIdPaisRedondo("")}
+                        disabled={!redondoVar}
+                        >
+                            <div className="relative">
+                                <ComboboxInput
+                                className={clsx(
+                                    "w-full ui-form-control rounded-md p-2 text-black",
+                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                                )}
+                                displayValue={(paisRedondo: any) => paisRedondo?.nomPais}
+                                onChange={(event) => setQueryIdPaisRedondo(event.target.value)}
+                                />
+                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                </ComboboxButton>
+                            </div>
+    
+                            <ComboboxOptions
+                                anchor="bottom"
+                                transition
+                                className={clsx(
+                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                )}
+                            >
+                                {filterIdPaisRedondo.map((paisRedondo) => (
+                                <ComboboxOption
+                                    key={paisRedondo.idPais}
+                                    value={paisRedondo}
+                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                >
+                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
+                                    {paisRedondo.clavePais}
+                                    </b>
+                                    </div>
+                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                    {paisRedondo.nomPais}
+                                    </div>
+                                </ComboboxOption>
+                                ))}
+                            </ComboboxOptions>
+                        </Combobox>
+                        <span className="text-red-500">{errorMessages.idPaisDestinoRedondoSegErr}</span>
+                        
+                    </div>
+
+                    <div className={redondoVar ? 'md:col-span-3 col-span-12' : 'hidden'}>
+
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Estado:
+                        </label>
+                        <Combobox
+                        value={estadoRedondoSeg}
+                        onChange={(value) => selectIdEstadoRedondo(value)}
+                        onClose={() => setQueryIdEstadoRedondo("")} 
+                        disabled={!redondoVar}
+                        >
+                            <div className="relative">
+                                <ComboboxInput
+                                className={clsx(
+                                    "w-full ui-form-control rounded-md p-2 text-black",
+                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                                )}
+                                displayValue={(estadoRedondo: any) => estadoRedondo?.nomEstado}
+                                onChange={(event) => setQueryIdEstadoRedondo(event.target.value)}
+                                />
+                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                </ComboboxButton>
+                            </div>
+    
+                            <ComboboxOptions
+                                anchor="bottom"
+                                transition
+                                className={clsx(
+                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                )}
+                            >
+                                {filterIdEstadoRedondo.map((estadoRedondo:any) => (
+                                <ComboboxOption
+                                    key={estadoRedondo.idEstado}
+                                    value={estadoRedondo}
+                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                >
+                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
+                                    {estadoRedondo.claveEstado}
+                                    </b>
+                                    </div>
+                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                    {estadoRedondo.nomEstado}
+                                    </div>
+                                </ComboboxOption>
+                                ))}
+                            </ComboboxOptions>
+                        </Combobox>
+                        <span className="text-red-500">{errorMessages.idEstadoDestinoRedondoSegErr}</span>
+
+                    </div>
+
+                    <div className={redondoVar ? 'md:col-span-3 col-span-12' : 'hidden'}>
+
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Población, municipio o delegación:
+                        </label>
+    
+                        <TextInput
+                            name="ciudadDestinoRedondoSeg"
+                            className="form-control"
+                            type="text"
+                            onChange={(e)=>setCiudadDestinoRedondoSeg(e.target.value.toUpperCase())}
+                            value={ciudadDestinoRedondoSeg}
+                            maxLength={200}
+                            disabled={!redondoVar}
+                        />
+                        <span className="text-red-500">{errorMessages.idCiudadDestinoRedondoSegErr}</span>
+
                     </div>
 
                     <div className="md:col-span-12 col-span-12">

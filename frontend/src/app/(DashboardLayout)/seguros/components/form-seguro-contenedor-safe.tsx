@@ -2005,7 +2005,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                                 onChange={(e) => handleChangeForm(item.id, e)}
                                 onBlur={(e)=>varifyGuiaExiste(e.target.value.toUpperCase(),item.id)}
                                 value={item.numGuiaSeg}
-                                maxLength={60}
+                                maxLength={100}
                                 required
                             />
                             <span id={`spamNumGuia-${item.id}`} className="text-red-500 hidden">Campo obligatorio</span>
@@ -2192,7 +2192,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                         onChange={(e)=>setNumGuiaSeg(e.target.value.toUpperCase())}
                         onBlur={(e)=>varifyGuiaExisteEdit(e.target.value.toUpperCase())}
                         value={numGuiaSeg}
-                        maxLength={60}
+                        maxLength={100}
                         required
                     />
                     <span className="text-red-500">{errorMessages.numGuiaSegErr}</span>
@@ -2336,7 +2336,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
 
             <div className="grid grid-cols-12 gap-6 pt-5">
 
-                <div className="md:col-span-6 col-span-12">
+                <div className="md:col-span-3 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
                         <span className="text-red-500">*</span>Cobertura apartir de:
                     </label>
@@ -2353,7 +2353,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                     <span className="text-red-500">{errorMessages.fechaCoberturaSegErr}</span>
                 </div>
 
-                <div className="md:col-span-6 col-span-12">
+                <div className="md:col-span-3 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
                         <span className="text-red-500">*</span>Hora de cobertura:
                     </label>
@@ -2369,7 +2369,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                     <span className="text-red-500">{errorMessages.horaCoberturaSegErr}</span>
                 </div>
 
-                <div className="md:col-span-6 col-span-12">
+                <div className="md:col-span-3 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
                         <span className="text-red-500">*</span>Fecha tentativa de llegada:
                     </label>
@@ -2386,7 +2386,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                     <span className="text-red-500">{errorMessages.fechaLlegadaSegErr}</span>
                 </div>
 
-                <div className="md:col-span-6 col-span-12">
+                <div className="md:col-span-3 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
                         <span className="text-red-500">*</span>Medidas de seguridad:
                     </label>

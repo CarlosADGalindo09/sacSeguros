@@ -51,12 +51,12 @@ const rol:{ [key: number]: any } = {
           icon: "solar:document-add-bold",
           url: "/seguros",
         },
-        /* {
+        {
           name: "Facturas",
           id: uniqueId(),
           icon: "solar:zip-file-bold",
           url: "/facturas",
-        }, */
+        }, 
         {
           name: "Cotizaciones",
           id: uniqueId(),

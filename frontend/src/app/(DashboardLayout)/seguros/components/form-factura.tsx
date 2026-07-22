@@ -22,10 +22,6 @@ import { useSeguroStore } from "../context";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import Image from "next/image";
 import { useSessionStore } from "@/app/auth/context";
-import FormSeguroMercancia from "../components/form-seguro-mercancia";
-import FormSeguroMercanciaSafe from "../components/form-seguro-mercancia-safe";
-import FormSeguroContenedor from "../components/form-seguro-contenedor";
-import FormSeguroContenedorSafe from "../components/form-seguro-contenedor-safe";
 import { tipoDataFormaPago } from "../../types/forma-pago/type-forma-pago";
 
 interface FacturaFormProp{
@@ -234,7 +230,7 @@ const FormFactura:React.FC<FacturaFormProp> = ({idSeguroCertificado,onCloseFactu
                 </div>
                 <Modal.Footer className="p-0 pt-6">
                 <Button color={"primary"} className="bg-primary" type="submit">
-                    <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> Generar factura sin timbrar
+                    <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> Generar factura
                 </Button>
                 <Button color="error" onClick={onCloseFactura}>
                     <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar

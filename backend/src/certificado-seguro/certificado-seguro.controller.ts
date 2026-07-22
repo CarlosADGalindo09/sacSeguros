@@ -77,8 +77,6 @@ export class CertificadoSeguroController {
     }
 
 
-
-
   @Patch('delete/:id')
   updateDelete(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() certificadoSeguro: UpdateCertificadoSeguroDto,@Req() req) {
     const { userId }=req.user;

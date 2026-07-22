@@ -17,7 +17,7 @@ export class Seguros {
     @Column({type:'varchar',length:65,nullable: true})
     nomBeneficiarioDosSeg!:string | null
 
-    @Column({type:'varchar',length:65})
+    @Column({type:'varchar',length:105})
     numGuiaSeg!:string
 
     @Column({type: 'int',nullable: true})
@@ -128,7 +128,7 @@ export class Seguros {
     @Column({type:'int',nullable: true})
     idPaisOrigenSeg!: number | null
 
-    @Column({type:'varchar',length:65,nullable: true})
+    @Column({type:'varchar',length:105,nullable: true})
     referenciaSeg!:string | null
 
     @Column({type:'int',nullable: true})
@@ -185,13 +185,13 @@ export class Seguros {
     @Column({type: 'int',nullable: true})
     idMonedaSeg!: number | null
 
-    @Column({ type: "float",nullable: true})
+    @Column({ type: "decimal",precision: 15,scale: 2,nullable: true})
     costoMercanciaSeg!:number | null
 
-    @Column({ type: "float",nullable: true})
+    @Column({ type: "decimal",precision: 15,scale: 6,nullable: true})
     tipoCambioMxnSeg!:number | null
 
-    @Column({ type: "float",nullable: true})
+    @Column({ type: "decimal",precision: 15,scale: 2,nullable: true})
     costoMercanciaMxnSeg!:number | null
 
     @Column({ type: "float",nullable: true})
@@ -209,46 +209,46 @@ export class Seguros {
     @Column({type: 'float',nullable: true})
     gastoExpedicionProvSeg!:number | null
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     primaNetaMercanciaProvSeg!:number | null
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     cuotaAsignadaContenedorProvSeg!:number | null
 
     @Column({type: 'float',nullable: true})
     gastoExpedicionContenedorProvSeg!:number | null
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     valorMaximoContenedorUnoProvSeg!:number | null 
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     valorMaximoContenedorDosProvSeg!:number | null 
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoContenedorUnoProvSeg!:number | null 
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoContenedorDosProvSeg!:number | null 
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoPrimaNetaContenedorProvSeg!:number | null
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoPrimaNetaAgenteProvSeg!:number | null
 
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     ivaAsignadoSeg!:number | null
 
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     ivaPrimaTotalProvSeg!:number | null
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoPrimaTotalProvSeg!:number | null
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoContenedorUnoClienteSeg!:number | null 
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoContenedorDosClienteSeg!:number | null 
     
     @Column({type: 'float',nullable: true})
@@ -257,13 +257,13 @@ export class Seguros {
     @Column({type: 'int', default: 0})
     isCuotaMinimaSeg!:number
 
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoPrimaCobradaSinIvaSeg!:number | null
 
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     ivaPrimaCobradaClienteSeg!:number | null
     
-    @Column({type: 'float',nullable: true})
+    @Column({type: 'decimal',precision: 15,scale: 2,nullable: true})
     costoPrimaCobradaClienteSeg!:number | null
 
     @Column({type: 'int',nullable: true})

@@ -147,6 +147,7 @@ export interface tipoDataSeguro {
     idCertificadoSeg?:number
     certificadoUnoCS?:string
     fechaAltaCS?:string
+    idEstatusCS?:number
     idAseguradoSeg?:number
     nomAsegurado?:string
     idTipoSolicitudSeg?:number

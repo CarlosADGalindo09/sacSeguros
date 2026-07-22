@@ -1,6 +1,7 @@
 import  { create } from 'zustand';
 import {tipoDataSeguro} from '../type/type-seguro'
 import axios from 'axios';
+import qs from 'qs';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { tipoDataBeneficiario } from '../../catalogos/beneficiarios/type/type-beneficiario';
 import { tipoDataLineaTransporte } from '../../configuracion/linea-transporte/type/type-linea-transporte';
@@ -46,7 +47,7 @@ interface Alert {
 
 const now = new Date();
 
-/* const today = now.toLocaleDateString('en-MX', {
+/* const today = now.toLocaleDateString('en-CA', {
   timeZone: 'America/Mexico_City'
 }); */
 
@@ -103,6 +104,7 @@ export type SeguroStore = {
 
     //FACTURA
     facturarSeguro:(formFactura:any) => Promise<void>;
+    sendSolcitudFactura:(selectedIds:number[]) => Promise<void>;
 
     //FORMAS DE PAGO
     getFormasPago:()=> Promise<void>;
@@ -2211,7 +2213,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             }
 
             const response = await axios.post(
-                `${host.secret}/facturas`,
+                `${host.secret}/facturas/seguros`,
                 iniciarFactura,
                 { withCredentials: true }
             );
@@ -2226,6 +2228,30 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },   
+    sendSolcitudFactura:async(selectedIds)=>{
+        set({loading:true,error:null});
+        try {
+            const response = await axios.get(`${host.secret}/facturas/solicitar-factura`,
+                {
+                    params: {
+                        ids:selectedIds
+                    },
+                    paramsSerializer: params =>
+                    qs.stringify(params, { arrayFormat: 'repeat' }),
+                    withCredentials:true
+                }
+            );
+
+            set(({
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
+            }));
+        } catch (error:any) {
+            console.log(error)
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }
+    },
 
     //FORMAS DE PAGO
     getFormasPago:async()=>{

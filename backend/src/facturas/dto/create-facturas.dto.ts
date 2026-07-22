@@ -2,65 +2,17 @@ import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinL
 
 export class CreateFacturasDto {
     @IsNotEmpty()
-    idSeguroF!:number
-
-    @IsNotEmpty()
-    idClienteF!:number
-
-    @IsNotEmpty()
-    serieLocalF!:string
-
-    @IsNotEmpty()
-    folioLocalF!:string
-
-    @IsNotEmpty()
-    fechaFacturaF!:string;
+    metodoPagoF!:string
 
     @IsNotEmpty()
     idFormaPagoF!:number;
 
     @IsNotEmpty()
-    metodoPagoF!:string
-
-    @IsNotEmpty()
-    subtotalF!:number;
-
-    @IsNotEmpty()
-    ivaF!:number;
-
-    @IsNotEmpty()
-    totalF!:number;
-
-    @IsNotEmpty()
     idClaveProductoF!:number
 
     @IsNotEmpty()
-    uuidF!:string;
+    idUsoCfdiF!:number
 
     @IsNotEmpty()
-    fechaTimbradoF!:string;
-
-    @IsNotEmpty()
-    certificadoSatF!:string;
-
-    @IsNotEmpty()
-    certificadoEmisorF!:string;
-
-    @IsNotEmpty()
-    selloCfdiF!:string;
-
-    @IsNotEmpty()
-    selloSatF!:string;
-
-    @IsNotEmpty()
-    cadenaOriginalF!:string;
-
-    @IsNotEmpty()
-    qrDataF!:string;
-    
-    @IsNotEmpty()
-    objetoImpF!:string;
-
-    @IsNotEmpty()
-    lugarExpedicionF!:string;
+    idFactura!:number
 }

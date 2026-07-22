@@ -21,8 +21,8 @@ export class SendMailService {
         path.join(process.cwd(), 'public', 'files', 'guia_buenas_practicas.pdf')
     );
 
-    const imageSolicitudContenedor = process.env.HOST_BACKEND+'/public/images/image_certificado_contenedor.png'
-    const imageSolicitudCarga = process.env.HOST_BACKEND+'/public/images/image_certificado_carga.jpeg'
+    const imageSolicitudContenedor = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/image_certificado_contenedor.png'
+    const imageSolicitudCarga = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/image_certificado_carga.jpeg'
 
     let htmlTemplate
     if(idTipoSolicitud==18018 || idTipoSolicitud==2){

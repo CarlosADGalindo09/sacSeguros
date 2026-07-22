@@ -1,6 +1,6 @@
 //AXIOS FUNCTIONS
 import axios from 'axios';
-import { format } from 'date-fns';
+import { format, parse, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 const getAxios = (url:any) => axios.get(url,{withCredentials:true})
@@ -64,8 +64,11 @@ const formatearComoPesosTipoCambio=(valor: number): string =>{
 
 const formatToDate=(dateString:any)=>{
   try {
-    const date= new Date(dateString);
-    return format(date,'dd/MM/yyyy',{locale:es});
+    /* const date = parse(dateString, 'yyyy-MM-dd', new Date());
+    return format(date, 'dd/MM/yyyy'); */
+    return format(parseISO(dateString), 'dd/MM/yyyy');
+    /* const date= new Date(dateString);
+    return format(date,'dd/MM/yyyy',{locale:es}); */
   } catch (error) {
     return 'Fechainvalida';
   }
@@ -74,7 +77,7 @@ const formatToDate=(dateString:any)=>{
 const formatToDateMysql=(dateString:any)=>{
   try {
     const date= new Date(dateString);
-    return format(date,'yyyy-MM-dd',{locale:es});
+    return format(date,'yyyy-MM-dd');
   } catch (error) {
     return 'Fechainvalida';
   }
@@ -83,7 +86,7 @@ const formatToDateMysql=(dateString:any)=>{
 const formatToTime=(dateString:any)=>{
   try {
     const date= new Date(dateString);
-    return format(date,'HH:mm:ss',{locale:es});
+    return format(date,'HH:mm:ss');
   } catch (error) {
     return 'Horainvalida';
   }
@@ -92,7 +95,7 @@ const formatToTime=(dateString:any)=>{
 const formatToDateTime=(dateString:any)=>{
   try {
     const date= new Date(dateString);
-    return format(date,'dd/MM/yyyy HH:mm:ss',{locale:es});
+    return format(date,'dd/MM/yyyy HH:mm:ss');
   } catch (error) {
     return 'Fechainvalida';
   }
@@ -101,7 +104,7 @@ const formatToDateTime=(dateString:any)=>{
 const formatToDateTimeMysql=(dateString:any)=>{
   try {
     const date= new Date(dateString);
-    return format(date,'yyyy-MM-dd HH:mm:ss',{locale:es});
+    return format(date,'yyyy-MM-dd HH:mm:ss');
   } catch (error) {
     return 'Fechainvalida';
   }

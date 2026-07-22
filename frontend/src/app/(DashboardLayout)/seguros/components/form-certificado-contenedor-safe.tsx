@@ -154,6 +154,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
     },[]);
 
     useEffect(() => {
+
         const contenedor = contenedoresSafe.find(
             cont => cont.idContenedor == seguroDetalles?.idTipoContenedorUnoSeg
         );
@@ -168,7 +169,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorSecoSafeC) === 0
                         ? Number(empresa.costoContenedorSecoSafeSacE)
-                        : 0
+                        : Number(clienteDetalle.costoContenedorSecoSafeC)
                 );
                 break;
 
@@ -176,7 +177,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorRefrigeradoSafeC) === 0
                         ? Number(empresa.costoContenedorRefrigeradoSafeSacE)
-                        : 0
+                        : Number(clienteDetalle.costoContenedorRefrigeradoSafeC)
                 );
                 break;
 
@@ -184,7 +185,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorIsotanqueSafeC) === 0
                         ? Number(empresa.costoContenedorIsotanqueSafeSacE)
-                        : 0
+                        : Number(clienteDetalle.costoContenedorIsotanqueSafeC)
                 );
                 break;
 
@@ -395,7 +396,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                         seguroDetalles?.idMonedaSeg!==1
                                             ? <Fila
                                                 label="Tipo de cambio"
-                                                value={formatearComoPesos(Number(seguroDetalles?.tipoCambioMxnSeg?.toFixed(4)))}
+                                                value={formatearComoPesos(Number(seguroDetalles?.tipoCambioMxnSeg))}
                                             />
                                             : null
                                         }
