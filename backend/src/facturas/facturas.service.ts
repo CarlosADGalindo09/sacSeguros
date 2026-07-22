@@ -247,7 +247,7 @@ export class FacturasService {
 
     const ultimoFolio = lastFactura[0]
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? 16555) + 1;
+    const numFolio = Number(ultimoFolio.folioLocalF ?? 19788) + 1;
 
     let facturaSave
     //VARIAS SOLICITUDES EN UNA FACTURA
@@ -576,7 +576,7 @@ export class FacturasService {
 
     const ultimoFolio = lastFactura[0]
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? 16555) + 1;
+    const numFolio = Number(ultimoFolio.folioLocalF ?? 19788) + 1;
     
     const addFactura=
         {
@@ -722,7 +722,7 @@ export class FacturasService {
 
     const ultimoFolio = lastFactura[0]
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? 16555) + 1;
+    const numFolio = Number(ultimoFolio.folioLocalF ?? 19788) + 1;
 
     let idCliente,subtotalFacturas=0,ivaFacturas=0,totalFacturas=0
     const doctoRelacionadoVar:any = [];
