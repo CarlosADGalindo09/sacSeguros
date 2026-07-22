@@ -273,8 +273,8 @@ export class PdfCotizacionService {
 
         const page = await browser.newPage();
         await page.setContent(htmlTemplate, { 
-            waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
-            //waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
+            //waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
+            waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
         });
 
         await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
@@ -424,10 +424,8 @@ export class PdfCotizacionService {
 
         const page = await browser.newPage();
         await page.setContent(htmlTemplate, { 
-            //waitUntil: 'networkidle0' as any 
-            //waitUntil: ['networkidle0', 'domcontentloaded', 'load']
-            waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
-            //waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
+            //waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
+            waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
         });
 
         await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
@@ -700,10 +698,8 @@ export class PdfCotizacionService {
 
         const page = await browser.newPage();
         await page.setContent(htmlTemplate, { 
-            //waitUntil: 'networkidle0' as any 
-            //waitUntil: ['networkidle0', 'domcontentloaded', 'load']
-            waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
-            //waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
+            //waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
+            waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
         });
 
         await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
