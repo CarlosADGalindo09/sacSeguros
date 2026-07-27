@@ -19,5 +19,7 @@ export interface tipoDataEmpresa {
     costoContenedorIsotanqueSafeSacE?: number | string | null;
     costoMinimoCargaSafeSacE?: number | string | null;
     cuotaIvaE?: number | string | null;
+    serieE?: string;
+    folioE?: number | string | null;
     acciones?: any;
 }

@@ -32,6 +32,7 @@ export interface tipoDataCliente {
   costoMinimoSafeLinkC?:number | string | null;
   idEstatusC?:number;
   idUsuarioC?:number;
+  defaultC?:boolean;
   acciones?: any;
 }
 

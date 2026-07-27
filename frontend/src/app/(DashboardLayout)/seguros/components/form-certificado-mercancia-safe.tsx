@@ -90,14 +90,30 @@ const FormCertificadoSafe:React.FC<CertificadoMercanciaFormProp> = ({onClose,seg
                     ? Number(clienteDetalle.costoMinimoSafeLinkC) 
                     : Number(empresa.costoMinimoCargaSafeSacE)
 
+            if(clienteDetalle.defaultC){
+                const cuotaMin = Number(clienteDetalle.cuotaBasicaNormalC)*Number(seguroDetalles?.costoMercanciaMxnSeg)
+
+                if(cuotaMin<=cuotaMinimaEsteCliente){
+                    setIsCuotaMinimaSeg(1)
+                }else{
+                    setIsCuotaMinimaSeg(0)
+                }
+            }else{
+                const cuotaMin = Number(clienteDetalle.cuotaTodoRiesgoNormalC)*Number(seguroDetalles?.costoMercanciaMxnSeg)
+
+                if(cuotaMin<=cuotaMinimaEsteCliente){
+                    setIsCuotaMinimaSeg(1)
+                }else{
+                    setIsCuotaMinimaSeg(0)
+                }
+            }
+
             if(primaNetaCobrada>cuotaMinimaEsteCliente){
                 primaNetaCobradaVar=primaNetaCobrada
                 setPrimaNetaCobradaCS(primaNetaCobrada)
-                setIsCuotaMinimaSeg(0)
             }else{
                 primaNetaCobradaVar=cuotaMinimaEsteCliente
                 setPrimaNetaCobradaCS(cuotaMinimaEsteCliente)
-                setIsCuotaMinimaSeg(1)
             }            
 
             setCuotaAplicadaClienteCS((primaNetaCobradaVar/Number(seguroDetalles?.costoMercanciaMxnSeg))*100)
@@ -109,14 +125,30 @@ const FormCertificadoSafe:React.FC<CertificadoMercanciaFormProp> = ({onClose,seg
                     ? Number(clienteDetalle.costoMinimoSafeLinkC) 
                     : Number(empresa.costoMinimoCargaSafeSacE)
 
+            if(clienteDetalle.defaultC){
+                const cuotaMin = Number(clienteDetalle.cuotaBasicaNormalC)*Number(seguroDetalles?.costoMercanciaMxnSeg)
+
+                if(cuotaMin<=cuotaMinimaEsteCliente){
+                    setIsCuotaMinimaSeg(1)
+                }else{
+                    setIsCuotaMinimaSeg(0)
+                }
+            }else{
+                const cuotaMin = Number(clienteDetalle.cuotaTodoRiesgoNormalC)*Number(seguroDetalles?.costoMercanciaMxnSeg)
+
+                if(cuotaMin<=cuotaMinimaEsteCliente){
+                    setIsCuotaMinimaSeg(1)
+                }else{
+                    setIsCuotaMinimaSeg(0)
+                }
+            }
+
             if(Number(primaNetaCobradaForm)>cuotaMinimaEsteCliente){
                 primaNetaCobradaVar=Number(primaNetaCobradaForm)
                 setPrimaNetaCobradaCS(Number(primaNetaCobradaForm))
-                setIsCuotaMinimaSeg(0)
             }else{
                 primaNetaCobradaVar=cuotaMinimaEsteCliente
                 setPrimaNetaCobradaCS(cuotaMinimaEsteCliente)
-                setIsCuotaMinimaSeg(1)
             }  
 
             setCuotaAplicadaClienteCS(((primaNetaCobradaVar/Number(seguroDetalles?.costoMercanciaMxnSeg))*100).toFixed(2))

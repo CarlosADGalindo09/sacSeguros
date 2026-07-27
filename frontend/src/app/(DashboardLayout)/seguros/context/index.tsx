@@ -141,7 +141,7 @@ export type SeguroStore = {
     cotizacionesContenedor:tipoDataCotizacion[];
 
     //BENEFICIARIOS
-    getBeneficiariosClienteBase:(idClienteBase:number)=> Promise<void>;
+    getBeneficiariosClienteBase:()=> Promise<void>;
     getBeneficiarios:(idUsuario:number)=> Promise<void>;
     addBeneficiarioAdicional: (formBeneficiario: Omit<tipoDataBeneficiario,'acciones'>,idUsuario:number) => Promise<void>;
     beneficiarios:tipoDataBeneficiario[];
@@ -2428,27 +2428,18 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     cotizacionesContenedor:[],
 
     //BENEFICIARIOS
-    getBeneficiariosClienteBase:async(idClienteBase:number)=>{
+    getBeneficiariosClienteBase:async()=>{
         set({loading:true,error:null});
 
-        if(idClienteBase===0){
+        try {
+            const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/beneficiarios`,{withCredentials:true});
             set({
-                beneficiarios:[],
+                beneficiarios:response.data,
                 loading:false
             });
-        }else{
-
-            try {
-                const response = await axios.get<tipoDataBeneficiario[]>(`${host.secret}/beneficiarios/seguros/${idClienteBase}`,{withCredentials:true});
-                set({
-                    beneficiarios:response.data,
-                    loading:false
-                });
-            } catch (error:any) {
-                set({error:'Error al obtener registros',loading:false,
-                    alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-            }
-
+        } catch (error:any) {
+            set({error:'Error al obtener registros',loading:false,
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
         
     },
@@ -2908,18 +2899,27 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getClientesClienteBase:async(idClienteBase:number)=>{
         set({loading:true,error:null});
 
-        try {
-
-            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/clientes/seguros/${idClienteBase}`,{withCredentials:true});
-
+        if(idClienteBase==0){
             set({
-                clientes:response.data,
+                clientes:[],
                 loading:false
             });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+        }else{
+            try {
+
+                const response = await axios.get<tipoDataCliente[]>(`${host.secret}/clientes/seguros/${idClienteBase}`,{withCredentials:true});
+
+                set({
+                    clientes:response.data,
+                    loading:false
+                });
+            } catch (error:any) {
+                set({error:'Error al obtener registros',loading:false,
+                    alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            }
         }
+
+        
     },
     getClientes:async(idUsuario:number)=>{
         set({loading:true,error:null});
@@ -3004,18 +3004,28 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     getDomiciliosClientes:async(idCliente:number)=>{
         set({loading:true,error:null});
 
-        try {
-
-            const response = await axios.get<tipoDataDomicilioCliente[]>(`${host.secret}/domicilio-cliente/${idCliente}`,{withCredentials:true});
+        if(idCliente==0){
 
             set({
-                domiciliosClientes:response.data,
+                domiciliosClientes:[],
                 loading:false
             });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+
+        }else{
+            try {
+
+                const response = await axios.get<tipoDataDomicilioCliente[]>(`${host.secret}/domicilio-cliente/${idCliente}`,{withCredentials:true});
+
+                set({
+                    domiciliosClientes:response.data,
+                    loading:false
+                });
+            } catch (error:any) {
+                set({error:'Error al obtener registros',loading:false,
+                    alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            }
         }
+
     },
     addDomicilioClienteAdicional: async(formDomicilioCliente)=>{
         set({loading:true,error:null});

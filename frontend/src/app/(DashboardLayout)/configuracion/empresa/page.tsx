@@ -298,7 +298,7 @@ function page() {
               />
           </div>
 
-          <div className="md:col-span-4 col-span-12">
+          <div className="md:col-span-2 col-span-12">
               <label htmlFor="" className="mb-2 block capitalize text-black">
                 IVA:
               </label>
@@ -310,6 +310,32 @@ function page() {
                   readOnly
               />
           </div>
+
+          <div className="md:col-span-3 col-span-12">
+              <label htmlFor="" className="mb-2 block capitalize text-black">
+                  <span className="text-red-500">*</span>Serie:
+              </label>
+              <TextInput
+                  name="serieE"
+                  className="form-control"
+                  type="text"
+                  value={String(empresas.serieE)}
+                  readOnly
+              />
+          </div>  
+
+          <div className="md:col-span-3 col-span-12">
+              <label htmlFor="" className="mb-2 block capitalize text-black">
+                  Folio:
+              </label>
+              <TextInput
+                  name="folioE"
+                  className="form-control"
+                  type="text"
+                  value={String(empresas.folioE)}
+                  readOnly
+              />
+          </div>  
       
       </div>
       </TitleIconCard>

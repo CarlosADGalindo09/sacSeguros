@@ -81,4 +81,10 @@ export class UpdateEmpresaDto {
 
     @IsNotEmpty()
     cuotaIvaE!:number
+
+    @IsNotEmpty()
+    serieE!:number
+
+    @IsNotEmpty()
+    folioE!:number
 }

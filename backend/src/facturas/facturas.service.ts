@@ -20,6 +20,7 @@ import { UsoCfdi } from 'src/uso-cfdi/entities/uso-cfdi.entity';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
 import { DomicilioCliente } from 'src/domicilio-cliente/entities/domicilio-cliente.entity';
 import { CreateComplementoPagoDto } from './dto/create-complemento-pago.dto';
+import { Console } from 'console';
 
 const fechaActual = new Date();
 
@@ -247,7 +248,7 @@ export class FacturasService {
 
     const ultimoFolio = lastFactura[0]
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? 19797) + 1;
+    const numFolio = Number(ultimoFolio.folioLocalF ?? empresaFound?.folioE) + 1;
 
     let facturaSave
     //VARIAS SOLICITUDES EN UNA FACTURA
@@ -291,6 +292,7 @@ export class FacturasService {
           usuario:process.env.CORREO_SICOFI!,
           contrasena:process.env.PASSWORD_SICOFI!,
           DatosCFDI40: {
+              Serie: String(empresaFound?.serieE),
               Folio: String(numFolio),
               Fecha: fechaActual,
               FormadePago: String(formaPagoFound?.claveFormaPago),
@@ -353,7 +355,7 @@ export class FacturasService {
       const facturaData = parseCFDI(responseSicofi.data);
 
       const addFacturaSac={
-        serieLocalF: 'SRS',
+        serieLocalF: String(empresaFound?.serieE),
         folioLocalF: String(numFolio),
         fechaFacturaF: facturaData.fecha,
         idFormaPagoF: Number(formaPagoFound?.idFormaPago),
@@ -421,6 +423,7 @@ export class FacturasService {
           usuario:process.env.CORREO_SICOFI!,
           contrasena:process.env.PASSWORD_SICOFI!,
           DatosCFDI40: {
+              Serie: String(empresaFound?.serieE),
               Folio: String(numFolio),
               Fecha: fechaActual,
               FormadePago: String(formaPagoFound?.claveFormaPago),
@@ -483,7 +486,7 @@ export class FacturasService {
       const facturaData = parseCFDI(responseSicofi.data);
 
       const addFacturaSac={
-        serieLocalF: 'SRS',
+        serieLocalF: String(empresaFound?.serieE),
         folioLocalF: String(numFolio),
         fechaFacturaF: facturaData.fecha,
         idFormaPagoF: Number(formaPagoFound?.idFormaPago),
@@ -576,13 +579,17 @@ export class FacturasService {
 
     const ultimoFolio = lastFactura[0]
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? 19797) + 1;
+    const numFolio = Number(ultimoFolio.folioLocalF ?? empresaFound?.folioE) + 1;
+
+    console.log(numFolio)
+    console.log(empresaFound?.serieE)
     
     const addFactura=
         {
         usuario:process.env.CORREO_SICOFI!,
         contrasena:process.env.PASSWORD_SICOFI!,
         DatosCFDI40: {
+            Serie: String(empresaFound?.serieE),
             Folio: String(numFolio),
             Fecha: fechaActual,
             FormadePago: String(formaPagoFound?.claveFormaPago),
@@ -648,7 +655,7 @@ export class FacturasService {
       idTipoF:1,
       idSeguroF:Number(seguroFound?.idSeguro),
       idClienteF: Number(clienteFound?.idCliente),
-      serieLocalF: 'SRS',
+      serieLocalF: String(empresaFound?.serieE),
       folioLocalF: String(numFolio),
       fechaFacturaF: facturaData.fecha,
       idFormaPagoF: Number(formaPagoFound?.idFormaPago),
@@ -703,7 +710,7 @@ export class FacturasService {
     ) 
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'FACTURAS',idAccionB:1,idRegistroB:facturaSave.idFactura}
-    await this.registerBitacora(bitacora);
+    await this.registerBitacora(bitacora); 
 
     return 'ok'
 
@@ -722,7 +729,7 @@ export class FacturasService {
 
     const ultimoFolio = lastFactura[0]
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? 19797) + 1;
+    const numFolio = Number(ultimoFolio.folioLocalF ?? empresaFound?.folioE) + 1;
 
     let idCliente,subtotalFacturas=0,ivaFacturas=0,totalFacturas=0
     const doctoRelacionadoVar:any = [];
@@ -785,7 +792,7 @@ export class FacturasService {
           usuario:process.env.CORREO_SICOFI!,
           contrasena:process.env.PASSWORD_SICOFI!,
           DatosCFDI: {
-              Serie: 'SRS',
+              Serie: String(empresaFound?.serieE),
               Folio: String(numFolio),
               Fecha: fechaActual,
               FormadePago: String(formaPagoFound?.claveFormaPago),
@@ -876,7 +883,7 @@ export class FacturasService {
       const addFacturaSac={
         idTipoF:2,
         idClienteF: Number(clienteFound?.idCliente),
-        serieLocalF: 'SRS',
+        serieLocalF: String(empresaFound?.serieE),
         folioLocalF: String(numFolio),
         fechaFacturaF: facturaData.fecha,
         idFormaPagoF: Number(formaPagoFound?.idFormaPago),

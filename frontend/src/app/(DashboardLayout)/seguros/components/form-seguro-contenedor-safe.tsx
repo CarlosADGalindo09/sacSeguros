@@ -47,6 +47,7 @@ import { tipoDataBuque } from "../../types/buques/type-buques";
 import { tipoDataPais } from "../../types/pais/type-pais";
 import { tipoDataContenedor } from "../../configuracion/contenedores/type/type-contenedor";
 import { tipoDataCantidadContenedor } from "../../types/cantidad-contenedor/type-cantidad-contenedor";
+import { tipoDataBeneficiario } from "../../catalogos/beneficiarios/type/type-beneficiario";
 
 interface SeguroConSafeFormProp{
     seguroConToEdit?:Omit<tipoDataSeguro,'acciones'> | null;
@@ -152,7 +153,8 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
 
     const [idClienteBaseSeg,setIdClienteBaseSeg]=useState(seguroConToEdit?.idClienteBaseSeg || null);
     const [clienteBaseSeg,setClienteBaseSeg]=useState<tipoDataClienteBase | null>(null);
-    const [idBeneficiarioSeg,setIdBeneficiarioSeg]=useState(seguroConToEdit?.idBeneficiarioSeg || -1);
+    const [idBeneficiarioSeg,setIdBeneficiarioSeg]=useState(seguroConToEdit?.idBeneficiarioSeg || null);
+    const [beneficiarioSeg,setBeneficiarioSeg]=useState<tipoDataBeneficiario | null>(null);
     const [idBeneficiarioSafeLink,setIdBeneficiarioSafeLink]=useState<number | undefined>(-1);
     const [nomBeneficiarioDosSeg,setNomBeneficiarioDosSeg]=useState(seguroConToEdit?.nomBeneficiarioDosSeg || '');
     const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(formatToDateMysql(seguroConToEdit?.fechaLlegadaSeg) || '');  
@@ -219,6 +221,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
 
     //BUSQUEDA PARA LOS COMBOBOX
     const [queryIdClienteBase, setQueryIdClienteBase] = useState<string>("");
+    const [queryIdBeneficiario, setQueryIdBeneficiario] = useState<string>("");
     const [queryIdPaisOrigenCobertura, setQueryIdPaisOrigenCobertura] = useState<string>("");
     const [queryIdEstadoOrigenCobertura, setQueryIdEstadoOrigenCobertura] = useState<string>("");
     const [queryIdPaisDestinoCobertura, setQueryIdPaisDestinoCobertura] = useState<string>("");
@@ -491,11 +494,25 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
         setInputsNumContenedor(inputsNumContenedor.filter(item => item.id !== id));
     };
 
-    const handleBeneficiario = (valor:number) => {
-        setIdBeneficiarioSeg(valor);
-        if(valor>0){
-            const beneficiarioFound = beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===valor));
+    const filterIdBeneficiario = useMemo(() => {
+        if (!queryIdBeneficiario) return beneficiarios.slice(0, 10);
+        return beneficiarios.filter(p =>
+            p.nomBeneficiario?.toUpperCase().includes(queryIdBeneficiario.toUpperCase())
+        );
+    }, [queryIdBeneficiario, beneficiarios]);
+
+    const selectIdBeneficiario = (valor:any) => {
+        
+        if(valor){
+            setBeneficiarioSeg(valor);
+            setIdBeneficiarioSeg(valor.idBeneficiario);
+
+            const beneficiarioFound = beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===valor.idBeneficiario));
+
             setIdBeneficiarioSafeLink(beneficiarioFound?.idBeneficiarioSafeLink);
+
+            setIdClienteBaseSeg(Number(beneficiarioFound?.idClienteBaseB));
+            getClientesClienteBase(Number(beneficiarioFound?.idClienteBaseB));
         }
     }; 
     
@@ -698,7 +715,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
         if(valor){
             setClienteBaseSeg(valor);
             setIdClienteBaseSeg(valor.idClienteBase);
-            getBeneficiariosClienteBase(Number(valor.idClienteBase));
+            getBeneficiariosClienteBase();
             getClientesClienteBase(Number(valor.idClienteBase));
         }
     }; 
@@ -958,7 +975,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
     const closeModalBeneficiarios=()=>{
         setIsModalOpenBeneficiarios(false);
         if(userNew.idPerfilU!==3){
-            getBeneficiariosClienteBase(Number(idClienteBaseSeg));
+            getBeneficiariosClienteBase();
         }
     }
     
@@ -1466,10 +1483,10 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
             preguntaGuiaErr: ""
         };
 
-        if (!idClienteBaseSeg && userNew.idPerfilU!==3)
-            error.idClienteBaseSegErr = "Campo obligatorio";
+        /* if (!idClienteBaseSeg && userNew.idPerfilU!==3)
+            error.idClienteBaseSegErr = "Campo obligatorio"; */
 
-        else if (idBeneficiarioSeg==-1)
+        if (!idBeneficiarioSeg)
             error.idBeneficiarioSegErr = "Campo obligatorio";
 
         else if (!numGuiaSeg && seguroConToEdit?.idSeguro)
@@ -1659,9 +1676,11 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
         getMonedas(2);
         getCarreteras(); 
         getCantidadContenedorSafeLink();
-        getBeneficiariosClienteBase(0)
+        getBeneficiariosClienteBase()
         getTransportes()
         getPaises()
+        getClientesClienteBase(0)
+        getDomiciliosClientes(0)
     }, []);
 
     const tipoContenedorMap: Record<number, number> = {
@@ -1681,7 +1700,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                 const clienteBaseNew = clientesBase?.find((clienteBase)=>(clienteBase.idClienteBase===seguroConToEdit?.idClienteBaseSeg));
 
                 setClienteBaseSeg(clienteBaseNew || null);
-                getBeneficiariosClienteBase(Number(seguroConToEdit?.idClienteBaseSeg));
+                getBeneficiariosClienteBase();
                 getClientesClienteBase(Number(seguroConToEdit?.idClienteBaseSeg));
             }
 
@@ -1847,7 +1866,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
       <div>
         <form onSubmit={handleSubmit}>
                         
-            {userNew.idPerfilU===3
+            {/* {userNew.idPerfilU===3
                 ? ''
                 : ( <div className="grid grid-cols-12 gap-6 pb-5">
 
@@ -1907,7 +1926,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
 
                     </div>
                 )
-            }
+            } */}
 
             <div className="grid grid-cols-12 gap-6">
 
@@ -1925,19 +1944,49 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                     <label htmlFor="" className="mb-2 block capitalize text-black">
                         <span className="text-red-500">*</span>Beneficiario:
                     </label>
-                    <Select
-                        id="idBeneficiarioSeg"
-                        className="select-md"
-                        name="idBeneficiarioSeg"
-                        onChange={(e)=>handleBeneficiario(Number(e.target.value))}
-                        value={idBeneficiarioSeg}
+
+                    <Combobox
+                        value={beneficiarioSeg}
+                        onChange={(value) => selectIdBeneficiario(value)}
+                        onClose={() => setQueryIdBeneficiario("")}
                     >
-                        <option value="-1">-Selecciona un beneficiario-</option>
-                        {beneficiarios.map((item) => [
-                            <option key={item.idBeneficiario} value={item.idBeneficiario}>{item.nomBeneficiario}</option>
-                        ])}
-                    </Select>
-                        <span className="text-red-500">{errorMessages.idBeneficiarioSegErr}</span>
+                        <div className="relative">
+                            <ComboboxInput
+                            className={clsx(
+                                "w-full ui-form-control rounded-md p-2 text-black",
+                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                            )}
+                            displayValue={(beneficiario: any) => beneficiario?.nomBeneficiario}
+                            onChange={(event) => setQueryIdBeneficiario(event.target.value)}
+                            />
+                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                            </ComboboxButton>
+                        </div>
+
+                        <ComboboxOptions
+                            anchor="bottom"
+                            transition
+                            className={clsx(
+                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                            )}
+                        >
+                            {filterIdBeneficiario.map((beneficiario) => (
+                            <ComboboxOption
+                                key={beneficiario.idBeneficiario}
+                                value={beneficiario}
+                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                            >
+                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                {beneficiario.nomBeneficiario}
+                                </div>
+                            </ComboboxOption>
+                            ))}
+                        </ComboboxOptions>
+                    </Combobox>
+                    
+                    <span className="text-red-500">{errorMessages.idBeneficiarioSegErr}</span>
                 </div>
                 
                 <div className="sm:col-span-1 col-span-12">

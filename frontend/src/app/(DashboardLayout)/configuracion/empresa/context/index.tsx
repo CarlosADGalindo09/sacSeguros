@@ -69,6 +69,8 @@ export const useEmpresaStore=create<EmpresaStore>((set)=>({
                 costoContenedorIsotanqueSafeSacE:formEmpresa.costoContenedorIsotanqueSafeSacE,
                 costoMinimoCargaSafeSacE:formEmpresa.costoMinimoCargaSafeSacE,
                 cuotaIvaE:formEmpresa.cuotaIvaE,
+                serieE:formEmpresa.serieE,
+                folioE:formEmpresa.folioE,
             };
             const response = await axios.patch<tipoDataEmpresa>(`${host.secret}/empresa/${id}`,updateEmpresa,{withCredentials:true});
             

@@ -63,7 +63,7 @@ import { UsoCfdiModule } from './uso-cfdi/uso-cfdi.module';
       rootPath: join(__dirname, '..', 'uploads'), // Carpeta donde están las imágenes
       serveRoot: './uploads', // Ruta base para acceder a las imágenes
     }), */
-    ConfigModule.forRoot(),
+    ConfigModule.forRoot({ cache: true }),
     TypeOrmModule.forRoot({
       type: 'mysql',
       host: process.env.HOST,

@@ -24,7 +24,7 @@ export class AuthController {
       httpOnly:true,
       secure:process.env.NODE_ENV==='production',
       sameSite:'strict',
-      maxAge:1000*60*60*5,//5 HORAS
+      maxAge:1000*60*60*24,//24 HORAS
       path: '/',
     });
 

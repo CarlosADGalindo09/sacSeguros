@@ -55,6 +55,7 @@ import { tipoDataPuerto } from "../../types/puertos/type-puertos";
 import { tipoDataClienteBase } from "../../catalogos/cliente-base/type/type-cliente-base";
 import { tipoDataContenedor } from "../../configuracion/contenedores/type/type-contenedor";
 import { tipoDataCantidadContenedor } from "../../types/cantidad-contenedor/type-cantidad-contenedor";
+import { tipoDataBeneficiario } from "../../catalogos/beneficiarios/type/type-beneficiario";
 
 interface SeguroMerSafeFormProp{
     seguroMerToEdit?:Omit<tipoDataSeguro,'acciones'> | null;
@@ -220,12 +221,17 @@ const sinPuerto:tipoDataPuerto[] = [{
 }];
 
 const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToEdit,idTipoSolicitud}) => {
+    
+    const {user}=useSessionStore();
+    const userNew=JSON.parse(user);
+
     const {addSeguroCargaSafeLink,updateSeguro,clientesBase,getClientesBase,getClientesClienteBase,beneficiarios,getBeneficiarios,getBeneficiariosClienteBase,lineasTransporte,getLineasTransporte,vehiculos,getVehiculos,transportes,getTransportes,embarques,getEmbarques,traslados,getTraslados,paises,getPaises,estadosOrigen,estadosDestino,getEstados,empaques,getEmpaques,monedas,getMonedas,clientes,getClientes,domiciliosClientes,getDomiciliosClientes,contenedoresSafe,getContenedores,cantidadContenedor,getCantidadContenedorSafeLink,alert,clearAlert,verifyNumContenedor,getUbicacionesBienes,ubicacionesBienes,getBuques,buques,getPuertos,puertos,getComodities,comodities,tokenSafeLink,loading,seguros,verifyGuiaExiste,estadosRedondo,mensajeClienteBloqueado}=useSeguroStore();
 
     //VARIABLES DE SOLICITUD DE CARGA    
     const [idClienteBaseSeg,setIdClienteBaseSeg]=useState(seguroMerToEdit?.idClienteBaseSeg || null);
     const [clienteBaseSeg,setClienteBaseSeg]=useState<tipoDataClienteBase | null>(null);
-    const [idBeneficiarioSeg,setIdBeneficiarioSeg]=useState(seguroMerToEdit?.idBeneficiarioSeg || -1);
+    const [idBeneficiarioSeg,setIdBeneficiarioSeg]=useState(seguroMerToEdit?.idBeneficiarioSeg || null);
+    const [beneficiarioSeg,setBeneficiarioSeg]=useState<tipoDataBeneficiario | null>(null);
     const [idBeneficiarioSafeLink,setIdBeneficiarioSafeLink]=useState<number | undefined>(-1);
     const [nomBeneficiarioDosSeg,setNomBeneficiarioDosSeg]=useState(seguroMerToEdit?.nomBeneficiarioDosSeg || '');
     const [numGuiaSeg,setNumGuiaSeg]=useState(seguroMerToEdit?.numGuiaSeg || '');
@@ -285,14 +291,14 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [idEstadoDestinoRedondoSeg,setIdEstadoDestinoRedondoSeg]=useState(seguroMerToEdit?.idEstadoDestinoRedondoSeg || null); 
     const [estadoRedondoSeg,setEstadoRedondoSeg]=useState<tipoDataEstado | null>(null);
     const [ciudadDestinoRedondoSeg,setCiudadDestinoRedondoSeg]=useState(seguroMerToEdit?.ciudadDestinoRedondoSeg || '');
-    const [redondoSeg,setRedondoSeg]=useState(seguroMerToEdit?.redondoSeg || 1);
+    const [redondoSeg,setRedondoSeg]=useState(seguroMerToEdit?.redondoSeg || 2);
     const [redondoVar,setRedondoVar]=useState(
         seguroMerToEdit?.redondoSeg 
         ? seguroMerToEdit?.redondoSeg==1
             ? true
             : false
-        : true
-        || true
+        : false
+        || false
     );
     const [idUbicacionBienesSeg,setIdUbicacionBienesSeg]=useState(seguroMerToEdit?.idUbicacionBienesSeg || -1);  
     const [idPuertoCargaSeg,setIdPuertoCargaSeg]=useState(seguroMerToEdit?.idPuertoCargaSeg || null);  
@@ -301,7 +307,13 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [puertoDescargaSeg,setPuertoDescargaSeg]=useState<tipoDataPuerto | null>(null);
     const [rutaViajeSeg,setRutaViajeSeg]=useState(seguroMerToEdit?.rutaViajeSeg || '');  
     const [mercanciaSeg,setMercanciaSeg]=useState(seguroMerToEdit?.mercanciaSeg || '');  
-    const [idMercanciaSeg,setIdMercanciaSeg]=useState(seguroMerToEdit?.idMercanciaSeg || null); 
+    const [idMercanciaSeg,setIdMercanciaSeg]=useState(
+        userNew.idPerfilU!=3
+            ? seguroMerToEdit?.idMercanciaSeg
+                ? seguroMerToEdit?.idMercanciaSeg
+                : null
+            : null
+    ); 
     const [comoditiesIniSeg,setComoditiesIniSeg]=useState<tipoDataComodities | null>(null);  
     const [idEmpaqueSeg,setIdEmpaqueSeg]=useState(seguroMerToEdit?.idEmpaqueSeg || -1);  
     const [idMonedaSeg,setIdMonedaSeg]=useState(seguroMerToEdit?.idMonedaSeg || -1);  
@@ -332,6 +344,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
     //BUSQUEDA PARA LOS COMBOBOX
     const [queryIdClienteBase, setQueryIdClienteBase] = useState<string>("");
+    const [queryIdBeneficiario, setQueryIdBeneficiario] = useState<string>("");
     const [queryIdPaisOrigen, setQueryIdPaisOrigen] = useState<string>("");
     const [queryIdPaisOrigenCobertura, setQueryIdPaisOrigenCobertura] = useState<string>("");
     const [queryIdEstadoOrigenCobertura, setQueryIdEstadoOrigenCobertura] = useState<string>("");
@@ -377,8 +390,6 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     //DATOS EXTRA
     const fechaActual = new Date();
     const anoActual = fechaActual.getFullYear();
-    const {user}=useSessionStore();
-    const userNew=JSON.parse(user);
     const today = new Date().toLocaleDateString('en-CA');  
 
     //VERIFICAMOS SI EXISTE EL NUMERO DE GUIA EN OTRA SOLICITUD
@@ -410,11 +421,25 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         valor==true ? setTieneGpsSeg(1) : setTieneGpsSeg(2)
     }; 
 
-    const handleBeneficiario = (valor:number) => {
-        setIdBeneficiarioSeg(valor);
-        if(valor>0){
-            const beneficiarioFound = beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===valor));
+    const filterIdBeneficiario = useMemo(() => {
+        if (!queryIdBeneficiario) return beneficiarios.slice(0, 10);
+        return beneficiarios.filter(p =>
+            p.nomBeneficiario?.toUpperCase().includes(queryIdBeneficiario.toUpperCase())
+        );
+    }, [queryIdBeneficiario, beneficiarios]);
+
+    const selectIdBeneficiario = (valor:any) => {
+        
+        if(valor){
+            setBeneficiarioSeg(valor);
+            setIdBeneficiarioSeg(valor.idBeneficiario);
+
+            const beneficiarioFound = beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===valor.idBeneficiario));
+
             setIdBeneficiarioSafeLink(beneficiarioFound?.idBeneficiarioSafeLink);
+
+            setIdClienteBaseSeg(Number(beneficiarioFound?.idClienteBaseB));
+            getClientesClienteBase(Number(beneficiarioFound?.idClienteBaseB));
         }
     }; 
 
@@ -671,7 +696,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         if(valor){
             setClienteBaseSeg(valor);
             setIdClienteBaseSeg(valor.idClienteBase);
-            getBeneficiariosClienteBase(Number(valor.idClienteBase));
+            getBeneficiariosClienteBase();
             getClientesClienteBase(Number(valor.idClienteBase));
         }
     }; 
@@ -966,7 +991,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const closeModalBeneficiarios=()=>{
         setIsModalOpenBeneficiarios(false);
         if(userNew.idPerfilU!==3){
-            getBeneficiariosClienteBase(Number(idClienteBaseSeg));
+            getBeneficiariosClienteBase();
         }
     }
     
@@ -1938,10 +1963,10 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
         // VALIDACIONES
 
-        if (!idClienteBaseSeg && userNew.idPerfilU!==3)
-            error.idClienteBaseSegErr="Campo obligatorio";
+        /* if (!idClienteBaseSeg && userNew.idPerfilU!==3)
+            error.idClienteBaseSegErr="Campo obligatorio"; */
 
-        else if (idBeneficiarioSeg===-1)
+        if (!idBeneficiarioSeg)
             error.idBeneficiarioSegErr="Campo obligatorio";
 
         else if (!numGuiaSeg.trim())
@@ -2049,13 +2074,13 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (!municipioDestinoCoberturaSeg.trim())
             error.municipioDestinoCoberturaSegErr = "Campo obligatorio";
 
-        else if (!idPaisDestinoRedondoSeg && redondoVar)
+        else if (!idPaisDestinoRedondoSeg && aseguraContenedorSeg==1)
             error.idPaisDestinoRedondoSegErr = "Campo obligatorio";
 
-        else if (!idEstadoDestinoRedondoSeg && redondoVar)
+        else if (!idEstadoDestinoRedondoSeg && aseguraContenedorSeg==1)
             error.idEstadoDestinoRedondoSegErr = "Campo obligatorio";
 
-        else if (!ciudadDestinoRedondoSeg.trim() && redondoVar)
+        else if (!ciudadDestinoRedondoSeg.trim() && aseguraContenedorSeg==1)
             error.idCiudadDestinoRedondoSegErr = "Campo obligatorio";
             
         else if (idUbicacionBienesSeg===-1)
@@ -2070,7 +2095,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (!mercanciaSeg.trim())
             error.mercanciaSegErr="Campo obligatorio";
         
-        else if (!idMercanciaSeg)
+        else if (!idMercanciaSeg && userNew.idPerfilU!=3)
             error.idMercanciaSegErr = "Campo obligatorio";
 
         else if (idEmpaqueSeg==-1)
@@ -2200,6 +2225,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 };
                 await updateSeguro(seguroMerToEdit.idSeguro,formSeguroMer,userNew.idUsuario);
             }else{
+
                 formSeguroMer = {
                     idClienteBaseSeg,
                     idBeneficiarioSeg,
@@ -2291,10 +2317,12 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         getEmbarques()
         getPaises()
         getContenedores(1)    
-        getBeneficiariosClienteBase(0)
+        getBeneficiariosClienteBase()
         getCantidadContenedorSafeLink()
         getComodities(idTipoSolicitudSeg)
-        getMonedas(2)
+        getMonedas(2)        
+        getClientesClienteBase(0)
+        getDomiciliosClientes(0)
 
     }, []);
 
@@ -2320,11 +2348,11 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
     }, [getBeneficiarios,getClientes]);
 
-    useEffect(() => {
+    /* useEffect(() => {
         //CARGAMOS LA LISTA DE REGISTROS 
         getClientesBase();
 
-    }, [getClientesBase]);
+    }, [getClientesBase]); */
 
     useEffect(() => {
         //CARGAMOS LA LISTA DE REGISTROS 
@@ -2420,7 +2448,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 const clienteBaseNew = clientesBase?.find((clienteBase)=>(clienteBase.idClienteBase===seguroMerToEdit?.idClienteBaseSeg));
 
                 setClienteBaseSeg(clienteBaseNew || null);
-                getBeneficiariosClienteBase(Number(seguroMerToEdit?.idClienteBaseSeg));
+                getBeneficiariosClienteBase();
                 getClientesClienteBase(Number(seguroMerToEdit?.idClienteBaseSeg));
             }
 
@@ -2623,7 +2651,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         <>
         <div>
             <form noValidate onSubmit={handleSubmit}>
-                {userNew.idPerfilU===3
+                {/* {userNew.idPerfilU===3
                     ? ''
                     : ( <div className="grid grid-cols-12 gap-6 pb-5">
     
@@ -2682,7 +2710,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     
                         </div>
                     )
-                }
+                } */}
 
                 <div className="grid grid-cols-12 gap-6 mb-3">
 
@@ -2700,18 +2728,47 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             <span className="text-red-500">*</span>Beneficiario:
                         </label>
-                        <Select
-                            id="idBeneficiarioSeg"
-                            className="select-md"
-                            name="idBeneficiarioSeg"
-                            onChange={(e)=>handleBeneficiario(Number(e.target.value))}
-                            value={idBeneficiarioSeg}
+
+                        <Combobox
+                            value={beneficiarioSeg}
+                            onChange={(value) => selectIdBeneficiario(value)}
+                            onClose={() => setQueryIdBeneficiario("")}
                         >
-                            <option value="-1">-Selecciona un beneficiario-</option>
-                            {beneficiarios.map((item) => [
-                                <option key={item.idBeneficiario} value={item.idBeneficiario}>{item.nomBeneficiario}</option>
-                            ])}
-                        </Select>
+                            <div className="relative">
+                                <ComboboxInput
+                                className={clsx(
+                                    "w-full ui-form-control rounded-md p-2 text-black",
+                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                                )}
+                                displayValue={(beneficiario: any) => beneficiario?.nomBeneficiario}
+                                onChange={(event) => setQueryIdBeneficiario(event.target.value)}
+                                />
+                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                </ComboboxButton>
+                            </div>
+
+                            <ComboboxOptions
+                                anchor="bottom"
+                                transition
+                                className={clsx(
+                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                )}
+                            >
+                                {filterIdBeneficiario.map((beneficiario) => (
+                                <ComboboxOption
+                                    key={beneficiario.idBeneficiario}
+                                    value={beneficiario}
+                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                >
+                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
+                                    {beneficiario.nomBeneficiario}
+                                    </div>
+                                </ComboboxOption>
+                                ))}
+                            </ComboboxOptions>
+                        </Combobox>
                         <span className="text-red-500">{errorMessages.idBeneficiarioSegErr}</span>
                     </div>
                                     
@@ -3709,7 +3766,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         <span className="text-red-500">{errorMessages.mercanciaSegErr}</span>
                     </div>
 
-                    <div className="md:col-span-9 col-span-12">
+                    <div className={userNew.idPerfilU!=3 ? "md:col-span-9 col-span-12" :'hidden'}>
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             <span className="text-red-500">*</span>Clasificación de la mercancia:
                         </label>
@@ -3811,7 +3868,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         
                     </div>
 
-                    <div className="md:col-span-5 col-span-12">
+                    <div className="md:col-span-3 col-span-12">
 
                         <div className="grid grid-cols-12 gap-6">
 
@@ -3875,7 +3932,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         </div>
                     </div>
 
-                    <div className={incrementalOpcion ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
+                    <div className={incrementalOpcion ? 'md:col-span-2 col-span-12' : 'hidden md:col-span-2 col-span-12'}>
 
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             {isIncrementalOpcionImporte
@@ -4131,7 +4188,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         <span className="text-red-500">{errorMessages.calcularContenedorDosSegErr}</span>
                     </div>
 
-                    <div className="md:col-span-3 col-span-12">
+                    <div className={aseguraContenedorSeg==1 ? 'md:col-span-3 col-span-12' : 'hidden'}>
 
                         <div className="flex items-center space-x-2 pt-5">
                             <Checkbox 

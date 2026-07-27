@@ -61,4 +61,10 @@ export class Empresa {
 
     @Column({ type:"float"})
     cuotaIvaE!:number;
+
+    @Column({type:"varchar", length:15})
+    serieE!:string
+
+    @Column({type:"int"})
+    folioE!:number
 }

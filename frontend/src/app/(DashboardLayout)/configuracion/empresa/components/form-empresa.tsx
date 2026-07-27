@@ -50,6 +50,8 @@ interface ErrorMessage {
     costoContenedorIsotanqueSafeSacEErr:string;
     costoMinimoCargaSafeSacEErr:string;
     cuotaIvaEErr:string;
+    serieEErr:string;
+    folioEErr:string;
 }
 
 const errorMessage: ErrorMessage = {
@@ -73,6 +75,8 @@ const errorMessage: ErrorMessage = {
     costoContenedorIsotanqueSafeSacEErr:"",
     costoMinimoCargaSafeSacEErr:"",
     cuotaIvaEErr:"",
+    serieEErr:"",
+    folioEErr:"",
 };
 
 const FormEmpresa:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
@@ -97,6 +101,8 @@ const FormEmpresa:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
     const [queryCodigoPostalE, setQueryCodigoPostalE] = useState<string>(empresas?.codigoPostalE || '');
     const [estadoE,setEstadoE]=useState(empresas?.estadoE || '');
     const [municipioE,setMunicipioE]=useState(empresas?.municipioE || '');
+    const [serieE,setSerieE]=useState(empresas?.serieE || '');
+    const [folioE,setFolioE]=useState(empresas?.folioE || '');
     const [errorMessages, setErrorMessages] = useState(errorMessage);  
     const {user}=useSessionStore();
     const userNew=JSON.parse(user);
@@ -147,6 +153,8 @@ const FormEmpresa:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
             costoContenedorIsotanqueSafeSacEErr:"",
             costoMinimoCargaSafeSacEErr:"",
             cuotaIvaEErr:"",
+            serieEErr:"",
+            folioEErr:"",
         };
 
         if (!razonSocialE.trim()){
@@ -239,6 +247,15 @@ const FormEmpresa:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
         } else if (Number(cuotaIvaE)<0){
             error.cuotaIvaEErr = "No puede ser menor a 0";
             setErrorMessages(error);
+        } else if (!serieE.trim()){
+            error.serieEErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (String(folioE).length<1){
+            error.folioEErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (Number(folioE)<0){
+            error.folioEErr = "No puede ser menor a 0";
+            setErrorMessages(error);
         } else{
 
             const sinError: ErrorMessage = {
@@ -262,11 +279,13 @@ const FormEmpresa:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                 costoContenedorIsotanqueSafeSacEErr:"",
                 costoMinimoCargaSafeSacEErr:"",
                 cuotaIvaEErr:"",
+                serieEErr:"",
+                folioEErr:"",
             };
 
             setErrorMessages(sinError);
             
-            const formEmpresa = {razonSocialE,rfcE,codigoPostalE,estadoE,municipioE,coloniaE,calleE,numeroExtE,numeroIntE,cuotaMinimaBasicaSacE,cuotaMinimaTodoRiesgoSacE,cuotaContenedorSecoUnoSacE,cuotaContenedorSecoDosSacE,cuotaContenedorRefrigeradoSacE,costoContenedorSecoSafeSacE,costoContenedorRefrigeradoSafeSacE,costoContenedorIsotanqueSafeSacE,costoMinimoCargaSafeSacE,cuotaIvaE}
+            const formEmpresa = {razonSocialE,rfcE,codigoPostalE,estadoE,municipioE,coloniaE,calleE,numeroExtE,numeroIntE,cuotaMinimaBasicaSacE,cuotaMinimaTodoRiesgoSacE,cuotaContenedorSecoUnoSacE,cuotaContenedorSecoDosSacE,cuotaContenedorRefrigeradoSacE,costoContenedorSecoSafeSacE,costoContenedorRefrigeradoSafeSacE,costoContenedorIsotanqueSafeSacE,costoMinimoCargaSafeSacE,cuotaIvaE,serieE,folioE}
         
             await updateEmpresa(Number(empresas.idEmpresa),formEmpresa);
             
@@ -596,7 +615,7 @@ const FormEmpresa:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                         <span className="text-red-500">{errorMessages.costoMinimoCargaSafeSacEErr}</span>
                     </div>
 
-                    <div className="md:col-span-4 col-span-12">
+                    <div className="md:col-span-2 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             IVA:
                         </label>
@@ -607,7 +626,37 @@ const FormEmpresa:React.FC<ClienteFormProp> = ({onClose,clienteToEdit}) => {
                             value={cuotaIvaE}
                         />
                         <span className="text-red-500">{errorMessages.cuotaIvaEErr}</span>
-                    </div>
+                    </div>                   
+
+                    <div className="md:col-span-3 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            <span className="text-red-500">*</span>Serie:
+                        </label>
+                        <TextInput
+                            name="serieE"
+                            className="form-control"
+                            type="text"
+                            onChange={(e)=>setSerieE(e.target.value.toUpperCase())}
+                            value={serieE}
+                            maxLength={80}
+                            required
+                        />
+                        <span className="text-red-500">{errorMessages.serieEErr}</span>
+                    </div>  
+
+                    <div className="md:col-span-3 col-span-12">
+                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                            Folio:
+                        </label>
+                        <TextInput
+                            name="folioE"
+                            type="text"
+                            className="form-control"
+                            onChange={(e)=>setFolioE(e.target.value)}
+                            value={folioE}
+                        />
+                        <span className="text-red-500">{errorMessages.folioEErr}</span>
+                    </div>  
 
                 </div>
 

@@ -11,7 +11,7 @@ import { JwtStrategy } from './jwt.strategy';
   imports:[TypeOrmModule.forFeature([Usuarios]),
     JwtModule.register({
       secret: jwtConstants.secret,
-      signOptions:{expiresIn:'5h'}
+      signOptions:{expiresIn:'1d'}
     })
   ],
   controllers: [AuthController],
