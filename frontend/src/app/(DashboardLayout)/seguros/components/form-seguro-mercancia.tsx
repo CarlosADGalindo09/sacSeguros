@@ -575,7 +575,7 @@ const FormSeguroMer:React.FC<SeguroMerFormProp> = ({onClose,seguroMerToEdit}) =>
         if(valor){
             setClienteBaseSeg(valor);
             setIdClienteBaseSeg(valor.idClienteBase);
-            getBeneficiariosClienteBase(Number(valor.idClienteBase));
+            //getBeneficiariosClienteBase(Number(valor.idClienteBase));
             getClientesClienteBase(Number(valor.idClienteBase));
         }
     }; 
@@ -771,9 +771,9 @@ const FormSeguroMer:React.FC<SeguroMerFormProp> = ({onClose,seguroMerToEdit}) =>
     /* CERRAMOS LA VENTANA MODAL DE BENEFICIARIO */
     const closeModalBeneficiarios=()=>{
         setIsModalOpenBeneficiarios(false);
-        if(userNew.idPerfilU!==3){
+        /* if(userNew.idPerfilU!==3){
             getBeneficiariosClienteBase(Number(idClienteBaseSeg));
-        }
+        } */
     }
     
     /* ABRIMOS LA VENTANA MODAL DE BENEFICIARIO*/
@@ -1531,7 +1531,7 @@ const FormSeguroMer:React.FC<SeguroMerFormProp> = ({onClose,seguroMerToEdit}) =>
         getPaises()
         getCantidadContenedorApar()
         getContenedores(2)
-        getBeneficiariosClienteBase(0)
+        //getBeneficiariosClienteBase(0)
 
     }, []);
 

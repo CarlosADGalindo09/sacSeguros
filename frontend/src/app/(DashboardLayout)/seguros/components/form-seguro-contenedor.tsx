@@ -312,7 +312,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
         if(valor){
             setClienteBaseSeg(valor);
             setIdClienteBaseSeg(valor.idClienteBase);
-            getBeneficiariosClienteBase(Number(valor.idClienteBase));
+            //getBeneficiariosClienteBase(Number(valor.idClienteBase));
             getClientesClienteBase(Number(valor.idClienteBase));
         }
     }; 
@@ -372,9 +372,9 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
     /* CERRAMOS LA VENTANA MODAL DE BENEFICIARIO */
     const closeModalBeneficiarios=()=>{
         setIsModalOpenBeneficiarios(false);
-        if(userNew.idPerfilU!==3){
+        /* if(userNew.idPerfilU!==3){
             getBeneficiariosClienteBase(Number(idClienteBaseSeg));
-        }
+        } */
     }
     
     /* ABRIMOS LA VENTANA MODAL DE BENEFICIARIO*/
@@ -818,7 +818,7 @@ const FormSeguroCon:React.FC<SeguroConFormProp> = ({onClose,seguroConToEdit}) =>
         getCarreteras()
         getCantidadContenedorApar()
         getEstados(92,6)
-        getBeneficiariosClienteBase(0)
+        //getBeneficiariosClienteBase(0)
     }, []);
 
     /* useEffect(() => {
