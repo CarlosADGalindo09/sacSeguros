@@ -157,8 +157,8 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
     const [beneficiarioSeg,setBeneficiarioSeg]=useState<tipoDataBeneficiario | null>(null);
     const [idBeneficiarioSafeLink,setIdBeneficiarioSafeLink]=useState<number | undefined>(-1);
     const [nomBeneficiarioDosSeg,setNomBeneficiarioDosSeg]=useState(seguroConToEdit?.nomBeneficiarioDosSeg || '');
-    const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(formatToDateMysql(seguroConToEdit?.fechaLlegadaSeg) || '');  
-    const [fechaCoberturaSeg,setFechaCoberturaSeg]=useState(formatToDateMysql(seguroConToEdit?.fechaCoberturaSeg) || '');
+    const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(seguroConToEdit?.fechaLlegadaSeg || '');  
+    const [fechaCoberturaSeg,setFechaCoberturaSeg]=useState(seguroConToEdit?.fechaCoberturaSeg || '');
     const [horaCoberturaSeg,setHoraCoberturaSeg]=useState(seguroConToEdit?.horaCoberturaSeg || '');
     const [idCarreteraSeg,setIdCarreteraSeg]=useState(seguroConToEdit?.idCarreteraSeg || -1);
     const [idEstadoOrigenCoberturaSeg,setIdEstadoOrigenCoberturaSeg]=useState(seguroConToEdit?.idEstadoOrigenCoberturaSeg || null);
@@ -1525,8 +1525,8 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
         else if (!fechaCoberturaSeg)
             error.fechaCoberturaSegErr = "Campo obligatorio";
 
-        else if (verificarTiempoTranscurrido(horaCoberturaSeg)==false)
-            return;
+        /* else if (verificarTiempoTranscurrido(horaCoberturaSeg)==false)
+            return; */
             
         else if (!fechaLlegadaSeg)
             error.fechaLlegadaSegErr = "Campo obligatorio";
@@ -1692,21 +1692,14 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
     //DATOS A BUSCAR SI ES EN EDITAR
     useEffect(() => {
 
-        //PERSONAL DE SAC
-        if(userNew.idPerfilU!=3){
 
-            //CLIENTE BASE
-            if(seguroConToEdit?.idClienteBaseSeg){
-                const clienteBaseNew = clientesBase?.find((clienteBase)=>(clienteBase.idClienteBase===seguroConToEdit?.idClienteBaseSeg));
+        //BENEFICIARIO
+        if(seguroConToEdit?.idBeneficiarioSeg){
+            const beneficiarioNew = beneficiarios?.find((beneficiario)=>(beneficiario.idBeneficiario===seguroConToEdit?.idBeneficiarioSeg));
 
-                setClienteBaseSeg(clienteBaseNew || null);
-                getBeneficiariosClienteBase();
-                getClientesClienteBase(Number(seguroConToEdit?.idClienteBaseSeg));
-            }
-
-        //PERSONAL CLIENTE
-        }else{
-
+            setBeneficiarioSeg(beneficiarioNew || null);
+            //getBeneficiariosClienteBase();
+            getClientesClienteBase(Number(beneficiarioNew?.idClienteBaseB));
         }
 
         //CONTENEDOR UNO
@@ -2395,8 +2388,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                         type="date"
                         onChange={(e)=>setFechaCoberturaSeg(e.target.value)}
                         value={fechaCoberturaSeg}
-                        min={today}
-                        maxLength={15}
+                        min={seguroConToEdit?.fechaCoberturaSeg || today}
                         required
                     />
                     <span className="text-red-500">{errorMessages.fechaCoberturaSegErr}</span>
@@ -2404,7 +2396,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
 
                 <div className="md:col-span-3 col-span-12">
                     <label htmlFor="" className="mb-2 block capitalize text-black">
-                        <span className="text-red-500">*</span>Hora de cobertura:
+                        Hora de cobertura:
                     </label>
                     <TextInput
                         name="horaCoberturaSeg"
@@ -2413,7 +2405,6 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                         onChange={(e)=>verificarTiempoTranscurrido(e.target.value)}
                         value={horaCoberturaSeg}
                         maxLength={15}
-                        required
                     />
                     <span className="text-red-500">{errorMessages.horaCoberturaSegErr}</span>
                 </div>
@@ -2428,8 +2419,7 @@ const FormSeguroSafeCon:React.FC<SeguroConSafeFormProp> = ({onClose,seguroConToE
                         type="date"
                         onChange={(e)=>setFechaLlegadaSeg(e.target.value)}
                         value={fechaLlegadaSeg}
-                        min={today}
-                        maxLength={15}
+                        min={seguroConToEdit?.fechaCoberturaSeg || today}
                         required
                     />
                     <span className="text-red-500">{errorMessages.fechaLlegadaSegErr}</span>

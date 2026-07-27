@@ -38,7 +38,7 @@ export class Seguros {
     @Column({ type: "date",nullable: true})
     fechaCoberturaSeg!:string | null
 
-    @Column({ type: "time",nullable: true})
+    @Column({ type: "varchar",length:50,nullable: true})
     horaCoberturaSeg!:string | null
 
     @Column({ type: "date",nullable: true})

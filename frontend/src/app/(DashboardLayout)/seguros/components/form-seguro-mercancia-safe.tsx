@@ -240,9 +240,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [remolqueFullSeg,setRemolqueFullSeg]=useState(seguroMerToEdit?.remolqueFullSeg || 2);
     const [cargaSobredimensionadaSeg,setCargaSobredimensionadaSeg]=useState(seguroMerToEdit?.cargaSobredimensionadaSeg || 2);
     const [aseguraContenedorSeg,setAseguraContenedorSeg]=useState(2);
-    const [fechaCoberturaSeg,setFechaCoberturaSeg]=useState(formatToDateMysql(seguroMerToEdit?.fechaCoberturaSeg) || '');
+    const [fechaCoberturaSeg,setFechaCoberturaSeg]=useState(seguroMerToEdit?.fechaCoberturaSeg || '');
     const [horaCoberturaSeg,setHoraCoberturaSeg]=useState(seguroMerToEdit?.horaCoberturaSeg || '');
-    const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(formatToDateMysql(seguroMerToEdit?.fechaLlegadaSeg) || '');  
+    const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(seguroMerToEdit?.fechaLlegadaSeg || '');  
     /* const [numCajaSeg,setNumCajaSeg]=useState(seguroMerToEdit?.numCajaSeg || '');
     const [calcularCajaSeg,setCalcularCajaSeg]=useState(seguroMerToEdit?.calcularCajaSeg || 2); */
     const [numContenedorUnoSeg,setNumContenedorUnoSeg]=useState(seguroMerToEdit?.numContenedorUnoSeg || '');
@@ -1887,7 +1887,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        const isValidTime = verificarTiempoTranscurrido(horaCoberturaSeg);
+        //const isValidTime = verificarTiempoTranscurrido(horaCoberturaSeg);
         const validateNumContenedorUno = validarNumeroContenedor(numContenedorUnoSeg);
         const validateNumContenedorDos = validarNumeroContenedor(numContenedorDosSeg);
         const isValidIncremental = handleVerificarPorcentaje(Number(incrementalFormSeg));
@@ -1978,8 +1978,8 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (!fechaCoberturaSeg)
             error.fechaCoberturaSegErr="Campo obligatorio";
 
-        else if (!isValidTime)
-            return;
+        /* else if (!isValidTime)
+            return; */
 
         else if (!fechaLlegadaSeg)
             error.fechaLlegadaSegErr="Campo obligatorio";
@@ -2440,21 +2440,13 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     //DATOS A BUSCAR SI ES EN EDITAR
     useEffect(() => {
 
-        //PERSONAL DE SAC
-        if(userNew.idPerfilU!=3){
+        //BENEFICIARIO
+        if(seguroMerToEdit?.idBeneficiarioSeg){
+            const beneficiarioNew = beneficiarios?.find((beneficiario)=>(beneficiario.idBeneficiario===seguroMerToEdit?.idBeneficiarioSeg));
 
-            //CLIENTE BASE
-            if(seguroMerToEdit?.idClienteBaseSeg){
-                const clienteBaseNew = clientesBase?.find((clienteBase)=>(clienteBase.idClienteBase===seguroMerToEdit?.idClienteBaseSeg));
-
-                setClienteBaseSeg(clienteBaseNew || null);
-                getBeneficiariosClienteBase();
-                getClientesClienteBase(Number(seguroMerToEdit?.idClienteBaseSeg));
-            }
-
-        //PERSONAL CLIENTE
-        }else{
-
+            setBeneficiarioSeg(beneficiarioNew || null);
+            //getBeneficiariosClienteBase();
+            getClientesClienteBase(Number(beneficiarioNew?.idClienteBaseB));
         }
 
         //CONTENEDOR UNO
@@ -2857,7 +2849,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             className="form-control"
                             type="date"
                             onChange={(e)=>setFechaCoberturaSeg(e.target.value)}
-                            min={today}
+                            min={seguroMerToEdit?.fechaCoberturaSeg || today}
                             value={fechaCoberturaSeg}
                             required
                         />
@@ -2866,7 +2858,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
                     <div className="md:col-span-4 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Hora de cobertura:
+                            Hora de cobertura:
                         </label>
                         <TextInput
                             name="horaCoberturaSeg"
@@ -2875,7 +2867,6 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             onChange={(e)=>verificarTiempoTranscurrido(e.target.value)}
                             value={horaCoberturaSeg}
                             maxLength={15}
-                            required
                         />
                         <span className="text-red-500">{errorMessages.horaCoberturaSegErr}</span>
                     </div>
@@ -2890,8 +2881,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             type="date"
                             onChange={(e)=>setFechaLlegadaSeg(e.target.value)}
                             value={fechaLlegadaSeg}                            
-                            min={today}
-                            maxLength={15}
+                            min={seguroMerToEdit?.fechaLlegadaSeg || today}
                             required
                         />
                         <span className="text-red-500">{errorMessages.fechaLlegadaSegErr}</span>
