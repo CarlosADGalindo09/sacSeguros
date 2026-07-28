@@ -383,7 +383,7 @@ const VistaPreviaMercancia:React.FC<SeguroVistaPreviaMercanciaProp> = ({seguroDe
 
         <div className="md:col-span-2 col-span-12">
             <h6 className="text-base">Valor del embarque:</h6>
-            <p className="text-sm ">{formatearComoPesos(Number(seguroDetalle?.costoMercanciaSeg))}</p>
+            <p className="text-sm ">{formatearComoPesos(Number(seguroDetalle?.costoMercanciaMxnSeg))}</p>
         </div>
 
         <div className="md:col-span-6 col-span-12">

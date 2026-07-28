@@ -549,12 +549,6 @@ export class SegurosService {
 
         }
 
-      }else{
-
-          //ASIGNAMOS EL COSTO YA EN MXN
-          seguro.costoMercanciaMxnSeg=Number(seguro.costoMercanciaSeg);
-          seguro.costoMercanciaSeg=Number(seguro.costoMercanciaMxnSeg)
-
       }
 
     }

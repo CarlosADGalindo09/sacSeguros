@@ -517,8 +517,8 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             tipoCambioMxnVar=Number(getTipoCambioSafeLink.data.data.tipo_cambio)
 
             //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
-            if(formSeguro.idMonedaSeg!=1){
-                costoMercanciaMxnVar = tipoCambioMxnVar*Number(formSeguro.costoMercanciaSeg)
+            if(Number(formSeguro.idMonedaSeg)!=1){
+                costoMercanciaMxnVar = Number(tipoCambioMxnVar)*Number(formSeguro.costoMercanciaSeg)
             }else{
                 costoMercanciaMxnVar = Number(formSeguro.costoMercanciaSeg)
             }
