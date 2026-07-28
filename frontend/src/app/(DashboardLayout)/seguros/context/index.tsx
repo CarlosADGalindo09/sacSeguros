@@ -567,7 +567,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     mysafelink: host.idMySafeLink,
                     datosAdicionales:formSeguro.observacionSeg,
                     ruta:formSeguro.rutaViajeSeg,
-                    referencias: formSeguro.referenciaSeg,
+                    referencias: formSeguro.numGuiaSeg,
                     ventaClienteFinal: null
                 }
 
@@ -626,7 +626,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         ciudadDestinoRedondo: formSeguro.redondoSeg==1 ? formSeguro.ciudadDestinoRedondoSeg : null,
                         datosAdicionales:formSeguro.observacionSeg,
                         ruta:formSeguro.rutaViajeSeg,
-                        referencias: formSeguro.referenciaSeg,
+                        referencias: formSeguro.numGuiaSeg,
                         ventaClienteFinal: null,
                     }
 
@@ -678,7 +678,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                             ciudadDestinoRedondo: formSeguro.redondoSeg==1 ? formSeguro.ciudadDestinoRedondoSeg : null,
                             datosAdicionales:formSeguro.observacionSeg,
                             ruta:formSeguro.rutaViajeSeg,
-                            referencias: formSeguro.referenciaSeg,
+                            referencias: formSeguro.numGuiaSeg,
                             ventaClienteFinal: null,
                         }
 
@@ -992,7 +992,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         ciudadDestinoRedondo: formSeguro.redondoSeg==1 ? formSeguro.ciudadDestinoRedondoSeg : null,
                         datosAdicionales:formSeguro.observacionSeg,
                         ruta:formSeguro.rutaViajeSeg,
-                        referencias: formSeguro.referenciaSeg,
+                        referencias: formSeguro.numGuiaSeg,
                         ventaClienteFinal: null,
                     }
                     
@@ -1541,7 +1541,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                                             : null,
                     datosAdicionales:responseSeguro.data.observacionSeg,
                     ruta:responseSeguro.data.rutaViajeSeg,
-                    referencias: responseSeguro.data.referenciaSeg,
+                    referencias: responseSeguro.data.numGuiaSeg,
                     ventaClienteFinal: null,
                 }
 
@@ -1593,7 +1593,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     mysafelink: host.idMySafeLink,
                     datosAdicionales:responseSeguro.data.observacionSeg,
                     ruta:responseSeguro.data.rutaViajeSeg,
-                    referencias: responseSeguro.data.referenciaSeg,
+                    referencias: responseSeguro.data.numGuiaSeg,
                     ventaClienteFinal: null
                 }
 
