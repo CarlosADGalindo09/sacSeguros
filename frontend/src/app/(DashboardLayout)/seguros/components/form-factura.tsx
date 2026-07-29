@@ -198,7 +198,7 @@ const FormFactura:React.FC<FacturaFormProp> = ({idSeguroCertificado,onCloseFactu
                         >
                             <option value="-1">-Selecciona un concepto-</option>
                             {clavesServicios.map((item) => [
-                                <option key={item.idClaveProductoSat} value={item.idClaveProductoSat}>{item.claveCPS + ` - ` + item.servicioCPS}</option>
+                                <option key={item.idClaveProductoSat} value={item.idClaveProductoSat}>{item.claveCPS + ` - ` + item.descripcionCPS}</option>
                             ])}
                         </Select>
                         <span className="text-red-500">{errorMessages.idClaveConceptoFErr}</span>

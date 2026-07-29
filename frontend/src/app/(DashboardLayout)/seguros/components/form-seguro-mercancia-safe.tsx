@@ -2446,7 +2446,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
             setBeneficiarioSeg(beneficiarioNew || null);
             //getBeneficiariosClienteBase();
-            getClientesClienteBase(Number(beneficiarioNew?.idClienteBaseB));
+            getClientesClienteBase(Number(seguroMerToEdit?.idClienteBaseSeg));
         }
 
         //CONTENEDOR UNO

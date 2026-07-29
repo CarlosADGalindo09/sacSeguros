@@ -516,9 +516,9 @@ function page() {
   } */
 
   /* CERRAMOS LA VENTANA MODAL DE UPDATE */
-  const openEditModal = (id:any) => {
+  const openEditModal = (id:number) => {
     const seguroEdit:any=seguros.find((seguro)=>(seguro.idSeguro===id));
-    getSeguroEditar(seguroEdit)
+    //getSeguroEditar(seguroEdit)
     setEditingSeguro(seguroEdit)
 
     //MERCANCIA

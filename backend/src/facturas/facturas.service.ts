@@ -244,11 +244,15 @@ export class FacturasService {
     //OBTENEMOS LOS DATOS DEL USO DEL CFDI
     const usoCfdiFound = await this.usoCfdiRepository.findOneBy({idUsoCfdi:formFactura.idUsoCfdiF})
 
-    const lastFactura = await this.facturaRepository.query(`SELECT * FROM facturas ORDER BY folioLocalF DESC LIMIT 1`);
+    const lastFactura = await this.facturaRepository.query(
+      `SELECT folioLocalF FROM facturas ORDER BY folioLocalF DESC LIMIT 1`
+    );
 
-    const ultimoFolio = lastFactura[0]
+    const ultimoFolio = lastFactura[0];
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? empresaFound?.folioE) + 1;
+    const baseFolio = ultimoFolio?.folioLocalF ?? empresaFound?.folioE ?? 0;
+
+    const numFolio = Number(baseFolio) + 1;
 
     let facturaSave
     //VARIAS SOLICITUDES EN UNA FACTURA
@@ -575,14 +579,15 @@ export class FacturasService {
     //MENSAJE EN FACTURA
     const mensajeFacturaPdf=`AMPARADO POR EL CERTIFICADO No. ${seguroFound?.numOperacionSafeLinkSeg}, No. GUÍA DE EMBARQUE / BL / PEDIMENTO: ${seguroFound?.numGuiaSeg}, ${seguroFound?.numContenedorUnoSeg ? `No. DE CONTENEDORES: ${seguroFound?.numContenedorUnoSeg}` : ''} ${seguroFound?.numContenedorDosSeg ? `, ${seguroFound?.numContenedorDosSeg}` : ''}`
 
-    const lastFactura = await this.facturaRepository.query(`SELECT * FROM facturas ORDER BY folioLocalF DESC LIMIT 1`);
+    const lastFactura = await this.facturaRepository.query(
+      `SELECT folioLocalF FROM facturas ORDER BY folioLocalF DESC LIMIT 1`
+    );
 
-    const ultimoFolio = lastFactura[0]
+    const ultimoFolio = lastFactura[0];
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? empresaFound?.folioE) + 1;
+    const baseFolio = ultimoFolio?.folioLocalF ?? empresaFound?.folioE ?? 0;
 
-    console.log(numFolio)
-    console.log(empresaFound?.serieE)
+    const numFolio = Number(baseFolio) + 1;
     
     const addFactura=
         {
@@ -648,6 +653,7 @@ export class FacturasService {
         responseType: 'text',
       },
     );
+
 
     const facturaData = parseCFDI(responseSicofi.data);
 
@@ -724,12 +730,15 @@ export class FacturasService {
     //OBTENEMOS LOS DATOS DE LA EMPRESA
     const empresaFound=await this.empresaRepository.findOneBy({idEmpresa:1}); 
 
+    const lastFactura = await this.facturaRepository.query(
+      `SELECT folioLocalF FROM facturas ORDER BY folioLocalF DESC LIMIT 1`
+    );
 
-    const lastFactura = await this.facturaRepository.query(`SELECT * FROM facturas ORDER BY folioLocalF DESC LIMIT 1`);
+    const ultimoFolio = lastFactura[0];
 
-    const ultimoFolio = lastFactura[0]
+    const baseFolio = ultimoFolio?.folioLocalF ?? empresaFound?.folioE ?? 0;
 
-    const numFolio = Number(ultimoFolio.folioLocalF ?? empresaFound?.folioE) + 1;
+    const numFolio = Number(baseFolio) + 1;
 
     let idCliente,subtotalFacturas=0,ivaFacturas=0,totalFacturas=0
     const doctoRelacionadoVar:any = [];
