@@ -1220,15 +1220,17 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             //CARGA
             }else{
 
+                //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
+                if(formSeguro.idMonedaSeg!=1){
+                    costoMercanciaMxnVar = tipoCambioMxnVar*Number(formSeguro.costoMercanciaSeg)
+                }else{
+                    costoMercanciaMxnVar = Number(formSeguro.costoMercanciaSeg)
+                }
+
                 //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
                 if(Number(formSeguro.idEstatusSeg)==1){
 
-                    //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
-                    if(formSeguro.idMonedaSeg!=1){
-                        costoMercanciaMxnVar = tipoCambioMxnVar*Number(formSeguro.costoMercanciaSeg)
-                    }else{
-                        costoMercanciaMxnVar = Number(formSeguro.costoMercanciaSeg)
-                    }
+                    
 
                     //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
                     const getAtributoMarineSafeLinkCarga = await axios.get(`${host.urlApiSafeLink}/findAtributoMarine`,{params:{
