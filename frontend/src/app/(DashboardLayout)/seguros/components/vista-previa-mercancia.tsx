@@ -364,6 +364,11 @@ const VistaPreviaMercancia:React.FC<SeguroVistaPreviaMercanciaProp> = ({seguroDe
         <div className="md:col-span-4 col-span-12">
             <h6 className="text-base">Población, Municipio o Delegación:</h6>
             <p className="text-sm ">{seguroDetalle?.municipioDestinoCoberturaSeg}</p>
+        </div>        
+
+        <div className="md:col-span-4 col-span-12">
+            <h6 className="text-base">Ruta de viaje:</h6>
+            <p className="text-sm ">{seguroDetalle?.rutaViajeSeg}</p>
         </div>
 
         <div className="md:col-span-3 col-span-12">

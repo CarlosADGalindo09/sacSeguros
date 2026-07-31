@@ -487,7 +487,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
 
         const [hoursIni, minutesIni] = hora.split(':').map(Number);
         const totalMilliseconds = (hoursIni * 3600000) + (minutesIni * 60000);
-        let costoMercanciaMxnVar=0
+        let costoMercanciaMxnVar=0,costoIncrementalMxnVar=0
         let tipoCambioMxnVar=null
         let responseSafeLinkCarga,responseSafeLinkContenedorUno,responseSafeLinkContenedorDos,sumaAseguradaContenedorUno,sumaAseguradaContenedorDos
         set({loading:true,error:null});
@@ -519,8 +519,10 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
             if(Number(formSeguro.idMonedaSeg)!=1){
                 costoMercanciaMxnVar = Number(tipoCambioMxnVar)*Number(formSeguro.costoMercanciaSeg)
+                costoIncrementalMxnVar = Number(tipoCambioMxnVar)*Number(formSeguro.costoIncrementalMxnSeg)
             }else{
                 costoMercanciaMxnVar = Number(formSeguro.costoMercanciaSeg)
+                costoIncrementalMxnVar = Number(formSeguro.costoIncrementalMxnSeg)
             }
 
             //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
@@ -530,7 +532,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 const getAtributoMarineSafeLinkCarga = await axios.get(`${host.urlApiSafeLink}/findAtributoMarine`,{params:{
                     idOficinaProducto:formSeguro.idTipoSolicitudSeg,
                     idMoneda:1,
-                    sumaAsegurada:costoMercanciaMxnVar,
+                    sumaAsegurada:Number(costoMercanciaMxnVar) + Number(costoIncrementalMxnVar),
                     idBeneficiario:formSeguro.idBeneficiarioSafeLink,
                     idPaisOrigen:formSeguro.idPaisOrigenCoberturaSeg,
                     idPaisDestino:formSeguro.idPaisDestinoCoberturaSeg,
@@ -547,7 +549,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     idMoneda: 1,
                     idTipoBienes: formSeguro.estadoMercanciaSeg,
                     idUbicacionesBienes: formSeguro.idUbicacionBienesSeg,
-                    sumaAsegurada:costoMercanciaMxnVar,
+                    sumaAsegurada:Number(costoMercanciaMxnVar) + Number(costoIncrementalMxnVar),
                     deducible: false,
                     redondo: null,
                     ciudadOrigen: formSeguro.municipioOrigenCoberturaSeg,
@@ -752,8 +754,9 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                 aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                 idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                 idMonedaSeg:1,
-                costoMercanciaSeg:formSeguro.costoMercanciaSeg,
-                costoMercanciaMxnSeg:costoMercanciaMxnVar,
+                costoMercanciaSeg:costoMercanciaMxnVar,
+                costoMercanciaMxnSeg:Number(costoMercanciaMxnVar) + Number(costoIncrementalMxnVar),
+                costoIncrementalMxnSeg:costoIncrementalMxnVar,
                 incrementalSeg:formSeguro.incrementalSeg,
                 //idCarreteraSeg:formSeguro.idCarreteraSeg,
                 observacionSeg:formSeguro.observacionSeg?.trim(),
@@ -1084,7 +1087,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
     updateSeguro: async(idSeguro,formSeguro,idUsuario)=>{
 
         set({loading:true,error:null});
-        let tipoCambioMxnVar,costoMercanciaMxnVar,responseSafeLink,updateSeguro
+        let tipoCambioMxnVar=0,costoMercanciaMxnVar=0,costoIncrementalMxnVar=0,responseSafeLink,updateSeguro
         try {
 
             //OBTENEMOS CORREO Y CONTRASEÑA DEL USUARIO DE SAFELINK
@@ -1221,22 +1224,22 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
             }else{
 
                 //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
-                if(formSeguro.idMonedaSeg!=1){
-                    costoMercanciaMxnVar = tipoCambioMxnVar*Number(formSeguro.costoMercanciaSeg)
+                if(Number(formSeguro.idMonedaSeg)!=1){
+                    costoMercanciaMxnVar = Number(tipoCambioMxnVar)*Number(formSeguro.costoMercanciaSeg)
+                    costoIncrementalMxnVar = Number(tipoCambioMxnVar)*Number(formSeguro.costoIncrementalMxnSeg)
                 }else{
                     costoMercanciaMxnVar = Number(formSeguro.costoMercanciaSeg)
+                    costoIncrementalMxnVar = Number(formSeguro.costoIncrementalMxnSeg)
                 }
 
                 //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
                 if(Number(formSeguro.idEstatusSeg)==1){
 
-                    
-
                     //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
                     const getAtributoMarineSafeLinkCarga = await axios.get(`${host.urlApiSafeLink}/findAtributoMarine`,{params:{
                         idOficinaProducto:formSeguro.idTipoSolicitudSeg,
                         idMoneda:1,
-                        sumaAsegurada:costoMercanciaMxnVar,
+                        sumaAsegurada:Number(costoMercanciaMxnVar) + Number(costoIncrementalMxnVar),
                         idBeneficiario:formSeguro.idBeneficiarioSafeLink,
                         idPaisOrigen:formSeguro.idPaisOrigenCoberturaSeg,
                         idPaisDestino:formSeguro.idPaisDestinoCoberturaSeg,
@@ -1253,7 +1256,7 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                         idMoneda: 1,
                         idTipoBienes: formSeguro.estadoMercanciaSeg,
                         idUbicacionesBienes: formSeguro.idUbicacionBienesSeg,
-                        sumaAsegurada:costoMercanciaMxnVar,
+                        sumaAsegurada:Number(costoMercanciaMxnVar) + Number(costoIncrementalMxnVar),
                         deducible: false,
                         redondo: formSeguro.redondoSeg==1 ? true : null,
                         ciudadOrigen: formSeguro.municipioOrigenCoberturaSeg,
@@ -1343,8 +1346,9 @@ export const useSeguroStore=create<SeguroStore>((set)=>({
                     aseguraContenedorSeg:formSeguro.aseguraContenedorSeg,
                     idEmpaqueSeg:formSeguro.idEmpaqueSeg,
                     idMonedaSeg:1,
-                    costoMercanciaSeg:formSeguro.costoMercanciaSeg,
-                    costoMercanciaMxnSeg:costoMercanciaMxnVar,
+                    costoMercanciaSeg:costoMercanciaMxnVar,
+                    costoMercanciaMxnSeg:Number(costoMercanciaMxnVar) + Number(costoIncrementalMxnVar),
+                    costoIncrementalMxnSeg:costoIncrementalMxnVar,
                     incrementalSeg:formSeguro.incrementalSeg,
                     //idCarreteraSeg:formSeguro.idCarreteraSeg,
                     observacionSeg:formSeguro.observacionSeg?.trim(),

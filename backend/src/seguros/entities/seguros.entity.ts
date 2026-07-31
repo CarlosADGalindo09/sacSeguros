@@ -194,6 +194,9 @@ export class Seguros {
     @Column({ type: "decimal",precision: 15,scale: 2,nullable: true})
     costoMercanciaMxnSeg!:number | null
 
+    @Column({ type: "decimal",precision: 15,scale: 2,nullable: true})
+    costoIncrementalMxnSeg!:number | null
+
     @Column({ type: "float",nullable: true})
     incrementalSeg!:number | null 
 

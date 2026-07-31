@@ -321,6 +321,8 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [incrementalOpcion,setIncrementalOpcion]=useState(seguroMerToEdit?.incrementalSeg ? true : false);
     const [isIncrementalOpcionImporte,setIsIncrementalOpcionImporte]=useState(false);
     const [incrementalFormSeg,setIncrementalFormSeg]=useState(seguroMerToEdit?.incrementalSeg || ''); 
+    const [costoIncrementalMxnSeg,setcostoIncrementalMxnSeg]=useState(seguroMerToEdit?.costoIncrementalMxnSeg || 0); 
+    const [costoIncrementaVar,setCostoIncrementaVar]=useState(seguroMerToEdit?.incrementalSeg ? seguroMerToEdit?.costoMercanciaMxnSeg : 0); 
     const [estadoMercanciaSeg,setEstadoMercanciaSeg]=useState(seguroMerToEdit?.estadoMercanciaSeg || 2);  
     const [seguroContratadoSeg,setSeguroContratadoSeg]=useState(seguroMerToEdit?.seguroContratadoSeg || 2);  
     //const [estatusSeguroContratado, setEstatusSeguroContratado] = useState(false);
@@ -1713,17 +1715,21 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         };
 
         if(!valor){
+            setCostoIncrementaVar(0)
             error.incrementalFormSegErr = "Campo obligatorio";
             setErrorMessages(error); 
             return false;
         }else{
             if(valor<1){
+                setCostoIncrementaVar(0)
                 error.incrementalFormSegErr = "No puede ser menor de 1";
                 setErrorMessages(error); 
                 return false;
             }else{
+                //ES PORCENTAJE
                 if(!isIncrementalOpcionImporte){
                     if(valor>100){
+                        setCostoIncrementaVar(0)
                         error.incrementalFormSegErr = "En porcentaje no puede ser mayor de 100";
                         setErrorMessages(error); 
                         return false;
@@ -1795,10 +1801,12 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     
     preguntaGuiaErr: "",
                         };
-
+                        setCostoIncrementaVar(Number(costoMercanciaSeg)*(1+(Number(valor)/100)))
+                        setcostoIncrementalMxnSeg(Number(costoMercanciaSeg)*(Number(valor)/100))
                         setErrorMessages(sinError);
                         return true;
                     }
+                //ES IMPORTE
                 }else{
                     const sinError: ErrorMessage = {
                         idClienteBaseSegErr:"",
@@ -1867,7 +1875,8 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 
     preguntaGuiaErr: "",
                     };
-
+                    setCostoIncrementaVar(Number(costoMercanciaSeg)+Number(valor))
+                    setcostoIncrementalMxnSeg(Number(valor))
                     setErrorMessages(sinError);
                     return true;
                 }
@@ -1881,6 +1890,28 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         if(valor){
             setIncrementalFormSeg('');
             setIsIncrementalOpcionImporte(false);
+        }else{
+            setCostoIncrementaVar(0)
+            setcostoIncrementalMxnSeg(0)
+        }
+    }
+
+    const hendleSumaIncremental = (valor:number) => {
+
+        if(incrementalOpcion && Number(incrementalFormSeg)>1){
+
+            //ES PORCENTAJE
+            if(!isIncrementalOpcionImporte){
+                if(Number(incrementalFormSeg)<100){
+                    setCostoIncrementaVar(Number(valor)*(1+(Number(incrementalFormSeg)/100)))
+                    setcostoIncrementalMxnSeg(Number(valor)*(Number(incrementalFormSeg)/100))
+                }
+            //ES IMPORTE
+            }else{
+                setCostoIncrementaVar(Number(valor)+Number(incrementalFormSeg))
+                setcostoIncrementalMxnSeg(Number(incrementalFormSeg))
+            }
+
         }
     }
 
@@ -2208,13 +2239,14 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     idEmpaqueSeg,
                     idMonedaSeg,
                     costoMercanciaSeg,
+                    costoIncrementalMxnSeg,
+                    incrementalSeg,
                     estadoMercanciaSeg,
                     seguroContratadoSeg,
                     //idCarreteraSeg,
                     observacionSeg,
                     idClienteSeg,
                     idDomicilioClienteSeg,
-                    incrementalSeg,
                     idTipoSolicitudSeg,
                     redondoSeg,
                     idPaisDestinoRedondoSeg,
@@ -2282,13 +2314,14 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     idEmpaqueSeg,
                     idMonedaSeg,
                     costoMercanciaSeg,
+                    costoIncrementalMxnSeg,
+                    incrementalSeg,
                     estadoMercanciaSeg,
                     seguroContratadoSeg,
                     //idCarreteraSeg,
                     observacionSeg,
                     idClienteSeg,
                     idDomicilioClienteSeg,
-                    incrementalSeg,
                     idTipoSolicitudSeg,
                     redondoSeg,
                     idPaisDestinoRedondoSeg,
@@ -3735,7 +3768,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             type="text"
                             onChange={(e)=>setRutaViajeSeg(e.target.value.toUpperCase())}
                             value={rutaViajeSeg}
-                            maxLength={100}
+                            maxLength={200}
                         />
                         <span className="text-red-500">{errorMessages.rutaViajeSegErr}</span>
                     </div>
@@ -3902,6 +3935,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             className="form-control"
                             type="number"
                             onChange={(e)=>setCostoMercanciaSeg(e.target.value)}
+                            onBlur={(e)=>hendleSumaIncremental(Number(e.target.value))}
                             value={costoMercanciaSeg}
                             maxLength={7}
                             required
@@ -3909,8 +3943,12 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                         <span className="text-red-500">{errorMessages.costoMercanciaSegErr}</span>
                     </div>
 
-                    <div className="md:col-span-2 col-span-12 mt-4">
-                        <div className="flex items-center space-x-2 pt-5">
+                    <div className={incrementalOpcion ? "md:col-span-2 col-span-12" : "md:col-span-2 col-span-12 mt-5"} >
+                        
+                        <label className={incrementalOpcion ? "mb-2 block capitalize text-black font-semibold" : "hidden"} >
+                            Total: {formatearComoPesos(Number(costoIncrementaVar))}
+                        </label>
+                        <div className="flex items-center space-x-2 mt-5">
                             <Checkbox 
                                 id="incrementalOpcion" 
                                 onChange={(e)=>handleSiPorcentaje(e.target.checked)}

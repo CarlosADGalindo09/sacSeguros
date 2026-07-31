@@ -94,6 +94,7 @@ export interface tipoDataSeguro {
     idMonedaSeg?:number | null  //Este
     nomMoneda?:string
     costoMercanciaSeg?:number | string | null
+    costoIncrementalMxnSeg?:number
     incrementalSeg?:number | string | null
     tipoCambioMxnSeg?:number 
     costoMercanciaMxnSeg?:number 

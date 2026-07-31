@@ -202,6 +202,9 @@ export class CreateSegurosDto {
     costoMercanciaMxnSeg!:number;
 
     @IsOptional()   
+    costoIncrementalMxnSeg!:number;
+
+    @IsOptional()   
     incrementalSeg?:number;
 
     @IsOptional()
