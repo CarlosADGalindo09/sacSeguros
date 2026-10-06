@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { IsBoolean, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class CreateDomicilioClienteDto {
 
@@ -54,6 +54,6 @@ export class CreateDomicilioClienteDto {
     @IsNotEmpty()
     diasVencimientoDC:number;
 
-    @IsNotEmpty()
-    defaultDC:boolean;
+    @IsBoolean()
+    isDefaultDC:boolean;
 }

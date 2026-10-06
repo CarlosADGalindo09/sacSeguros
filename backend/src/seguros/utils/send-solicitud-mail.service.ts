@@ -145,7 +145,7 @@ export class SendSolicitudMailService {
 
     try {
       const response = await this.resend.emails.send({
-        from: 'Notificaciones SAC seguros <no-reply@sacseguros.cloud>',
+        from: 'Sac - Seguros <no-reply@sacseguros.cloud>',
         to: String(process.env.EMAIL_PERSONAL_SAC),
         subject: 'Notificaciones SAC seguros',
         html: htmlTemplate,

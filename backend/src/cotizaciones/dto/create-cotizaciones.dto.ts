@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsEmail } from "class-validator";
+import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsEmail, IsBoolean } from "class-validator";
 
 export class CreateCotizacionesDto {
     
@@ -78,6 +78,6 @@ export class CreateCotizacionesDto {
     @IsOptional()
     calcularContenedorIsotanqueCot!:number | null
     
-    @IsOptional()
-    cuotaVisibleCot!:number | null
+    @IsBoolean()
+    isCuotaVisibleCot!:boolean
 }

@@ -9,24 +9,25 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useBeneficiarioStore } from "./context";
 import {tipoDataBeneficiario} from './type/type-beneficiario'
 import FormBeneficiario from "./components/form-beneficiario";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
 import { useSessionStore } from "@/app/auth/context";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import { useHomeStore } from "../../home/context";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasBeneficiarios = createColumnHelper<tipoDataBeneficiario>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -45,11 +46,15 @@ const statusColorMapping: { [key: number]: string } = {
 
 
 function page() {
-  const {beneficiarios,loading,error,alert,getBeneficiario,getMisBeneficiario,deleteBeneficiario,clearAlert}=useBeneficiarioStore();
+  const {beneficiarios,getBeneficiario,getMisBeneficiario,deleteBeneficiario,deducibleBeneficiarioSafelink}=useBeneficiarioStore();
+  
+  const { loading } = useHomeStore();
+
   const [editingBeneficiario,setEditingBeneficiario]=useState<Omit<tipoDataBeneficiario,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [beneficiarioToDelete,setBeneficiarioToDelete]=useState<number | null>(null);
-  const [idBeneficiarioSafeLink,setIdBeneficiarioSafeLink]=useState<number | null>(null);
+  const [tipoPregunta,setTipoPregunta]=useState<number>(0);
+  //const [idBeneficiarioSafeLink,setIdBeneficiarioSafeLink]=useState<number | null>(null);
   const [isModalOpen,setIsModalOpen]=useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
@@ -58,75 +63,169 @@ function page() {
           rfcB: '',
           correoB: '',
       }); 
+
   const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
-  const columns = [
-    columnasBeneficiarios.accessor("nomClienteBase", {
-      cell: (info) => (
-        <div className={` min-w-[150px]`}>
-            <p className="text-[11px]">{info.getValue()}</p>
-        </div>
-      ),
-      header: () => <div className="min-w-[150px] text-[13px]">Cliente base</div>,
-    }),
-    columnasBeneficiarios.accessor("nomBeneficiario", {
-      cell: (info) => (
-        <div className={`min-w-[100px]`}>
-            <h6 className="text-[11px]">{info.row.original.nomBeneficiario}</h6>
-            <p className="text-[11px]">{info.row.original.rfcB}</p>
-        </div>
-      ),
-      header: () => <div className="min-w-[100px] text-[13px]">Beneficiarios</div>,
-    }),
-    columnasBeneficiarios.accessor("correoB", {
-      cell: (info) => (
-        <div className={` min-w-[100px]`}>
-          <p className="text-[12px]">{info.getValue()}</p>
-        </div>
-      ),
-      header: () => <div className="min-w-[100px] text-[13px]">Correo</div>,
-    }),
-    columnasBeneficiarios.accessor("idEstatusB", {
-      cell: (info:any) => (
-        <div className={`min-w-[130px] flex justify-center`}>
-          <Badge
-            color={`light${statusColorMapping[info.getValue()]}`}
-            className="capitalize"
-          >
-            {`${statusOptions[info.getValue()]}`} 
-          </Badge>
-        </div>
-      ),
-      header: () => <div className="min-w-[130px] text-[13px]">Estatus</div>,
-    }),
-    columnasBeneficiarios.accessor("idBeneficiario", {
-      cell: (info:any) => (
-        <>
-        <div className={'flex flex-wrap items-center justify-center gap-1 w-[150px]'}>
-          <button
-            onClick={()=>{
-              openEditModal(info.getValue());
-            }}
-            className="hover:text-primary mr-2"
-            title="Editar"
-          >
-            <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
-          </button>
-          <button
-            onClick={() =>openDeleteModal(info.getValue())}
-            className="hover:text-error"
-            title="Eliminar"
-          >
-            <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
-          </button>
-        </div>
-        </>
-      ),
-      header: () => <div className={'w-[150px] text-[13px] text-center'}>Acciones</div>,
-    }),
-  ]; 
+  let columns:any=[]
+  {
+    user?.idPerfilU!==3
+    ? columns = useMemo(() => [
+        columnasBeneficiarios.accessor("nomBeneficiario", {
+          cell: (info) => (
+            <div className={`min-w-[100px]`}>
+                <h6 className="text-[11px]">{info.row.original.nomBeneficiario}</h6>
+                <p className="text-[11px]">{info.row.original.nomClienteBase}</p>
+            </div>
+          ),
+          header: () => <div className="min-w-[150px] text-[13px]">Beneficiario / Cliente base</div>,
+        }),
+        columnasBeneficiarios.accessor("rfcB", {
+          cell: (info) => (
+            <div className={`min-w-[130px]`}>
+                <h6 className="text-[11px]">{info.row.original.rfcB}</h6>
+                <p className="text-[11px]">{info.row.original.correoB}</p>
+            </div>
+          ),
+          header: () => <div className="min-w-[100px] text-[13px]">RFC / Correo</div>,
+        }),
+        columnasBeneficiarios.accessor("isDeducibleSafelink", {
+          cell: (info) => (
+            <div className={`min-w-[130px] flex justify-center`}>
+              <Badge
+                color={
+                  info.getValue()
+                  ? 'success'
+                  : 'error'
+                }
+                className="capitalize"
+              >
+                {
+                  info.getValue()
+                  ? 'Activado'
+                  : 'Desactivado'
+                }
+              </Badge>
+            </div>
+          ),
+          header: () => <div className="min-w-[100px] text-[13px]">Deducible 0%</div>,
+        }),
+        columnasBeneficiarios.accessor("idEstatusB", {
+          cell: (info:any) => (
+            <div className={`min-w-[130px] flex justify-center`}>
+              <Badge
+                color={`light${statusColorMapping[info.getValue()]}`}
+                className="capitalize"
+              >
+                {`${statusOptions[info.getValue()]}`} 
+              </Badge>
+            </div>
+          ),
+          header: () => <div className="min-w-[130px] text-[13px]">Estatus</div>,
+        }),
+        columnasBeneficiarios.accessor("idBeneficiario", {
+          cell: (info:any) => (
+            <>
+            <div className={'flex flex-wrap items-center justify-center gap-1 w-[150px]'}>
+              {/* BOTON PARA DEDUCIBLE 0% */}
+              <button
+                onClick={()=>{
+                  openDeleteModal(info.getValue(),2);
+                }}
+                className={info.row.original.deducibleSafelink ? "text-success mr-2" : "hover:text-success mr-2"}
+                title={info.row.original.deducibleSafelink ? 'Desactivar deducible 0%' : 'Activar deducible 0%'}
+              >
+                <Icon icon='ic:baseline-security' className="text-base me-1" width={24} />
+              </button>
+
+              {/* BOTON PARA EDITAR */}
+              <button
+                onClick={()=>{
+                  openEditModal(info.getValue());
+                }}
+                className="hover:text-primary mr-2"
+                title="Editar"
+              >
+                <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
+              </button>
+
+              {/* BOTON PARA ELIMINAR */}
+              <button
+                onClick={() =>openDeleteModal(info.getValue(),1)}
+                className="hover:text-error"
+                title="Eliminar"
+              >
+                <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
+              </button>
+            </div>
+            </>
+          ),
+          header: () => <div className={'w-[150px] text-[13px] text-center'}>Acciones</div>,
+        }),
+      ], [user,beneficiarios])
+    : columns = useMemo(() => [
+        columnasBeneficiarios.accessor("nomBeneficiario", {
+          cell: (info) => (
+            <div className={`min-w-[100px]`}>
+                <h6 className="text-[11px]">{info.row.original.nomBeneficiario}</h6>
+                <p className="text-[11px]">{info.row.original.nomClienteBase}</p>
+            </div>
+          ),
+          header: () => <div className="min-w-[150px] text-[13px]">Beneficiarios</div>,
+        }),
+        columnasBeneficiarios.accessor("rfcB", {
+          cell: (info) => (
+            <div className={`min-w-[100px]`}>
+                <h6 className="text-[11px]">{info.row.original.rfcB}</h6>
+                <p className="text-[11px]">{info.row.original.correoB}</p>
+            </div>
+          ),
+          header: () => <div className="min-w-[100px] text-[13px]">Beneficiarios</div>,
+        }),
+        columnasBeneficiarios.accessor("idEstatusB", {
+          cell: (info:any) => (
+            <div className={`min-w-[130px] flex justify-center`}>
+              <Badge
+                color={`light${statusColorMapping[info.getValue()]}`}
+                className="capitalize"
+              >
+                {`${statusOptions[info.getValue()]}`} 
+              </Badge>
+            </div>
+          ),
+          header: () => <div className="min-w-[130px] text-[13px]">Estatus</div>,
+        }),
+        columnasBeneficiarios.accessor("idBeneficiario", {
+          cell: (info:any) => (
+            <>
+            <div className={'flex flex-wrap items-center justify-center gap-1 w-[150px]'}>
+              {/* BOTON PARA EDITAR */}
+              <button
+                onClick={()=>{
+                  openEditModal(info.getValue());
+                }}
+                className="hover:text-primary mr-2"
+                title="Editar"
+              >
+                <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
+              </button>
+
+              {/* BOTON PARA ELIMINAR */}
+              <button
+                onClick={() =>openDeleteModal(info.getValue(),1)}
+                className="hover:text-error"
+                title="Eliminar"
+              >
+                <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
+              </button>
+            </div>
+            </>
+          ),
+          header: () => <div className={'w-[150px] text-[13px] text-center'}>Acciones</div>,
+        }),
+      ], [user,beneficiarios])
+  }
+  
 
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {
@@ -167,42 +266,7 @@ function page() {
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    /* debugTable: true,
-    debugHeaders: true,
-    debugColumns: false, */
   });
-
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  const handleDownload = () => {
-    const headers = ["Beneficiario","RFC","Codigo postal","Pais","Estado","Municipio","Colonia","Calle","Num exterior","Num interior"];
-    const rows = beneficiarios.map((item) => [
-      item.nomBeneficiario,
-      item.rfcB,
-      item.codigoPostalB,
-      item.nomPais,
-      item.nomEstado,
-      item.municipioB,
-      item.coloniaB,
-      item.calleB,
-      item.numExteriorB,
-      item.numInteriorB,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-beneficiarios.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
   /* CERRAMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
@@ -211,7 +275,7 @@ function page() {
   };
 
   /* CERRAMOS LA VENTANA MODAL DE UPDATE */
-  const openEditModal = (id:any) => {
+  const openEditModal = (id:number) => {
     const beneficiarioEdit:any=beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===id));
     setEditingBeneficiario(beneficiarioEdit)
     setIsModalOpen(true);
@@ -224,10 +288,9 @@ function page() {
   }
 
   /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
-  const openDeleteModal = (id: number) => {
+  const openDeleteModal = (id: number,tipoPregunta:number) => {
     setBeneficiarioToDelete(id);
-    const beneficiarioEdit:any=beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===id));
-    setIdBeneficiarioSafeLink(beneficiarioEdit.idBeneficiarioSafeLink)
+    setTipoPregunta(tipoPregunta);
     setIsDeleteModalOpen(true);
   };
 
@@ -235,42 +298,42 @@ function page() {
   const closeDeleteModal = () => {
     setIsDeleteModalOpen(false);
     setBeneficiarioToDelete(null);
+    setTipoPregunta(0);
   };
 
   /* CONFIRMAMOS EL ELIMINAR REGISTRO */
   const confirmDelete = async () => {
+    if (!user) return;
+
     if (beneficiarioToDelete !== null) {
-      await deleteBeneficiario(beneficiarioToDelete,idBeneficiarioSafeLink,userNew.idUsuario);
+      await deleteBeneficiario(beneficiarioToDelete);
+      closeDeleteModal();
+    }
+  };
+
+  /* CONFIRMAMOS EL PROCESO DE DEDUCIBLE 0% */
+  const confirmDeducible = async () => {
+    if (!user) return;
+
+    if (beneficiarioToDelete !== null) {
+      await deducibleBeneficiarioSafelink(beneficiarioToDelete);
       closeDeleteModal();
     }
   };
 
   useEffect(()=>{
+
+    if (!user) return;
+
     /* CARGAMOS LA LISTA DE REGISTROS */
-    if(userNew.idPerfilU!==3){
+    if(user.idPerfilU!==3){
       getBeneficiario();
     }else{
-      getMisBeneficiario(Number(userNew.idUsuario));
+      getMisBeneficiario(Number(user.idUsuario));
     }
+  },[user]);
 
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
-
-  //INICIAMOS SESION EN SAFELINK
-  /* useEffect(()=>{
-    if(userNew.idUsuario!=3){
-      loginSafeLinkPersonalSac(Number(userNew.idUsuario))
-    }else{
-      loginSafeLinkPersonalCliente()
-    }
-      
-  },[]); */
+  if (!user) return null;
 
   return (
     <>
@@ -467,7 +530,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} size="4xl" onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingBeneficiario ? 'Editar un beneficiario ' : 'Agregar un beneficiario '}</Modal.Header>
+        <ModalHeader 
+          icon="solar:buildings-2-outline"
+          title={editingBeneficiario ? 'Editar un beneficiario ' : 'Agregar un beneficiario '}
+          description="Administra la información de los beneficiarios." 
+        />
         <Modal.Body>
           <FormBeneficiario beneficiarioToEdit={editingBeneficiario} onClose={closeModal} />
         </Modal.Body>
@@ -486,12 +553,22 @@ function page() {
             <div className="text-center">
             <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
-                ¿Estás seguro que deseas eliminar el registro?
+                {
+                tipoPregunta==1
+                  ? '¿Estás seguro que deseas eliminar el registro?'
+                  : '¿Estás seguro que deseas des/habilidar el deducible 0% para este beneficiario?'
+              }
             </h3>
             <div className="flex justify-center gap-4">
-                <Button color="failure" onClick={confirmDelete}>
-                Si, eliminar
-                </Button>
+              {
+                tipoPregunta==1
+                  ? <Button color="failure" onClick={confirmDelete}>
+                    Si, eliminar
+                  </Button>
+                  : <Button color="success" onClick={confirmDeducible}>
+                    Si, des/habilitar
+                  </Button>
+              }
                 <Button color="gray" onClick={closeDeleteModal}>
                 No, cancelar
                 </Button>
@@ -499,24 +576,12 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+      
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
     </>
   );
 }

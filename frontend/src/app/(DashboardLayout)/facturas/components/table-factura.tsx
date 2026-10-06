@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   createColumnHelper,
   flexRender,
@@ -19,14 +19,11 @@ import {
 import { useFacturaStore } from "../context";
 import { tipoDataFactura } from "../type/type-factura";
 import { formatearComoPesos, formatToDateTime } from "@/app/api/globalFetcher";
-import { useSessionStore } from "@/app/auth/context";
 const columnasFacturas = createColumnHelper<tipoDataFactura>();
 
 function page() {
   const {facturasSolicitudes}=useFacturaStore();
   const [columnFilters, setColumnFilters] = React.useState([]);
-  const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = [
@@ -89,23 +86,23 @@ function page() {
     }),
   ]; 
 
-    /* DEFINIMOS DATOS DE LA TABLA */
-    const table = useReactTable({
-        data:facturasSolicitudes,
-        columns,
-        filterFns: {},
-        state: {
-        columnFilters,
-        },
-        onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        /* debugTable: true,
-        debugHeaders: true,
-        debugColumns: false, */
-    });
+  /* DEFINIMOS DATOS DE LA TABLA */
+  const table = useReactTable({
+      data:facturasSolicitudes,
+      columns,
+      filterFns: {},
+      state: {
+      columnFilters,
+      },
+      onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
+      getCoreRowModel: getCoreRowModel(),
+      getFilteredRowModel: getFilteredRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+      getPaginationRowModel: getPaginationRowModel(),
+      /* debugTable: true,
+      debugHeaders: true,
+      debugColumns: false, */
+  });
 
   return (
     <>

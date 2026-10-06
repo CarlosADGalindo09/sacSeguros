@@ -1,46 +1,36 @@
-import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-// Tipo para el usuario (ajusta según tu backend)
 type User = {
-  id: number;
-  nombre: string;
+  idUsuario: number;
+  idPerfilU: number;
+  primeraVezU: number;
+  nomUsuario: string;
   idRol: string;
   nomPerfil: string;
-  correo: string;
+  correoU: string;
+  tipoCambio:number;
   token?: string;
 } | null;
 
-// Interfaz del store
 interface SessionStore {
-  user: any;
+  user: User;
   login: (userData: any) => void;
   logout: () => void;
-  setUser: (user: User) => void;
+  setUser: (user: any | null) => void;
 }
 
-// Crea el store con persistencia
 export const useSessionStore = create<SessionStore>()(
   persist(
     (set) => ({
       user: null,
-      login: (userData) =>
-        set({
-          user: userData,
-        }),
-      logout: () =>
-        set({
-          user: null,
-        }),
-      setUser: (user) =>
-        set({
-          user,
-        }),
+
+      login: (userData) => set({ user: userData }),
+      logout: () => set({ user: null }),
+      setUser: (user) => set({ user }),
     }),
     {
-      name: 'session-storage', // clave en el storage
-      storage: createJSONStorage(() => sessionStorage), // Usa sessionStorage (cambia a localStorage si quieres que dure más)
-      //storage: createJSONStorage(() => localStorage), // alternativa
+      name: "session-storage", // clave en localStorage
     }
   )
 );

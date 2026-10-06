@@ -1,29 +1,26 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   Button,
   TextInput,
-  Label,
-  Select,
-  Alert,
-  Checkbox,
-  Radio,
 } from "flowbite-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useEmpresaStore } from "./context";
-import {tipoDataEmpresa} from './type/type-empresa'
 import FormEmpresa from "./components/form-empresa";
-import { Icon } from "@iconify/react/dist/iconify.js";
-import { Omit } from "lodash";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import { IconEdit } from "@tabler/icons-react";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import { useHomeStore } from "../../home/context";
+import { Icon } from "@iconify/react/dist/iconify.js";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 
 function page() {
-  const {empresas,loading,error,alert,getEmpresa,clearAlert}=useEmpresaStore();
-  const [editingEmpresa,setEditingEmpresa]=useState<Omit<tipoDataEmpresa,'acciones'> | null>(null);
-  const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
-  const [EmpresaToDelete,setEmpresaToDelete]=useState<number | null>(null);
+  const {empresas,getEmpresa}=useEmpresaStore();
+
+  const { loading } = useHomeStore();
+
   const [isModalOpen,setIsModalOpen]=useState(false);
 
   /* CERRAMOS LA VENTANA MODAL DE ADD */
@@ -34,8 +31,6 @@ function page() {
 
   /* CERRAMOS LA VENTANA MODAL DE UPDATE */
   const openEditModal = (id:any) => {
-    /* const proveedorEdit:any=proveedores.find((Proveedor)=>(Proveedor.idProveedor===id));
-    setEditingProveedor(proveedorEdit) */
     setIsModalOpen(true);
   };
 
@@ -48,297 +43,319 @@ function page() {
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
     getEmpresa();
-
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+  },[]);
 
   return (
     <>
-      {/* CUERPO DE PAGINA */}
-      <TitleIconCard title="Datos de la empresa" >
-        <div className="grid grid-cols-12 gap-6">
-        
-          <div className="md:col-span-8 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Razón social:
-              </label>
-              <TextInput
-                  name="razonSocialE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.razonSocialE)}
-                  readOnly
-              />
-          </div>
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                RFC:
-              </label>
-              <TextInput
-                  name="rfcE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.rfcE)}
-                  readOnly
-              />
-          </div>
+            {/* Encabezado */}
+            <div className="border-b border-gray-200 bg-gray-50 px-6 py-4">
+                <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-amber-100">
+                        <Icon icon="solar:buildings-2-outline" color="rgb(244,114,36)" width={26} />
+                    </div>
 
-          <div className="md:col-span-3 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Código postal:
-              </label>
-              <TextInput
-                  name="codigoPostalE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.codigoPostalE)}
-                  readOnly
-              />
-          </div>   
+                    <div>
+                        <h2 className="text-lg font-semibold text-gray-800">
+                            Datos de la empresa
+                        </h2>
+                        <p className="text-sm text-gray-500">
+                            Información fiscal, domicilio y configuración
+                        </p>
+                    </div>
+                </div>
+            </div>
 
-          <div className="md:col-span-5 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Estado:
-              </label>
-              <TextInput
-                  name="estadoE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.estadoE)}
-                  readOnly
-              />
-          </div>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Municipio:
-              </label>
-              <TextInput
-                  name="municipioE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.municipioE)}
-                  readOnly
-              />
-          </div>
+            <div className="p-6 space-y-8">
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Colonia:
-              </label>
-              <TextInput
-                  name="coloniaE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.coloniaE)}
-                  readOnly
-              />
-          </div>
+                {/* ================= DATOS FISCALES ================= */}
+                <section>
+                    <div className="mb-4 flex items-center gap-2">
+                        <Icon
+                            icon="solar:document-text-outline"
+                            className="text-primary"
+                            width={20}
+                        />
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Calle:
-              </label>
-              <TextInput
-                  name="calleE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.calleE)}
-                  readOnly
-              />
-          </div>
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+                            Información fiscal
+                        </h3>
+                    </div>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Número exterior:
-              </label>
-              <TextInput
-                  name="numeroExtE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.numeroExtE)}
-                  readOnly
-              />
-          </div>
+                    <div className="grid grid-cols-12 gap-4">
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Número interior:
-              </label>
-              <TextInput
-                  name="numeroIntE"
-                  className="form-control"
-                  type="text"
-                  value={empresas.numeroIntE || ''}
-                  readOnly
-              />
-          </div>
+                        {/* Razón social */}
+                        <div className="col-span-12 md:col-span-8 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Razón social
+                            </p>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Cuota minima básica:
-              </label>
-              <TextInput
-                  name="cuotaMinimaBasicaSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.cuotaMinimaBasicaSacE))}
-                  readOnly
-              />
-          </div>
+                            <p className="text-sm font-semibold text-gray-800">
+                                {empresas.razonSocialE || '—'}
+                            </p>
+                        </div>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Cuota minima todo riesgo:
-              </label>
-              <TextInput
-                  name="cuotaMinimaTodoRiesgoSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.cuotaMinimaTodoRiesgoSacE))}
-                  readOnly
-              />
-          </div>
+                        {/* RFC */}
+                        <div className="col-span-12 md:col-span-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                RFC
+                            </p>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Cuota contenedor seco uno:
-              </label>
-              <TextInput
-                  name="cuotaContenedorSecoUnoSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.cuotaContenedorSecoUnoSacE))}
-                  readOnly
-              />
-          </div>
+                            <p className="text-sm font-semibold text-gray-800">
+                                {empresas.rfcE || '—'}
+                            </p>
+                        </div>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Cuota contenedor seco dos:
-              </label>
-              <TextInput
-                  name="cuotaContenedorSecoDosSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.cuotaContenedorSecoDosSacE))}
-                  readOnly
-              />
-          </div>
+                        {/* Código postal */}
+                        <div className="col-span-12 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Código postal
+                            </p>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                Cuota contenedor refrigerado:
-              </label>
-              <TextInput
-                  name="cuotaContenedorRefrigeradoSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.cuotaContenedorRefrigeradoSacE))}
-                  readOnly
-              />
-          </div>        
-          
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                  Costo contenedor seco safeLink:
-              </label>
-              <TextInput
-                  name="costoContenedorSecoSafeSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.costoContenedorSecoSafeSacE))}
-                  readOnly
-              />
-          </div>
+                            <p className="text-sm font-semibold text-gray-800">
+                                {empresas.codigoPostalE || '—'}
+                            </p>
+                        </div>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                  Costo contenedor Refrigerado safeLink:
-              </label>
-              <TextInput
-                  name="costoContenedorRefrigeradoSafeSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.costoContenedorRefrigeradoSafeSacE))}
-                  readOnly
-              />
-          </div>
+                        {/* Estado */}
+                        <div className="col-span-12 md:col-span-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Estado
+                            </p>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                  Costo contenedor isotanque safeLink:
-              </label>
-              <TextInput
-                  name="costoContenedorIsotanqueSafeSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.costoContenedorIsotanqueSafeSacE))}
-                  readOnly
-              />
-          </div>
+                            <p className="text-sm font-semibold text-gray-800">
+                                {empresas.estadoE || '—'}
+                            </p>
+                        </div>
 
-          <div className="md:col-span-4 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                  Costo minimo de seguro de carga safeLink:
-              </label>
-              <TextInput
-                  name="costoMinimoCargaSafeSacE"
-                  className="form-control"
-                  type="text"
-                  value={formatearComoPesos(Number(empresas.costoMinimoCargaSafeSacE))}
-                  readOnly
-              />
-          </div>
+                        {/* Municipio */}
+                        <div className="col-span-12 md:col-span-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Municipio
+                            </p>
 
-          <div className="md:col-span-2 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                IVA:
-              </label>
-              <TextInput
-                  name="cuotaIvaE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.cuotaIvaE)+'%'}
-                  readOnly
-              />
-          </div>
+                            <p className="text-sm font-semibold text-gray-800">
+                                {empresas.municipioE || '—'}
+                            </p>
+                        </div>
+                    </div>
+                </section>
 
-          <div className="md:col-span-3 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                  <span className="text-red-500">*</span>Serie:
-              </label>
-              <TextInput
-                  name="serieE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.serieE)}
-                  readOnly
-              />
-          </div>  
 
-          <div className="md:col-span-3 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                  Folio:
-              </label>
-              <TextInput
-                  name="folioE"
-                  className="form-control"
-                  type="text"
-                  value={String(empresas.folioE)}
-                  readOnly
-              />
-          </div>  
-      
-      </div>
-      </TitleIconCard>
+                {/* ================= DOMICILIO ================= */}
+                <section>
+                    <div className="mb-4 flex items-center gap-2">
+                        <Icon
+                            icon="solar:map-point-outline"
+                            className="text-primary"
+                            width={20}
+                        />
+
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+                            Domicilio
+                        </h3>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-4">
+
+                        {/* Colonia */}
+                        <div className="col-span-12 md:col-span-4 rounded-lg border border-gray-200 bg-white p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Colonia
+                            </p>
+
+                            <p className="text-sm font-medium text-gray-800">
+                                {empresas.coloniaE || '—'}
+                            </p>
+                        </div>
+
+                        {/* Calle */}
+                        <div className="col-span-12 md:col-span-4 rounded-lg border border-gray-200 bg-white p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Calle
+                            </p>
+
+                            <p className="text-sm font-medium text-gray-800">
+                                {empresas.calleE || '—'}
+                            </p>
+                        </div>
+
+                        {/* Número exterior */}
+                        <div className="col-span-12 md:col-span-4 rounded-lg border border-gray-200 bg-white p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Número exterior
+                            </p>
+
+                            <p className="text-sm font-medium text-gray-800">
+                                {empresas.numeroExtE || '—'}
+                            </p>
+                        </div>
+
+                        {/* Número interior */}
+                        <div className="col-span-12 md:col-span-4 rounded-lg border border-gray-200 bg-white p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Número interior
+                            </p>
+
+                            <p className="text-sm font-medium text-gray-800">
+                                {empresas.numeroIntE || '—'}
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+
+                {/* ================= CUOTAS ================= */}
+                <section>
+                    <div className="mb-4 flex items-center gap-2">
+                        <Icon
+                            icon="solar:wallet-money-outline"
+                            className="text-primary"
+                            width={20}
+                        />
+
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+                            Cuotas y tarifas
+                        </h3>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-4">
+
+                        {[
+                            {
+                                label: 'Cuota mínima básica',
+                                value: empresas.cuotaMinimaBasicaSacE
+                            },
+                            {
+                                label: 'Cuota mínima todo riesgo',
+                                value: empresas.cuotaMinimaTodoRiesgoSacE
+                            },
+                            {
+                                label: 'Cuota contenedor seco uno',
+                                value: empresas.cuotaContenedorSecoUnoSacE
+                            },
+                            {
+                                label: 'Cuota contenedor seco dos',
+                                value: empresas.cuotaContenedorSecoDosSacE
+                            },
+                            {
+                                label: 'Cuota contenedor refrigerado',
+                                value: empresas.cuotaContenedorRefrigeradoSacE
+                            }
+                        ].map((item) => (
+                            <div
+                                key={item.label}
+                                className="col-span-12 sm:col-span-6 lg:col-span-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
+                            >
+                                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                    {item.label}
+                                </p>
+
+                                <p className="text-lg font-semibold text-gray-800">
+                                    {formatearComoPesos(Number(item.value))}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+
+                {/* ================= SAFELINK ================= */}
+                <section>
+                    <div className="mb-4 flex items-center gap-2">
+                        <Icon
+                            icon="solar:shield-check-outline"
+                            className="text-primary"
+                            width={20}
+                        />
+
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+                            Configuración SafeLink
+                        </h3>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-4">
+
+                        {[
+                            {
+                                label: 'Contenedor seco',
+                                value: empresas.costoContenedorSecoSafeSacE
+                            },
+                            {
+                                label: 'Contenedor refrigerado',
+                                value: empresas.costoContenedorRefrigeradoSafeSacE
+                            },
+                            {
+                                label: 'Contenedor isotanque',
+                                value: empresas.costoContenedorIsotanqueSafeSacE
+                            },
+                            {
+                                label: 'Seguro mínimo de carga',
+                                value: empresas.costoMinimoCargaSafeSacE
+                            }
+                        ].map((item) => (
+                            <div
+                                key={item.label}
+                                className="col-span-12 sm:col-span-6 lg:col-span-3 rounded-lg border border-gray-200 bg-white p-4"
+                            >
+                                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                    {item.label}
+                                </p>
+
+                                <p className="text-lg font-semibold text-gray-800">
+                                    {formatearComoPesos(Number(item.value))}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+
+                {/* ================= CONFIGURACIÓN ================= */}
+                <section>
+                    <div className="mb-4 flex items-center gap-2">
+                        <Icon
+                            icon="solar:settings-outline"
+                            className="text-primary"
+                            width={20}
+                        />
+
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+                            Configuración general
+                        </h3>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-4">
+
+                        {/* IVA */}
+                        <div className="col-span-12 sm:col-span-6 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                IVA
+                            </p>
+
+                            <p className="text-lg font-semibold text-gray-800">
+                                {String(empresas.cuotaIvaE)}%
+                            </p>
+                        </div>
+
+                        {/* Serie */}
+                        <div className="col-span-12 sm:col-span-6 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Serie
+                            </p>
+
+                            <p className="text-lg font-semibold text-gray-800">
+                                {empresas.serieE || '—'}
+                            </p>
+                        </div>
+
+                    </div>
+                </section>
+
+            </div>
+        </div>
       
       {/* BOTON AGREGAR REGISTRO */}
       <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
@@ -347,29 +364,22 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} size="5xl" onClose={closeModal} >
-        <Modal.Header className="pb-0">Editar datos del la empresa</Modal.Header>
+        <ModalHeader 
+            icon="solar:buildings-2-outline"
+            title={'Editar empresa'}
+            description="Administra la información fiscal y los parámetros de operación." 
+        />
         <Modal.Body>
           <FormEmpresa onClose={closeModal} />
         </Modal.Body>
       </Modal>
-
+                          
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

@@ -4,11 +4,11 @@ export interface tipoDataComision {
     idMonedaC: number;
     nomMoneda?: string;
     comisionContenedorSecoC:number | string | null;
-    porcentajeContenedorSecoC:boolean;
+    isPorcentajeContenedorSecoC:boolean;
     comisionContenedorRefrigeradoC:number | string | null;
-    porcentajeContenedorRefrigeradoC:boolean;
+    isPorcentajeContenedorRefrigeradoC:boolean;
     comisionContenedorIsotanqueC:number | string | null;
-    porcentajeContenedorIsotanqueC:boolean;
+    isPorcentajeContenedorIsotanqueC:boolean;
     idEstatusC?:number;
     acciones?: any;
 }
@@ -20,7 +20,7 @@ export interface tipoDataRangoComision {
     vendidoUnoRC:number | string | null;
     vendidoDosRC:number | string | null;
     comisionRangoRC:number | string | null;
-    porcentajeRangoRC:boolean;
+    isPorcentajeRangoRC:boolean;
     idUsuarioRC?:number;
     acciones?: any;
 }

@@ -15,16 +15,18 @@ import {
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useComisionistaStore } from "./context";
 import {tipoDataComisionista} from './type/type-comisionista'
 import FormComisionista from "./components/form-comisionista";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "../../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasComisionista = createColumnHelper<tipoDataComisionista>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -42,7 +44,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {comisionistas,loading,error,alert,getComisionista,deleteComisionista,clearAlert}=useComisionistaStore();
+  const {comisionistas,getComisionista,deleteComisionista}=useComisionistaStore();
+
+  const { loading } = useHomeStore();
+
   const [editingComisionista,setEditingComisionista]=useState<tipoDataComisionista | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [comisionistaToDelete,setComisionistaToDelete]=useState<number | null>(null);
@@ -190,15 +195,7 @@ function page() {
 
   useEffect(()=>{
     getComisionista();
-
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+  },[]);
 
   return (
     <>
@@ -356,7 +353,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingComisionista ? 'Editar comisionista' : 'Agregar comisionista'}</Modal.Header>
+        <ModalHeader 
+          icon="solar:users-group-rounded-outline"
+          title={editingComisionista ? 'Editar comisionista' : 'Agregar comisionista'}
+          description="Administra la información de los comisionistas." 
+        />
         <Modal.Body>
           <FormComisionista comisionistaToEdit={editingComisionista} onClose={closeModal} />
         </Modal.Body>
@@ -388,24 +389,13 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+            
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

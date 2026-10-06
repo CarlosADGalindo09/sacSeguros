@@ -1,15 +1,26 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req } from '@nestjs/common';
 import { ComoditiesService } from './comodities.service';
 import { CreateComodityDto } from './dto/create-comodity.dto';
 import { UpdateComodityDto } from './dto/update-comodity.dto';
+import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 
+@UseGuards(JwtAuthGuard)
 @Controller('comodities')
 export class ComoditiesController {
-  constructor(private readonly comoditiesService: ComoditiesService) {}
+  constructor(
+    private readonly comoditiesService: ComoditiesService
+  ) {}
 
-  @Get(':id')
-  findAll(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSolicitud: number) {
-    return this.comoditiesService.findAll(idSolicitud);
+  @Get()
+  findAll() {
+    return this.comoditiesService.findAll();
+  }
+
+  @Get('get-commodity-safelink/:mercancia')
+  findIdCommoditySafelink(@Param('mercancia') mercancia: string, @Req() req) {
+    const { userId } = req.user;
+
+    return this.comoditiesService.findIdCommoditySafelink(mercancia,userId);
   }
 
 }

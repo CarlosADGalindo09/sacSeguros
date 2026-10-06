@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { IsNotEmpty } from "class-validator"
 
 export class CreateFacturasDto {
     @IsNotEmpty()

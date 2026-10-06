@@ -9,16 +9,14 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useUsuarioStore } from "./context";
@@ -27,6 +25,10 @@ import FormUsuario from "./components/form-usuario";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
 import { useSessionStore } from "@/app/auth/context";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "../../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasUsuarios = createColumnHelper<tipoDataUsuario>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -40,21 +42,24 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {usuarios,loading,error,alert,getUsuario,deleteUsuario,clearAlert}=useUsuarioStore();
+  const {usuarios,getUsuario,deleteUsuario}=useUsuarioStore();
+
+  const { loading } = useHomeStore();
+
   const [editingUsuario,setEditingUsuario]=useState<Omit<tipoDataUsuario,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [usuarioToDelete,setUsuarioToDelete]=useState<number | null>(null);
   const [isModalOpen,setIsModalOpen]=useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
+  
   const [filters, setFilters] = useState<{ [key: string]: string }>({
           nomUsuario: '',
           correoU:'',
       }); 
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
-  const columns = [
+  const columns = useMemo(() => [
     columnasUsuarios.accessor("nomUsuario", {
       cell: (info) => (
         <p className="text-darklink dark:text-bodytext text-sm">
@@ -95,7 +100,7 @@ function page() {
         <>
         {
           info.row.original.idPerfilU===1
-            ? userNew.idPerfilU===1 || userNew.idPerfilU===4
+            ? user!.idPerfilU===1 || user!.idPerfilU===4
                 ? <>
                   <button
                     onClick={()=>{
@@ -126,7 +131,7 @@ function page() {
                 </>
                 : 'Sin acciones'
             : info.row.original.idPerfilU===4
-                ? userNew.idPerfilU===4
+                ? user!.idPerfilU===4
                     ? <>
                       <button
                         onClick={()=>{
@@ -191,7 +196,7 @@ function page() {
       ),
       header: () => <span>Acciones</span>,
     }),
-  ]; 
+  ], [user]);
 
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {
@@ -289,15 +294,9 @@ function page() {
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
     getUsuario();
+  },[]);
 
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+  if (!user) return null;
 
   return (
     <>
@@ -466,7 +465,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingUsuario ? 'Editar un usuario' : 'Agregar un usuario'}</Modal.Header>
+        <ModalHeader 
+          icon="solar:routing-2-linear"
+          title={editingUsuario ? 'Editar un usuario' : 'Agregar un usuario'}
+          description="Administra la información de los usuarios y sus funcionalidades." 
+        />
         <Modal.Body>
           <FormUsuario usuarioToEdit={editingUsuario} onClose={closeModal} />
         </Modal.Body>
@@ -500,22 +503,11 @@ function page() {
       </Modal>
 
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

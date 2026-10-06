@@ -4,24 +4,30 @@ import { UpdateClientesDto } from './dto/update-clientes.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 import { Clientes } from './entities/clientes.entity';
-import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
-import { RegisterBitacoraClientesDto } from './dto/register-bitacora-clientes.dto';
 import { DomicilioCliente } from 'src/domicilio-cliente/entities/domicilio-cliente.entity';
 import { CreateDomicilioClienteDto } from 'src/domicilio-cliente/dto/create-domicilio-cliente.dto';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Injectable()
 export class ClientesService {
 
-  constructor(@InjectRepository(Clientes) private clientesRepository:Repository<Clientes>,@InjectRepository(DomicilioCliente) private domicilioClienteRepository:Repository<DomicilioCliente>,
-  @InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
-  @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
+  constructor(
+    @InjectRepository(Clientes) private clientesRepository:Repository<Clientes>,
+    @InjectRepository(DomicilioCliente) private domicilioClienteRepository:Repository<DomicilioCliente>,
+    @InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
+    private readonly bitacoraService: BitacoraService,
+  ){}
 
   async create(clientes: CreateClientesDto,idUsuarioReq:number) {
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
 
-    if(usuarioFound?.idPerfilU===3){
-      clientes.idClienteBaseC=usuarioFound?.idEmpresaU || 0;
+    if(!usuarioFound){
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    if(usuarioFound.idPerfilU===3){
+      clientes.idClienteBaseC=usuarioFound.idEmpresaU;
     }
 
     const rfcExist= await this.clientesRepository.findOne({
@@ -39,20 +45,20 @@ export class ClientesService {
     const clienteSave=await this.clientesRepository.save(newCliente);
 
     if(!clienteSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar el cliente', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
-    const domicilioCliente:CreateDomicilioClienteDto={idClienteDC:clienteSave.idCliente,codigoPostalDC:clientes.codigoPostalC,idPaisDC:clientes.idPaisC,idEstadoDC:clientes.idEstadoC,municipioDC:clientes.municipioC,coloniaDC:clientes.coloniaC,calleDC:clientes.calleC,numExteriorDC:clientes.numExteriorC,numInteriorDC:clientes.numInteriorC,diasVencimientoDC:clientes.diasVencimientoC,defaultDC:true}
+    const domicilioCliente:CreateDomicilioClienteDto={idClienteDC:clienteSave.idCliente,codigoPostalDC:clientes.codigoPostalC,idPaisDC:clientes.idPaisC,idEstadoDC:clientes.idEstadoC,municipioDC:clientes.municipioC,coloniaDC:clientes.coloniaC,calleDC:clientes.calleC,numExteriorDC:clientes.numExteriorC,numInteriorDC:clientes.numInteriorC,diasVencimientoDC:clientes.diasVencimientoC,isDefaultDC:true}
 
     const newDomicilioCliente= this.domicilioClienteRepository.create(domicilioCliente);
     const domicilioClienteSave=await this.domicilioClienteRepository.save(newDomicilioCliente);
 
     if(!domicilioClienteSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar el domicilio del cliente', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'CLIENTES',idAccionB:1,idRegistroB:clienteSave.idCliente}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   findAll() {
@@ -62,12 +68,16 @@ export class ClientesService {
   async findAllId(idUsuario: number) {
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuario});
 
-    return this.clientesRepository.query(`SELECT *,nomClienteBase,nomRegimenFiscal,nomFormaPago,nomPais,nomEstado,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0 AND idClienteBaseC=${usuarioFound?.idEmpresaU}`);
+    if(!usuarioFound){
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    return this.clientesRepository.query(`SELECT *,nomClienteBase,nomRegimenFiscal,nomFormaPago,nomPais,nomEstado,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0 AND idClienteBaseC=${usuarioFound.idEmpresaU}`);
   }
 
   async findAllIdSeguros(idClienteBase: number) {
     return this.clientesRepository.query(`SELECT *,nomClienteBase,nomRegimenFiscal,nomFormaPago,nomPais,nomEstado,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0 AND idClienteBaseC=${idClienteBase}`);
-  }
+  } 
 
   async findOne(idCliente: number) {
     return this.clientesRepository.findOneBy({idCliente:idCliente});
@@ -77,8 +87,12 @@ export class ClientesService {
     
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
 
-    if(usuarioFound?.idPerfilU===3){
-      clientes.idClienteBaseC=usuarioFound?.idEmpresaU || 0;
+    if(!usuarioFound){
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    if(usuarioFound.idPerfilU===3){
+      clientes.idClienteBaseC=usuarioFound.idEmpresaU;
     }
     
     const rfcExist= await this.clientesRepository.findOne({
@@ -104,24 +118,15 @@ export class ClientesService {
       throw new HttpException('El cliente no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    let clienteNew;
-    if(clientes.calculoCuotaBasica==true && clienteFound.calculoCuotaBasica==true){
-      const { calculoCuotaBasica, ...cliente } = clientes;
-      clienteNew=cliente
-    }else{
-      clienteNew=clientes
-    }
-    const { calculoCuotaBasica, ...clienteFoundNew } = clienteFound;
-
-    const clienteUpdate=Object.assign(clienteFoundNew,clienteNew);
+    const clienteUpdate=Object.assign(clienteFound,clientes);
     const clienteSave= await this.clientesRepository.save(clienteUpdate);
 
     if(!clienteSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al actualizar el cliente', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'CLIENTES',idAccionB:2,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   async bloqueoCliente(idCliente: number) {
@@ -165,16 +170,10 @@ export class ClientesService {
     const clienteSave= await this.clientesRepository.query(`UPDATE clientes SET idEstatusC=0 WHERE idCliente=${id}`);
 
     if(!clienteSave){
-      throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al eliminar el cliente', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'CLIENTES',idAccionB:5,idRegistroB:id}
-    return this.registerBitacora(bitacora);
-  }
-
-  //REGISTRAR EN BITACORA
-  registerBitacora(bitacora:RegisterBitacoraClientesDto){
-    const newBitacora= this.bitacoraRepository.create(bitacora);
-    return this.bitacoraRepository.save(newBitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 }

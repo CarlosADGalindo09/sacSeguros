@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   createColumnHelper,
   flexRender,
@@ -19,13 +19,10 @@ import {
 import { useFacturaStore } from "../context";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { tipoDataSeguro } from "../../seguros/type/type-seguro";
-import { formatearComoPesos, formatToDate, formatToDateTime, formatToTime } from "@/app/api/globalFetcher";
-import { useSessionStore } from "@/app/auth/context";
+import { formatToDate, formatToTime } from "@/app/api/globalFetcher";
 const columnasFacturas = createColumnHelper<tipoDataSeguro>();
 
 const tipoSeguro:{ [key: number]: string } = {
-   1: "DE CARGA",
-   2: "DE CONTENEDOR",
    18018: "DE CONTENEDOR",
    17980: "DE CARGA",
    18013:"DE CARGA" //DEDUCIBLE 0%
@@ -34,8 +31,6 @@ const tipoSeguro:{ [key: number]: string } = {
 function page() {
   const {facturasSolicitudes}=useFacturaStore();
   const [columnFilters, setColumnFilters] = React.useState([]);
-  const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = [
@@ -45,11 +40,9 @@ function page() {
             <h6 className="text-[11px]">{info.row.original.nomBeneficiario}</h6>
             <p className="text-[11px] card-subtitle mb-0 mt-1 flex items-center">
                 {
-                info.row.original.idTipoSolicitudSeg===2
-                    ? <Icon icon='ph:shipping-container-fill' className="text-base me-1" width={24} />
-                    : info.row.original.idTipoSolicitudSeg===18018
-                    ? <Icon icon='ph:shipping-container-fill' className="text-base me-1" width={24} />
-                    : <Icon icon='ic:baseline-local-shipping' className="text-base me-1" width={24} />
+                info.row.original.idTipoSolicitudSeg===18018
+                  ? <Icon icon='ph:shipping-container-fill' className="text-base me-1" width={24} />
+                  : <Icon icon='ic:baseline-local-shipping' className="text-base me-1" width={24} />
                 }
                 {
                 tipoSeguro[Number(info.row.original.idTipoSolicitudSeg)]
@@ -70,7 +63,7 @@ function page() {
     }),
     columnasFacturas.accessor("idTipoSolicitudSeg", {
       cell: (info) => (
-        info.getValue()==2 || info.getValue()==18018
+        info.getValue()==18018
           ? (
               <div className={`text-center min-w-[150px]`}>
                   <h6 className="text-[11px]">{info.row.original.numGuiaSeg}</h6>
@@ -108,23 +101,23 @@ function page() {
     }),
   ]; 
 
-    /* DEFINIMOS DATOS DE LA TABLA */
-    const table = useReactTable({
-        data:facturasSolicitudes,
-        columns,
-        filterFns: {},
-        state: {
-        columnFilters,
-        },
-        onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        /* debugTable: true,
-        debugHeaders: true,
-        debugColumns: false, */
-    });
+  /* DEFINIMOS DATOS DE LA TABLA */
+  const table = useReactTable({
+      data:facturasSolicitudes,
+      columns,
+      filterFns: {},
+      state: {
+      columnFilters,
+      },
+      onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
+      getCoreRowModel: getCoreRowModel(),
+      getFilteredRowModel: getFilteredRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+      getPaginationRowModel: getPaginationRowModel(),
+      /* debugTable: true,
+      debugHeaders: true,
+      debugColumns: false, */
+  });
 
   return (
     <>

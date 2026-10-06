@@ -1,19 +1,58 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Carousel from '@/app/(DashboardLayout)/home/components/Carousel'
-import TitleIconCard from "../components/shared/TitleIconCard";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { Switch } from "@headlessui/react";
 import { useHomeStore } from "./home/context";
 import { Button, Modal } from "flowbite-react";
 import { useSessionStore } from "../auth/context";
+import ModalHeader from "../components/modal-header/modal-header";
 
-var usuarioData:any;
-const page = () => {
-  const {imagenes,pdfs,loading,error,alert,getImagen,getPdf,clearAlert,confirmTermino,verifyConfirmTermino,confirmado}=useHomeStore();
+const nomPerfil:{ [key: number]: string } = {
+   1: "ADMINISTRADOR",
+   2: "PERSONAL SAC",
+   3: "PERSONAL DEL CLIENTE",
+   4: "SUPER ADMINISTRADOR",
+};
+
+const page:any = () => {
+  const {imagenes,pdfs,loading,getImagen,getPdf,confirmTermino,getEmpresa,getPaises,getRegimenesFiscal,getFormasPago,getCarreteras,getContenedores,getMonedas,getTransportes,getEmbarques,getUsoCfdi,getClavesServicios,getMotivosCancelacion}=useHomeStore();
+
   const [isModalOpen,setIsModalOpen]=useState(false);
   const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
+
+  //CARGAMOS CATALOGOS
+  useEffect(()=>{
+    /* CARGAMOS LA LISTA DE REGISTROS */
+    getImagen();
+    getPdf();
+
+    //CATALOGOS GENERALES
+    getEmpresa();
+    getPaises();
+    getRegimenesFiscal();
+    getFormasPago();
+    getCarreteras();
+    getContenedores();
+    getMonedas();
+    getTransportes();
+    getEmbarques();
+    getUsoCfdi();
+    getClavesServicios();
+    getMotivosCancelacion();
+
+  },[]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    if (user.primeraVezU === 1) {
+      setIsModalOpen(true);
+    }
+
+  }, [user]);
+
+  if (!user) return null;
+  
 
   const pdfUrlView: string = '/documents/base/NUEVAS-MEDIDAS-DE-SEGURIDAD-2021-INICIO.pdf';
 
@@ -31,14 +70,13 @@ const page = () => {
 
   /* CERRAMOS LA VENTANA MODAL DE ADD/UPDATE */
   const closeModal=()=>{
-    verifyConfirmTermino(userNew.idUsuario);
+    //verifyConfirmTermino(user.idUsuario);
     setIsModalOpen(false);
   }
 
-
   //FUNCION PARA OBTENER EL LOCALSTORAGE
   const handleConfirmar = async () => {
-      await confirmTermino(userNew.idUsuario);
+      await confirmTermino(user.idUsuario);
       closeModal();
   };
 
@@ -59,65 +97,160 @@ const page = () => {
     document.body.appendChild(link);
     link.click(); // Simula el clic en el enlace
     document.body.removeChild(link); // Limpia el DOM
-  };
-
-  useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
-    getImagen();
-    getPdf();
-
-    //VERIFICAMOS SI ES LA PRIMERA VEZ PARA MOSTRAR TERMINOS Y CONDICIONES
-    let cantidadObejto=Object.keys(confirmado).length
-    cantidadObejto===0 ? userNew.primeraVezU===1 ? openAddModal() : '' : confirmado.primeraVezU===1 ? openAddModal() : ''
-
-  },[getImagen,getPdf]);
-
-  
+  };  
 
   return (
     <>
     {/* {confirmado.idUsuario ? openAddModal : ''} */}
-      <TitleIconCard title="Inicio" /* onDownload={handleDownload} */>
+<div className="border rounded-xl border-ld overflow-hidden bg-white shadow-sm p-5">
 
-        {imagenes.length>0 
-          /* ? <Carousel images={imagenes.map((obj) => obj.urlImagen)} /> //SI HAY IMAGENES */
-          ? <Carousel images={imagenes.map((obj) => obj.urlImagen)} /> //SI HAY IMAGENES
-          : <Carousel images={banners.map((obj) => obj.image)} /> //SI NO HAY IMAGENES
-        }
-        
+    {/* Encabezado de bienvenida */}
+    <div className="mb-2 flex items-center gap-4">
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+          <Icon
+              icon="solar:hand-shake-outline"
+              width={30}
+              className="text-primary"
+          />
+      </div>
 
-        <div className="mt-5">
-          <p className="" style={{fontSize:'2rem'}}>Lecturas recomendadas</p>
-        </div>
+      <div>
+          <p className="text-sm font-medium text-gray-500">
+              Bienvenido(a)
+          </p>
 
-        <div className="button-container mt-5">
-          <div className="grid grid-cols-12 gap-6">
-            {pdfs.length>0 
-              ? pdfs.map((boton) => (   //SI HAY PDFS
-                  <div key={boton.idPdf} className="lg:col-span-4 col-span-12">
+          <h1 className="text-2xl font-semibold text-gray-900">
+              {user.nomUsuario}
+          </h1>
 
-                    <div onClick={()=>handleOpenPdf(boton.urlPdf)} className="flex items-center space-x-4 rounded-md border border-ld p-4 hover:bg-primary hover:text-white rounded-md" style={{cursor:'pointer'}}>
-                      <Icon icon="mdi:file-pdf-outline" style={{fontSize:'2rem'}} />
-                      <div className="text-12 font-semibold flex-1 space-y-1 hover:text-white">
-                        {boton.nomPdf}
-                      </div>
-                      <Switch />
-                    </div>
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-gray-700">
+              <Icon icon="solar:user-id-outline" width={16} />
+              {nomPerfil[user.idPerfilU]}
+          </p>
+      </div>
+  </div>
 
-                  </div>
-                ))
-              : '' //SI NO HAY PDFS
+    <div className="mb-6 h-1 w-full rounded-full bg-primary"></div>
+
+    {/* Carrusel */}
+    <div className="overflow-hidden">
+        <div className="relative">
+            {imagenes.length > 0
+                ? (
+                    <Carousel
+                        images={imagenes.map((obj) => obj.urlImagen)}
+                    />
+                )
+                : (
+                    <Carousel
+                        images={banners.map((obj) => obj.image)}
+                    />
+                )
             }
-          
-          </div>
         </div>
+    </div>
 
+    {/* Lecturas recomendadas */}
+    <div className="mt-8">
+        <div className="mb-2 flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                <Icon
+                    icon="solar:book-2-outline"
+                    className="text-primary"
+                    width={24}
+                />
+            </div>
+
+            <div>
+                <h2 className="text-xl font-semibold text-gray-900">
+                    Lecturas recomendadas
+                </h2>
+
+                <p className="mt-0.5 text-sm text-gray-500">
+                    Consulta información y documentos importantes
+                </p>
+            </div>
+        </div>
         
-        
-      </TitleIconCard>
+        <div className="mb-5 h-1 w-full rounded-full bg-primary"></div>
+
+        <div className="grid grid-cols-12 gap-5">
+            {pdfs.length > 0
+                ? pdfs.map((boton) => (
+                    <div
+                        key={boton.idPdf}
+                        className="col-span-12 sm:col-span-6 lg:col-span-4"
+                    >
+                        <button
+                            type="button"
+                            onClick={() => handleOpenPdf(boton.urlPdf)}
+                            className="group flex w-full items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgb(244,114,36)] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[rgb(244,114,36)]/30"
+                        >
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-50 transition-colors duration-200 group-hover:bg-[rgb(244,114,36)]/10">
+                                <Icon
+                                    icon="mdi:file-pdf-outline"
+                                    width={28}
+                                    className="text-red-500 transition-colors duration-200 group-hover:text-[rgb(244,114,36)]"
+                                />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-gray-800 transition-colors group-hover:text-[rgb(244,114,36)]">
+                                    {boton.nomPdf}
+                                </p>
+
+                                <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
+                                    <Icon
+                                        icon="solar:document-text-outline"
+                                        width={14}
+                                    />
+                                    <span>Documento PDF</span>
+                                </div>
+                            </div>
+
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-400 transition-all duration-200 group-hover:bg-[rgb(244,114,36)] group-hover:text-white">
+                                <Icon
+                                    icon="solar:arrow-right-outline"
+                                    width={20}
+                                />
+                            </div>
+                        </button>
+                    </div>
+                ))
+                : (
+                    <div className="col-span-12">
+                        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
+                            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
+                                <Icon
+                                    icon="solar:document-text-outline"
+                                    width={25}
+                                    className="text-gray-400"
+                                />
+                            </div>
+
+                            <p className="text-sm font-medium text-gray-600">
+                                No hay lecturas disponibles
+                            </p>
+
+                            <p className="mt-1 text-xs text-gray-400">
+                                Los documentos aparecerán aquí cuando estén disponibles.
+                            </p>
+                        </div>
+                    </div>
+                )
+            }
+        </div>
+    </div>
+
+</div>
+
 
       <Modal size="7xl" show={isModalOpen} /* onClose={() => setOpenModal(false)} */>
-      <Modal.Header>Términos y condiciones</Modal.Header>
+      <ModalHeader 
+          icon="solar:notes-outline"
+          title='Términos  y condiciones'
+          description='Acepta términos y condiciones para poder continuar.'
+        />
       <Modal.Body>
         <iframe
           src={pdfUrlView}

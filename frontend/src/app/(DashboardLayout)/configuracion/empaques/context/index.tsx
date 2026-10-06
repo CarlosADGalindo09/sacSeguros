@@ -2,90 +2,137 @@ import  { create } from 'zustand';
 import {tipoDataEmpaque} from '../type/type-empaque'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
-
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type EmpaqueStore = {
     empaques: tipoDataEmpaque[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getEmpaque:() => Promise<void>;
-    addEmpaque: (nomEmpaque: string) => Promise<void>;
-    updateEmpaque:(id:number,nomEmpaque: string) => Promise<void>;
-    deleteEmpaque:(id:number) => Promise<void>;
-    clearAlert: ()=>void
+    addEmpaque: (nomEmpaque: string) => Promise<boolean>;
+    updateEmpaque:(id:number,nomEmpaque: string) => Promise<boolean>;
+    deleteEmpaque:(id:number) => Promise<boolean>;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useEmpaqueStore=create<EmpaqueStore>((set)=>({
+export const useEmpaqueStore=create<EmpaqueStore>((set,get)=>({
     empaques:[],
-    loading:false,
-    error:null,
-    alert:null,
     getEmpaque:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataEmpaque[]>(`${host.secret}/empaques`,{withCredentials:true});
+
             set({
                 empaques:response.data,
-                loading:false
             });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addEmpaque: async(nomEmpaque)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addEmpaque={nomEmpaque:nomEmpaque?.trim()};
+
             const response = await axios.post<tipoDataEmpaque>(`${host.secret}/empaques`,addEmpaque,{withCredentials:true});
-            set((state)=>({
-                //empaques:[...state.empaques,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getEmpaque();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateEmpaque: async(id,nomEmpaque)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateEmpaque={nomEmpaque:nomEmpaque?.trim()};
+
             const response = await axios.patch<tipoDataEmpaque>(`${host.secret}/empaques/${id}`,updateEmpaque,{withCredentials:true});
-            set((state)=>({
-                //empaques:state.empaques.map((empaque)=>(empaque.idEmpaque===id ? response.data:empaque)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            await get().getEmpaque();
+
+            return false;
         } catch (error:any) {
-            //console.log(error)
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteEmpaque: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/empaques/${id}`,{withCredentials:true});
-            set((state)=>({
-               // empaques:state.empaques.filter((empaque)=>(empaque.idEmpaque!==id)),
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            await get().getEmpaque();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null})
 }))

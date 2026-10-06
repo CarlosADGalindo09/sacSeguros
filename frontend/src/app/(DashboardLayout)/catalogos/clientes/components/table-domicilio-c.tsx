@@ -9,16 +9,13 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import { useClienteStore } from "../context";
 import { tipoDataDomicilioCliente } from "@/app/(DashboardLayout)/types/domicilio-cliente/type-domicilio-cliente"; 
@@ -26,6 +23,7 @@ import FormDomiiclioCliente from "../components/form-domicilio-cliente-c";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
 import { usePathname } from "next/navigation";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasDomiciliosClientes = createColumnHelper<tipoDataDomicilioCliente>();
 
 const defaultOptions:{ [key: number]: string } = {
@@ -44,7 +42,9 @@ function page() {
   const pathName = usePathname();
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
-  const {domiciliosClientes,loading,alert,getDomicilioClienteC,updateDomicilioClienteC,deleteDomicilioClienteC}=useClienteStore();
+
+  const {domiciliosClientes,getDomicilioClienteC,deleteDomicilioClienteC}=useClienteStore();
+
   const [editingDomicilioCliente,setEditingDomicilioCliente]=useState<Omit<tipoDataDomicilioCliente,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [domicilioClienteToDelete,setDomicilioClienteToDelete]=useState<number | null>(null);
@@ -82,7 +82,7 @@ function page() {
       ),
       header: () => <span>Municipio</span>,
     }),
-    columnasDomiciliosClientes.accessor("defaultDC", {
+    columnasDomiciliosClientes.accessor("isDefaultDC", {
       cell: (info:any) => (
         <Badge
           color={`light${statusColorMapping[info.getValue()]}`}
@@ -190,7 +190,7 @@ function page() {
     /* CARGAMOS LA LISTA DE REGISTROS */
     getDomicilioClienteC(idNum);
     
-  },[alert]);
+  },[]);
 
   return (
     <>
@@ -371,7 +371,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR CLIENTE */}
       <Modal show={isModalOpenDomicilioCliente} size="6xl" onClose={closeModalDomicilioCliente} >
-        <Modal.Header className="pb-0">{editingDomicilioCliente ? 'Editar un domicilio ' : 'Agregar un domicilio '}</Modal.Header>
+        <ModalHeader 
+          icon="solar:users-group-rounded-outline"
+          title={editingDomicilioCliente ? 'Editar un domicilio ' : 'Agregar un domicilio '}
+          description="Administra la información de los domicilios del cliente." 
+        />
         <Modal.Body>
           <FormDomiiclioCliente domicilioClienteToEdit={editingDomicilioCliente} onClose={closeModalDomicilioCliente} />
         </Modal.Body>

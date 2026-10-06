@@ -4,14 +4,15 @@ import { UpdateDistribuidorClienteDto } from './dto/update-distribuidor-cliente.
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DistribuidorCliente } from './entities/distribuidor-cliente.entity';
-import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
-import { RegisterBitacoraDomicilioClienteDto } from 'src/domicilio-cliente/dto/register-bitacora-domicilio-cliente.dto';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Injectable()
 export class DistribuidorClienteService {
 
-  constructor(@InjectRepository(DistribuidorCliente) private distribuidorClienteRepository: Repository<DistribuidorCliente>,
-  @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
+  constructor(
+    @InjectRepository(DistribuidorCliente) private distribuidorClienteRepository: Repository<DistribuidorCliente>,
+    readonly bitacoraService: BitacoraService,
+  ){}
 
   async create(distribuidorCliente: CreateDistribuidorClienteDto,idUsuarioReq:number) {
     
@@ -30,12 +31,12 @@ export class DistribuidorClienteService {
     const distribuidorClienteSave=await this.distribuidorClienteRepository.save(newDistribuidorCliente);
 
     if(!distribuidorClienteSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'DISTRIBUIDORES CLIENTES',idAccionB:1,idRegistroB:distribuidorClienteSave.idDistribuidorCliente}
 
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   findAll(idClienteDC:number) {
@@ -52,17 +53,12 @@ export class DistribuidorClienteService {
     const distribuidorClienteSave= await this.distribuidorClienteRepository.query(`DELETE FROM distribuidor_cliente WHERE idDistribuidorCliente=${id}`);
 
     if(!distribuidorClienteSave){
-      throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al eliminar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'DISTRIBUIDORES CLIENTES',idAccionB:5,idRegistroB:id}
 
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
   
-  //REGISTRAR EN BITACORA
-  registerBitacora(bitacora:RegisterBitacoraDomicilioClienteDto){
-    const newBitacora= this.bitacoraRepository.create(bitacora);
-    return this.bitacoraRepository.save(newBitacora);
-  }
 }

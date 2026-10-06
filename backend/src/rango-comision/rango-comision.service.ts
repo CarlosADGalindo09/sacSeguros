@@ -8,14 +8,16 @@ import { RangoComision } from './entities/rango-comision.entity';
 @Injectable()
 export class RangoComisionService {
 
-  constructor(@InjectRepository(RangoComision) private rangoComisionesRepository:Repository<RangoComision>){}
+  constructor(
+    @InjectRepository(RangoComision) private rangoComisionesRepository:Repository<RangoComision>
+  ){}
 
   async create(rangoComision: CreateRangoComisionDto,idUsuarioReq:number) {
     const newRangoComision= this.rangoComisionesRepository.create(rangoComision);
     const rangoComisionSave=await this.rangoComisionesRepository.save(newRangoComision);
 
     if(!rangoComisionSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar el rango de comision', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     return rangoComisionSave;
@@ -50,7 +52,7 @@ export class RangoComisionService {
     const rangoComisionSave= await this.rangoComisionesRepository.save(rangoComisionUpdate);
 
     if(!rangoComisionSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al actualizar  el rango de comision', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     return rangoComisionSave;
@@ -66,7 +68,7 @@ export class RangoComisionService {
     const rangoComisionSave= await this.rangoComisionesRepository.query(`DELETE FROM rango_comision WHERE idRangoComision=${id}`);
 
     if(!rangoComisionSave){
-      throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al eliminar el rango de comision', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     return rangoComisionSave;

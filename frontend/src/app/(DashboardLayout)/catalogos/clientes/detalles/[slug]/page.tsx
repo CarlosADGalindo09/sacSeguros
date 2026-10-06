@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Modal, Tabs } from "flowbite-react";
+import React, { useEffect } from "react";
+import { Button, Tabs } from "flowbite-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useClienteStore } from "../../context";
 import FormDomicilioCliente from "../../components/table-domicilio-c";
@@ -8,12 +8,18 @@ import FormComisionistaCliente from "../../components/table-comisionista-c";
 import FormDistribuidorCliente from "../../components/table-distribuidor-c";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { redirect, usePathname } from "next/navigation";
+import GlobalAlert from "@/hooks/globalAlert";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 
 function page() {
     const pathName = usePathname();
     const idString = pathName.split("/").pop();
     const idNum=Number(idString);
-    const {clienteDetalles,loading,error,alert,getClienteDetalles,clearAlert}=useClienteStore();
+
+    const {clienteDetalles,getClienteDetalles}=useClienteStore();
+
+    const { loading } = useHomeStore();
 
     /* ABRIMOS LA VENTANA MODAL DE UPDATE */
     const returnCliente = () => {
@@ -24,16 +30,6 @@ function page() {
         /* CARGAMOS LA LISTA DE REGISTROS */
         getClienteDetalles(idNum);
     },[]);
-
-    useEffect(()=>{
-        /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-        if(alert){
-        const timer=setTimeout(() => {
-        clearAlert();
-        }, 3000);
-        return ()=> clearTimeout(timer);
-        }
-    },[alert,clearAlert]);
 
   return (
     <>
@@ -90,24 +86,12 @@ function page() {
       </Tabs>
         
       </TitleIconCard>
-
+      
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
     </>
   );
 }

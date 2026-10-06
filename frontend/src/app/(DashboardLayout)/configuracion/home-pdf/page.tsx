@@ -1,131 +1,24 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Button, Modal } from "flowbite-react";
 import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useHomeStore } from "../../home/context";
-import {tipoDataImagen,tipoDataPdf} from '../../home/type/type-home'
 import FormPdf from "./components/form-pdf";
 import { Icon } from "@iconify/react/dist/iconify.js";
-const columnasPdfs = createColumnHelper<tipoDataPdf>();
-
-const statusOptions:{ [key: number]: string } = {
-   1: "Activo",
-   2: "Pendiente",
-   3: "Pendiente",
-   4: "Cancelado",
-};
-
-const statusColorMapping: { [key: number]: string } = {
-  1: "success",
-  2: "primary",
-  3: "warning",
-  4: "error",
-};
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalHeader from "@/app/components/modal-header/modal-header";
+import SectionCard from "@/app/components/section-card-page/section-card";
+import FloatingActionButton from "@/app/components/floating-action-button/floating-action-button";
 
 function page() {
-    const {pdfs,loading,error,alert,getPdf,deletePdf,clearAlert}=useHomeStore();
-    const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
-    const [pdfToDelete,setPdfToDelete]=useState<number | null>(null);
-    const [isModalOpen,setIsModalOpen]=useState(false);
-    const [columnFilters, setColumnFilters] = React.useState([]);
-    const [filters, setFilters] = useState<{ [key: string]: string }>({
-        nomPdf: '',
-    }); 
-
-  /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
-  const columns = [
-    columnasPdfs.accessor("nomPdf", {
-      cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
-      ),
-      header: () => <span>Nombre del PDF</span>,
-    }),
-    columnasPdfs.accessor("idPdf", {
-      cell: (info:any) => (
-        <>
-          <button
-            onClick={() =>openDeleteModal(info.getValue())}
-            className="hover:text-error"
-            title="Eliminar"
-          >
-            <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
-          </button>
-        </>
-      ),
-      header: () => <span>Acciones</span>,
-    }),
-  ]; 
-
-  const filteredData = useMemo(() => {
-      return pdfs.filter(item => {
-          return Object.keys(filters).every(key => {
-              const filterValue = filters[key].toLowerCase();
-              return (item[key as keyof tipoDataPdf]?.toLowerCase().includes(filterValue)) || false;
-          });
-      });
-  }, [pdfs, filters]);
-
-  /* DEFINIMOS DATOS DE LA TABLA */
-  const table = useReactTable({
-    data:filteredData,
-    columns,
-    filterFns: {},
-    state: {
-      columnFilters,
-    },
-    onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    /* debugTable: true,
-    debugHeaders: true,
-    debugColumns: false, */
-  });
-
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  /* const handleDownload = () => {
-    const headers = ["Tipo vehiculo"];
-    const rows = vehiculos.map((item) => [
-      item.nomVehiculo,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-vehiculos.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }; */
+  const { pdfs, loading, getPdf, deletePdf } = useHomeStore();
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [pdfToDelete, setPdfToDelete] = useState<number | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   /* CERRAMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
@@ -133,7 +26,7 @@ function page() {
   };
 
   /* CERRAMOS LA VENTANA MODAL DE ADD/UPDATE */
-  const closeModal=()=>{
+  const closeModal = () => {
     setIsModalOpen(false);
   }
 
@@ -157,176 +50,118 @@ function page() {
     }
   };
 
-  useEffect(()=>{
+  //FUNCION PARA ABRIR UNA PESTAÑA CON EL PDF
+  const handleOpenPdf = (pdfUrl: any) => {
+    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  useEffect(() => {
     /* CARGAMOS LA LISTA DE REGISTROS */
     getPdf();
-
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+  }, []);
 
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      <TitleIconCard title="Pdfs de Home" /* onDownload={} */>
-        <div className="border rounded-md border-ld overflow-hidden">
-            <div className="p-4">
-                {/* Filtering Inputs */}
-                <div className="flex sm:flex-row flex-col gap-6   mb-4">
-                    <div className="w-full">
-                        <input
-                            id="nomPdf"
-                            type="text"
-                            name="nomPdf"
-                            placeholder="Buscar por el nombre"
-                            value={filters.nomPdf}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomPdf: e.target.value }))}
-                            className="form-control-input"
+      <SectionCard
+        title="Pdfs de Home"
+        description="Aqui podras agregar o eliminar lecturas recomendadas que se muestran en Home."
+        icon="solar:book-2-outline"
+      >
 
-                        />
+        <div className="grid grid-cols-12 gap-5">
+          {pdfs.length > 0
+            ? pdfs.map((boton) => (
+              <div
+                key={boton.idPdf}
+                className="col-span-12 sm:col-span-6 lg:col-span-4"
+              >
+                <div className="relative">
+
+                  {/* Botón eliminar */}
+                  <button
+                    type="button"
+                    onClick={() => openDeleteModal(Number(boton.idPdf))}
+                    title="Eliminar PDF"
+                    className="absolute -right-3 -top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-red-500 text-white shadow-md transition-all duration-200 hover:scale-110 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                  >
+                    <Icon icon="solar:close-outline" width={20} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenPdf(boton.urlPdf)}
+                    className="group flex w-full items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgb(244,114,36)] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[rgb(244,114,36)]/30"
+                  >
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-50 transition-colors duration-200 group-hover:bg-[rgb(244,114,36)]/10">
+                      <Icon
+                        icon="mdi:file-pdf-outline"
+                        width={28}
+                        className="text-red-500 transition-colors duration-200 group-hover:text-[rgb(244,114,36)]"
+                      />
                     </div>
-                </div>
-            </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th
-                        key={header.id}
-                        className="text-base text-ld font-semibold py-3 text-left border-b border-ld px-4 py-3"
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-border dark:divide-darkborder">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="whitespace-nowrap py-3 px-4">
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="sm:flex  gap-2 p-3 items-center justify-between">
-            <div className="flex items-center gap-2">
-              {/* <Button color="primary" onClick={() => rerender()}>
-                Force Rerender
-              </Button> */}
-              <h1 className="text-gray-700">
-                {table.getPrePaginationRowModel().rows.length} Filas
-              </h1>
-            </div>
-            <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-             
-              <div className="sm:flex items-center gap-2">
-                <div className="flex ">
-                  <h2 className="text-gray-700 pe-1">Pagina</h2>
-                  <h2 className="font-semibold text-gray-900">
-                    {table.getState().pagination.pageIndex + 1} de{" "}
-                    {table.getPageCount()}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 ">
-                  | ir a la pagina:
-                  <input
-                    type="number"
-                    min="1"
-                    max={table.getPageCount()}
-                    defaultValue={table.getState().pagination.pageIndex + 1}
-                    onChange={(e) => {
-                      const page = e.target.value
-                        ? Number(e.target.value) - 1
-                        : 0;
-                      table.setPageIndex(page);
-                    }}
-                    className="w-16  form-control-input"
-                  />
-                </div>
-                <div className="select-md sm:mt-0 mt-3">
-                  <select
-                    value={table.getState().pagination.pageSize}
-                    onChange={(e) => {
-                      table.setPageSize(Number(e.target.value));
-                    }}
-                    className="border  w-20"
-                  >
-                    {[10, 15, 20, 25].map((pageSize) => (
-                      <option key={pageSize} value={pageSize}>
-                        {pageSize}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 sm:mt-0 mt-3">
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(0)}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronRight className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsRight className="text-ld" size={20} />
-                  </Button>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-gray-800 transition-colors group-hover:text-[rgb(244,114,36)]">
+                        {boton.nomPdf}
+                      </p>
+
+                      <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
+                        <Icon
+                          icon="solar:document-text-outline"
+                          width={14}
+                        />
+                        <span>Documento PDF</span>
+                      </div>
+                    </div>
+
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-400 transition-all duration-200 group-hover:bg-[rgb(244,114,36)] group-hover:text-white">
+                      <Icon
+                        icon="solar:arrow-right-outline"
+                        width={20}
+                      />
+                    </div>
+                  </button>
                 </div>
               </div>
-            </div>
-          </div>
+
+            ))
+            : (
+              <div className="col-span-12">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
+                    <Icon
+                      icon="solar:book-2-outline"
+                      width={25}
+                      className="text-gray-400"
+                    />
+                  </div>
+
+                  <p className="text-sm font-medium text-gray-600">
+                    No hay lecturas disponibles
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-400">
+                    Los documentos aparecerán aquí cuando estén disponibles.
+                  </p>
+                </div>
+              </div>
+            )
+          }
         </div>
-      </TitleIconCard>
+
+      </SectionCard>
 
       {/* BOTON AGREGAR REGISTRO */}
-      <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
-        <IconPlus />
-      </Button>
+      <FloatingActionButton icon={<IconPlus />} onClick={openAddModal} />
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{'Agregar un PDF'}</Modal.Header>
+        <ModalHeader
+          icon="solar:document-outline"
+          title='Agregar un PDF'
+          description="Administra los PDFs a presentar en el inicio."
+        />
         <Modal.Body>
           <FormPdf onClose={closeModal} />
         </Modal.Body>
@@ -334,50 +169,42 @@ function page() {
 
       {/* MODAL PARA CONFIRMACION DE ELIMINAR REGISTRO */}
       <Modal
-      show={isDeleteModalOpen}
-      size="md"
-      onClose={closeDeleteModal}
-      popup
-      className="rounded-t-md"
+        show={isDeleteModalOpen}
+        size="md"
+        onClose={closeDeleteModal}
+        popup
+        className="rounded-t-md"
       >
-      <Modal.Header />
+        <Modal.Header />
         <Modal.Body>
-            <div className="text-center">
+          <div className="text-center">
             <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
-                ¿Estás seguro que deseas eliminar el registro?
+              ¿Estás seguro que deseas eliminar el registro?
             </h3>
             <div className="flex justify-center gap-4">
-                <Button color="failure" onClick={confirmDelete}>
+              <Button color="failure" onClick={confirmDelete}>
                 Si, eliminar
-                </Button>
-                <Button color="gray" onClick={closeDeleteModal}>
+              </Button>
+              <Button color="gray" onClick={closeDeleteModal}>
                 No, cancelar
-                </Button>
-            </div> 
+              </Button>
             </div>
-        </Modal.Body>   
+          </div>
+        </Modal.Body>
       </Modal>
 
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }
 
 export default page;
+
+
+

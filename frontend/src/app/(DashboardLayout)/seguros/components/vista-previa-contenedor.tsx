@@ -1,313 +1,669 @@
 "use client";
+
 import React from "react";
-import {
-  Alert,
-} from "flowbite-react";
-import {
-  TransitionChild
-} from "@headlessui/react";
-import { HiInformationCircle } from "react-icons/hi";
-import { tipoDataSeguro } from "../type/type-seguro";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
+import { tipoDataSeguro } from "../type/type-seguro";
 
-interface SeguroVistaPreviaContenedorProp{
-    seguroDetalle?:Omit<tipoDataSeguro,'acciones'> | null;
-    //onClose:()=>void;
+interface SeguroVistaPreviaContenedorProp {
+    seguroDetalle?: Omit<tipoDataSeguro, "acciones"> | null;
 }
 
-const VistaPreviaContenedor:React.FC<SeguroVistaPreviaContenedorProp> = ({seguroDetalle}) => {
+/* =========================================================
+   CAMPO
+========================================================= */
 
-/* IMPRIMIMOS PANTALLA */
-  const imprimirPantlla = () => {
-    window.print();
-  };
+const Campo = ({
+    label,
+    value,
+    className = "",
+}: {
+    label: string;
+    value: React.ReactNode;
+    className?: string;
+}) => (
+    <div className={`${className} col-span-12`}>
 
-  return (
-    <>
+        <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
 
-    <div className="border-b-4 flex">
-        <div className="w-full">
-        <h3 className='text-lg mb-2'>Vista previa de la solicitud</h3>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                {label}
+            </p>
+
+            <p className="break-words text-sm font-medium text-gray-800">
+                {value !== null &&
+                value !== undefined &&
+                value !== ""
+                    ? value
+                    : "NO ESPECIFICADO"}
+            </p>
+
         </div>
-        <div>
-        <button 
-            onClick={() => imprimirPantlla()}
-            className="w-[30px] hover:text-primary"
-            title="Imprimir"
-        >
-            <Icon icon='ic:baseline-local-printshop' className="text-base me-1" width={30} />
-        </button>
-        </div>
+
     </div>
+);
 
-    <div className="flex-1 overflow-y-scroll pr-4 pl-4 h-full mt-5 pb-15 mb-15">
 
-        <div className="grid grid-cols-12 gap-6">
+/* =========================================================
+   SECCIÓN
+========================================================= */
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Tipo de seguro:</h6>
-            <p className="text-sm ">{
-            seguroDetalle?.idTipoSolicitudSeg===1
-                  ? 'DE CARGA'
-                  : seguroDetalle?.idTipoSolicitudSeg===2
-                    ? 'DE CONTENEDOR'
-                    : seguroDetalle?.idTipoSolicitudSeg===18018
-                      ? 'DE CONTENEDOR'
-                      : 'DE CARGA'
-            }</p>
-        </div>
+const Seccion = ({
+    icon,
+    title,
+    children,
+}: {
+    icon: string;
+    title: string;
+    children: React.ReactNode;
+}) => (
+    <section className="mb-7 print:mb-5">
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Fecha de cobertura:</h6>
-            <p className="text-sm ">{formatToDate(seguroDetalle?.fechaCoberturaSeg)}</p>
-        </div>
+        <div className="mb-4 flex items-center gap-3 border-b border-gray-200 pb-2">
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Hora de cobertura:</h6>
-            <p className="text-sm ">{seguroDetalle?.horaCoberturaSeg}</p>
-        </div>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 print:bg-gray-100 print:text-gray-700">
 
-        <div className="md:col-span-8 col-span-12">
-            <h6 className="text-base">No. guía de embarque / factura / bl / pedimento:</h6>
-            <p className="text-sm ">{seguroDetalle?.numGuiaSeg}</p>
-        </div>
+                <Icon
+                    className="text-[rgb(244,114,36)] "
+                    icon={icon}
+                    width={18}
+                />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Referencia:</h6>
-            <p className="text-sm ">{
-            !seguroDetalle?.referenciaSeg
-                ? 'NO ESPECIFICADO'
-                : seguroDetalle?.referenciaSeg
-            }</p>
-        </div>
+            </div>
+
+            <h3 className="text-sm font-bold uppercase tracking-wide text-gray-800">
+                {title}
+            </h3>
 
         </div>
 
-        {/* TITULO */}
-        <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-            <Alert
-                color="primary"
-                icon={HiInformationCircle}
-                className="rounded-md"
+        {children}
+
+    </section>
+);
+
+
+/* =========================================================
+   COMPONENTE
+========================================================= */
+
+const VistaPreviaContenedor: React.FC<
+    SeguroVistaPreviaContenedorProp
+> = ({ seguroDetalle }) => {
+
+    /* =====================================================
+       IMPRIMIR
+    ===================================================== */
+
+    const imprimirPantalla = () => {
+        window.print();
+    };
+
+
+    return (
+        <div className="flex h-full flex-col p-4">
+
+            {/* =================================================
+                HEADER
+            ================================================= */}
+
+            <div className="shrink-0 border-b border-gray-200 pb-4 print:hidden">
+
+                <div className="flex items-center justify-between">
+
+                    <div>
+
+                        <h2 className="text-xl font-semibold text-gray-800">
+                            Vista previa de la solicitud
+                        </h2>
+
+                        <p className="mt-1 text-sm text-gray-500">
+                            Solicitud de seguro de contenedor
+                        </p>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        onClick={imprimirPantalla}
+                        title="Imprimir / Guardar PDF"
+                        className="
+                            flex
+                            h-10
+                            w-10
+                            items-center
+                            justify-center
+                            rounded-lg
+                            border
+                            border-gray-200
+                            bg-white
+                            text-gray-600
+                            transition
+                            hover:border-[rgb(244,114,36)]
+                            hover:bg-amber-100
+                            hover:text-[rgb(244,114,36)]
+                        "
+                    >
+
+                        <Icon
+                            icon="ic:baseline-local-printshop"
+                            width={22}
+                        />
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            {/* =================================================
+                CONTENIDO
+            ================================================= */}
+
+            <div
+                id="vista-previa-contenedor"
+                className="
+                    flex-1
+                    overflow-y-auto
+                    px-1
+                    py-6
+                    print:overflow-visible
+                    print:px-0
+                    print:py-0
+                "
+            >
+
+                {/* =================================================
+                    ENCABEZADO PARA PDF
+                ================================================= */}
+
+                <div className="mb-8 hidden print:block">
+
+                    <div className="flex items-start justify-between border-b-2 border-gray-800 pb-4">
+
+                        <div>
+
+                            <h1 className="text-2xl font-bold text-gray-900">
+                                SOLICITUD DE SEGURO
+                            </h1>
+
+                            <p className="mt-1 text-sm text-gray-600">
+                                Seguro de contenedor
+                            </p>
+
+                        </div>
+
+
+                        <div className="text-right">
+
+                            <p className="text-xs uppercase text-gray-500">
+                                Tipo de seguro
+                            </p>
+
+                            <p className="text-sm font-bold text-gray-900">
+                                DE CONTENEDOR
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {/* =================================================
+                    INFORMACIÓN DE LA SOLICITUD
+                ================================================= */}
+
+                <Seccion
+                    icon="solar:document-text-outline"
+                    title="Información de la solicitud"
                 >
-                <span className="text-[20px] ">Asegurado y beneficiario</span>
-            </Alert>
-        </div>
 
-        <div className="grid grid-cols-12 gap-6">
+                    <div className="grid grid-cols-12 gap-6">
 
-        <div className="md:col-span-12 col-span-12">
-            <h6 className="text-base">Asegurado:</h6>
-            <p className="text-sm ">{seguroDetalle?.nomAsegurado}</p>
-        </div>
+                        <Campo
+                            label="Tipo de seguro"
+                            value='DE CONTENEDOR'
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-6 col-span-12">
-            <h6 className="text-base">Beneficiario:</h6>
-            <p className="text-sm ">{seguroDetalle?.nomBeneficiario}</p>
-        </div>
+                        <Campo
+                            label="Fecha de cobertura"
+                            value={formatToDate(
+                                seguroDetalle?.fechaCoberturaSeg
+                            )}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-6 col-span-12">
-            <h6 className="text-base">y/o:</h6>
-            <p className="text-sm ">{
-            !seguroDetalle?.nomBeneficiarioDosSeg
-                ? 'NO ESPECIFICADO'
-                : seguroDetalle?.nomBeneficiarioDosSeg
-            }</p>
-        </div>
+                        <Campo
+                            label="Hora de cobertura"
+                            value={seguroDetalle?.horaCoberturaSeg}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">R.F.C.:</h6>
-            <p className="text-sm ">{seguroDetalle?.rfcB}</p>
-        </div>
+                        <Campo
+                            label="Fecha tentativa de llegada"
+                            value={formatToDate(
+                                seguroDetalle?.fechaLlegadaSeg
+                            )}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">Código postal:</h6>
-            <p className="text-sm ">{seguroDetalle?.codigoPostalB}</p>
-        </div>
+                        <Campo
+                            label="No. guía / factura / BL / pedimento"
+                            value={seguroDetalle?.numGuiaSeg}
+                            className="md:col-span-12"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Estado:</h6>
-            <p className="text-sm ">{seguroDetalle?.estadoB}</p>
-        </div>               
+                    </div>
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Municipio:</h6>
-            <p className="text-sm ">{seguroDetalle?.municipioB}</p>
-        </div>
+                </Seccion>
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Colonia:</h6>
-            <p className="text-sm ">{seguroDetalle?.coloniaB}</p>
-        </div>
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Calle:</h6>
-            <p className="text-sm ">{seguroDetalle?.calleB}</p>
-        </div>
+                {/* =================================================
+                    ASEGURADO Y BENEFICIARIO
+                ================================================= */}
 
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">Número exterior:</h6>
-            <p className="text-sm ">{seguroDetalle?.numExteriorB}</p>
-        </div>
-
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">Número interior:</h6>
-            <p className="text-sm ">{
-            !seguroDetalle?.numInteriorB
-                ? 'NO ESPECIFICADO'
-                : seguroDetalle?.numInteriorB
-            }</p>
-        </div>
-
-        </div>
-
-        {/* TITULO */}
-        <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-            <Alert
-                color="primary"
-                icon={HiInformationCircle}
-                className="rounded-md"
+                <Seccion
+                    icon="solar:user-id-outline"
+                    title="Datos del beneficiario"
                 >
-                <span className="text-[20px] ">Datos del contenedor</span>
-            </Alert>
-        </div>
-        
-        <div className="grid grid-cols-12 gap-6">
 
-        <div className="md:col-span-3 col-span-12">
-            <h6 className="text-base">Número:</h6>
-            <p className="text-sm ">{seguroDetalle?.numContenedorUnoSeg}</p>
-        </div>
+                    <div className="grid grid-cols-12 gap-6">
 
-        <div className="md:col-span-5 col-span-12">
-            <h6 className="text-base">Tipo:</h6>
-            <p className="text-sm ">{seguroDetalle?.nomContenedorUno}</p>
-        </div>
+                        <Campo
+                            label="Beneficiario"
+                            value={seguroDetalle?.nomBeneficiario}
+                            className="md:col-span-6"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Origen de coberura:</h6>
-            <p className="text-sm ">{
-            seguroDetalle?.nomEstadoOrigenCobertura+' - '+seguroDetalle?.municipioOrigenCoberturaSeg
-            }</p>
-        </div>
+                        <Campo
+                            label="Y/o"
+                            value={
+                                seguroDetalle?.nomBeneficiarioDosSeg ||
+                                'NO ESPECIFICADO'
+                            }
+                            className="md:col-span-6"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Destino de cobertura:</h6>
-            <p className="text-sm ">{
-            seguroDetalle?.nomEstadoDestinoCobertura+' - '+seguroDetalle?.municipioDestinoCoberturaSeg
-            }</p>
-        </div>
+                        <Campo
+                            label="RFC"
+                            value={seguroDetalle?.rfcB}
+                            className="md:col-span-2"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Medidas de seguridad:</h6>
-            <p className="text-sm ">{seguroDetalle?.nomCarretera}</p>
-        </div>
+                        <Campo
+                            label="Código postal"
+                            value={seguroDetalle?.codigoPostalB}
+                            className="md:col-span-2"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Fecha tentativa de llegada:</h6>
-            <p className="text-sm ">{formatToDate(seguroDetalle?.fechaLlegadaSeg)}</p>
-        </div>
+                        <Campo
+                            label="Estado"
+                            value={seguroDetalle?.estadoB}
+                            className="md:col-span-4"
+                        />
 
-        <div className="md:col-span-12 col-span-12">
-            <h6 className="text-base">Observaciones:</h6>
-            <p className="text-sm ">{
-            !seguroDetalle?.observacionSeg
-                ? 'NO ESPECIFICADO'
-                : seguroDetalle?.observacionSeg
-            }</p>
-        </div>
+                        <Campo
+                            label="Municipio"
+                            value={seguroDetalle?.municipioB}
+                            className="md:col-span-4"
+                        />
 
-        </div>
+                        <Campo
+                            label="Colonia"
+                            value={seguroDetalle?.coloniaB}
+                            className="md:col-span-6"
+                        />
 
-        {/* TITULO */}
-        <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-            <Alert
-                color="primary"
-                icon={HiInformationCircle}
-                className="rounded-md"
+                        <Campo
+                            label="Calle"
+                            value={seguroDetalle?.calleB}
+                            className="md:col-span-6"
+                        />
+
+                        <Campo
+                            label="Número exterior"
+                            value={seguroDetalle?.numExteriorB}
+                            className="md:col-span-6"
+                        />
+
+                        <Campo
+                            label="Número interior"
+                            value={
+                                seguroDetalle?.numInteriorB
+                            }
+                            className="md:col-span-4"
+                        />
+
+                    </div>
+
+                </Seccion>
+
+
+                {/* =================================================
+                    DATOS DEL CONTENEDOR
+                ================================================= */}
+
+                <Seccion
+                    icon="solar:box-outline"
+                    title="Datos del contenedor"
                 >
-                <span className="text-[20px] ">Datos de facturación</span>
-            </Alert>
-        </div>
 
-        <div className="grid grid-cols-12 gap-6">
+                    <div className="grid grid-cols-12 gap-6">
 
-        <div className="md:col-span-5 col-span-12">
-            <h6 className="text-base">Razón social:</h6>
-            <p className="text-sm ">{seguroDetalle?.nomCliente}</p>
-        </div>
+                        <Campo
+                            label="Tipo de contenedor"
+                            value={
+                                seguroDetalle?.idTipoContenedorUnoSeg===1 
+                                    ? 'SECO'
+                                    : seguroDetalle?.idTipoContenedorUnoSeg===4
+                                        ? 'REFIGERADO'
+                                        : 'ISOTANQUE'
+                            }
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">R.F.C.:</h6>
-            <p className="text-sm ">{seguroDetalle?.rfcC}</p>
-        </div>
+                        <Campo
+                            label="Número contenedor"
+                            value={seguroDetalle?.numContenedorUnoSeg}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-3 col-span-12">
-            <h6 className="text-base">Método de pago:</h6>
-            <p className="text-sm ">{seguroDetalle?.nomFormaPago}</p>
-        </div>
+                        <Campo
+                            label='Tamaño contenedor'
+                            value={seguroDetalle?.nomTamanoContenedorUno}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">Código postal:</h6>
-            <p className="text-sm ">{seguroDetalle?.codigoPostalDC}</p>
-        </div>
+                        <Campo
+                            label='Suma asegurada contenedor'
+                            value={
+                                Number(seguroDetalle?.idEstatusSeg)<2
+                                ? formatearComoPesos(Number(seguroDetalle?.sumaAseguradaContenedorUnoSeg)*Number(seguroDetalle?.tipoCambioMxnSeg))
+                                : formatearComoPesos(Number(seguroDetalle?.sumaAseguradaContenedorUnoSeg))
+                                
+                            }
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Estado:</h6>
-            <p className="text-sm ">{seguroDetalle?.estadoDC}</p>
-        </div>
+                        <Campo
+                            label="Medio de transporte"
+                            value={seguroDetalle?.nomTransporte}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Municipio:</h6>
-            <p className="text-sm ">{seguroDetalle?.municipioDC}</p>
-        </div>
+                        <Campo
+                            label="Nombre del buque"
+                            value={seguroDetalle?.nomBuque}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Colonia:</h6>
-            <p className="text-sm ">{seguroDetalle?.coloniaDC}</p>
-        </div>
+                        <Campo
+                            label="Número de viaje"
+                            value={seguroDetalle?.numViajeBuqueSeg}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Calle:</h6>
-            <p className="text-sm ">{seguroDetalle?.calleDC}</p>
-        </div>
+                        <Campo
+                            label="Medidas de seguridad"
+                            value={seguroDetalle?.nomCarretera}
+                            className="md:col-span-3"
+                        />
 
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">Núm exterior:</h6>
-            <p className="text-sm ">{seguroDetalle?.numExteriorDC}</p>
-        </div>
+                        <Campo
+                            label="Ubicación de los bienes al momento de la solicitud"
+                            value={
+                                seguroDetalle?.nomUbicacionBien
+                            }
+                            className="md:col-span-5"
+                        />
+                        
+                        <Campo
+                            label="Puerto / Aeropuerto carga"
+                            value={
+                                seguroDetalle?.nomPuertoCarga
+                            }
+                            className="md:col-span-3"
+                        />
+                        
+                        <Campo
+                            label="Puerto / Aeropuerto descarga"
+                            value={
+                                seguroDetalle?.nomPuertoDescarga
+                            }
+                            className="md:col-span-4"
+                        />
 
-        <div className="md:col-span-2 col-span-12">
-            <h6 className="text-base">Núm interior:</h6>
-            <p className="text-sm ">{
-            !seguroDetalle?.numInteriorDC
-                ? 'NO ESPECIFICADO'
-                : seguroDetalle?.numInteriorDC
-            }</p>
-        </div>
+                        <Campo
+                            label="Observaciones"
+                            value={
+                                seguroDetalle?.observacionSeg
+                            }
+                            className="md:col-span-12"
+                        />
 
-        <div className="md:col-span-4 col-span-12">
-            <h6 className="text-base">Correo electrónico:</h6>
-            <p className="text-sm ">{seguroDetalle?.correoC}</p>
-        </div>
+                    </div>
 
-        </div>
+                </Seccion>
 
-        {/* TITULO */}
-        <div className="md:col-span-12 col-span-12 pb-2 pt-2">
-            <Alert
-                color="primary"
-                icon={HiInformationCircle}
-                className="rounded-md"
+
+                {/* =================================================
+                    RUTA DE COBERTURA
+                ================================================= */}
+
+                <Seccion
+                    icon="solar:map-point-outline"
+                    title="Ubicaciones del viaje"
                 >
-                <span className="text-[20px] ">FIN DE VISTA PREVIA</span>
-            </Alert>
+
+                    <div className="grid grid-cols-12 gap-6">
+
+                        {/* ORIGEN */}
+                        <div className="md:col-span-12 col-span-12">
+                            <h4 className="mt-3 text-xs font-bold uppercase tracking-wide text-gray-600">
+                                Origen de cobertura
+                            </h4>
+                        </div>
+
+                        <Campo
+                            label="País"
+                            value={seguroDetalle?.nomPaisOrigenCobertura}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Estado"
+                            value={seguroDetalle?.nomEstadoOrigenCobertura}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Población / Municipio / Delegación"
+                            value={
+                                seguroDetalle?.municipioOrigenCoberturaSeg
+                            }
+                            className="md:col-span-4"
+                        />
+
+
+                        {/* DESTINO */}
+                        <div className="md:col-span-12 col-span-12">
+                            <h4 className="mt-3 text-xs font-bold uppercase tracking-wide text-gray-600">
+                                Destino de cobertura
+                            </h4>
+                        </div>
+
+                        <Campo
+                            label="País"
+                            value={seguroDetalle?.nomPaisDestinoCobertura}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Estado"
+                            value={seguroDetalle?.nomEstadoDestinoCobertura}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Población / Municipio / Delegación"
+                            value={
+                                seguroDetalle?.municipioDestinoCoberturaSeg
+                            }
+                            className="md:col-span-4"
+                        />
+
+                        {/* REDONDO */}
+                        {
+                            Boolean(seguroDetalle?.isRedondoSeg)
+                            && <>
+                                <div className="md:col-span-12 col-span-12">
+                                    <h4 className="mt-3 text-xs font-bold uppercase tracking-wide text-gray-600">
+                                        Destino de cobertura redondo
+                                    </h4>
+                                </div>
+
+                                <Campo
+                                    label="País"
+                                    value={seguroDetalle?.nomPaisDestinoRedondo}
+                                    className="md:col-span-4"
+                                />
+
+                                <Campo
+                                    label="Estado"
+                                    value={seguroDetalle?.nomEstadoDestinoRedondo}
+                                    className="md:col-span-4"
+                                />
+
+                                <Campo
+                                    label="Población / Municipio / Delegación"
+                                    value={
+                                        seguroDetalle?.municipioDestinoRedondoSeg
+                                    }
+                                    className="md:col-span-4"
+                                />
+                            </>
+                        }
+
+                        <Campo
+                            label="Ruta del viaje"
+                            value={
+                                seguroDetalle?.rutaViajeSeg
+                            }
+                            className="md:col-span-12"
+                        />
+
+                    </div>
+
+                </Seccion>
+
+
+                {/* =================================================
+                    DATOS DE FACTURACIÓN
+                ================================================= */}
+
+                <Seccion
+                    icon="solar:bill-list-outline"
+                    title="Datos de facturación"
+                >
+
+                    <div className="grid grid-cols-12 gap-6">
+
+                        <Campo
+                            label="Razón social"
+                            value={seguroDetalle?.nomCliente}
+                            className="md:col-span-8"
+                        />
+
+                        <Campo
+                            label="RFC"
+                            value={seguroDetalle?.rfcC}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Método de pago"
+                            value={seguroDetalle?.nomFormaPago}
+                            className="md:col-span-6"
+                        />
+
+                        <Campo
+                            label="Código postal"
+                            value={seguroDetalle?.codigoPostalDC}
+                            className="md:col-span-2"
+                        />
+
+                        <Campo
+                            label="Estado"
+                            value={seguroDetalle?.estadoDC}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Municipio"
+                            value={seguroDetalle?.municipioDC}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Colonia"
+                            value={seguroDetalle?.coloniaDC}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Calle"
+                            value={seguroDetalle?.calleDC}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Número exterior"
+                            value={seguroDetalle?.numExteriorDC}
+                            className="md:col-span-4"
+                        />
+
+                        <Campo
+                            label="Número interior"
+                            value={
+                                seguroDetalle?.numInteriorDC ||
+                                'NO ESPECIFICADO'
+                            }
+                            className="md:col-span-3"
+                        />
+
+                        <Campo
+                            label="Correo electrónico"
+                            value={seguroDetalle?.correoC}
+                            className="md:col-span-5"
+                        />
+
+                    </div>
+
+                </Seccion>
+
+
+                {/* =================================================
+                    FIN
+                ================================================= */}
+
+                <div className="mt-10 border-t border-gray-300 pt-4 text-center">
+
+                    <p className="text-xs font-semibold uppercase tracking-widest text-gray-500">
+                        Fin de la vista previa
+                    </p>
+
+                </div>
+
+            </div>
+
         </div>
-        
-    </div>
-            
-    </>
-  );
+    );
 };
+
 export default VistaPreviaContenedor;
+

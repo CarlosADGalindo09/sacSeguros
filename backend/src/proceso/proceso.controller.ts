@@ -14,9 +14,4 @@ export class ProcesoController {
     return this.procesoService.findOne(id);
   }
 
-  @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() updateProcesoDto: UpdateProcesoDto) {
-    return this.procesoService.update(id, updateProcesoDto);
-  }
-
 }

@@ -9,18 +9,15 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useClienteStore } from "./context";
 import {tipoDataCliente} from './type/type-cliente'
 import FormCliente from "./components/form-cliente";
@@ -29,7 +26,10 @@ import { Omit } from "lodash";
 import { redirect } from "next/navigation";
 import { useSessionStore } from "@/app/auth/context";
 const columnasClientes = createColumnHelper<tipoDataCliente>();
-import { HiOutlineBuildingOffice2, HiOutlineUser, HiOutlineEnvelope } from "react-icons/hi2";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "../../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 
 const statusOptions:{ [key: number]: string } = {
    1: "Activo",
@@ -46,7 +46,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {clientes,loading,error,alert,getCliente,deleteCliente,clearAlert,getMisCliente,bloquearCliente}=useClienteStore();
+  const {clientes,getCliente,deleteCliente,getMisCliente,bloquearCliente}=useClienteStore();
+
+  const { loading } = useHomeStore();
+
   const [editingCliente,setEditingCliente]=useState<Omit<tipoDataCliente,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [clienteToDelete,setClienteToDelete]=useState<number | null>(null);
@@ -59,17 +62,11 @@ function page() {
           rfcC: '',
           correoC: '',
       }); 
-  //SESSION STORAGE
-  /* const [userNew,setUserNew]=useState<any>(()=>{
-    const {user}=useSessionStore();
-    return user ? setUserNew(JSON.parse(user)) : setUserNew(null)
-  }); */
   
   const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
-  const columns = [
+  const columns = useMemo(() => [
     columnasClientes.accessor("nomClienteBase", {
       cell: (info) => (
         <div className={` min-w-[150px]`}>
@@ -87,20 +84,15 @@ function page() {
       ),
       header: () => <div className="min-w-[100px] text-[13px]">Clientes</div>,
     }),
-    columnasClientes.accessor("calculoCuotaBasica", {
+    columnasClientes.accessor("cuotaAsignadaC", {
       cell: (info) => (
         <div className={` min-w-[100px]`}>
-          <p className="text-[11px]">Cuota básica 
-              {Number(info.row.original.calculoCuotaBasica)==1 ? ' (default): ' : ': '}
-              {info.row.original.cuotaBasicaNormalC}
-            </p>
-            <p className="text-[11px]">Cuota todo riesgo 
-              {Number(info.row.original.calculoCuotaBasica)==0 ? ' (default): ' : ': '}
-              {info.row.original.cuotaTodoRiesgoNormalC}
+          <p className="text-[11px]">
+              {info.getValue()}
             </p>
         </div>
       ),
-      header: () => <div className="min-w-[100px] text-[13px]">Cuotas</div>,
+      header: () => <div className="min-w-[100px] text-[13px]">Cuota asignada</div>,
     }),
     columnasClientes.accessor("correoC", {
       cell: (info) => (
@@ -128,17 +120,23 @@ function page() {
         <>
         <div className={'flex flex-wrap items-center justify-center gap-1 w-[150px]'}>
           {/* BOTON BLOQUEAR CLIENTE */}
-          {
-            userNew.idPerfilU!=3
-              ? <button
-                  onClick={() =>{openDeleteModal(info.getValue(),2)}}
-                  className={info.row.original.idEstatusC==2 ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
-                  title="Bloquear cliente"
-              >
-                  <Icon icon='ic:baseline-do-disturb-alt' className="text-base me-1" width={24} />
-              </button>
-              : null
-          }
+          {user!.idPerfilU !== 3 && (
+            <button
+              onClick={() => openDeleteModal(info.getValue(), 2)}
+              className={
+                info.row.original.idEstatusC === 2
+                  ? "text-red-500 mr-2"
+                  : "hover:text-red-500 mr-2"
+              }
+              title="Bloquear cliente"
+            >
+              <Icon
+                icon="ic:baseline-do-disturb-alt"
+                className="text-base me-1"
+                width={24}
+              />
+            </button>
+          )}
           
           <button
             onClick={()=>{
@@ -172,7 +170,7 @@ function page() {
       ),
       header: () => <div className={'w-[150px] text-[13px] text-center'}>Acciones</div>,
     }),
-  ]; 
+  ], [user,clientes]);
 
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {
@@ -218,47 +216,6 @@ function page() {
     debugColumns: false, */
   });
 
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  const handleDownload = () => {
-    const headers = ["Cliente base","Cliente","RFC","Regimen fiscal","Forma pago","Correo","Codigo postal","Pais","Estado","Municipio","Colonia","Calle","Num exterior","Num interior","Dias de vencimiento","Cuota basica normal","Cuota todo riesgo normal","Cuota final contenedor uno","Cuota fina contenedor dos"];
-    const rows = clientes.map((item) => [
-      item.nomClienteBase,
-      item.nomCliente,
-      item.rfcC,
-      item.nomRegimenFiscal,
-      item.nomFormaPago,
-      item.correoC,
-      item.codigoPostalC,
-      item.nomPais,
-      item.nomEstado,
-      item.municipioC,
-      item.coloniaC,
-      item.calleC,
-      item.numExteriorC,
-      item.numInteriorC,
-      item.diasVencimientoC,
-      item.cuotaBasicaNormalC,
-      item.cuotaTodoRiesgoNormalC,
-      item.cuotaContenedorUnoC,
-      item.cuotaContenedorDosC,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-clientes.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   /* ABRIMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
     setEditingCliente(null);
@@ -266,10 +223,10 @@ function page() {
   };
 
   /* ABRIMOS LA VENTANA MODAL DE UPDATE */
-  const openEditModal = (id:any) => {
-    const clienteEdit:any=clientes.find((cliente)=>(cliente.idCliente===id));
-    setEditingCliente(clienteEdit)
-    setIsModalOpenCliente(true);
+  const openEditModal = (id:number) => {
+      const clienteEdit:any=clientes.find((cliente)=>(cliente.idCliente===id));
+      setEditingCliente(clienteEdit)
+      setIsModalOpenCliente(true);    
   };
 
   /* ABRIMOS LA VENTANA DE DETALLES */
@@ -286,7 +243,7 @@ function page() {
   /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
   const openDeleteModal = (id: number,tipoPregunta:number) => {
     setClienteToDelete(id);
-    setTipoPregunta(tipoPregunta)
+    setTipoPregunta(tipoPregunta);
     setIsDeleteModalOpen(true);
   };
 
@@ -314,19 +271,18 @@ function page() {
   };
 
   useEffect(()=>{
-    if(userNew.idPerfilU!==3){
+
+    if (!user) return;
+
+    if(user.idPerfilU!==3){
       getCliente();
     }else{
-      getMisCliente(Number(userNew.idUsuario));
+      getMisCliente(Number(user.idUsuario));
     }
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+
+  },[user]); 
+
+  if (!user) return null;
 
   return (
     <>
@@ -522,8 +478,12 @@ function page() {
       </Button>
 
       {/* MODAL PARA AGREGAR O EDITAR CLIENTE */}
-      <Modal show={isModalOpenCliente} size="6xl" onClose={closeModalCliente} >
-        <Modal.Header className="pb-0">{editingCliente ? 'Editar un cliente ' : 'Agregar un cliente '}</Modal.Header>
+      <Modal show={isModalOpenCliente} size="4xl" onClose={closeModalCliente} >
+        <ModalHeader 
+          icon="solar:buildings-2-outline"
+          title={editingCliente ? 'Editar un cliente ' : 'Agregar un cliente '}
+          description="Administra la información de los clientes." 
+        />
         <Modal.Body>
           <FormCliente clienteToEdit={editingCliente} onClose={closeModalCliente} />
         </Modal.Body>
@@ -555,7 +515,7 @@ function page() {
                     ? <Button color="failure" onClick={confirmDelete}>
                       Si, eliminar
                     </Button>
-                    : <Button color="failure" onClick={confirmBloqueo}>
+                    : <Button color="success" onClick={confirmBloqueo}>
                       Si, des/bloquear
                     </Button>
                 }
@@ -567,24 +527,13 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+            
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

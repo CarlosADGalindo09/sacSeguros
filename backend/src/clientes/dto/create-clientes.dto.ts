@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { Transform } from "class-transformer"
+import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class CreateClientesDto {
 
@@ -31,6 +32,7 @@ export class CreateClientesDto {
     @IsString()
     @MinLength(1,{message: 'El correo debe tener minimo 1 caracteres'})
     @MaxLength(50,{message: 'El correo debe tener maximo 50 caracteres'})
+    @Transform(({ value }) => value.toLowerCase())
     correoC!:string
 
     @IsNotEmpty()
@@ -81,25 +83,13 @@ export class CreateClientesDto {
     diasVencimientoC!:number
 
     @IsNotEmpty()
-    cuotaBasicaNormalC!:number
-
-    @IsNotEmpty()
-    cuotaTodoRiesgoNormalC!:number
+    cuotaAsignadaC!:number
 
     @IsNotEmpty()
     cuotaContenedorUnoC!:number
 
     @IsNotEmpty()
     cuotaContenedorDosC!:number
-
-    @IsNotEmpty()
-    calculoCuotaBasica!:boolean
-    
-    @IsNotEmpty()
-    defaultC!:boolean
-    
-    @IsNotEmpty()
-    calcularContenedorSecoC!:number
     
     @IsOptional()
     costoContenedorSecoSafeC!:number
@@ -111,8 +101,11 @@ export class CreateClientesDto {
     costoContenedorIsotanqueSafeC!:number
 
     @IsOptional()
-    costoMinimoSafeLinkC!:number
+    costoMinimoSafelinkC!:number
     
     @IsNotEmpty()
     idUsuarioC!:number
+
+    @IsBoolean()
+    isDefaultC!:boolean
 }

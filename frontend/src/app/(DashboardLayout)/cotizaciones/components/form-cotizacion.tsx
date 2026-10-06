@@ -1,16 +1,16 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Modal,
-  Button,
   TextInput,
-  Label,
   Select,
   Checkbox,
 } from "flowbite-react";
 import { useCotizacionStore } from "../context"; 
 import { tipoDataCotizacion } from "../type/type-cotizacion";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import { useHomeStore } from "../../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface CotizacionFormProp{
   cotizacionToEdit?:tipoDataCotizacion | null;
@@ -66,7 +66,10 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit}) => {
-    const {addCotizacion,updateCotizacion,getEmpresa,empresa}=useCotizacionStore();
+    const {addCotizacion,updateCotizacion}=useCotizacionStore();
+
+    const { empresa } = useHomeStore();
+
     const [idTipoCotizacionCot,setIdTipoCotizacionCot]=useState(cotizacionToEdit?.idTipoCotizacionCot || -1)
     const [nomClienteCot,setNomClienteCot]=useState(cotizacionToEdit?.nomClienteCot || '')
     const [mercanciaCot,setMercanciaCot]=useState(cotizacionToEdit?.mercanciaCot || '')
@@ -89,14 +92,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
     const [calcularContenedorRefrigeradoCot,setCalcularContenedorRefrigeradoCot]=useState(cotizacionToEdit?.calcularContenedorRefrigeradoCot || -1)
     const [calcularContenedorIsotanqueCot,setCalcularContenedorIsotanqueCot]=useState(cotizacionToEdit?.calcularContenedorIsotanqueCot || -1)
     const [porDefault,setPorDefault]=useState(false)
-    const [cuotaVisibleCot,setcuotaVisibleCot]=useState(1)
-    const [cuotaVisibleVar,setcuotaVisibleVar]=useState(
-        cotizacionToEdit?.cuotaVisibleCot 
-            ? cotizacionToEdit?.cuotaVisibleCot==1
-                ? false
-                :true
-            : false
-    )
+    const [isCuotaVisibleCot,setIsCuotaVisibleCot]=useState(cotizacionToEdit?.isCuotaVisibleCot || false)
 
     const [isVisibleCarga,setIsVisibleCarga] = useState(
         cotizacionToEdit?.idTipoCotizacionCot 
@@ -119,21 +115,13 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
 
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
-    const handleCuotaVisible = (valor:boolean) => {
-        setcuotaVisibleVar(valor)
-
-        const isVisible = !valor ? 1 : 2
-
-        setcuotaVisibleCot(isVisible)
-    }
-
     const handleValoresPorDefault = (valor:boolean) => {
         setPorDefault(Boolean(valor))
 
         if(valor){
-            setCostoContenedorSecoCot(Number(empresa.costoContenedorSecoSafeSacE))
-            setCostoContenedorRefrigeradoCot(Number(empresa.costoContenedorRefrigeradoSafeSacE))
-            setCostoContenedorIsotanqueCot(Number(empresa.costoContenedorIsotanqueSafeSacE))
+            setCostoContenedorSecoCot(Number(empresa?.costoContenedorSecoSafeSacE))
+            setCostoContenedorRefrigeradoCot(Number(empresa?.costoContenedorRefrigeradoSafeSacE))
+            setCostoContenedorIsotanqueCot(Number(empresa?.costoContenedorIsotanqueSafeSacE))
         }else{
             setCostoContenedorSecoCot('')
             setCostoContenedorRefrigeradoCot('')
@@ -388,7 +376,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                     costoSeguroCot,
                     ivaSeguroCot,
                     costoTotalSeguroCot,
-                    cuotaVisibleCot
+                    isCuotaVisibleCot
                 }
             }else if(idTipoCotizacionCot==2){
                 formCotizacion = {
@@ -424,422 +412,888 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                     calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot,
-                    cuotaVisibleCot
+                    isCuotaVisibleCot
                 }
 
             }
 
+            let result = false;
+
             if(cotizacionToEdit?.idCotizacion){
-                await updateCotizacion(cotizacionToEdit.idCotizacion,formCotizacion);
+                result = await updateCotizacion(cotizacionToEdit.idCotizacion,formCotizacion);
             }else{
-                await addCotizacion(formCotizacion);
+                result = await addCotizacion(formCotizacion);
             }
-            onClose();
+
+            if(result===false) onClose();
         }
 
     };
 
-    useEffect(()=>{
-        getEmpresa()
-    },[]);
+    useEffect(() => {
+
+        const errorFields = [
+            {
+                error: errorMessages.idTipoCotizacionCotErr,
+                field: 'idTipoCotizacionCot',
+            },
+            {
+                error: errorMessages.nomClienteCotErr,
+                field: 'nomClienteCot',
+            },
+            {
+                error: errorMessages.contactoCotErr,
+                field: 'contactoCot',
+            },
+            {
+                error: errorMessages.telefonoContactoCotErr,
+                field: 'telefonoContactoCot',
+            },
+            {
+                error: errorMessages.mercanciaCotErr,
+                field: 'mercanciaCot',
+            },
+            {
+                error: errorMessages.transporteCotErr,
+                field: 'transporteCot',
+            },
+            {
+                error: errorMessages.monedaCotErr,
+                field: 'monedaCot',
+            },
+            {
+                error: errorMessages.estadoMercanciaCotErr,
+                field: 'estadoMercanciaCot',
+            },
+            {
+                error: errorMessages.sobredimensionadaCotErr,
+                field: 'sobredimensionadaCot',
+            },
+            {
+                error: errorMessages.sumaAseguradaCotErr,
+                field: 'sumaAseguradaCot',
+            },
+            {
+                error: errorMessages.cuotaSeguroCotErr,
+                field: 'cuotaSeguroCot',
+            },
+            {
+                error: errorMessages.costoSeguroCotErr,
+                field: 'costoSeguroCot',
+            },
+            {
+                error: errorMessages.ivaSeguroCotErr,
+                field: 'ivaSeguroCot',
+            },
+            {
+                error: errorMessages.costoTotalSeguroCotErr,
+                field: 'costoTotalSeguroCot',
+            },
+            {
+                error: errorMessages.costoContenedorSecoCotErr,
+                field: 'costoContenedorSecoCot',
+            },
+            {
+                error: errorMessages.costoContenedorRefrigeradoCotErr,
+                field: 'costoContenedorRefrigeradoCot',
+            },
+            {
+                error: errorMessages.costoContenedorIsotanqueCotErr,
+                field: 'costoContenedorIsotanqueCot',
+            },
+            {
+                error: errorMessages.calcularContenedorSecoCotErr,
+                field: 'calcularContenedorSecoCot',
+            },
+            {
+                error: errorMessages.calcularContenedorRefrigeradoCotErr,
+                field: 'calcularContenedorRefrigeradoCot',
+            },
+            {
+                error: errorMessages.calcularContenedorIsotanqueCotErr,
+                field: 'calcularContenedorIsotanqueCot',
+            },
+        ];
+
+        const firstError = errorFields.find(
+            (item) => item.error
+        );
+
+        if (!firstError) {
+            return;
+        }
+
+        const element = document.querySelector(
+            `[name="${firstError.field}"]`
+        ) as HTMLElement | null;
+
+        if (element) {
+
+            element.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+            });
+
+            setTimeout(() => {
+                element.focus();
+            }, 400);
+        
+            element.classList.add('ring-2', 'ring-red-400');
+
+            setTimeout(() => {
+                element.classList.remove('ring-2', 'ring-red-400');
+            }, 3000);
+            
+        }
+
+    }, [errorMessages]);
 
     return (
         <>
             <div>
             <form onSubmit={handleSubmit}>
-                <div className="grid grid-cols-12 gap-6">
-                    <div className="md:col-span-12 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Nombre del agente asociado:
+
+            {/* =========================================
+                DATOS GENERALES
+            ========================================= */}
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+                <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-5 py-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                        <Icon
+                            icon="solar:document-text-outline"
+                            className="text-primary"
+                            width={22}
+                        />
+                    </div>
+
+                    <div>
+                        <h5 className="text-base font-semibold text-gray-800">
+                            Datos generales
+                        </h5>
+                        <p className="mt-0.5 text-xs text-gray-500">
+                            Información principal de la cotización y del agente asociado.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-12 gap-5 p-5">
+                    {/* Nombre del agente */}
+                    <div className="col-span-12">
+                        <label
+                            htmlFor="nomClienteCot"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            <span className="text-red-500">*</span> Nombre del agente asociado:
                         </label>
                         <TextInput
                             name="nomClienteCot"
                             className="form-control"
                             type="text"
-                            onChange={(e)=>setNomClienteCot(e.target.value.toUpperCase())}
+                            onChange={(e) => setNomClienteCot(e.target.value.toUpperCase())}
                             value={nomClienteCot}
                             maxLength={100}
                             required
                         />
-                        <span className="text-red-500">{errorMessages.nomClienteCotErr}</span>
+                        <span className="mt-1 block text-xs text-red-500">
+                            {errorMessages.nomClienteCotErr}
+                        </span>
                     </div>
 
-                    <div className="md:col-span-12 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Contacto:
+                    {/* Contacto */}
+                    <div className="col-span-12">
+                        <label
+                            htmlFor="contactoCot"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            <span className="text-red-500">*</span> Contacto:
                         </label>
                         <TextInput
                             name="contactoCot"
                             className="form-control"
                             type="text"
-                            onChange={(e)=>setContactoCot(e.target.value.toUpperCase())}
+                            onChange={(e) => setContactoCot(e.target.value.toUpperCase())}
                             value={contactoCot}
                             maxLength={100}
                             required
                         />
-                        <span className="text-red-500">{errorMessages.contactoCotErr}</span>
+                        <span className="mt-1 block text-xs text-red-500">
+                            {errorMessages.contactoCotErr}
+                        </span>
                     </div>
 
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                    {/* Teléfono */}
+                    <div className="col-span-12 md:col-span-4">
+                        <label
+                            htmlFor="telefonoContactoCot"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
                             Teléfono:
                         </label>
                         <TextInput
                             name="telefonoContactoCot"
                             className="form-control"
                             type="text"
-                            onChange={(e)=>setTelefonoContactoCot(e.target.value)}
+                            onChange={(e) => setTelefonoContactoCot(e.target.value)}
                             value={telefonoContactoCot}
                             maxLength={10}
                         />
-                        <span className="text-red-500">{errorMessages.telefonoContactoCotErr}</span>
+                        <span className="mt-1 block text-xs text-red-500">
+                            {errorMessages.telefonoContactoCotErr}
+                        </span>
                     </div>
 
-                    <div className="md:col-span-8 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                    {/* Correo */}
+                    <div className="col-span-12 md:col-span-8">
+                        <label
+                            htmlFor="correoContactoCot"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
                             Correo electrónico:
                         </label>
                         <TextInput
                             name="correoContactoCot"
                             className="form-control"
                             type="email"
-                            onChange={(e)=>setCorreoContactoCot(e.target.value.toUpperCase())}
+                            onChange={(e) => setCorreoContactoCot(e.target.value.toUpperCase())}
                             value={correoContactoCot}
                             maxLength={100}
                         />
-                        <span className="text-red-500">{errorMessages.correoContactoCotErr}</span>
+                        <span className="mt-1 block text-xs text-red-500">
+                            {errorMessages.correoContactoCotErr}
+                        </span>
                     </div>
-                    
-                    <div className={cotizacionToEdit?.idTipoCotizacionCot ? 'md:col-span-6 col-span-12 hidden' : 'md:col-span-6 col-span-12'} >
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tipo de cotización:
+
+                    {/* Tipo de cotización */}
+                    <div
+                        className={
+                            cotizacionToEdit?.idTipoCotizacionCot
+                                ? 'hidden'
+                                : 'col-span-12 md:col-span-6'
+                        }
+                    >
+                        <label
+                            htmlFor="idTipoCotizacionCot"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            <span className="text-red-500">*</span> Tipo de cotización:
                         </label>
                         <Select
                             id="idTipoCotizacionCot"
                             className="select-md"
                             name="idTipoCotizacionCot"
-                            onChange={(e)=>handleTipoCotizacion(Number(e.target.value))}
+                            onChange={(e) => handleTipoCotizacion(Number(e.target.value))}
                             value={idTipoCotizacionCot}
-                        >                     
+                        >
                             <option value="-1">-SELECCIONE UNA OPCION-</option>
                             <option value="1">DE CARGA</option>
                             <option value="2">DE CONTENEDOR</option>
                             <option value="3">INTEGRAL</option>
                         </Select>
-                        <span className="text-red-500">{errorMessages.idTipoCotizacionCotErr}</span>
+
+                        <span className="mt-1 block text-xs text-red-500">
+                            {errorMessages.idTipoCotizacionCotErr}
+                        </span>
                     </div>
 
-                    {
-                        isVisibleCarga
-                            ? <>
-                                <div className="md:col-span-6 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Tipo de mercancia:
-                                    </label>
-                                    <TextInput
-                                        name="mercanciaCot"
-                                        className="form-control"
-                                        type="text"
-                                        onChange={(e)=>setMercanciaCot(e.target.value.toUpperCase())}
-                                        value={mercanciaCot}
-                                        maxLength={100}
-                                    />
-                                    <span className="text-red-500">{errorMessages.mercanciaCotErr}</span>
-                                </div>
-                                
-                                <div className="md:col-span-6 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Transporte:
-                                    </label>
-                                    <Select
-                                        id="transporteCot"
-                                        className="select-md"
-                                        name="transporteCot"
-                                        onChange={(e)=>setTransporteCot(e.target.value)}
-                                        value={transporteCot}
-                                    >                     
-                                        <option value="-1">-SELECCIONE UNA OPCION-</option>
-                                        <option value="TERRESTRE">TERRESTRE</option>
-                                        <option value="MARITIMO">MARITIMO</option>
-                                        <option value="AEREO">AEREO</option>
-                                        <option value="FERROCARRIL">FERROCARRIL</option>
-                                        <option value="COMBINADO">COMBINADO</option>
-                                    </Select>
-                                    <span className="text-red-500">{errorMessages.transporteCotErr}</span>
-                                </div>
-                                
-                                <div className="md:col-span-6 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Moneda:
-                                    </label>
-                                    <Select
-                                        id="monedaCot"
-                                        className="select-md"
-                                        name="monedaCot"
-                                        onChange={(e)=>setMonedaCot(e.target.value)}
-                                        value={monedaCot}
-                                    >                     
-                                        <option value="-1">-SELECCIONE UNA OPCION-</option>
-                                        <option value="DOLAR AMERICANO">DOLAR AMERICANO</option>
-                                        <option value="PESO MEXICANO">PESO MEXICANO</option>
-                                    </Select>
-                                    <span className="text-red-500">{errorMessages.monedaCotErr}</span>
-                                </div>
-                                
-                                <div className="md:col-span-6 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Estado de la mercancia:
-                                    </label>
-                                    <Select
-                                        id="estadoMercanciaCot"
-                                        className="select-md"
-                                        name="estadoMercanciaCot"
-                                        onChange={(e)=>setEstadoMercanciaCot(e.target.value)}
-                                        value={estadoMercanciaCot}
-                                    >                     
-                                        <option value="-1">-SELECCIONE UNA OPCION-</option>
-                                        <option value="NUEVA">NUEVA</option>
-                                        <option value="USADA">USADA</option>
-                                    </Select>
-                                    <span className="text-red-500">{errorMessages.estadoMercanciaCotErr}</span>
-                                </div>
-                                
-                                <div className="md:col-span-6 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Es carga sobredimensionada?:
-                                    </label>
-                                    <Select
-                                        id="sobredimensionadaCot"
-                                        className="select-md"
-                                        name="sobredimensionadaCot"
-                                        onChange={(e)=>setSobredimensionadaCot(e.target.value)}
-                                        value={sobredimensionadaCot}
-                                    >                     
-                                        <option value="-1">-SELECCIONE UNA OPCION-</option>
-                                        <option value="SI">SI</option>
-                                        <option value="NO">NO</option>
-                                    </Select>
-                                    <span className="text-red-500">{errorMessages.sobredimensionadaCotErr}</span>
-                                </div>
-                                
-                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : 'md:col-span-4 col-span-12'}>
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Suma asegurada:
-                                    </label>
-                                    <TextInput
-                                        name="sumaAseguradaCot"
-                                        className="form-control"
-                                        type="number"
-                                        onChange={(e)=>handleSumaAsegurada(Number(e.target.value))}
-                                        value={sumaAseguradaCot}
-                                        maxLength={10}
-                                    />
-                                    <span className="text-red-500">{errorMessages.sumaAseguradaCotErr}</span>
-                                </div>
+                </div>
+            </div>
 
-                                <div className="md:col-span-4 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Porcentaje de la cuota:
-                                    </label>
-                                    <TextInput
-                                        name="cuotaSeguroCot"
-                                        className="form-control"
-                                        type="number"
-                                        onChange={(e)=>handleCuotaSeguro(Number(e.target.value))}
-                                        value={cuotaSeguroCot}
-                                    />
-                                    <span className="text-red-500">{errorMessages.cuotaSeguroCotErr}</span>
-                                </div>
 
-                                <div className="md:col-span-4 col-span-12">
-                                    <div className="flex items-center space-x-2 pt-9">
-                                        <Checkbox 
-                                            id="mostrarCuota" 
-                                            onChange={(e)=>handleCuotaVisible(e.target.checked)}
-                                            checked={cuotaVisibleVar}
-                                        />
-                                        <label htmlFor="mostrarCuota" className="text-ld">
+            {/* =========================================
+                CONFIGURACIÓN DE CARGA
+            ========================================= */}
+            {isVisibleCarga && (
+                <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-5 py-4">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                            <Icon
+                                icon="solar:box-outline"
+                                className="text-primary"
+                                width={22}
+                            />
+                        </div>
+                        <div>
+                            <h5 className="text-base font-semibold text-gray-800">
+                                Datos de la carga
+                            </h5>
+
+                            <p className="mt-0.5 text-xs text-gray-500">
+                                Información de la mercancía y configuración del seguro.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-5 p-5">
+                        {/* Mercancía */}
+                        <div className="col-span-12 md:col-span-6">
+                            <label
+                                htmlFor="mercanciaCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Tipo de mercancía:
+                            </label>
+                            <TextInput
+                                name="mercanciaCot"
+                                className="form-control"
+                                type="text"
+                                onChange={(e) => setMercanciaCot(e.target.value.toUpperCase())}
+                                value={mercanciaCot}
+                                maxLength={100}
+                            />
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.mercanciaCotErr}
+                            </span>
+                        </div>
+                        {/* Transporte */}
+                        <div className="col-span-12 md:col-span-6">
+                            <label
+                                htmlFor="transporteCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Transporte:
+                            </label>
+                            <Select
+                                id="transporteCot"
+                                className="select-md"
+                                name="transporteCot"
+                                onChange={(e) => setTransporteCot(e.target.value)}
+                                value={transporteCot}
+                            >
+                                <option value="-1">-SELECCIONE UNA OPCION-</option>
+                                <option value="TERRESTRE">TERRESTRE</option>
+                                <option value="MARITIMO">MARITIMO</option>
+                                <option value="AEREO">AEREO</option>
+                                <option value="FERROCARRIL">FERROCARRIL</option>
+                                <option value="COMBINADO">COMBINADO</option>
+                            </Select>
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.transporteCotErr}
+                            </span>
+                        </div>
+
+                        {/* Moneda */}
+                        <div className="col-span-12 md:col-span-6">
+                            <label
+                                htmlFor="monedaCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Moneda:
+                            </label>
+                            <Select
+                                id="monedaCot"
+                                className="select-md"
+                                name="monedaCot"
+                                onChange={(e) => setMonedaCot(e.target.value)}
+                                value={monedaCot}
+                            >
+                                <option value="-1">
+                                    -SELECCIONE UNA OPCION-
+                                </option>
+
+                                <option value="DOLAR AMERICANO">
+                                    DOLAR AMERICANO
+                                </option>
+
+                                <option value="PESO MEXICANO">
+                                    PESO MEXICANO
+                                </option>
+                            </Select>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.monedaCotErr}
+                            </span>
+                        </div>
+
+                        {/* Estado mercancía */}
+                        <div className="col-span-12 md:col-span-6">
+                            <label
+                                htmlFor="estadoMercanciaCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Estado de la mercancía:
+                            </label>
+
+                            <Select
+                                id="estadoMercanciaCot"
+                                className="select-md"
+                                name="estadoMercanciaCot"
+                                onChange={(e) => setEstadoMercanciaCot(e.target.value)}
+                                value={estadoMercanciaCot}
+                            >
+                                <option value="-1">
+                                    -SELECCIONE UNA OPCION-
+                                </option>
+
+                                <option value="NUEVA">
+                                    NUEVA
+                                </option>
+
+                                <option value="USADA">
+                                    USADA
+                                </option>
+                            </Select>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.estadoMercanciaCotErr}
+                            </span>
+                        </div>
+
+                        {/* Sobredimensionada */}
+                        <div className="col-span-12 md:col-span-6">
+                            <label
+                                htmlFor="sobredimensionadaCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> ¿Es carga sobredimensionada?:
+                            </label>
+
+                            <Select
+                                id="sobredimensionadaCot"
+                                className="select-md"
+                                name="sobredimensionadaCot"
+                                onChange={(e) => setSobredimensionadaCot(e.target.value)}
+                                value={sobredimensionadaCot}
+                            >
+                                <option value="-1">
+                                    -SELECCIONE UNA OPCION-
+                                </option>
+
+                                <option value="SI">
+                                    SI
+                                </option>
+
+                                <option value="NO">
+                                    NO
+                                </option>
+                            </Select>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.sobredimensionadaCotErr}
+                            </span>
+                        </div>
+
+
+                        {/* =====================================
+                            DATOS ECONÓMICOS DE LA CARGA
+                        ===================================== */}
+
+                        <div
+                            className={
+                                isVisibleCarga && isVisibleContenedor
+                                    ? 'hidden'
+                                    : 'col-span-12 md:col-span-4'
+                            }
+                        >
+                            <label
+                                htmlFor="sumaAseguradaCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Suma asegurada:
+                            </label>
+
+                            <TextInput
+                                name="sumaAseguradaCot"
+                                className="form-control"
+                                type="number"
+                                onChange={(e) => handleSumaAsegurada(Number(e.target.value))}
+                                value={sumaAseguradaCot}
+                                maxLength={10}
+                            />
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.sumaAseguradaCotErr}
+                            </span>
+                        </div>
+
+
+                        <div className="col-span-12 md:col-span-4">
+                            <label
+                                htmlFor="cuotaSeguroCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Porcentaje de la cuota:
+                            </label>
+
+                            <div className="relative">
+                                <TextInput
+                                    name="cuotaSeguroCot"
+                                    className="form-control pe-10"
+                                    type="number"
+                                    onChange={(e) => handleCuotaSeguro(Number(e.target.value))}
+                                    value={cuotaSeguroCot}
+                                />
+
+                                <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm font-medium text-gray-400">
+                                    %
+                                </span>
+                            </div>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.cuotaSeguroCotErr}
+                            </span>
+                        </div>
+
+
+                        <div className="col-span-12 md:col-span-4">
+                            <div className="flex h-full items-center rounded-lg border border-gray-200 bg-gray-50 px-4 py-4">
+                                <div className="flex items-center gap-3">
+                                    <Checkbox
+                                        id="mostrarCuota"
+                                        onChange={(e) => setIsCuotaVisibleCot(e.target.checked)}
+                                        checked={isCuotaVisibleCot}
+                                    />
+
+                                    <label
+                                        htmlFor="mostrarCuota"
+                                        className="cursor-pointer text-sm font-medium text-gray-700"
+                                    >
                                         No mostrar cuota en cotización
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : "md:col-span-4 col-span-12"}>
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Costo del seguro:
-                                    </label>
-                                    <TextInput
-                                        name="costoSeguroCot"
-                                        className="form-control"
-                                        type="number"
-                                        onChange={(e)=>handleCostoSeguro(Number(e.target.value))}
-                                        value={costoSeguroCot}
-                                    />
-                                    <span className="text-red-500">{errorMessages.costoSeguroCotErr}</span>
-                                </div>
-
-                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : "md:col-span-4 col-span-12"}>
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>IVA:
-                                    </label>
-                                    <TextInput
-                                        name="ivaSeguroCot"
-                                        className="form-control"
-                                        type="number"
-                                        value={ivaSeguroCot}
-                                        readOnly
-                                    />
-                                    <span className="text-red-500">{errorMessages.ivaSeguroCotErr}</span>
-                                </div>
-
-                                <div className={isVisibleCarga && isVisibleContenedor ? 'hidden' : "md:col-span-4 col-span-12"}>
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Costo total seguro:
-                                    </label>
-                                    <TextInput
-                                        name="costoTotalSeguroCot"
-                                        className="form-control"
-                                        type="number"
-                                        value={costoTotalSeguroCot}
-                                        readOnly
-                                    />
-                                    <span className="text-red-500">{errorMessages.costoTotalSeguroCotErr}</span>
-                                </div>
-                            </>
-                            : null
-                    }
-
-                    {
-                        isVisibleContenedor
-                        ? <>
-                            <div className="md:col-span-4 col-span-12">
-                                <div className="flex items-center space-x-2 pt-9">
-                                    <Checkbox 
-                                        id="porDefault" 
-                                        onChange={(e)=>handleValoresPorDefault(e.target.checked)}
-                                        checked={porDefault}
-                                    />
-                                    <label htmlFor="porDefault" className="text-ld">
-                                    Costos de contenedores predefinidos
                                     </label>
                                 </div>
                             </div>
+                        </div>
 
-                            <div className="md:col-span-4 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Costo contenedor seco:
-                                    </label>
-                                    <TextInput
-                                        name="costoContenedorSecoCot"
-                                        className="form-control"
-                                        type="number"
-                                        onChange={(e)=>setCostoContenedorSecoCot(Number(e.target.value))}
-                                        value={costoContenedorSecoCot}
-                                        maxLength={5}
-                                    />
-                                    <span className="text-red-500">{errorMessages.costoContenedorSecoCotErr}</span>
-                                </div>
-                                
-                                <div className="md:col-span-4 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Costo contenedor refrigerado:
-                                    </label>
-                                    <TextInput
-                                        name="costoContenedorRefrigeradoCot"
-                                        className="form-control"
-                                        type="number"
-                                        onChange={(e)=>setCostoContenedorRefrigeradoCot(Number(e.target.value))}
-                                        value={costoContenedorRefrigeradoCot}
-                                        maxLength={5}
-                                    />
-                                    <span className="text-red-500">{errorMessages.costoContenedorRefrigeradoCotErr}</span>
-                                </div>
 
-                                <div className="md:col-span-4 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Costo contenedor isotanque:
-                                    </label>
-                                    <TextInput
-                                        name="costoContenedorIsotanqueCot"
-                                        className="form-control"
-                                        type="number"
-                                        onChange={(e)=>setCostoContenedorIsotanqueCot(Number(e.target.value))}
-                                        value={costoContenedorIsotanqueCot}
-                                        maxLength={5}
-                                    />
-                                    <span className="text-red-500">{errorMessages.costoContenedorIsotanqueCotErr}</span>
-                                </div>
+                        <div
+                            className={
+                                isVisibleCarga && isVisibleContenedor
+                                    ? 'hidden'
+                                    : 'col-span-12 md:col-span-4'
+                            }
+                        >
+                            <label
+                                htmlFor="costoSeguroCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Costo del seguro:
+                            </label>
 
-                                <div className="md:col-span-4 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Asegurar contenedor seco con?:
-                                    </label>
-                                    <Select
-                                        className="select-md"
-                                        name="calcularContenedorSecoCot"
-                                        onChange={(e) => setCalcularContenedorSecoCot(Number(e.target.value))}
-                                        value={calcularContenedorSecoCot}
-                                    >
-                                        <option value="-1">-Selecciona la suma-</option>
-                                        <option value="10000">$10,000.00</option>
-                                        <option value="15000">$15,000.00</option>
-                                    </Select>
-                                    <span className="text-red-500">{errorMessages.calcularContenedorSecoCotErr}</span>
-                                </div>
+                            <TextInput
+                                name="costoSeguroCot"
+                                className="form-control"
+                                type="number"
+                                onChange={(e) => handleCostoSeguro(Number(e.target.value))}
+                                value={costoSeguroCot}
+                            />
 
-                                <div className="md:col-span-4 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Asegurar contenedor refrigerado con?:
-                                    </label>
-                                    <Select
-                                        className="select-md"
-                                        name="calcularContenedorRefrigeradoCot"
-                                        onChange={(e) => setCalcularContenedorRefrigeradoCot(Number(e.target.value))}
-                                        value={calcularContenedorRefrigeradoCot}
-                                    >
-                                        <option value="-1">-Selecciona la suma-</option>
-                                        <option value="15000">$15,000.00</option>
-                                        <option value="25000">$25,000.00</option>
-                                    </Select>
-                                    <span className="text-red-500">{errorMessages.calcularContenedorRefrigeradoCotErr}</span>
-                                </div>
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.costoSeguroCotErr}
+                            </span>
+                        </div>
 
-                                <div className="md:col-span-4 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Asegurar contenedor isotanque con?:
-                                    </label>
-                                    <Select
-                                        className="select-md"
-                                        name="calcularContenedorIsotanqueCot"
-                                        onChange={(e) => setCalcularContenedorIsotanqueCot(Number(e.target.value))}
-                                        value={calcularContenedorIsotanqueCot}
-                                    >
-                                        <option value="-1">-Selecciona la suma-</option>
-                                        <option value="25000">$25,000.00</option>
-                                        <option value="50000">$50,000.00</option>
-                                    </Select>
-                                    <span className="text-red-500">{errorMessages.calcularContenedorIsotanqueCotErr}</span>
-                                </div>
-                        </>
-                        : null
-                    }
 
-                    
+                        <div
+                            className={
+                                isVisibleCarga && isVisibleContenedor
+                                    ? 'hidden'
+                                    : 'col-span-12 md:col-span-4'
+                            }
+                        >
+                            <label
+                                htmlFor="ivaSeguroCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> IVA:
+                            </label>
+
+                            <div className="relative">
+                                <TextInput
+                                    name="ivaSeguroCot"
+                                    className="form-control pe-10"
+                                    type="number"
+                                    value={ivaSeguroCot}
+                                    readOnly
+                                />
+
+                                <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm font-medium text-gray-400">
+                                    %
+                                </span>
+                            </div>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.ivaSeguroCotErr}
+                            </span>
+                        </div>
+
+
+                        <div
+                            className={
+                                isVisibleCarga && isVisibleContenedor
+                                    ? 'hidden'
+                                    : 'col-span-12 md:col-span-4'
+                            }
+                        >
+                            <label
+                                htmlFor="costoTotalSeguroCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Costo total seguro:
+                            </label>
+
+                            <TextInput
+                                name="costoTotalSeguroCot"
+                                className="form-control"
+                                type="number"
+                                value={costoTotalSeguroCot}
+                                readOnly
+                            />
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.costoTotalSeguroCotErr}
+                            </span>
+                        </div>
+
+                    </div>
                 </div>
-                
-                <div className="md:col-span-6 col-span-12 pt-3">
-                Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
+            )}
+
+
+            {/* =========================================
+                CONFIGURACIÓN DE CONTENEDORES
+            ========================================= */}
+            {isVisibleContenedor && (
+                <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-5 py-4">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                            <Icon
+                                icon="solar:box-minimalistic-outline"
+                                className="text-primary"
+                                width={22}
+                            />
+                        </div>
+
+                        <div>
+                            <h5 className="text-base font-semibold text-gray-800">
+                                Configuración de contenedores
+                            </h5>
+
+                            <p className="mt-0.5 text-xs text-gray-500">
+                                Define los costos y las sumas aseguradas para cada tipo de contenedor.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-5 p-5">
+
+                        {/* Valores predefinidos */}
+                        <div className="col-span-12">
+                            <div className="flex items-center rounded-lg border border-gray-200 bg-gray-50 px-4 py-4">
+                                <div className="flex items-center gap-3">
+                                    <Checkbox
+                                        id="porDefault"
+                                        onChange={(e) => handleValoresPorDefault(e.target.checked)}
+                                        checked={porDefault}
+                                    />
+
+                                    <div>
+                                        <label
+                                            htmlFor="porDefault"
+                                            className="cursor-pointer text-sm font-medium text-gray-700"
+                                        >
+                                            Costos de contenedores predefinidos
+                                        </label>
+
+                                        <p className="mt-0.5 text-xs text-gray-500">
+                                            Utilizar los costos configurados por defecto.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+
+                        {/* Costo seco */}
+                        <div className="col-span-12 md:col-span-4">
+                            <label
+                                htmlFor="costoContenedorSecoCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Costo contenedor seco:
+                            </label>
+
+                            <TextInput
+                                name="costoContenedorSecoCot"
+                                className="form-control"
+                                type="number"
+                                onChange={(e) => setCostoContenedorSecoCot(Number(e.target.value))}
+                                value={costoContenedorSecoCot}
+                                maxLength={5}
+                            />
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.costoContenedorSecoCotErr}
+                            </span>
+                        </div>
+
+
+                        {/* Costo refrigerado */}
+                        <div className="col-span-12 md:col-span-4">
+                            <label
+                                htmlFor="costoContenedorRefrigeradoCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Costo contenedor refrigerado:
+                            </label>
+
+                            <TextInput
+                                name="costoContenedorRefrigeradoCot"
+                                className="form-control"
+                                type="number"
+                                onChange={(e) => setCostoContenedorRefrigeradoCot(Number(e.target.value))}
+                                value={costoContenedorRefrigeradoCot}
+                                maxLength={5}
+                            />
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.costoContenedorRefrigeradoCotErr}
+                            </span>
+                        </div>
+
+
+                        {/* Costo isotanque */}
+                        <div className="col-span-12 md:col-span-4">
+                            <label
+                                htmlFor="costoContenedorIsotanqueCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Costo contenedor isotanque:
+                            </label>
+
+                            <TextInput
+                                name="costoContenedorIsotanqueCot"
+                                className="form-control"
+                                type="number"
+                                onChange={(e) => setCostoContenedorIsotanqueCot(Number(e.target.value))}
+                                value={costoContenedorIsotanqueCot}
+                                maxLength={5}
+                            />
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.costoContenedorIsotanqueCotErr}
+                            </span>
+                        </div>
+
+
+                        {/* Asegurar seco */}
+                        <div className="col-span-12 md:col-span-4">
+                            <label
+                                htmlFor="calcularContenedorSecoCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Asegurar contenedor seco:
+                            </label>
+
+                            <Select
+                                className="select-md"
+                                name="calcularContenedorSecoCot"
+                                onChange={(e) => setCalcularContenedorSecoCot(Number(e.target.value))}
+                                value={calcularContenedorSecoCot}
+                            >
+                                <option value="-1">
+                                    -Selecciona la suma-
+                                </option>
+
+                                <option value="10000">
+                                    $10,000.00
+                                </option>
+
+                                <option value="15000">
+                                    $15,000.00
+                                </option>
+                            </Select>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.calcularContenedorSecoCotErr}
+                            </span>
+                        </div>
+
+
+                        {/* Asegurar refrigerado */}
+                        <div className="col-span-12 md:col-span-4">
+                            <label
+                                htmlFor="calcularContenedorRefrigeradoCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Asegurar contenedor refrigerado:
+                            </label>
+
+                            <Select
+                                className="select-md"
+                                name="calcularContenedorRefrigeradoCot"
+                                onChange={(e) => setCalcularContenedorRefrigeradoCot(Number(e.target.value))}
+                                value={calcularContenedorRefrigeradoCot}
+                            >
+                                <option value="-1">
+                                    -Selecciona la suma-
+                                </option>
+
+                                <option value="15000">
+                                    $15,000.00
+                                </option>
+
+                                <option value="25000">
+                                    $25,000.00
+                                </option>
+                            </Select>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.calcularContenedorRefrigeradoCotErr}
+                            </span>
+                        </div>
+
+
+                        {/* Asegurar isotanque */}
+                        <div className="col-span-12 md:col-span-4">
+                            <label
+                                htmlFor="calcularContenedorIsotanqueCot"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                <span className="text-red-500">*</span> Asegurar contenedor isotanque:
+                            </label>
+
+                            <Select
+                                className="select-md"
+                                name="calcularContenedorIsotanqueCot"
+                                onChange={(e) => setCalcularContenedorIsotanqueCot(Number(e.target.value))}
+                                value={calcularContenedorIsotanqueCot}
+                            >
+                                <option value="-1">
+                                    -Selecciona la suma-
+                                </option>
+
+                                <option value="25000">
+                                    $25,000.00
+                                </option>
+
+                                <option value="50000">
+                                    $50,000.00
+                                </option>
+                            </Select>
+
+                            <span className="mt-1 block text-xs text-red-500">
+                                {errorMessages.calcularContenedorIsotanqueCotErr}
+                            </span>
+                        </div>
+
+                    </div>
                 </div>
-                <Modal.Footer className="p-0 pt-6">
-                <Button color={"primary"} className="bg-primary" type="submit">
-                    <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> {cotizacionToEdit ? 'Actualizar' : 'Agregar'}
-                </Button>
-                <Button color="error" onClick={onClose}>
-                    <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-                </Button>
-                </Modal.Footer>
+            )}
+
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!cotizacionToEdit}
+            />
+
             </form>
             </div>
+                                                      
+            {/* ALERTAS DE ACCION */}
+            <GlobalAlert />
         </>
     );
 };

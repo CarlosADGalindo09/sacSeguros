@@ -224,7 +224,7 @@ export class PdfCotizacionService {
                         <div class="fila"><div class="label">Moneda</div><div class="value">${cotizacion.monedaCot}</div></div>
                         <div class="fila"><div class="label">Valor de la Mercancía</div><div class="value">${this.formatearMoneda(cotizacion.sumaAseguradaCot)}</div></div>
                         <div class="fila"><div class="label">Estado de la Mercancía</div><div class="value">${cotizacion.estadoMercanciaCot}</div></div>
-                        <div class="fila"><div class="label">% Cuota</div><div class="value">${cotizacion.cuotaVisibleCot==1 ? cotizacion.cuotaSeguroCot : ''}%</div></div>
+                        <div class="fila"><div class="label">% Cuota</div><div class="value">${cotizacion.isCuotaVisibleCot ? cotizacion.cuotaSeguroCot : ''}%</div></div>
                         <div class="fila"><div class="label">¿Es Carga Sobredimensionada?</div><div class="value">${cotizacion.sobredimensionadaCot}</div></div>
                     </div>
 
@@ -645,7 +645,7 @@ export class PdfCotizacionService {
                 <div class="page">
                     <img class="background" src="${hojaCinco}" alt="">
                     <div class="cuota">
-                        ${cotizacion.cuotaVisibleCot==1 ? cotizacion.cuotaSeguroCot : ''}%
+                        ${cotizacion.isCuotaVisibleCot ? cotizacion.cuotaSeguroCot : ''}%
                     </div>
                 </div>
 

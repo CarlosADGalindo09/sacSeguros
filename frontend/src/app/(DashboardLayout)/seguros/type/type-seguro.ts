@@ -1,6 +1,8 @@
 export interface tipoDataSeguro {
     idSeguro?:number
     idProveedorSeg?:number  //Este
+    nomAsegurado?:string
+    idTipoSolicitudSeg?:number
     idClienteBaseSeg?:number | null  //Este
     nomClienteBase?:string    
     idBeneficiarioSeg?:number | null  //Este
@@ -16,27 +18,9 @@ export interface tipoDataSeguro {
     numInteriorB?:string
     nomBeneficiarioDosSeg?:string
     numGuiaSeg?:string
-    idCargaViajaSeg?:number | null
-    idCargaViajaDosSeg?:number | null
-    //sumaAseguradaConSeg?:number
-    remolqueFullSeg?:number //si/no
-    cargaSobredimensionadaSeg?:number //si/no
-    aseguraContenedorSeg?:number    //si/no
     fechaCoberturaSeg?:string
     horaCoberturaSeg?:string
     fechaLlegadaSeg?:string
-    numCajaSeg?:string
-    calcularCajaSeg?:number
-    numContenedorUnoSeg?:string
-    idTipoContenedorUnoSeg?:number
-    nomContenedorUno?:string
-    idCantidadContenedorUnoSeg?:number
-    calcularContenedorUnoSeg?:number
-    numContenedorDosSeg?:string
-    idTipoContenedorDosSeg?:number
-    nomContenedorDos?:string
-    idCantidadContenedorDosSeg?:number
-    calcularContenedorDosSeg?:number
     nomLineaTransporteSeg?:string
     idLineaTransporteSeg?:number | null  //Este
     nomLineaTransporte?:string
@@ -47,7 +31,6 @@ export interface tipoDataSeguro {
     serieSeg?:string
     colorSeg?:string
     modeloSeg?:string
-    aceptoModeloSeg?:number
     motorSeg?:string
     nomChoferSeg?:string
     idTransporteSeg?:number | null  //Este
@@ -57,72 +40,64 @@ export interface tipoDataSeguro {
     numViajeBuqueSeg?:string
     idEmbarqueSeg?:number | null  //Este
     nomEmbarque?:string
-    tieneGpsSeg?:number
+    isGpsSeg?:boolean
+    isMalEstadoMercanciaSeg?:boolean   //si/no
+    isContinuidadTransitoSeg?:boolean   //basico/todoriesgo
+    idCarreteraSeg?:number   //CARRETERAS
+    nomCarretera?:string
     idTrasladoSeg?:number | null  //Este
     nomTraslado?:string
     idPaisOrigenSeg?:number | null  //Este
     nomPaisOrigen?:string
-    referenciaSeg?:string
     idPaisOrigenCoberturaSeg?:number | null  //Este
     nomPaisOrigenCobertura?:string
-    idPaisDestinoCoberturaSeg?:number | null  //Este
-    nomPaisDestinoCobertura?:string
     idEstadoOrigenCoberturaSeg?:number | null  //Este
     nomEstadoOrigenCobertura?:string
+    municipioOrigenCoberturaSeg?:string
+    idPaisDestinoCoberturaSeg?:number | null  //Este
+    nomPaisDestinoCobertura?:string
     idEstadoDestinoCoberturaSeg?:number | null  //Este
     nomEstadoDestinoCobertura?:string
-    municipioOrigenCoberturaSeg?:string
     municipioDestinoCoberturaSeg?:string
-    redondoSeg?:number | boolean
+    isRedondoSeg?:boolean
     idPaisDestinoRedondoSeg?:number | null
     nomPaisDestinoRedondo?:string
     idEstadoDestinoRedondoSeg?:number | null  //Este
     nomEstadoDestinoRedondo?:string
-    ciudadDestinoRedondoSeg?:string
+    municipioDestinoRedondoSeg?:string
+    rutaViajeSeg?:string
     idUbicacionBienesSeg?:number | null  //Este
     nomUbicacionBien?:string
     idPuertoCargaSeg?:number | null
-    nomPuertoCargaSeg?:string
+    nomPuertoCarga?:string
     idPuertoDescargaSeg?:number | null
-    nomPuertoDescargaSeg?:string
-    rutaViajeSeg?:string
+    nomPuertoDescarga?:string
     mercanciaSeg?:string
-    idMercanciaSeg?:number | null  //Este
+    idComoditySeg?:number | null  //Este
     nomComodity?:string
+    isCargaSobredimensionadaSeg?:boolean //si/no
     idEmpaqueSeg?:number | null  //Este
     nomEmpaque?:string
     idMonedaSeg?:number | null  //Este
     nomMoneda?:string
     costoMercanciaSeg?:number | string | null
-    costoIncrementalMxnSeg?:number
-    incrementalSeg?:number | string | null
     tipoCambioMxnSeg?:number 
     costoMercanciaMxnSeg?:number 
-    estadoMercanciaSeg?:number   //si/no
-    seguroContratadoSeg?:number   //basico/todoriesgo
-    cuotaAsignadaProvSeg?:number
-    gastoExpedicionProvSeg?:number
-    primaNetaMercanciaProvSeg?:number
-    cuotaAsignadaContenedorProvSeg?:number
-    gastoExpedicionContenedorProvSeg?:number
-    valorMaximoContenedorUnoProvSeg?:number
-    valorMaximoContenedorDosProvSeg?:number
-    costoContenedorUnoProvSeg?:number
-    costoContenedorDosProvSeg?:number
-    costoPrimaNetaContenedorProvSeg?:number
-    costoPrimaNetaAgenteProvSeg?:number
-    ivaAsignadoSeg?:number
-    ivaPrimaTotalProvSeg?:number
-    costoPrimaTotalProvSeg?:number
-    costoContenedorUnoClienteSeg?:number
-    costoContenedorDosClienteSeg?:number
-    cuotaAsignadaClienteSeg?:number
-    isCuotaMinimaSeg?:number
-    costoPrimaCobradaSinIvaSeg?:number 
-    ivaPrimaCobradaClienteSeg?:number
-    costoPrimaCobradaClienteSeg?:number
-    idCarreteraSeg?:number   //CARRETERAS
-    nomCarretera?:string
+    incrementalSeg?:number | string | null
+    isContenedorAseguradoSeg?:boolean    //si/no
+    isRemolqueFullSeg?:boolean //si/no
+    idTipoContenedorUnoSeg?:number | null
+    numContenedorUnoSeg?:string
+    idTamanoContenedorUnoSeg?:number | null
+    nomTamanoContenedorUno?:string 
+    idSumaAseguradaContenedorUnoSeg?:number
+    sumaAseguradaContenedorUnoSeg?:number
+    idTipoContenedorDosSeg?:number | null
+    numContenedorDosSeg?:string
+    idTamanoContenedorDosSeg?:number | null
+    nomTamanoContenedorDos?:string
+    idSumaAseguradaContenedorDosSeg?:number
+    sumaAseguradaContenedorDosSeg?:number
     observacionSeg?:string
     idClienteSeg?:number | null  //Este
     nomCliente?:string
@@ -137,31 +112,27 @@ export interface tipoDataSeguro {
     calleDC?:string
     numExteriorDC?:string
     numInteriorDC?:string
-    idCoberturaMercanciaSeg?:number | null
-    nomCoberturaMercancia?:string
-    idCoberturaContenedorSeg?:number | null
-    nomCoberturaContenedor?:string
-    idDeducibleMercanciaSeg?:number | null
-    nomDeducibleMercancia?:string
-    idDeducibleContenedorSeg?:number | null
-    nomDeducibleContenedor?:string
-    idCertificadoSeg?:number
-    certificadoUnoCS?:string
-    fechaAltaCS?:string
-    idEstatusCS?:number
-    idAseguradoSeg?:number
-    nomAsegurado?:string
-    idTipoSolicitudSeg?:number
+    subtotalProveedorSeg?:number
+    ivaTotalProveedorSeg?:number
+    totalProveedorSeg?:number
+    cuotaAsignadaClienteSeg?:number
+    isCuotaMinimaSeg?:boolean
+    ivaAsignadoSeg?:number
+    subtotalClienteSeg?:number 
+    ivaTotalClienteSeg?:number
+    totalClienteSeg?:number
+    idSeguroSafelinkSeg?:number
+    numOperacionSafelinkSeg?:string
+    numSeguridadSafelinkSeg?:string
+    fechaCertificadoSeg?:string
+    idCotizacionSeg?:number
+    idFacturaSeg?:number
+    serieLocalF?:string
+    folioLocalF?:string
     idUsuarioSeg?:number
     nomUsuario?:string
-    idCotizacionSeg?:number
     fechaAltaSeg?:string
     idEstatusSeg?:number
-    idFacturaSeg?:number
-    idSeguroSafeLinkSeg?:number
-    numOperacionSafeLinkSeg?:string
-    numSeguridadSafeLinkSeg?:string
-    fechaCertificadoSeg?:string
-    fijarSeg?:number
+    isFijoSeg?:boolean
     acciones?:any
 }

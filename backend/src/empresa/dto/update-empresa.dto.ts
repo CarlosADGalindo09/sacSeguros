@@ -84,7 +84,4 @@ export class UpdateEmpresaDto {
 
     @IsNotEmpty()
     serieE!:number
-
-    @IsNotEmpty()
-    folioE!:number
 }

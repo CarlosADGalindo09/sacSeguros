@@ -2,89 +2,136 @@ import  { create } from 'zustand';
 import {tipoDataTraslado} from '../type/type-traslado'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
-
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type TrasladoStore = {
     traslados: tipoDataTraslado[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getTraslado:() => Promise<void>;
-    addTraslado: (nomTraslado: string) => Promise<void>;
-    updateTraslado:(id:number,nomTraslado: string) => Promise<void>;
-    deleteTraslado:(id:number) => Promise<void>;
-    clearAlert: ()=>void
+    addTraslado: (nomTraslado: string) => Promise<boolean>;
+    updateTraslado:(id:number,nomTraslado: string) => Promise<boolean>;
+    deleteTraslado:(id:number) => Promise<boolean>;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useTrasladoStore=create<TrasladoStore>((set)=>({
+export const useTrasladoStore=create<TrasladoStore>((set,get)=>({
     traslados:[],
-    loading:false,
-    error:null,
-    alert:null,
     getTraslado:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataTraslado[]>(`${host.secret}/traslados`,{withCredentials:true});
+
             set({
                 traslados:response.data,
-                loading:false
+            });
+
+            useHomeStore.setState({
+                loading:false,
             });
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addTraslado: async(nomTraslado)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addTraslado={nomTraslado:nomTraslado?.trim()};
+
             const response = await axios.post<tipoDataTraslado>(`${host.secret}/traslados`,addTraslado,{withCredentials:true});
-            set((state)=>({
-                //traslados:[...state.traslados,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getTraslado();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateTraslado: async(id,nomTraslado)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateTraslado={nomTraslado:nomTraslado?.trim()};
+
             const response = await axios.patch<tipoDataTraslado>(`${host.secret}/traslados/${id}`,updateTraslado,{withCredentials:true});
-            set((state)=>({
-                //traslados:state.traslados.map((traslado)=>(traslado.idTraslado===id ? response.data:traslado)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+            
+            await get().getTraslado();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteTraslado: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/traslados/${id}`,{withCredentials:true});
-            set((state)=>({
-                //traslados:state.traslados.filter((traslado)=>(traslado.idTraslado!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+            
+            await get().getTraslado();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null})
 }))

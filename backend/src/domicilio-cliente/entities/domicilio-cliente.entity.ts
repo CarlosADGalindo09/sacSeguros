@@ -36,6 +36,6 @@ export class DomicilioCliente {
     @Column({type:'int'})
     diasVencimientoDC:number;
 
-    @Column()
-    defaultDC:boolean;
+    @Column({type:'boolean'})
+    isDefaultDC:boolean;
 }

@@ -14,8 +14,4 @@ export class UsoCfdiService {
     return this.usoCfdiRepository.find();
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} usoCfdi`;
-  }
-
 }

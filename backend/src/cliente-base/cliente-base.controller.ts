@@ -20,10 +20,10 @@ export class ClienteBaseController {
     return this.clienteBaseService.findAll();
   }
 
-  @Get(':id')
+  /* @Get(':id')
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.clienteBaseService.findOne(id);
-  }
+  } */
 
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() updateClienteBaseDto: UpdateClienteBaseDto,@Req() req) {

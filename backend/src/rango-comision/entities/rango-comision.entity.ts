@@ -9,7 +9,7 @@ export class RangoComision {
     idComisionRC?: number;
 
     @Column({type:'int'})
-    idTipoSeguroRC: number;
+    idTipoSeguroRC!: number;
     
     @Column({ type: "float"})
     vendidoUnoRC?:number;
@@ -20,8 +20,8 @@ export class RangoComision {
     @Column({ type: "float"})
     comisionRangoRC?:number;
 
-    @Column()
-    porcentajeRangoRC?:boolean;
+    @Column({ type: "boolean"})
+    isPorcentajeRangoRC?:boolean;
 
     @Column({type:'int'})
     idUsuarioRC?:number;

@@ -9,17 +9,14 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconInfoCircleFilled,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useComisionStore } from "./context";
@@ -27,6 +24,10 @@ import {tipoDataComision} from './type/type-comision'
 import FormComision from "./components/form-comision";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import { useHomeStore } from "../../home/context";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasComisiones = createColumnHelper<tipoDataComision>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -44,7 +45,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {comisiones,getComisionEditar,loading,error,alert,getComision,deleteComision,clearAlert}=useComisionStore();
+  const {comisiones,getComisionEditar,getComision,deleteComision}=useComisionStore();
+
+  const { loading } = useHomeStore();
+
   const [editingComision,setEditingComision]=useState<tipoDataComision | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [comisionToDelete,setComisionToDelete]=useState<number | null>(null);
@@ -77,7 +81,7 @@ function page() {
       cell: (info) => (
         <p className="text-darklink dark:text-bodytext text-sm">
           {
-            info.row.original.porcentajeContenedorSecoC
+            info.row.original.isPorcentajeContenedorSecoC
               ? `${info.getValue()}%`
               : formatearComoPesos(Number(info.getValue()))
           } 
@@ -89,7 +93,7 @@ function page() {
       cell: (info) => (
         <p className="text-darklink dark:text-bodytext text-sm">
           {
-            info.row.original.porcentajeContenedorRefrigeradoC
+            info.row.original.isPorcentajeContenedorRefrigeradoC
               ? `${info.getValue()}%`
               : formatearComoPesos(Number(info.getValue()))
           }
@@ -101,7 +105,7 @@ function page() {
       cell: (info) => (
         <p className="text-darklink dark:text-bodytext text-sm">
           {
-            info.row.original.porcentajeContenedorIsotanqueC
+            info.row.original.isPorcentajeContenedorIsotanqueC
               ? `${info.getValue()}%`
               : formatearComoPesos(Number(info.getValue()))
           }
@@ -245,15 +249,7 @@ function page() {
   useEffect(()=>{
       /* CARGAMOS LA LISTA DE REGISTROS */
       getComision();
-  
-      /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-      if(alert){
-        const timer=setTimeout(() => {
-        clearAlert();
-      }, 3000);
-      return ()=> clearTimeout(timer);
-      }
-    },[getComision,alert,clearAlert]);
+    },[]);
 
   return (
     <>
@@ -423,7 +419,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} size={'7xl'} onClose={closeModal} onClick={(e) => e.stopPropagation()}>
-          <Modal.Header className="pb-0">{editingComision ? 'Editar un esquema de comisión' : 'Agregar un esquema de comisión'}</Modal.Header>
+          <ModalHeader 
+            icon="solar:explicit-outline"
+            title={editingComision ? 'Editar un esquema de comisión' : 'Agregar un esquema de comisión'}
+            description="Administra la información de las comisiones." 
+          />
           <Modal.Body>
             <FormComision comisionToEdit={editingComision} onClose={closeModal} />
           </Modal.Body>
@@ -455,24 +455,13 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+      
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Res, HttpException, HttpStatus, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Res, HttpException, HttpStatus, UseGuards, Req } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterAuthDto } from './dto/register-auth.dto';
 import { LoginAuthDto } from './dto/login-auth.dto';
@@ -27,8 +27,15 @@ export class AuthController {
       maxAge:1000*60*60*24,//24 HORAS
       path: '/',
     });
-
     return usuario;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getMe(@Req() req) {
+    const { userId }=req.user;
+    const user = await this.authService.getMe(userId);
+    return user
   }
 
   @UseGuards(JwtAuthGuard)

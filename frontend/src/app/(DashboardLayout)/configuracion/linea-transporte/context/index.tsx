@@ -2,90 +2,136 @@ import  { create } from 'zustand';
 import {tipoDataLineaTransporte} from '../type/type-linea-transporte'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
-
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type LineaTransporteStore = {
     lineasTransporte: tipoDataLineaTransporte[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getLineaTransporte:() => Promise<void>;
-    addLineaTransporte: (nomLineaTransporte: string) => Promise<void>;
-    updateLineaTransporte:(id:number,nomLineaTransporte: string) => Promise<void>;
-    deleteLineaTransporte:(id:number) => Promise<void>;
-    clearAlert: ()=>void
+    addLineaTransporte: (nomLineaTransporte: string) => Promise<boolean>;
+    updateLineaTransporte:(id:number,nomLineaTransporte: string) => Promise<boolean>;
+    deleteLineaTransporte:(id:number) => Promise<boolean>;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useLineaTransporteStore=create<LineaTransporteStore>((set)=>({
+export const useLineaTransporteStore=create<LineaTransporteStore>((set,get)=>({
     lineasTransporte:[],
-    loading:false,
-    error:null,
-    alert:null,
     getLineaTransporte:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataLineaTransporte[]>(`${host.secret}/linea-transporte`,{withCredentials:true});
+
             set({
                 lineasTransporte:response.data,
-                loading:false
+            });
+
+            useHomeStore.setState({
+                loading:false,
             });
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addLineaTransporte: async(nomLineaTransporte)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addLineaTransporte={nomLineaTransporte:nomLineaTransporte?.trim()};
+
             const response = await axios.post<tipoDataLineaTransporte>(`${host.secret}/linea-transporte`,addLineaTransporte,{withCredentials:true});
-            set((state)=>({
-                //lineasTransporte:[...state.lineasTransporte,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getLineaTransporte();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateLineaTransporte: async(id,nomLineaTransporte)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateLineaTransporte={nomLineaTransporte:nomLineaTransporte?.trim()};
+
             const response = await axios.patch<tipoDataLineaTransporte>(`${host.secret}/linea-transporte/${id}`,updateLineaTransporte,{withCredentials:true});
-            set((state)=>({
-                //lineasTransporte:state.lineasTransporte.map((lineaTransporte)=>(lineaTransporte.idLineaTransporte===id ? response.data:lineaTransporte)),
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            await get().getLineaTransporte();
+
+            return false;
         } catch (error:any) {
-            //console.log(error)
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteLineaTransporte: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/linea-transporte/${id}`,{withCredentials:true});
-            set((state)=>({
-                //lineasTransporte:state.lineasTransporte.filter((lineaTransporte)=>(lineaTransporte.idLineaTransporte!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            await get().getLineaTransporte();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null})
 }))

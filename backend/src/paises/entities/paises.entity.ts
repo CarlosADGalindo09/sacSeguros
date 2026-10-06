@@ -10,7 +10,4 @@ export class Paises {
 
     @Column({type: "varchar", length: 205})
     nomPais:string
-
-    @Column({type: 'int'})
-    excluidoProveedorUno: number;
 }

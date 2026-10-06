@@ -4,32 +4,33 @@ import { UpdateComisionistasDto } from './dto/update-comisionistas.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Comisionistas } from './entities/comisionistas.entity';
 import { Repository } from 'typeorm';
-import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
-import { RegisterBitacoraComisionistasDto } from './dto/register-bitacora-comisionistas.dto';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Injectable()
 export class ComisionistasService {
 
-  constructor(@InjectRepository(Comisionistas) private comisionistaRepository:Repository<Comisionistas>,
-        @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
+  constructor(
+    @InjectRepository(Comisionistas) private comisionistaRepository:Repository<Comisionistas>,
+    private readonly bitacoraService: BitacoraService,
+  ){}
 
   async create(comisionista: CreateComisionistasDto,idUsuarioReq:number) {
     const newComisionista= this.comisionistaRepository.create(comisionista);
-        const comisionistaSave=await this.comisionistaRepository.save(newComisionista);
-    
-        if(!comisionistaSave){
-          throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-        }
-    
-        const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'COMISIONISTAS',idAccionB:1,idRegistroB:comisionistaSave.idComisionista}
-        return this.registerBitacora(bitacora);
+    const comisionistaSave=await this.comisionistaRepository.save(newComisionista);
+
+    if(!comisionistaSave){
+      throw new HttpException('Error al registrar al comisionista', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    }
+
+    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'COMISIONISTAS',idAccionB:1,idRegistroB:comisionistaSave.idComisionista}
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   findAll() {
     return this.comisionistaRepository.query('SELECT * FROM comisionistas WHERE idEstatusC=1');
   }
 
-  async findOne(id: number) {
+  /* async findOne(id: number) {
     const comisionistaFound=await this.comisionistaRepository.findOne({
       where:{
         idComisionista:id,
@@ -42,7 +43,7 @@ export class ComisionistasService {
     }
 
     return comisionistaFound;
-  }
+  } */
 
   async update(id: number, comisionista: UpdateComisionistasDto,idUsuarioReq:number) {
     const comisionistaFound=await this.comisionistaRepository.findOne({
@@ -60,11 +61,11 @@ export class ComisionistasService {
     const comisionistaSave= await this.comisionistaRepository.save(comisionistaUpdate);
 
     if(!comisionistaSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al actualizar el comisionista', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'COMISIONISTAS',idAccionB:2,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   async remove(id: number,idUsuarioReq:number) {
@@ -82,16 +83,11 @@ export class ComisionistasService {
     const comisionistaSave= await this.comisionistaRepository.query(`UPDATE comisionistas SET idEstatusC=0 WHERE idComisionista=${id}`);
 
     if(!comisionistaSave){
-      throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al eliminar el comisionista', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'COMISIONISTAS',idAccionB:5,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
-  //REGISTRAR EN BITACORA
-  registerBitacora(bitacora:RegisterBitacoraComisionistasDto){
-    const newBitacora= this.bitacoraRepository.create(bitacora);
-    return this.bitacoraRepository.save(newBitacora);
-  }
 }

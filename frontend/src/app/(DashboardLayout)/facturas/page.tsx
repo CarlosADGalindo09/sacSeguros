@@ -9,31 +9,29 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal, Tabs, Textarea, TextInput } from "flowbite-react";
+import { Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import { Input } from '@headlessui/react'
 import { useFacturaStore } from "./context";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { redirect, usePathname } from "next/navigation";
-import { tipoDataCertificadoSeguro } from "@/app/(DashboardLayout)/types/certificado-seguro/type-certificado-seguro";
 import { tipoDataFactura } from "./type/type-factura";
-import { formatearComoPesos, formatToDate, formatToDateMysql, formatToDateTime, formatToTime } from "@/app/api/globalFetcher";
-//import FormCertificadoMercancia from "../../components/form-certificado-mercancia";
-//import DialogoModal from '../../../../components/modal-information/modal-information';
+import { formatearComoPesos, formatToDateMysql, formatToDateTime } from "@/app/api/globalFetcher";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useSessionStore } from "@/app/auth/context";
 import FormFactura from "./components/form-factura";
 import TableFactura from "./components/table-factura";
 import TableSolicitudes from "./components/table-solicitudes";
+import { useHomeStore } from "../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import FormMotivoCancelacion from "./components/form-motivo-cancelacion";
+import FormComplementoPago from "./components/form-complemento-pago";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasFacturas = createColumnHelper<tipoDataFactura>();
 
 const colorMap: Record<string, string> = {
@@ -64,15 +62,17 @@ const diasTranscurridos = (
 };
 
 function page() {
-  const {facturas,getFactura,descargarFacturaPdf,descargarFacturaXml,fijarFactura,sendFacturasProcesar,deleteSolicitudFactura,cancelFactura,procesarComplementosPago,listaFacturasSolicitudes,alert,clearAlert,loading}=useFacturaStore();
-  //const [editingSeguro,setEditingSeguro]=useState<Omit<tipoDataFactura,'acciones'> | null>(null);
+  const {facturas,getFactura,getMisFactura,descargarFacturaPdf,descargarFacturaXml,fijarFactura,sendFacturasProcesar,deleteSolicitudFactura,listaFacturasSolicitudes}=useFacturaStore();
+
+  const { loading } = useHomeStore();
+  
+  const {user}=useSessionStore();
+
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
+  const [isMotivoCancelarModalOpen,setIsMotivoCancelarModalOpen]=useState(false);
+  const [isComplementoPagoModalOpen,setIsComplementoPagoModalOpen]=useState(false);
   const [tipoPregunta,setTipoPregunta]=useState(1);
   const [facturaToDelete,setFacturaToDelete]=useState<number | null>(null);
-  //const [isModalOpenSeleccion,setIsModalOpenSeleccion]=useState(false);
-  //const [isModalOpenContenedor,setIsModalOpenContenedor]=useState(false);
-  //const [openVistaRepContenedor, setOpenVistaRepContenedor] = useState(false)
-  //const [seguroDetalle,setSeguroDetalle]=useState<tipoDataFactura | null>(null);
   const [isFacturarModalOpen,setIsFacturarModalOpen]=useState(false);
   const [isListaFacturaModalOpen,setIsListaFacturaModalOpen]=useState(false);
   const [tipoListaFactura,setTipoListaFactura]=useState(0);
@@ -85,8 +85,6 @@ function page() {
           nomCliente:'',
           fechaAltaF:'',
       }); 
-  const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [idClienteFactura,setIdClienteFactura]=useState<number | null>(null);
@@ -122,7 +120,7 @@ function page() {
   };
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
-  const columns = [
+  const columns = useMemo(() => [
     columnasFacturas.accessor("folioLocalF", {
       cell: (info) => (
         <div className={`flex gap-2 min-w-[100px]`}>
@@ -171,11 +169,27 @@ function page() {
       ),
       header: () => <div className="min-w-[100px] text-[11px]">Total</div>,
     }),
+    columnasFacturas.accessor("restaF", {
+      cell: (info) => (
+        <div className={`text-center min-w-[100px]`}>
+          {
+            info.getValue()===0
+              ? <h6 className="text-[11px]">Pagada</h6>
+              :<>
+                <h6 className="text-[11px]">{formatearComoPesos(info.getValue())}</h6>
+                <p className="text-[11px]">{formatearComoPesos(info.row.original.abonadoF)}</p>
+              </>
+          }
+            
+        </div>
+      ),
+      header: () => <div className="min-w-[100px] text-[11px]">Total</div>,
+    }),
     columnasFacturas.accessor("nomClienteBase", {
       cell: (info) => (
         <div className={` min-w-[150px]`}>
             <h6 className="text-[11px]">{info.getValue()}</h6>
-            <p className="text-[11px]">{formatToDateTime(info.row.original.fechaAltaF)}</p>
+            <p className="text-[11px]">{formatToDateTime(info.row.original.fechaFacturaF)}</p>
         </div>
       ),
       header: () => <div className="min-w-[150px] text-[11px]">Cliente base</div>,
@@ -222,14 +236,14 @@ function page() {
                 {/* BOTON FIJAR SOLICITUD */}
                 <button
                     onClick={() =>{fijarFactura(info.getValue())}}
-                    className={info.row.original.fijarF==1 ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
+                    className={info.row.original.isFijoF ? "text-red-500 mr-2" : "hover:text-red-500 mr-2"} 
                     title="Fijar factura"
                 >
                     <Icon icon='ic:sharp-push-pin' className="text-base me-1" width={22} />
                 </button>
 
                 {
-                  userNew.idPerfilU!=3
+                  user!.idPerfilU!=3
                     ? <>
                       {/* BOTON SELECCIONAR */}
                       <button
@@ -271,7 +285,7 @@ function page() {
                     <Icon icon='mdi:file-pdf' className="text-base me-1" width={22} />
                 </button>
                 {
-                  userNew.idPerfilU!=3
+                  user!.idPerfilU!=3
                     ? <>
                       {/* BOTON FACTURAR */}
                       <button 
@@ -292,8 +306,10 @@ function page() {
                       <button
                         onClick={
                           info.row.original.idEstatusF==3 && info.row.original.metodoPagoF=='PPD'
-                            ? () =>openDeleteModal(info.getValue(),5)//HACER EL PROCESO
-                            : () =>openDeleteModal(info.getValue(),info.row.original.idEstatusF==1 ? 1 : 2)
+                            ? () =>openDeleteModal(info.getValue(),3)//HACER EL PROCESO
+                            : info.row.original.idEstatusF==1
+                              ? () =>openDeleteModal(info.getValue(),1)
+                              : () =>openMotivoCancelacionModal(info.getValue())
                           }
                         className="hover:text-error"
                         title={info.row.original.idEstatusF==1 ? 'Eliminar solicitud' : 'Cancelar factura'}
@@ -320,7 +336,7 @@ function page() {
       ),
       header: () => <div className={'w-[230px] text-[11px] text-center'}>Acciones</div>,
     }),
-  ]; 
+  ], [user]);
 
     //FILTROS PARA BUSCAR DATOS EN TABLA
     const filteredData = useMemo(() => {
@@ -408,14 +424,6 @@ function page() {
         }
     };
 
-    /* CONFIRMAMOS CANCELAR LA FACTURA */
-    const confirmCancel = async () => {
-        if (facturaToDelete !== null) {
-        await cancelFactura(facturaToDelete);
-        closeDeleteModal();
-        }
-    };
-
     /* CONFIRMAMOS ENVIAR LA SOLICITUD A FACTURAR*/
     const confirmProcessFactura = async () => {
         if (selectedIds.length>0) {
@@ -427,16 +435,28 @@ function page() {
         }
     };
 
-    /* CONFIRMAMOS CREAR COMPLEMENTO DE PAGO*/
-    const confirmProcessComplementoPago = async () => {
-        if (selectedIds.length>0) {
-          await procesarComplementosPago(selectedIds);
-          setSelectedIds([])
-          setIdClienteFactura(null)
-          setMetodoPagoFac(null)
-          closeDeleteModal();
-        }
+    /* ABRIMOS LA VENTANA MODAL MOTIVO DE CANCELACION */
+    const openMotivoCancelacionModal = (id: number) => {
+        setFacturaToDelete(id);
+        setIsMotivoCancelarModalOpen(true);
     };
+
+    /* CERRAMOS LA VENTANA MODAL MOTIVO DE CANCELACION */
+    const closeMotivoCancelacionModal = () => {
+        setIsMotivoCancelarModalOpen(false);
+        setFacturaToDelete(null);
+    }; 
+
+    /* ABRIMOS LA VENTANA MODAL MOTIVO DE CANCELACION */
+    const openComplementoPagoModal = () => {
+        setIsComplementoPagoModalOpen(true);
+    };
+
+    /* CERRAMOS LA VENTANA MODAL MOTIVO DE CANCELACION */
+    const closeComplementoPagoModal = () => {
+        setIsComplementoPagoModalOpen(false);
+        setSelectedIds([])
+    }; 
 
     /* ABRIMOS LA VENTANA MODAL DE FACTURAR */
     const openModalListaFactura = async (idFactura: number) => {
@@ -453,16 +473,15 @@ function page() {
     };
 
     useEffect(() => {
-        //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
-        getFactura();
+      if (!user) return;
 
-        if(alert){
-        const timer=setTimeout(() => {
-            clearAlert();
-        }, 3000);
-        return ()=> clearTimeout(timer);
-        }
-    }, [alert, clearAlert]);
+        //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
+        user.idPerfilU===1
+         ? getFactura()
+         : getMisFactura(Number(user.idUsuario));
+    }, [user]);
+
+    if (!user) return null;
 
   return (
     <>
@@ -682,7 +701,7 @@ function page() {
 
       <button
           className={ selectedIds.length > 0 ? 'fixed bottom-6 end-6 z-50 h-14 w-14 bg-[rgb(0,88,151)] hover:bg-[rgb(0,70,120)] rounded-full shadow-lg border border-white/10 text-white flex items-center justify-center' : 'hidden'}
-          onClick={metodoPagoFac=='PUE' ? () =>openDeleteModal(0,3) : () =>openDeleteModal(0,4)}
+          onClick={metodoPagoFac=='PUE' ? () =>openDeleteModal(0,2) : () =>openComplementoPagoModal()}
       >
           <Icon
               icon="ic:baseline-fact-check"
@@ -702,15 +721,11 @@ function page() {
 
       {/* MODAL VISTA DE LISTA DE FACTURAS O SOLICITUDES*/}
       <Modal show={isListaFacturaModalOpen} size={'5xl'} onClose={closeModalListaFactura} >
-        <Modal.Header className="pb-0">
-          <div className="grid grid-cols-12 gap-6">
-            <div className="md:col-span-4 col-span-12">
-              {tipoListaFactura==1 ? 'Lista de solicitudes' : 'Lista de facturas'} 
-            </div>
-            <div className="md:col-span-1 col-span-12">
-            </div>
-          </div>
-        </Modal.Header>
+        <ModalHeader 
+          icon="solar:clipboard-list-linear"
+          title={tipoListaFactura==1 ? 'Lista de solicitudes' : 'Lista de facturas'}
+          description={tipoListaFactura==1 ? 'Visualizacion de la lista de certificados.' : 'Visualización de la lista de facturas.'}
+        />
         <Modal.Body>
           {
             tipoListaFactura==1
@@ -722,27 +737,47 @@ function page() {
 
       {/* MODAL PARA GENERAR FACTURA*/}
       <Modal show={isFacturarModalOpen} size={'4xl'} onClose={closeModalFacturar} >
-        <Modal.Header className="pb-0">
-          <div className="grid grid-cols-12 gap-6">
-            <div className="md:col-span-4 col-span-12">
-              Generar factura
-            </div>
-            <div className="md:col-span-1 col-span-12">
-            </div>
-          </div>
-        </Modal.Header>
+        <ModalHeader 
+          icon="solar:documents-outline"
+          title='Generar factura'
+          description="Genera la factura para la solicitud." 
+        />
         <Modal.Body>
           <FormFactura idFactura={idFactura} onCloseFactura={closeModalFacturar} />
         </Modal.Body>
       </Modal>
 
+      {/* MODAL PARA CANCELAR FACTURA*/}
+      <Modal show={isMotivoCancelarModalOpen} size={'xl'} onClose={closeMotivoCancelacionModal} >
+        <ModalHeader 
+          icon="ic:outline-cancel"
+          title='Motivo de cancelación'
+          description="Selecciona el motivo por el cual se cancelará la factura." 
+        />
+        <Modal.Body>
+          <FormMotivoCancelacion idFactura={facturaToDelete} onCloseMotivoCancelacion={closeMotivoCancelacionModal} />
+        </Modal.Body>
+      </Modal>
+
+      {/* MODAL PARA  GENERAR COMPLEMENTO DE PAGO*/}
+      <Modal show={isComplementoPagoModalOpen} size={'5xl'} onClose={closeComplementoPagoModal} >
+        <ModalHeader 
+          icon="solar:documents-outline"
+          title='Complemento de pago'
+          description="Asigna montos de abono a las facturas pendientes de pago." 
+        />
+        <Modal.Body>
+          <FormComplementoPago idFacturas={selectedIds} onCloseComplementoPago={closeComplementoPagoModal} />
+        </Modal.Body>
+      </Modal>
+
       {/* MODAL PARA CONFIRMACION DE ELIMINAR REGISTRO */}
       <Modal
-      show={isDeleteModalOpen}
-      size="md"
-      onClose={closeDeleteModal}
-      popup
-      className="rounded-t-md"
+        show={isDeleteModalOpen}
+        size="md"
+        onClose={closeDeleteModal}
+        popup
+        className="rounded-t-md"
       >
       <Modal.Header />
         <Modal.Body>
@@ -751,17 +786,15 @@ function page() {
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
                 {tipoPregunta===1
                   ? '¿Estás seguro que deseas eliminar la solicitud?'
-                  : tipoPregunta===2
-                    ? '¿Estás seguro que deseas cancelar la factura?'
-                    : tipoPregunta===3 && metodoPagoFac=='PUE'
-                      ? '¿Estás seguro que deseas procesar las facturas?'
-                      : tipoPregunta===4
-                        ? '¿Estás seguro que deseas generar el complemento de pago?'
-                        : 'Para cancelar esta factura primero tiene que cancelar el complemento de pago'
+                  : tipoPregunta===2 && metodoPagoFac=='PUE'
+                    ? '¿Estás seguro que deseas procesar las facturas?'
+                    : tipoPregunta===3
+                      ? 'Para cancelar esta factura primero tiene que cancelar el complemento de pago'
+                      : null
                 }
             </h3>
             
-            {/* {
+            {/* { //SE QUEDA PARA SI EN UN FUTURO SE NECESITA ENVIAR LAS FACTURAS POR CORREO
               tipoPregunta==2
                 ? <>
                   <div className="md:col-span-6 col-span-12 pb-3">
@@ -784,22 +817,14 @@ function page() {
                   ? <Button color="failure" onClick={confirmDelete} disabled={loading}>
                       Si, eliminar
                   </Button>
-                  : tipoPregunta===2
-                    ? <Button color="failure" onClick={confirmCancel} disabled={loading}>
-                        Si, cancelar
-                    </Button>
-                    : tipoPregunta===3 && metodoPagoFac=='PUE'
-                      ? <Button color="success" onClick={confirmProcessFactura} disabled={loading}>
+                  : tipoPregunta===2 && metodoPagoFac=='PUE'
+                    ? <Button color="success" onClick={confirmProcessFactura} disabled={loading}>
                           Si, procesar
                       </Button>
-                      : tipoPregunta===4
-                        ? <Button color="success" onClick={confirmProcessComplementoPago} disabled={loading}>
-                          Si, procesar
-                        </Button>
-                        : null
+                    : null
                 }
                 {
-                  tipoPregunta===5
+                  tipoPregunta===3
                     ? <Button color="gray" onClick={closeDeleteModal}>
                       Cerrar
                     </Button>
@@ -812,24 +837,10 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+                              
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
       {/* MODAL LOADING */}
       <LoadingModal loading={loading} />
     </>

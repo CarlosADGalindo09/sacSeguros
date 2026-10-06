@@ -6,6 +6,7 @@ import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from './jwt.constants';
 import { JwtStrategy } from './jwt.strategy';
+import { ThrowErrorService } from 'src/utils/throw-error.service';
 
 @Module({
   imports:[TypeOrmModule.forFeature([Usuarios]),
@@ -15,6 +16,6 @@ import { JwtStrategy } from './jwt.strategy';
     })
   ],
   controllers: [AuthController],
-  providers: [AuthService,JwtStrategy],
+  providers: [AuthService,JwtStrategy,ThrowErrorService],
 })
 export class AuthModule {}

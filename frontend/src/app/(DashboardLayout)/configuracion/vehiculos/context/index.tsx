@@ -2,89 +2,137 @@ import  { create } from 'zustand';
 import {tipoDataTipoVehiculo} from '../type/type-vehiculo'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
-
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type VehiculoStore = {
     vehiculos: tipoDataTipoVehiculo[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getVehiculo:() => Promise<void>;
-    addVehiculo: (nomVehiculo: string) => Promise<void>;
-    updateVehiculo:(id:number,nomVehiculo: string) => Promise<void>;
-    deleteVehiculo:(id:number) => Promise<void>;
-    clearAlert: ()=>void
+    addVehiculo: (nomVehiculo: string) => Promise<boolean>;
+    updateVehiculo:(id:number,nomVehiculo: string) => Promise<boolean>;
+    deleteVehiculo:(id:number) => Promise<boolean>;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useVehiculoStore=create<VehiculoStore>((set)=>({
+export const useVehiculoStore=create<VehiculoStore>((set,get)=>({
     vehiculos:[],
-    loading:false,
-    error:null,
-    alert:null,
     getVehiculo:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataTipoVehiculo[]>(`${host.secret}/vehiculos`,{withCredentials:true});
+
             set({
                 vehiculos:response.data,
-                loading:false
+            });
+
+            useHomeStore.setState({
+                loading:false,
             });
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addVehiculo: async(nomVehiculo)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addVehiculo={nomVehiculo:nomVehiculo?.trim()};
+
             const response = await axios.post<tipoDataTipoVehiculo>(`${host.secret}/vehiculos`,addVehiculo,{withCredentials:true});
-            set((state)=>({
-                //vehiculos:[...state.vehiculos,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getVehiculo();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateVehiculo: async(id,nomVehiculo)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateVehiculo={nomVehiculo:nomVehiculo?.trim()};
+
             const response = await axios.patch<tipoDataTipoVehiculo>(`${host.secret}/vehiculos/${id}`,updateVehiculo,{withCredentials:true});
-            set((state)=>({
-                //vehiculos:state.vehiculos.map((vehiculo)=>(vehiculo.idVehiculo===id ? response.data:vehiculo)),
+            
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            await get().getVehiculo();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteVehiculo: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/vehiculos/${id}`,{withCredentials:true});
-            set((state)=>({
-                //vehiculos:state.vehiculos.filter((vehiculo)=>(vehiculo.idVehiculo!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            await get().getVehiculo();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null})
 }))

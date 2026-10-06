@@ -1,7 +1,7 @@
 'use client'
 import React from 'react';
 import Image from "next/image";
-import LogoIcon from '/public/images/logos/logoSacIconoLogin02.png'
+import LogoIcon from '/public/images/logos/logoSacAuth.png'
 import Link from 'next/link';
 const Logo = () => {
   return (

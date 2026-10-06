@@ -14,9 +14,4 @@ export class UsoCfdiController {
     return this.usoCfdiService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.usoCfdiService.findOne(id);
-  }
-
 }

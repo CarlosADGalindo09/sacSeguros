@@ -5,7 +5,8 @@ import { AuthGuard } from '@nestjs/passport';
 export class JwtAuthGuard extends AuthGuard('jwt') {
     handleRequest(err, user, info, context) {
         const request = context.switchToHttp().getRequest();
-        const token = request.cookies['tokenCookieUser'];
+        //const token = request.cookies['tokenCookieUser'];
+        const token = request.cookies?.tokenCookieUser;
 
         if (!token) {
         throw new UnauthorizedException('No se proporcionó token');

@@ -9,24 +9,20 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useClienteStore } from "../context";
 import { tipoDataComisionistaCliente } from "../type/type-cliente"; 
 import FormComisionistaCliente from "../components/form-comisionista-cliente-c";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { Omit } from "lodash";
 import { usePathname } from "next/navigation";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasComisionistaClientes = createColumnHelper<tipoDataComisionistaCliente>();
 
 
@@ -34,7 +30,9 @@ function page() {
   const pathName = usePathname();
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
-  const {comisionistasClientes,loading,alert,getComisionistaC,deleteComisionistaC}=useClienteStore();
+
+  const {comisionistasClientes,getComisionistaC,deleteComisionistaC}=useClienteStore();
+  
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [comisionistaToDelete,setComisionistaToDelete]=useState<number | null>(null);
   const [isModalOpenComisionista,setIsModalOpenComisionista]=useState(false);
@@ -139,7 +137,7 @@ function page() {
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
     getComisionistaC(idNum);
-  },[alert]);
+  },[]);
 
   return (
     <>
@@ -308,7 +306,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR CLIENTE */}
       <Modal show={isModalOpenComisionista} onClose={closeModalComisionista} >
-        <Modal.Header className="pb-0">Agregar un comisionista</Modal.Header>
+        <ModalHeader 
+          icon="solar:users-group-rounded-outline"
+          title='Agregar un comisionista'
+          description="Administra la información de los comisionistas." 
+        />
         <Modal.Body>
           <FormComisionistaCliente onClose={closeModalComisionista} />
         </Modal.Body>

@@ -9,28 +9,30 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useAseguradoStore } from "./context";
-import {tipoDataAsegurado} from './type/type-asegurado'
+import { tipoDataAsegurado } from './type/type-asegurado'
 import FormAsegurado from "./components/form-asegurado";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "../../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasAsegurados = createColumnHelper<tipoDataAsegurado>();
 
-const defaultOptions:{ [key: number]: string } = {
-   0: "NO",
-   1: "SI"
+const defaultOptions: { [key: number]: string } = {
+  0: "NO",
+  1: "SI"
 };
 
 const statusColorMapping: { [key: number]: string } = {
@@ -41,15 +43,18 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {asegurados,loading,error,alert,getAsegurado,deleteAsegurado,clearAlert}=useAseguradoStore();
-  const [editingAsegurado,setEditingAsegurado]=useState<Omit<tipoDataAsegurado,'acciones'> | null>(null);
-  const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
-  const [aseguradoToDelete,setAseguradoToDelete]=useState<number | null>(null);
-  const [isModalOpen,setIsModalOpen]=useState(false);
+  const { asegurados, getAsegurado, deleteAsegurado } = useAseguradoStore();
+
+  const { loading } = useHomeStore();
+
+  const [editingAsegurado, setEditingAsegurado] = useState<Omit<tipoDataAsegurado, 'acciones'> | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [aseguradoToDelete, setAseguradoToDelete] = useState<number | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
-          nomAsegurado: '',
-      }); 
+    nomAsegurado: '',
+  });
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = [
@@ -61,22 +66,22 @@ function page() {
       ),
       header: () => <span>Asegurado</span>,
     }),
-    columnasAsegurados.accessor("defaultA", {
+    columnasAsegurados.accessor("isDefaultA", {
       cell: (info) => (
         <Badge
           color={`light${statusColorMapping[Number(info.getValue())]}`}
           className="capitalize"
         >
-          {`${defaultOptions[Number(info.getValue())]}`} 
+          {`${defaultOptions[Number(info.getValue())]}`}
         </Badge>
       ),
       header: () => <span>Default</span>,
     }),
     columnasAsegurados.accessor("idAsegurado", {
-      cell: (info:any) => (
+      cell: (info: any) => (
         <>
           <button
-            onClick={()=>{
+            onClick={() => {
               openEditModal(info.getValue());
             }}
             className="hover:text-primary mr-2"
@@ -85,7 +90,7 @@ function page() {
             <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
           </button>
           <button
-            onClick={() =>openDeleteModal(info.getValue())}
+            onClick={() => openDeleteModal(info.getValue())}
             className="hover:text-error"
             title="Eliminar"
           >
@@ -95,21 +100,21 @@ function page() {
       ),
       header: () => <span>Acciones</span>,
     }),
-  ]; 
+  ];
 
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {
-      return asegurados.filter(item => {
-          return Object.keys(filters).every(key => {
-              const filterValue = filters[key].toLowerCase();
-              return (item[key as keyof tipoDataAsegurado]?.toLowerCase().includes(filterValue)) || false;
-          });
+    return asegurados.filter(item => {
+      return Object.keys(filters).every(key => {
+        const filterValue = filters[key].toLowerCase();
+        return (item[key as keyof tipoDataAsegurado]?.toLowerCase().includes(filterValue)) || false;
       });
-  }, [asegurados, filters]); 
+    });
+  }, [asegurados, filters]);
 
   /* DEFINIMOS DATOS DE LA TABLA */
   const table = useReactTable({
-    data:filteredData,
+    data: filteredData,
     columns,
     filterFns: {},
     state: {
@@ -155,14 +160,14 @@ function page() {
   };
 
   /* CERRAMOS LA VENTANA MODAL DE UPDATE */
-  const openEditModal = (id:any) => {
-    const aseguradoEdit:any=asegurados.find((asegurado)=>(asegurado.idAsegurado===id));
+  const openEditModal = (id: any) => {
+    const aseguradoEdit: any = asegurados.find((asegurado) => (asegurado.idAsegurado === id));
     setEditingAsegurado(aseguradoEdit)
     setIsModalOpen(true);
   };
 
   /* CERRAMOS LA VENTANA MODAL DE ADD/UPDATE */
-  const closeModal=()=>{
+  const closeModal = () => {
     setIsModalOpen(false);
     setEditingAsegurado(null);
   }
@@ -187,41 +192,34 @@ function page() {
     }
   };
 
-  useEffect(()=>{
+  useEffect(() => {
     /* CARGAMOS LA LISTA DE REGISTROS */
     getAsegurado();
 
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+  }, []);
 
   return (
     <>
       {/* CUERPO DE PAGINA */}
       <TitleIconCard title="Asegurados" onDownload={handleDownload}>
         <div className="border rounded-md border-ld overflow-hidden">
-            <div className="p-4">
-                {/* Filtering Inputs */}
-                <div className="flex sm:flex-row flex-col gap-6   mb-4">
-                    <div className="w-full">
-                        <input
-                            id="nomAsegurado"
-                            type="text"
-                            name="nomAsegurado"
-                            placeholder="Buscar por el nombre"
-                            value={filters.nomAsegurado}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomAsegurado: e.target.value }))}
-                            className="form-control-input"
+          <div className="p-4">
+            {/* Filtering Inputs */}
+            <div className="flex sm:flex-row flex-col gap-6   mb-4">
+              <div className="w-full">
+                <input
+                  id="nomAsegurado"
+                  type="text"
+                  name="nomAsegurado"
+                  placeholder="Buscar por el nombre"
+                  value={filters.nomAsegurado}
+                  onChange={(e) => setFilters(prev => ({ ...prev, nomAsegurado: e.target.value }))}
+                  className="form-control-input"
 
-                        />
-                    </div>
-                </div>
+                />
+              </div>
             </div>
+          </div>
           <div className="overflow-x-auto">
             <table className="min-w-full">
               <thead>
@@ -235,9 +233,9 @@ function page() {
                         {header.isPlaceholder
                           ? null
                           : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
                       </th>
                     ))}
                   </tr>
@@ -269,7 +267,7 @@ function page() {
               </h1>
             </div>
             <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-             
+
               <div className="sm:flex items-center gap-2">
                 <div className="flex ">
                   <h2 className="text-gray-700 pe-1">Pagina</h2>
@@ -356,7 +354,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingAsegurado ? 'Editar un asegurado' : 'Agregar un asegurado'}</Modal.Header>
+        <ModalHeader 
+          icon="solar:buildings-2-outline"
+          title={editingAsegurado ? 'Editar un asegurado' : 'Agregar un asegurado'}
+          description="Administra la información del asegurado." 
+        />
         <Modal.Body>
           <FormAsegurado aseguradoToEdit={editingAsegurado} onClose={closeModal} />
         </Modal.Body>
@@ -364,48 +366,37 @@ function page() {
 
       {/* MODAL PARA CONFIRMACION DE ELIMINAR REGISTRO */}
       <Modal
-      show={isDeleteModalOpen}
-      size="md"
-      onClose={closeDeleteModal}
-      popup
-      className="rounded-t-md"
+        show={isDeleteModalOpen}
+        size="md"
+        onClose={closeDeleteModal}
+        popup
+        className="rounded-t-md"
       >
-      <Modal.Header />
+        <Modal.Header />
         <Modal.Body>
-            <div className="text-center">
+          <div className="text-center">
             <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
-                ¿Estás seguro que deseas eliminar el registro?
+              ¿Estás seguro que deseas eliminar el registro?
             </h3>
             <div className="flex justify-center gap-4">
-                <Button color="failure" onClick={confirmDelete}>
+              <Button color="failure" onClick={confirmDelete}>
                 Si, eliminar
-                </Button>
-                <Button color="gray" onClick={closeDeleteModal}>
+              </Button>
+              <Button color="gray" onClick={closeDeleteModal}>
                 No, cancelar
-                </Button>
-            </div> 
+              </Button>
             </div>
-        </Modal.Body>   
+          </div>
+        </Modal.Body>
       </Modal>
 
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

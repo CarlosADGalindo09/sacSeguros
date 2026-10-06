@@ -14,13 +14,4 @@ export class CodigoPostalService {
     return this.codigoPostalRepository.query(`SELECT * FROM codigo_postal`);
   }
 
-  async findOne(id: number) {
-    const codigoPostalFound= await this.codigoPostalRepository.query(`SELECT * FROM codigo_postal WHERE idCodigoPostal=${id}`);
-
-    if(!codigoPostalFound){
-      throw new HttpException('El codigo postal no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    return codigoPostalFound;
-  }
 }

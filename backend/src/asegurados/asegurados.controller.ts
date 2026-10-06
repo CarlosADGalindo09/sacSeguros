@@ -20,11 +20,6 @@ export class AseguradosController {
     return this.aseguradosService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.aseguradosService.findOne(id);
-  }
-
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() asegurado: UpdateAseguradosDto,@Req() req) {
     const { userId }=req.user;

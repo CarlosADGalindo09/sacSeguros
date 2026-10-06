@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsEmail, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator";
+import { IsBoolean, IsEmail, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator";
 
 export class CreateUsuariosDto {
 
@@ -25,15 +25,6 @@ export class CreateUsuariosDto {
     @IsNotEmpty()
     @IsNumber()
     idPerfilU!:number
-
-    @IsOptional()
-    btnCargaSafeLinkU!:number
-
-    @IsOptional()
-    btnCargaDeducibleSafeLinkU!:number
-
-    @IsOptional()
-    btnContenedorSafeLinkU!:number
 
     @IsNotEmpty()
     @IsNumber()

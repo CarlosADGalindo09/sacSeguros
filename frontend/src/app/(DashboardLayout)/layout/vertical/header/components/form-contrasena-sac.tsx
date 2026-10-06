@@ -10,6 +10,7 @@ import {
 import { useContrasenasStore } from "../context"; 
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useSessionStore } from "@/app/auth/context";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface ContrasenaSacFormProp{
   onClose:()=>void;
@@ -27,7 +28,6 @@ const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
     const {updateContrasenaSac}=useContrasenasStore();
     const [errorMessages, setErrorMessages] = useState(errorMessage);
     const {user}=useSessionStore();
-    const userNew=JSON.parse(user);
 
     const handleChangeContrasena = (valor:string) => {
         // Reemplaza todos los espacios en blanco (\s) de forma global (g)
@@ -38,6 +38,8 @@ const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
+
+    if (!user) return;
 
     const errorMessage: ErrorMessage = {
       passwordUErr: "",
@@ -57,11 +59,13 @@ const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
 
       setErrorMessages(errorMessage);
 
-    await updateContrasenaSac(userNew.idUsuario,passwordU);
+    await updateContrasenaSac(user.idUsuario,passwordU);
       onClose();
 
     }
   };
+
+  if (!user) return null;
 
   return (
     <>
@@ -86,17 +90,14 @@ const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
 
           </div>
             
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> Modificar contraseña
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            {/* =========================================================
+              NOTA Y FOOTER
+          ========================================================= */}
+          <ModalFooterActions
+              onClose={onClose}
+              isEdit={!!false}
+              createText="Actualizar"
+          />
         </form>
         </div>
     </>

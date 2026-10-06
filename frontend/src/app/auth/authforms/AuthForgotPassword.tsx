@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { useForgotPassStore } from "../context/forgotPassIndex";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { redirect } from "next/navigation";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
 
 interface ErrorMessage {
     emailPassErr: string;
@@ -16,7 +17,7 @@ const errorMessage: ErrorMessage = {
 
 const AuthForgotPassword = () => {
   const [emailPass,setEmailPass]=useState('')
-  const {forgotPassword,alert,clearAlert,email}=useForgotPassStore()
+  const {forgotPassword,alert,clearAlert,loading}=useForgotPassStore()
   const [errorMessages, setErrorMessages] = useState(errorMessage)
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
@@ -96,6 +97,9 @@ const AuthForgotPassword = () => {
           <span className="ms-2 font-medium">{alert.message}</span>
         </Alert>
       )}
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
     </>
   );
 };

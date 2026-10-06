@@ -9,16 +9,14 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useDistribuidorStore } from "./context";
@@ -26,6 +24,11 @@ import {tipoDataDistribuidor} from './type/type-distribuidor'
 import FormDistribuidor from "./components/form-distribuidor";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import { useHomeStore } from "../../home/context";
+import ModalHeader from "@/app/components/modal-header/modal-header";
+import { formatearComoPesos } from "@/app/api/globalFetcher";
 const columnasDistribuidor = createColumnHelper<tipoDataDistribuidor>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -43,7 +46,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {distribuidores,loading,error,alert,getDistribuidor,deleteDistribuidor,clearAlert}=useDistribuidorStore();
+  const {distribuidores,getDistribuidor,deleteDistribuidor}=useDistribuidorStore();
+
+  const { loading } = useHomeStore();
+
   const [editingDistribuidor,setEditingDistribuidor]=useState<Omit<tipoDataDistribuidor,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [distribuidorToDelete,setDistribuidorToDelete]=useState<number | null>(null);
@@ -63,23 +69,21 @@ function page() {
       ),
       header: () => <span>Distribuidor</span>,
     }),
-    columnasDistribuidor.accessor("cuotaBasicaNormalD", {
+    columnasDistribuidor.accessor("cuotaAsignadaD", {
       cell: (info:any) => (
         <div className="truncate line-clamp-2 max-w-56">
-            <p className="text-sm ">Cuota básica: {info.row.original.cuotaBasicaNormalD}</p>
-            <p className="text-sm ">Costo minimo básica: {info.row.original.costoMinimoBasicaD}</p>
+            <p className="text-sm ">{info.getValue()}</p>
         </div>
       ),
-      header: () => <span>Cuota básica</span>,
+      header: () => <span>Cuota asignada</span>,
     }),
-    columnasDistribuidor.accessor("cuotaTodoRiesgoNormalD", {
+    columnasDistribuidor.accessor("costoMinimoSafelinkD", {
       cell: (info:any) => (
         <div className="truncate line-clamp-2 max-w-56">
-            <p className="text-sm ">Cuota todo riesgo: {info.row.original.cuotaTodoRiesgoNormalD}</p>
-            <p className="text-sm ">Costo minimo todo riesgo: {info.row.original.costoMinimoTodoRiesgoD}</p>
+            <p className="text-sm ">{formatearComoPesos(info.getValue())}</p>
         </div>
       ),
-      header: () => <span>Todo riesgo</span>,
+      header: () => <span>Costo minimo</span>,
     }),
     columnasDistribuidor.accessor("idEstatusD", {
       cell: (info:any) => (
@@ -145,33 +149,6 @@ function page() {
     debugColumns: false, */
   });
 
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  const handleDownload = () => {
-    const headers = ["Distribuidor","Cuota basica normal","Cuota todo riesgo normal","Costo minimo basica","Costo minimo todo riesgos"];
-    const rows = distribuidores.map((item) => [
-      item.nomDistribuidor,
-      item.cuotaBasicaNormalD,
-      item.cuotaTodoRiesgoNormalD,
-      item.costoMinimoBasicaD,
-      item.costoMinimoTodoRiesgoD,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-distribuidores.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   /* CERRAMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
     setEditingDistribuidor(null);
@@ -214,20 +191,12 @@ function page() {
   useEffect(()=>{
     /* CARGAMOS LA LISTA DE REGISTROS */
     getDistribuidor();
-
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[getDistribuidor,alert,clearAlert]);
+  },[]);
 
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      <TitleIconCard title="Distribuidores" onDownload={handleDownload}>
+      <TitleIconCard title="Distribuidores" >
         <div className="border rounded-md border-ld overflow-hidden">
             <div className="p-4">
                 {/* Filtering Inputs */}
@@ -379,8 +348,12 @@ function page() {
       </Button>
 
       {/* MODAL PARA AGREGAR O EDITAR */}
-      <Modal show={isModalOpen} size="4xl" onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingDistribuidor ? 'Editar un distribuidor' : 'Agregar un distribuidor'}</Modal.Header>
+      <Modal show={isModalOpen} size="3xl" onClose={closeModal} >
+        <ModalHeader 
+          icon="solar:users-group-rounded-outline"
+          title={editingDistribuidor ? 'Editar un distribuidor' : 'Agregar un distribuidor'}
+          description="Administra la información de los distribuidores." 
+        />
         <Modal.Body>
           <FormDistribuidor distribuidorToEdit={editingDistribuidor} onClose={closeModal} />
         </Modal.Body>
@@ -412,24 +385,13 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+                  
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

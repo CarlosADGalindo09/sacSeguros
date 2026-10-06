@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsOptional } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsOptional, IsBoolean } from 'class-validator';
 
 export class UpdateUsuariosDto {
     @IsOptional()
@@ -26,13 +26,4 @@ export class UpdateUsuariosDto {
 
     @IsOptional() 
     contrasenaSafeLinkU?:string;
-
-    @IsOptional()
-    btnCargaSafeLinkU!:number
-
-    @IsOptional()
-    btnCargaDeducibleSafeLinkU!:number
-
-    @IsOptional()
-    btnContenedorSafeLinkU!:number
 }

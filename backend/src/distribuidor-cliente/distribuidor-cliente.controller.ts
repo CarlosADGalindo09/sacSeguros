@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req } from '@nestjs/common';
 import { DistribuidorClienteService } from './distribuidor-cliente.service';
 import { CreateDistribuidorClienteDto } from './dto/create-distribuidor-cliente.dto';
 import { UpdateDistribuidorClienteDto } from './dto/update-distribuidor-cliente.dto';

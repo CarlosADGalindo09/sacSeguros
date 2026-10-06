@@ -2,47 +2,33 @@ import  { create } from 'zustand';
 import {tipoDataComision,tipoDataRangoComision} from '../type/type-comision'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
-import { tipoDataMoneda } from '../../monedas/type/type-moneda';
 
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type ComisionStore = {
     comisiones: tipoDataComision[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getComisionEditar:(formSeguro: Omit<tipoDataComision,'acciones'> | null) => Promise<void>;
     comisionEditar: tipoDataComision | null;
     getComision:() => Promise<void>;
-    addComision: (formComision: Omit<tipoDataComision,'acciones'>) => Promise<void>;
-    updateComision:(id:number,formComision: Omit<tipoDataComision,'acciones'>) => Promise<void>;
-    deleteComision:(id:number) => Promise<void>;
-    clearAlert: ()=>void
+    addComision: (formComision: Omit<tipoDataComision,'acciones'>) => Promise<boolean>;
+    updateComision:(id:number,formComision: Omit<tipoDataComision,'acciones'>) => Promise<boolean>;
+    deleteComision:(id:number) => Promise<boolean>;
+
     //EXTRAS
     getRangoComision:(id:number | undefined)=> Promise<void>;
     getRangoComisionAdd:()=> Promise<void>;
-    addRangoComision: (formRangoComision: Omit<tipoDataRangoComision,'acciones'>) => Promise<void>;
-    addRangoComisionEdit: (formRangoComision: Omit<tipoDataRangoComision,'acciones'>,idComision:number) => Promise<void>;
-    updateRangoComision:(id:number,formRangoComision: Omit<tipoDataRangoComision,'acciones'>) => Promise<void>;
-    deleteRangoComision:(id:number) => Promise<void>;
+    addRangoComision: (formRangoComision: Omit<tipoDataRangoComision,'acciones'>) => Promise<boolean>;
+    addRangoComisionEdit: (formRangoComision: Omit<tipoDataRangoComision,'acciones'>,idComision:number) => Promise<boolean>;
+    updateRangoComision:(id:number,formRangoComision: Omit<tipoDataRangoComision,'acciones'>) => Promise<boolean>;
+    deleteRangoComision:(id:number) => Promise<boolean>;
     rangoComision:tipoDataRangoComision[];
-    addMonedaAdicional: (formMoneda: Omit<tipoDataMoneda,'acciones'>) => Promise<void>;
-    getMonedas:()=> Promise<void>;
-    monedas:tipoDataMoneda[];
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useComisionStore=create<ComisionStore>((set)=>({
+export const useComisionStore=create<ComisionStore>((set,get)=>({
     comisiones:[],
-    loading:false,
-    error:null,
-    alert:null,
     getComisionEditar:async(formComision)=>{
         set({
             comisionEditar:formComision
@@ -50,110 +36,201 @@ export const useComisionStore=create<ComisionStore>((set)=>({
     },
     comisionEditar:null,
     getComision:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataComision[]>(`${host.secret}/comisiones`,{withCredentials:true});
+
             set({
                 comisiones:response.data,
-                loading:false
             });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addComision: async(formComision)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addComision={
                 nomComisionC:formComision.nomComisionC?.trim(),
                 idMonedaC:formComision.idMonedaC,
                 comisionContenedorSecoC:formComision.comisionContenedorSecoC,
-                porcentajeContenedorSecoC:formComision.porcentajeContenedorSecoC,
+                isPorcentajeContenedorSecoC:Boolean(formComision.isPorcentajeContenedorSecoC),
                 comisionContenedorRefrigeradoC:formComision.comisionContenedorRefrigeradoC,
-                porcentajeContenedorRefrigeradoC:formComision.porcentajeContenedorRefrigeradoC,
+                isPorcentajeContenedorRefrigeradoC:Boolean(formComision.isPorcentajeContenedorRefrigeradoC),
                 comisionContenedorIsotanqueC:formComision.comisionContenedorIsotanqueC,
-                porcentajeContenedorIsotanqueC:formComision.porcentajeContenedorIsotanqueC,
+                isPorcentajeContenedorIsotanqueC:Boolean(formComision.isPorcentajeContenedorIsotanqueC),
             };
+
             const response = await axios.post<tipoDataComision>(`${host.secret}/comisiones`,addComision,{withCredentials:true});
-            set((state)=>({
-                //comisiones:[...state.comisiones,response.data],
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getComision()
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateComision: async(id,formComision)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateComision={
                 nomComisionC:formComision.nomComisionC?.trim(),
                 idMonedaC:formComision.idMonedaC,
                 comisionContenedorSecoC:formComision.comisionContenedorSecoC,
-                porcentajeContenedorSecoC:formComision.porcentajeContenedorSecoC,
+                isPorcentajeContenedorSecoC:Boolean(formComision.isPorcentajeContenedorSecoC),
                 comisionContenedorRefrigeradoC:formComision.comisionContenedorRefrigeradoC,
-                porcentajeContenedorRefrigeradoC:formComision.porcentajeContenedorRefrigeradoC,
+                isPorcentajeContenedorRefrigeradoC:Boolean(formComision.isPorcentajeContenedorRefrigeradoC),
                 comisionContenedorIsotanqueC:formComision.comisionContenedorIsotanqueC,
-                porcentajeContenedorIsotanqueC:formComision.porcentajeContenedorIsotanqueC,
+                isPorcentajeContenedorIsotanqueC:Boolean(formComision.isPorcentajeContenedorIsotanqueC),
             };
+
             const response = await axios.patch<tipoDataComision>(`${host.secret}/comisiones/${id}`,updateComision,{withCredentials:true});
-            set((state)=>({
-                //comisiones:state.comisiones.map((comision)=>(comision.idComision===id ? response.data:comision)),
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            await get().getComision()
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteComision: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/comisiones/${id}`,{withCredentials:true});
-            set((state)=>({
-                //comisiones:state.comisiones.filter((comision)=>(comision.idComision!==id)),
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            await get().getComision();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null}),
+
     //EXTRAS
     getRangoComision:async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataRangoComision[]>(`${host.secret}/rango-comision/${id}`,{withCredentials:true});
+
             set({
                 rangoComision:response.data,
-                loading:false
             });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     getRangoComisionAdd:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataRangoComision[]>(`${host.secret}/rango-comision`,{withCredentials:true});
+
             set({
                 rangoComision:response.data,
-                loading:false
+            });
+
+            useHomeStore.setState({
+                loading:false,
             });
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addRangoComision: async(formRangoComision)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addRangoComision={
                 idComisionRC:0,
@@ -161,22 +238,36 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 vendidoUnoRC:formRangoComision.vendidoUnoRC,
                 vendidoDosRC:formRangoComision.vendidoDosRC,
                 comisionRangoRC:formRangoComision.comisionRangoRC,
-                porcentajeRangoRC:formRangoComision.porcentajeRangoRC,
+                isPorcentajeRangoRC:Boolean(formRangoComision.isPorcentajeRangoRC),
                 idUsuarioRC:0,
             };
+
             const response = await axios.post<tipoDataRangoComision>(`${host.secret}/rango-comision`,addRangoComision,{withCredentials:true});
-            set((state)=>({
-                rangoComision:[...state.rangoComision,response.data],
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     addRangoComisionEdit: async(formRangoComision,idComision:number)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addRangoComision={
                 idComisionRC:idComision,
@@ -184,87 +275,92 @@ export const useComisionStore=create<ComisionStore>((set)=>({
                 vendidoUnoRC:formRangoComision.vendidoUnoRC,
                 vendidoDosRC:formRangoComision.vendidoDosRC,
                 comisionRangoRC:formRangoComision.comisionRangoRC,
-                porcentajeRangoRC:formRangoComision.porcentajeRangoRC,
+                isPorcentajeRangoRC:Boolean(formRangoComision.isPorcentajeRangoRC),
                 idUsuarioRC:0,
             };
+
             const response = await axios.post<tipoDataRangoComision>(`${host.secret}/rango-comision/update`,addRangoComision,{withCredentials:true});
-            set((state)=>({
-                //rangoComision:[...state.rangoComision,response.data],
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateRangoComision: async(id,formRangoComision)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateRangoComision={
                 idTipoSeguroRC:formRangoComision.idTipoSeguroRC,
                 vendidoUnoRC:formRangoComision.vendidoUnoRC,
                 vendidoDosRC:formRangoComision.vendidoDosRC,
                 comisionRangoRC:formRangoComision.comisionRangoRC,
-                porcentajeRangoRC:formRangoComision.porcentajeRangoRC,
+                isPorcentajeRangoRC:Boolean(formRangoComision.isPorcentajeRangoRC),
             };
+
             const response = await axios.patch<tipoDataRangoComision>(`${host.secret}/rango-comision/${id}`,updateRangoComision,{withCredentials:true});
             
-            set((state)=>({
-                //rangoComision:state.rangoComision.map((rangoComision)=>(rangoComision.idRangoComision===id ? response.data:rangoComision)),
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteRangoComision: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/rango-comision/${id}`,{withCredentials:true});
-            set((state)=>({
-                //rangoComision:state.rangoComision.filter((comision)=>(comision.idRangoComision!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     rangoComision:[],
-    addMonedaAdicional: async(formMoneda)=>{
-        set({loading:true,error:null});
-        try {
-            const addMoneda={
-                nomMoneda:formMoneda.nomMoneda?.trim(),
-                codigoM:formMoneda.codigoM?.trim()
-            };
-            const response = await axios.post<tipoDataMoneda>(`${host.secret}/monedas`,addMoneda,{withCredentials:true});
-            set((state)=>({
-                /* monedas:[...state.monedas,response.data], */
-                loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
-        } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    getMonedas:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataMoneda[]>(`${host.secret}/monedas`,{withCredentials:true});
-            set({
-                monedas:response.data,
-                loading:false
-            });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    monedas:[],
 }))

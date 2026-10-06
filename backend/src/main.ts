@@ -1,22 +1,28 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import * as cookieParser from 'cookie-parser'
-import * as express from 'express'
-import { join } from 'path';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
+import * as cookieParser from 'cookie-parser'
+import helmet from 'helmet';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  //HEADERS DE SEGURIDAD
+  app.use(helmet());
+
+  //LEER COOKIES
   app.use(cookieParser());
 
+  //CORS PARA EL FRONTEND WEB
   app.enableCors({
     origin:process.env.HOST_FRONTEND,
     credentials:true,
     exposedHeaders: ['Content-Disposition'],
   });
 
+  //VALIDACIONES GLOBALES
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

@@ -14,9 +14,4 @@ export class BuquesController {
     return this.buquesService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.buquesService.findOne(+id);
-  }
-
 }

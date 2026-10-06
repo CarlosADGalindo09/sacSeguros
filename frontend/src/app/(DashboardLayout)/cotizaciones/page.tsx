@@ -2,8 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import CardBox from "@/app/components/shared/CardBox";
 import { Icon } from '@iconify/react/dist/iconify.js';
-import { Alert, Badge, Button, Checkbox, Modal, Table, TextInput, Tooltip } from 'flowbite-react';
-import Link from 'next/link';
+import { Badge, Button, Modal, TextInput } from 'flowbite-react';
 import {
   createColumnHelper,
   flexRender,
@@ -14,12 +13,15 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { tipoDataCotizacion } from './type/type-cotizacion';
-import { formatearComoPesos, formatToDate, formatToDateTime } from '@/app/api/globalFetcher';
+import { formatearComoPesos, formatToDate } from '@/app/api/globalFetcher';
 import { useCotizacionStore } from './context';
 import { useSessionStore } from '@/app/auth/context';
 import { IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight, IconInfoCircle, IconPlus } from '@tabler/icons-react';
 import FormCotizacion from './components/form-cotizacion';
 import LoadingModal from '@/app/components/modal-loading/modal-loading';
+import { useHomeStore } from '../home/context';
+import GlobalAlert from '@/hooks/globalAlert';
+import ModalHeader from '@/app/components/modal-header/modal-header';
 const columnasCotizaciones = createColumnHelper<tipoDataCotizacion>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -38,7 +40,12 @@ const statusColorMapping: { [key: number]: string } = {
 
 
 function List() {
-    const {cotizaciones,loading,error,alert,getCotizacion,getMisCotizaciones,updateCotizacion,deleteCotizacion,clearAlert,sendMailCotizacion,downloadPdf}=useCotizacionStore();
+    const {cotizaciones,getCotizacion,getMisCotizaciones,deleteCotizacion,sendMailCotizacion,downloadPdf}=useCotizacionStore();
+
+    const { loading } = useHomeStore();
+    
+    const {user}=useSessionStore();
+
     const [editingCotizacion,setEditingCotizacion]=useState<tipoDataCotizacion | null>(null);
     const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
     const [cotizacionToDelete,setCotizacionToDelete]=useState<number | null>(null);
@@ -50,8 +57,6 @@ function List() {
     /* const [filters, setFilters] = useState<{ [key: string]: string }>({
         nomVehiculo: '',
     });  */
-    const {user}=useSessionStore();
-    const userNew=JSON.parse(user);
 
     /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
     const columns = [
@@ -273,19 +278,15 @@ function List() {
 
     useEffect(()=>{
 
+        if (!user) return;
+
         /* CARGAMOS LA LISTA DE REGISTROS */
-        userNew.idPerfilU===1
+        user.idPerfilU===1
          ? getCotizacion()
-         : getMisCotizaciones(Number(userNew.idUsuario))
-    
-        /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-        if(alert){
-          const timer=setTimeout(() => {
-          clearAlert();
-        }, 3000);
-        return ()=> clearTimeout(timer);
-        }
-      },[alert,clearAlert]);
+         : getMisCotizaciones(Number(user.idUsuario));
+    },[user]);
+
+    if (!user) return null;
 
     return (
         <>
@@ -505,7 +506,11 @@ function List() {
 
             {/* MODAL PARA AGREGAR O EDITAR */}
             <Modal show={isModalOpen} size={'4xl'} onClose={closeModal} >
-                <Modal.Header className="pb-0">{editingCotizacion ? `Editar la cotizacion con folio: ${editingCotizacion.folioCot}` : 'Crear una cotizacion'}</Modal.Header>
+                <ModalHeader 
+                    icon="solar:document-add-outline"
+                    title={editingCotizacion ? `Editar la cotizacion con folio: ${editingCotizacion.folioCot}` : 'Crear una cotizacion'}
+                    description="Administra la información de las cotizaciones." 
+                />
                 <Modal.Body>
                 <FormCotizacion cotizacionToEdit={editingCotizacion} onClose={closeModal} />
                 </Modal.Body>
@@ -546,24 +551,10 @@ function List() {
                     </div>
                 </Modal.Body>   
             </Modal>
-
+                        
             {/* ALERTAS DE ACCION */}
-            {alert && (
-                <Alert
-                color={alert.type}
-                rounded
-                className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-                icon={() => (
-                    <Icon
-                    icon={alert.icon}
-                    className="text-green"
-                    height={25}
-                    />
-                )}
-                >
-                <span className="ms-2 font-medium">{alert.message}</span>
-                </Alert>
-            )}
+            <GlobalAlert />
+    
             {/* MODAL LOADING */}
             <LoadingModal loading={loading} />
         </>

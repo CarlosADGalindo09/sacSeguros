@@ -14,8 +14,4 @@ export class ProcesoService {
     return this.procesoRepository.findOneBy({idProceso:1});
   }
 
-  update(id: number, updateProcesoDto: UpdateProcesoDto) {
-    return `This action updates a #${id} proceso`;
-  }
-
 }

@@ -1,7 +1,7 @@
-import { IsOptional } from "class-validator";
+import { IsBoolean, IsOptional } from "class-validator";
 
 export class UpdateFacturasDto {
     
-    @IsOptional()
-    fijarSeg!:number
+    @IsBoolean()
+    isFijoF!:boolean
 }

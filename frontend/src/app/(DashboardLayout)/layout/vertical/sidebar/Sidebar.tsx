@@ -10,9 +10,8 @@ import FullLogo from "../../shared/logo/FullLogo";
 import { Icon } from "@iconify/react";
 import { usePathname } from "next/navigation";
 import { CustomizerContext } from "@/app/context/CustomizerContext";
-//NEW
 import { useSessionStore } from "@/app/auth/context";
-import { redirect } from "next/navigation";
+import Logo from "/public/images/logos/logoSacIconoLogin.png";
 
 export interface ChildItem {
   id?: number | string;
@@ -28,6 +27,7 @@ export interface MenuItem {
 }
 
 import { uniqueId } from "lodash";
+import Image from "next/image";
 
 const rol:{ [key: number]: any } = {
   1: [
@@ -49,7 +49,7 @@ const rol:{ [key: number]: any } = {
         {
           name: "Seguros",
           id: uniqueId(),
-          icon: "solar:document-add-bold",
+          icon: "solar:shield-check-bold",
           url: "/seguros",
         },
         {
@@ -263,7 +263,7 @@ const rol:{ [key: number]: any } = {
         {
           name: "Seguros",
           id: uniqueId(),
-          icon: "solar:document-add-bold",
+          icon: "solar:shield-check-bold",
           url: "/seguros",
         },
         /* {
@@ -435,7 +435,7 @@ const rol:{ [key: number]: any } = {
         {
           name: "Seguros",
           id: uniqueId(),
-          icon: "solar:document-add-bold",
+          icon: "solar:shield-check-bold",
           url: "/seguros",
         },
         {
@@ -479,7 +479,7 @@ const rol:{ [key: number]: any } = {
         {
           name: "Seguros",
           id: uniqueId(),
-          icon: "solar:document-add-bold",
+          icon: "solar:shield-check-bold",
           url: "/seguros",
         },
         /* {
@@ -684,22 +684,32 @@ const rol:{ [key: number]: any } = {
 
 
 const SidebarLayout = () => {
-  const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
 
-  if(!userNew){
-    redirect('/auth/login');
-  } 
-
-  const SidebarContent: MenuItem[] = rol[userNew.idPerfilU]; 
+  const { user } = useSessionStore();
 
   const { selectedIconId, setSelectedIconId } =
     useContext(CustomizerContext) || {};
-  const selectedContent = SidebarContent.find(
-    (data:any) => data.id === selectedIconId
-  );
 
   const pathname = usePathname();
+
+  // Calculamos el contenido del menú (puede ser undefined mientras no hay user)
+  const SidebarContent: MenuItem[] | undefined = user
+    ? rol[user.idPerfilU]
+    : undefined;
+
+  useEffect(() => {
+    if (!SidebarContent || !setSelectedIconId) return;
+
+    const result = findActiveUrl(SidebarContent, pathname);
+    if (result) {
+      setSelectedIconId(result);
+    }
+  }, [pathname, setSelectedIconId, SidebarContent]);
+
+  // Ahora sí puedes hacer el early return
+  if (!user || !SidebarContent) {
+    return null;
+  }
 
   function findActiveUrl(narray: any, targetUrl: any) {
     for (const item of narray) {
@@ -721,14 +731,6 @@ const SidebarLayout = () => {
     return null; // URL not found
   }
 
-  useEffect(() => {
-
-    const result = findActiveUrl(SidebarContent, pathname);
-    if (result) {
-      setSelectedIconId(result);
-    }
-  }, [pathname, setSelectedIconId]);
-
   return (
     <>
       <div className="xl:block hidden">
@@ -738,7 +740,35 @@ const SidebarLayout = () => {
             aria-label="Sidebar with multi-level dropdown example"
           >
             <div className="mb-7 px-4 brand-logo">
-              <FullLogo />
+              {/* <FullLogo /> */}
+              <div className="flex w-[250px] h-[70px] items-center">
+    
+                <div className="w-[52px] h-[70px] flex items-center justify-center">
+                    <Image
+                        src={Logo}
+                        alt="SAC"
+                        className="w-[52px] h-[52px] object-contain"
+                    />
+                </div>
+
+                <div className="w-[5px] h-[70px]"></div>
+
+                <div className="w-[193px] h-[70px] flex flex-col justify-center">
+    
+                <div className="text-2xl font-bold leading-none tracking-wide text-center">
+                    <span className="text-[rgb(0,88,151)]">S</span>
+                    <span className="text-[rgb(246,169,26)]">A</span>
+                    <span className="text-[rgb(0,88,151)]">C</span>
+                </div>
+
+                <div className="text-xs text-gray-500 mt-1 text-center">
+                    seguros y asesorías 
+                </div>
+
+              </div>
+            </div>
+
+              
             </div>
 
             <SimpleBar className="h-[calc(100vh_-_85px)]">
@@ -746,26 +776,45 @@ const SidebarLayout = () => {
                 <Sidebar.ItemGroup className="sidebar-nav">
                   {SidebarContent.map((item, index) => (
                     <React.Fragment key={index}>
-                      <h5 className="text-link font-semibold text-sm caption">
-                        <span className="hide-menu">{item.heading}</span>
-                      </h5>
+
+                      {/* Encabezado de sección */}
+                      <div className="mt-5 mb-2 px-3 first:mt-2">
+                        <div className="flex items-center gap-2">
+
+                          {/* Línea/acento */}
+                          <span className="h-4 w-1 rounded-full bg-primary shrink-0 hide-menu" />
+
+                          <h5 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 hide-menu">
+                            {item.heading}
+                          </h5>
+
+                        </div>
+                      </div>
+
+                      {/* Separador para menú colapsado */}
                       <Icon
                         icon="solar:menu-dots-bold"
-                        className="text-ld block mx-auto mt-6 leading-6 dark:text-opacity-60 hide-icon"
+                        className="text-gray-400 mx-auto my-4 leading-6 dark:text-gray-500 hide-icon"
                         height={18}
                       />
 
-                      {item.children?.map((child, index) => (
-                        <React.Fragment key={child.id && index}>
-                          {child.children ? (
-                            <div className="collpase-items">
-                              <NavCollapse item={child} />
-                            </div>
-                          ) : (
-                            <NavItems item={child} />
-                          )}
-                        </React.Fragment>
-                      ))}
+                      {/* Elementos del menú */}
+                      <div className="space-y-1">
+                        {item.children?.map((child, childIndex) => (
+                          <React.Fragment key={child.id ?? childIndex}>
+
+                            {child.children ? (
+                              <div className="collpase-items">
+                                <NavCollapse item={child} />
+                              </div>
+                            ) : (
+                              <NavItems item={child} />
+                            )}
+
+                          </React.Fragment>
+                        ))}
+                      </div>
+
                     </React.Fragment>
                   ))}
                 </Sidebar.ItemGroup>

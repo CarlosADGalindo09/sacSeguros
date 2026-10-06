@@ -9,13 +9,8 @@ import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 export class PuertoAeropuertoController {
   constructor(private readonly puertoAeropuertoService: PuertoAeropuertoService) {}
 
-  @Get()
-  findAll() {
-    return this.puertoAeropuertoService.findAll();
-  }
-
   @Get(':id')
-  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.puertoAeropuertoService.findAllId(id);
+  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idTransporte: number) {
+    return this.puertoAeropuertoService.findAllId(idTransporte);
   }
 }

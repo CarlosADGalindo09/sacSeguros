@@ -13,8 +13,4 @@ export class ClaveProductoSatService {
   findAll() {
     return this.claveProductoSatRepository.find();
   }
-
-  findOne(id: number) {
-    return `This action returns a #${id} claveProductoSat`;
-  }
 }

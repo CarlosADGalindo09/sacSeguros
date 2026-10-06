@@ -4,13 +4,14 @@ import {
   Modal,
   Button,
   TextInput,
-  Label,
   Checkbox,
 } from "flowbite-react";
 import { useAseguradoStore } from "../context"; 
 import { tipoDataAsegurado } from "../type/type-asegurado";
 import { Omit } from "lodash";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface AseguradoFormProp{
   aseguradoToEdit?:Omit<tipoDataAsegurado,'acciones'> | null;
@@ -27,7 +28,7 @@ const errorMessage: ErrorMessage = {
 
 const FormAsegurado:React.FC<AseguradoFormProp> = ({onClose,aseguradoToEdit}) => {
   const [nomAsegurado,setNomAsegurado]=useState(aseguradoToEdit?.nomAsegurado || '')
-  const [defaultA,setDefaultA]=useState(aseguradoToEdit?.defaultA || false)
+  const [isDefaultA,setIsDefaultA]=useState(aseguradoToEdit?.isDefaultA || false)
   const {addAsegurado,updateAsegurado}=useAseguradoStore();
   const [errorMessages, setErrorMessages] = useState(errorMessage);
 
@@ -49,14 +50,17 @@ const FormAsegurado:React.FC<AseguradoFormProp> = ({onClose,aseguradoToEdit}) =>
 
       setErrorMessages(error);
 
-      const formAsegurado = {nomAsegurado,defaultA}
+      const formAsegurado = {nomAsegurado,isDefaultA}
+
+      let result = false;
 
       if(aseguradoToEdit?.idAsegurado){
-        await updateAsegurado(aseguradoToEdit.idAsegurado,formAsegurado);
+        result = await updateAsegurado(aseguradoToEdit.idAsegurado,formAsegurado);
       }else{
-        await addAsegurado(formAsegurado);
+        result = await addAsegurado(formAsegurado);
       }
-      onClose();
+      
+      if(result===false) onClose();
     }
     
   };
@@ -83,28 +87,27 @@ const FormAsegurado:React.FC<AseguradoFormProp> = ({onClose,aseguradoToEdit}) =>
             <div className="md:col-span-2 col-span-12">
                 <div className="flex items-center space-x-2 pt-9">
                     <Checkbox 
-                        id="defaultA" 
-                        onChange={(e)=>setDefaultA(e.target.checked)}
-                        checked={defaultA}
+                        id="isDefaultA" 
+                        onChange={(e)=>setIsDefaultA(e.target.checked)}
+                        checked={isDefaultA}
                     />
-                    <label htmlFor="defaultA" className="text-ld">
+                    <label htmlFor="isDefaultA" className="text-ld">
                     Default
                     </label>
                 </div>
             </div>
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> {aseguradoToEdit ? 'Actualizar' : 'Agregar'}
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!aseguradoToEdit}
+            />
         </form>
         </div>
+
+        <GlobalAlert />
     </>
   );
 };

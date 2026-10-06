@@ -683,18 +683,16 @@ const rol:{ [key: number]: any } = {
 
 const MobileSidebar = () => {
 
-  const {user}=useSessionStore();
-  const userNew=JSON.parse(user);
-
-  if(!userNew){
-    redirect('/auth/login');
-  } 
+  const { user } = useSessionStore();
   
-  const SidebarContent: MenuItem[] = rol[userNew.idPerfilU];
-  const { selectedIconId, setSelectedIconId } = useContext(CustomizerContext) || {};
-  /* const selectedContent = SidebarContent.find(
-    (data) => data.id === selectedIconId
-  ); */
+  const SidebarContent: MenuItem[] | undefined = user
+      ? rol[user.idPerfilU]
+      : undefined;
+
+  if (!user || !SidebarContent) {
+    return null;
+  }
+  
   return (
     <>
      <div className="flex">
@@ -702,8 +700,8 @@ const MobileSidebar = () => {
             className="fixed menu-sidebar pt-6 bg-white dark:bg-darkgray z-[10]"
             aria-label="Sidebar with multi-level dropdown example"
           >
-            <div className="mb-7 px-4 brand-logo">
-              <FullLogo />
+            <div className="mb-1 px-4 brand-logo">
+              <FullLogo /> 
             </div>
 
             <SimpleBar className="h-[calc(100vh_-_85px)]">
@@ -711,26 +709,45 @@ const MobileSidebar = () => {
                 <Sidebar.ItemGroup className="sidebar-nav">
                   {SidebarContent.map((item, index) => (
                     <React.Fragment key={index}>
-                      <h5 className="text-link font-semibold text-sm caption">
-                        <span className="hide-menu">{item.heading}</span>
-                      </h5>
+
+                      {/* Encabezado de sección */}
+                      <div className="mt-5 mb-2 px-3 first:mt-2">
+                        <div className="flex items-center gap-2">
+
+                          {/* Acento lateral */}
+                          <span className="h-4 w-1 rounded-full bg-primary shrink-0 hide-menu" />
+
+                          <h5 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 hide-menu">
+                            {item.heading}
+                          </h5>
+
+                        </div>
+                      </div>
+
+                      {/* Indicador cuando el menú está colapsado */}
                       <Icon
                         icon="solar:menu-dots-bold"
-                        className="text-ld block mx-auto mt-6 leading-6 dark:text-opacity-60 hide-icon"
+                        className="text-gray-400 mx-auto my-4 leading-6 dark:text-gray-500 hide-icon"
                         height={18}
                       />
 
-                      {item.children?.map((child, index) => (
-                        <React.Fragment key={child.id && index}>
-                          {child.children ? (
-                            <div className="collpase-items">
-                              <NavCollapse item={child} />
-                            </div>
-                          ) : (
-                            <NavItems item={child} />
-                          )}
-                        </React.Fragment>
-                      ))}
+                      {/* Elementos del menú */}
+                      <div className="space-y-1">
+                        {item.children?.map((child, childIndex) => (
+                          <React.Fragment key={child.id ?? childIndex}>
+
+                            {child.children ? (
+                              <div className="collpase-items">
+                                <NavCollapse item={child} />
+                              </div>
+                            ) : (
+                              <NavItems item={child} />
+                            )}
+
+                          </React.Fragment>
+                        ))}
+                      </div>
+
                     </React.Fragment>
                   ))}
                 </Sidebar.ItemGroup>

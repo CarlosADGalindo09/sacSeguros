@@ -26,28 +26,28 @@ export class ClientesController {
     return this.clientesService.findAllId(id);
   }
 
-  @Get('seguros/:id')
+  @Get('seguros/:id') //OBTENEMOS TODOS LOS CLIENTES DEL BENEFICIARIO SELECCIONADO CON EL CLIENTEBASE
   findAllIdSeguros(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.clientesService.findAllIdSeguros(id);
   }
 
-  @Get('detalles/:id')
+  @Get('detalles/:id')  //SE USA EN CLIENTES PARA ENTRAR A LOS DETALLES
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.clientesService.findOne(id);
   }
 
-  @Patch(':id')
+  @Patch(':id') //EDITAR
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() clientes: UpdateClientesDto,@Req() req) {
     const { userId }=req.user;
     return this.clientesService.update(id, clientes,userId);
   }
 
-  @Get('bloqueo/:id')
+  @Get('bloqueo/:id') //EN CLIENTES SE BLOQUEA PARA QUE NO SE PUEDA HACER SOLICITUDES
   bloqueoCliente(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCliente: number) {
     return this.clientesService.bloqueoCliente(idCliente);
   }
 
-  @Delete(':id')
+  @Delete(':id')  //ELIMINAR
   remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;
     return this.clientesService.remove(id,userId);

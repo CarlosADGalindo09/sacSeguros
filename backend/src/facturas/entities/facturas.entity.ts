@@ -9,9 +9,6 @@ export class Facturas {
     @Column({type:'int',nullable: true})
     idTipoF!:number | null
 
-    @Column({type:'int',nullable: true})
-    idSeguroF!:number | null
-
     @Column({type:'int'})
     idClienteF!:number
 
@@ -38,6 +35,12 @@ export class Facturas {
 
     @Column({ type:'decimal',precision: 15,scale: 2})
     totalF!:number
+
+    @Column({ type:'decimal',precision: 15,scale: 2})
+    abonadoF!:number
+
+    @Column({ type:'decimal',precision: 15,scale: 2})
+    restaF!:number
 
     @Column({type:'int',nullable: true})
     idClaveProductoF!:number | null
@@ -78,13 +81,16 @@ export class Facturas {
     @Column({type:'int',nullable: true, default: 0})
     idComplementoPagoF!:number | null
 
+    @Column({type:'int',nullable: true, default: 0})
+    numParcialidadF!:number | null
+
     @Column({ type: 'datetime', default: () => '(CURRENT_TIMESTAMP)' })
     fechaAltaF!:string    
 
     @Column({type:'int'})
     idEstatusF!:number
 
-    @Column({type: 'int', default: 0})
-    fijarF!:number
+    @Column({type: 'boolean', default: false})
+    isFijoF!:boolean
 
 }

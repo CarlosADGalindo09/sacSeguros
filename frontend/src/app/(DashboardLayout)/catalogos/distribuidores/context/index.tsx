@@ -3,100 +3,145 @@ import {tipoDataDistribuidor} from '../type/type-distribuidor'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type DistribuidorStore = {
     distribuidores: tipoDataDistribuidor[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getDistribuidor:() => Promise<void>;
-    addDistribuidor: (formDistribuidor: Omit<tipoDataDistribuidor,'acciones'>) => Promise<void>;
-    updateDistribuidor:(id:number,formDistribuidor: Omit<tipoDataDistribuidor,'acciones'>) => Promise<void>;
-    deleteDistribuidor:(id:number) => Promise<void>;
-    clearAlert: ()=>void
+    addDistribuidor: (formDistribuidor: Omit<tipoDataDistribuidor,'acciones'>) => Promise<boolean>;
+    updateDistribuidor:(id:number,formDistribuidor: Omit<tipoDataDistribuidor,'acciones'>) => Promise<boolean>;
+    deleteDistribuidor:(id:number) => Promise<boolean>;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useDistribuidorStore=create<DistribuidorStore>((set)=>({
+export const useDistribuidorStore=create<DistribuidorStore>((set,get)=>({
     distribuidores:[],
-    loading:false,
-    error:null,
-    alert:null,
     getDistribuidor:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataDistribuidor[]>(`${host.secret}/distribuidores`,{withCredentials:true});
+
             set({
                 distribuidores:response.data,
-                loading:false
             });
+            
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addDistribuidor: async(formDistribuidor)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addDistribuidor={
                 nomDistribuidor:formDistribuidor.nomDistribuidor?.trim(),
-                cuotaBasicaNormalD:formDistribuidor.cuotaBasicaNormalD,
-                cuotaTodoRiesgoNormalD:formDistribuidor.cuotaTodoRiesgoNormalD,
-                costoMinimoBasicaD:formDistribuidor.costoMinimoBasicaD,
-                costoMinimoTodoRiesgoD:formDistribuidor.costoMinimoTodoRiesgoD,
+                cuotaAsignadaD:formDistribuidor.cuotaAsignadaD,
+                costoMinimoSafelinkD:formDistribuidor.costoMinimoSafelinkD,
             };
+
             const response = await axios.post<tipoDataDistribuidor>(`${host.secret}/distribuidores`,addDistribuidor,{withCredentials:true});
-            set((state)=>({
-                //distribuidores:[...state.distribuidores,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getDistribuidor()
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateDistribuidor: async(id,formDistribuidor)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateDistribuidor={
                 nomDistribuidor:formDistribuidor.nomDistribuidor?.trim(),
-                cuotaBasicaNormalD:formDistribuidor.cuotaBasicaNormalD,
-                cuotaTodoRiesgoNormalD:formDistribuidor.cuotaTodoRiesgoNormalD,
-                costoMinimoBasicaD:formDistribuidor.costoMinimoBasicaD,
-                costoMinimoTodoRiesgoD:formDistribuidor.costoMinimoTodoRiesgoD,
+                cuotaAsignadaD:formDistribuidor.cuotaAsignadaD,
+                costoMinimoSafelinkD:formDistribuidor.costoMinimoSafelinkD,
             };
+
             const response = await axios.patch<tipoDataDistribuidor>(`${host.secret}/distribuidores/${id}`,updateDistribuidor,{withCredentials:true});
-            set((state)=>({
-                //distribuidores:state.distribuidores.map((distribuidor)=>(distribuidor.idDistribuidor===id ? response.data:distribuidor)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            await get().getDistribuidor();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteDistribuidor: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/distribuidores/${id}`,{withCredentials:true});
-            set((state)=>({
-                //distribuidores:state.distribuidores.filter((distribuidor)=>(distribuidor.idDistribuidor!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            await get().getDistribuidor();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null}),
 }))

@@ -13,14 +13,4 @@ export class FormaPagoService {
   findAll() {
     return this.formaPagoRepository.find();
   }
-
-  async findOne(id: number) {
-    const formaPagoFound= await this.formaPagoRepository.findOneBy({idFormaPago:id});
-    
-    if(!formaPagoFound){
-      throw new HttpException('La forma de pago no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    return formaPagoFound;
-  }
 }

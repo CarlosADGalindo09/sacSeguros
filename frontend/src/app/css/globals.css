@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 
-
+@import 'react-datepicker/dist/react-datepicker.css';
 @import './layouts/container.css';
 @import './layouts/sidebar.css';
 @import './layouts/horizontal.css';
@@ -258,4 +258,105 @@
   .ui-checkbox {
     @apply h-[18px] w-[18px] border border-bordergray dark:border-darkborder bg-white dark:bg-transparent data-[checked]:bg-primary dark:data-[checked]:bg-primary rounded cursor-pointer focus:ring-0 focus:ring-offset-0 outline-none
   }
+
+  @media print {
+
+    /* Ocultar toda la aplicación */
+    body * {
+        visibility: hidden;
+    }
+
+    /* Mostrar únicamente la vista previa */
+    #vista-previa-mercancia,
+    #vista-previa-mercancia * {
+        visibility: visible;
+    }
+
+    /* La vista previa ocupa toda la hoja */
+    #vista-previa-mercancia {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* El fondo de la página */
+    body {
+        background: white !important;
+    }
+
+    /* Evitar cortes desagradables */
+    section {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* Mantener encabezados junto con su contenido */
+    h1,
+    h2,
+    h3,
+    h4 {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    /* Márgenes de la hoja */
+    @page {
+        size: Letter;
+        margin: 12mm;
+    }
+
+  }
+
+
+  @media print {
+
+    body * {
+        visibility: hidden;
+    }
+
+    #vista-previa-contenedor,
+    #vista-previa-contenedor * {
+        visibility: visible;
+    }
+
+    #vista-previa-contenedor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    body {
+        background: white !important;
+    }
+
+    section {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    @page {
+        size: Letter;
+        margin: 12mm;
+    }
+  }
+
 }
+

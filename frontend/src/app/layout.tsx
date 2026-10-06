@@ -8,6 +8,7 @@ import "../utils/i18n";
 import NextTopLoader from "nextjs-toploader";
 //import { Toaster } from "@/app/components/shadcn-ui/Default-Ui/toaster";
 import { CustomizerContextProvider } from "./context/CustomizerContext";
+import SessionProvider from "./auth/context/SessionProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -30,7 +31,11 @@ export default function RootLayout({
       <body className={`${inter.className}`}>
         <Flowbite theme={{ theme: customTheme }}>
           <NextTopLoader color="var(--color-primary)" />
-          <CustomizerContextProvider>{children}</CustomizerContextProvider>
+          <CustomizerContextProvider>
+            <SessionProvider>
+              {children}
+            </SessionProvider>
+          </CustomizerContextProvider>
         </Flowbite>
         {/* <Toaster /> */}
       </body>

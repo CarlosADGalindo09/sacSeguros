@@ -3,6 +3,8 @@ export interface tipoDataBeneficiario {
   idClienteBaseB?:number| null; //este
   nomClienteBase?:string;
   nomBeneficiario?:string;
+  isCopyClienteBase?:boolean;
+  isCopyCliente?:boolean;
   rfcB?:string;
   correoB?:string;
   codigoPostalB?:string | null; //este
@@ -20,5 +22,19 @@ export interface tipoDataBeneficiario {
   idEstatusB?:number;
   idUsuarioB?:number;
   idBeneficiarioSafeLink?:number;
+  isDeducibleSafelink?:boolean;
   acciones?: any;
+
+  //CLIENTE
+  correoC?:string;
+  idFormaPagoC?:number | null;
+  idRegimenFiscalC?:number | null;
+  diasVencimientoC?: number | string | null;
+  cuotaAsignadaC?: number | string | null;
+  cuotaContenedorUnoC?:number | string | null;
+  cuotaContenedorDosC?:number | string | null;
+  costoContenedorSecoSafeC?:number | string | null;
+  costoContenedorRefrigeradoSafeC?:number | string | null;
+  costoContenedorIsotanqueSafeC?:number | string | null;
+  costoMinimoSafelinkC?:number | string | null;
 }

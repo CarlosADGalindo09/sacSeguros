@@ -19,6 +19,7 @@ import { useSessionStore } from '@/app/auth/context';
 import { IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight, IconInfoCircle, IconPlus } from '@tabler/icons-react';
 import LoadingModal from '@/app/components/modal-loading/modal-loading';
 import { tipoDataCalculoComision } from './type/type-calculo-comisiones';
+import GlobalAlert from '@/hooks/globalAlert';
 const columnasCotizaciones = createColumnHelper<tipoDataCalculoComision>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -53,7 +54,6 @@ function List() {
     //const [editingCotizacion,setEditingCotizacion]=useState<tipoDataCotizacion | null>(null);
     const [selectedOptions, setSelectedOptions] = useState<Option[]>([]);
     const {user}=useSessionStore();
-    const userNew=JSON.parse(user);
 
     /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
     const columns:any = [
@@ -137,6 +137,10 @@ function List() {
       debugHeaders: true,
       debugColumns: false, */
     });
+
+    if (!user) {
+        return null;
+    }
 
     return (
         <>
@@ -315,6 +319,9 @@ function List() {
                     </div>
                 </div>
             </TitleCard >
+                                            
+            {/* ALERTAS DE ACCION */}
+            <GlobalAlert />
 
             {/* MODAL LOADING */}
             <LoadingModal loading={loading} />

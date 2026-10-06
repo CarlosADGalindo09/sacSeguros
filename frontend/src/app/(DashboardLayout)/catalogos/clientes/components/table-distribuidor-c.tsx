@@ -9,22 +9,21 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import { useClienteStore } from "../context";
 import { tipoDataDistribuidorCliente } from "../type/type-cliente"; 
 import FormDistribuidorCliente from "../components/form-distribuidor-cliente-c";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { usePathname } from "next/navigation";
+import ModalHeader from "@/app/components/modal-header/modal-header";
+import { formatearComoPesos } from "@/app/api/globalFetcher";
 const columnasDistribuidorClientes = createColumnHelper<tipoDataDistribuidorCliente>();
 
 
@@ -32,7 +31,9 @@ function page() {
   const pathName = usePathname();
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
-  const {distribuidoresClientes,loading,alert,getDistribuidorC,deleteDistribuidorC}=useClienteStore();
+
+  const {distribuidoresClientes,getDistribuidorC,deleteDistribuidorC}=useClienteStore();
+
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [distribuidorToDelete,setDistribuidorToDelete]=useState<number | null>(null);
   const [isModalOpenDistribuidor,setIsModalOpenDistribuidor]=useState(false);
@@ -51,23 +52,21 @@ function page() {
       ),
       header: () => <span>Distribuidor</span>,
     }),
-    columnasDistribuidorClientes.accessor("cuotaBasicaNormalD", {
+    columnasDistribuidorClientes.accessor("cuotaAsignadaD", {
       cell: (info:any) => (
         <div className="truncate line-clamp-2 max-w-56">
-            <p className="text-sm ">Cuota básica: {info.row.original.cuotaBasicaNormalD}</p>
-            <p className="text-sm ">Cuota todo riesgo: {info.row.original.cuotaTodoRiesgoNormalD}</p>
+            <p className="text-sm ">{info.getValue()}</p>
         </div>
       ),
-      header: () => <span>Cuota básica</span>,
+      header: () => <span>Cuota asignada</span>,
     }),
-    columnasDistribuidorClientes.accessor("costoMinimoBasicaD", {
+    columnasDistribuidorClientes.accessor("costoMinimoSafelinkD", {
       cell: (info:any) => (
         <div className="truncate line-clamp-2 max-w-56">
-            <p className="text-sm ">Minima basica: {info.row.original.costoMinimoBasicaD}</p>
-            <p className="text-sm ">Minima todo riesgo: {info.row.original.costoMinimoTodoRiesgoD}</p>
+            <p className="text-sm ">{formatearComoPesos(info.getValue())}</p>
         </div>
       ),
-      header: () => <span>Todo riesgo</span>,
+      header: () => <span>Costo minimo</span>,
     }),
     columnasDistribuidorClientes.accessor("idDistribuidorCliente", {
       cell: (info:any) => (
@@ -147,7 +146,7 @@ function page() {
     /* CARGAMOS LA LISTA DE REGISTROS */
     getDistribuidorC(idNum);
     
-  },[alert]);
+  },[]);
 
   return (
     <>
@@ -304,7 +303,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR CLIENTE */}
       <Modal show={isModalOpenDistribuidor} onClose={closeModalDistribuidor} >
-        <Modal.Header className="pb-0">Agregar un distribuidor</Modal.Header>
+        <ModalHeader 
+          icon="solar:users-group-rounded-outline"
+          title='Agregar un distribuidor'
+          description="Administra la información de los distribuidores." 
+        />
         <Modal.Body>
           <FormDistribuidorCliente onClose={closeModalDistribuidor} />
         </Modal.Body>

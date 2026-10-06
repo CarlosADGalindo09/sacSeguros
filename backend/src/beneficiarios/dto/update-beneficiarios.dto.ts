@@ -1,10 +1,10 @@
 import { Transform } from "class-transformer";
-import { IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { IsBoolean, IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class UpdateBeneficiariosDto{
 
     @IsNotEmpty()
-    idClienteBaseB:number;
+    idClienteBaseB!:number;
     
     /* @IsNotEmpty()
     @IsString()
@@ -16,52 +16,52 @@ export class UpdateBeneficiariosDto{
     @IsString()
     @MinLength(12,{message: 'El RFC debe tener minimo 12 caracteres'})
     @MaxLength(13,{message: 'El RFC debe tener maximo 13 caracteres'})
-    rfcB:string; */
+    rfcB!:string; */
         
     @IsNotEmpty()
     @MinLength(1,{message: 'El correo debe tener minimo 1 caracteres'})
     @MaxLength(50,{message: 'El correo debe tener maximo 50 caracteres'})
     @IsEmail({},{message: 'El correo no es valido'})
     @Transform(({ value }) => value.toLowerCase())
-    correoB:string
+    correoB!:string
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El codigo postal debe tener minimo 1 caracteres'})
     @MaxLength(5,{message: 'El codigo postal debe tener maximo 5 caracteres'})
-    codigoPostalB:string;
+    codigoPostalB!:string;
 
     @IsNotEmpty()
     @IsNumber()
-    idPaisB:number;
+    idPaisB!:number;
 
     @IsNotEmpty()
     @IsNumber()
-    idEstadoB:number;
+    idEstadoB!:number;
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
     @MaxLength(250,{message: 'El municipio debe tener maximo 250 caracteres'})
-    municipioB:string;
+    municipioB!:string;
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'La colonia debe tener minimo 1 caracteres'})
     @MaxLength(60,{message: 'La colonia debe tener maximo 60 caracteres'})
-    coloniaB:string;
+    coloniaB!:string;
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'La calle debe tener minimo 1 caracteres'})
     @MaxLength(60,{message: 'La calle debe tener maximo 60 caracteres'})
-    calleB:string;
+    calleB!:string;
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El num exterior debe tener minimo 1 caracteres'})
     @MaxLength(50,{message: 'El num exterior debe tener maximo 50 caracteres'})
-    numExteriorB:string;
+    numExteriorB!:string;
 
     @IsString()
     @MaxLength(50,{message: 'El num interior debe tener maximo 50 caracteres'})

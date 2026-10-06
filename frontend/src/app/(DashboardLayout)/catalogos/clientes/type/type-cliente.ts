@@ -20,19 +20,16 @@ export interface tipoDataCliente {
   numExteriorC?:string;
   numInteriorC?:string;
   diasVencimientoC?: number | string | null;
-  cuotaBasicaNormalC?: number | string | null;
-  cuotaTodoRiesgoNormalC?: number | string | null;
+  cuotaAsignadaC?: number | string | null;
   cuotaContenedorUnoC?:number | string | null;
   cuotaContenedorDosC?:number | string | null;
-  calculoCuotaBasica?: boolean;
-  calcularContenedorSecoC?:number;
   costoContenedorSecoSafeC?:number | string | null;
   costoContenedorRefrigeradoSafeC?:number | string | null;
   costoContenedorIsotanqueSafeC?:number | string | null;
-  costoMinimoSafeLinkC?:number | string | null;
+  costoMinimoSafelinkC?:number | string | null;
   idEstatusC?:number;
   idUsuarioC?:number;
-  defaultC?:boolean;
+  isDefaultC?:boolean;
   acciones?: any;
 }
 
@@ -41,10 +38,8 @@ export interface tipoDataDistribuidorCliente{
   idClienteDC?:number;
   idDistribuidorDC?:number;
   nomDistribuidor?:string;
-  cuotaBasicaNormalD?: number | string | null;
-  cuotaTodoRiesgoNormalD?: number | string | null;
-  costoMinimoBasicaD?: number | string | null;
-  costoMinimoTodoRiesgoD?: number | string | null;
+  cuotaAsignadaD?: number | string | null;
+  costoMinimoSafelinkD?: number | string | null;
   acciones?: any;
 }
 

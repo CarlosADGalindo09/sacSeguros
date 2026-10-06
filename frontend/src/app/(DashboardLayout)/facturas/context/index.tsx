@@ -3,104 +3,188 @@ import { tipoDataFactura } from '../type/type-factura';
 import axios from 'axios';
 import qs from 'qs';
 import { host } from '@/app/(DashboardLayout)/host.constants';
-import { Omit } from 'lodash';
-import { tipoDataFormaPago } from '../../types/forma-pago/type-forma-pago';
-import { tipoDataUsoCfdi } from '../../types/uso-cfdi/type-uso-cfdi';
-import { tipoDataClavesServicios } from '../../types/claves-servicios/type-claves-servicios';
-//import { tipoDataEmpresa } from '../../configuracion/empresa/type/type-empresa';
 
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
+import { useSessionStore } from '@/app/auth/context';
+import { useHomeStore } from '../../home/context';
+import { tipoDataCliente } from '../../catalogos/clientes/type/type-cliente';
+
+interface Factura {
+    idFactura:number;
+    folioLocalF: string;
+    fechaAltaF: number;
+    totalF: number;
+    abonadoF: number;
+    restaF: number;
+    nomClienteBase: number;
+    nomCliente: number;
+    rfcC: number;
+    numOperacionSafeLinkSeg: number;
+    numSeguridadSafeLinkSeg: number;
+    abonoNew?: number;
 }
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type FacturaStore = {
     facturas: tipoDataFactura[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getFactura:() => Promise<void>;
-    deleteSolicitudFactura:(idFactura:number) => Promise<void>; 
-    cancelFactura:(idFactura:number) => Promise<void>; 
+    getMisFactura:(idUsuario:number) => Promise<void>;
+    deleteSolicitudFactura:(idFactura:number) => Promise<boolean>; 
+    cancelFactura:(formFactura:any) => Promise<boolean>; 
     descargarFacturaPdf:(idFactura:number)=> Promise<void>;
     descargarFacturaXml:(idFactura:number)=> Promise<void>;
-    //FACTURA
-    facturarSeguro:(formFactura:any) => Promise<void>;
+    facturarSeguro:(formFactura:any) => Promise<boolean>;
     sendFacturasProcesar:(selectedIds:number[]) => Promise<void>;
-    procesarComplementosPago:(selectedIds:number[]) => Promise<void>;
+    procesarComplementoPago:(facturas:Factura[]) => Promise<boolean>;
     listaFacturasSolicitudes:(idFactura:number) => Promise<void>;
     facturasSolicitudes:any[];
+    getFacturasParaComplementosPago:(selectedIds:number[]) => Promise<void>;
+    facturasParaComplementosPago:Factura[];
 
-    //FORMAS DE PAGO
-    getFormasPago:()=> Promise<void>;
-    formasPago:tipoDataFormaPago[];
-
-    //USO DE CFDI
-    getUsoCfdi:()=> Promise<void>;
-    usoCfdi:tipoDataUsoCfdi[];
-
-    //CLAVES DE SERVICIOS
-    getClavesServicios:()=> Promise<void>;
-    clavesServicios:tipoDataClavesServicios[];
-
-    clearAlert: ()=>void;
     fijarFactura:(idFactura:number) => Promise<void>;
-    /* getEmpresa:() => Promise<void>;
-    empresa: tipoDataEmpresa; */
+    
+    getClienteParaFacturar:(idFactura:number) => Promise<void>;
+    dataCliente:tipoDataCliente | null;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useFacturaStore=create<FacturaStore>((set)=>({
+export const useFacturaStore=create<FacturaStore>((set,get)=>({
     facturas:[],
     loading:false,
     error:null,
     alert:null,
     getFactura:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataFactura[]>(`${host.secret}/facturas`,{withCredentials:true});
+
             set({
                 facturas:response.data,
-                loading:false
             });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+        }
+    },
+    getMisFactura:async(idUsuario)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.get<tipoDataFactura[]>(`${host.secret}/facturas/${idUsuario}`,{withCredentials:true});
+
+            set({
+                facturas:response.data,
+            });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     deleteSolicitudFactura: async(idFactura)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/facturas/eliminar/${idFactura}`,{withCredentials:true});
-            set((state)=>({
-                //facturas:state.facturas.filter((Factura)=>(Factura.idFactura!==id)),
+                        
+            useHomeStore.setState({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud eliminada con exito!'}
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getFactura()
+                : await get().getMisFactura(currentUser.idUsuario);
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    cancelFactura: async(idFactura)=>{
-        set({loading:true,error:null});
+    cancelFactura: async(formFactura)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        const cancelFactura = {
+            idMotivoCancelacion:formFactura.idMotivoCancelacionF,
+            idFactura:formFactura.idFactura,
+        }
+
         try {
-            await axios.delete(`${host.secret}/facturas/cancelar/${idFactura}`,{withCredentials:true});
-            set((state)=>({
-                //facturas:state.facturas.filter((Factura)=>(Factura.idFactura!==id)),
+            await axios.post(`${host.secret}/facturas/cancelar`,cancelFactura,{withCredentials:true});
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura cancelada con exito!'}
-            }));
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getFactura()
+                : await get().getMisFactura(currentUser.idUsuario);
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     descargarFacturaPdf: async(idFactura)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
 
             const responseSac = await axios.get(`${host.secret}/facturas/download-pdf/${idFactura}`,{withCredentials:true,responseType: 'blob'});
@@ -130,16 +214,26 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
 
             window.URL.revokeObjectURL(url);
 
-            set(({
-                loading:false
-            }));
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al actualizar obtener la factura',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     descargarFacturaXml: async(idFactura)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
 
             const responseSac = await axios.get(`${host.secret}/facturas/download-xml/${idFactura}`,{withCredentials:true,responseType: "blob"});
@@ -169,17 +263,27 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
 
             window.URL.revokeObjectURL(url);
 
-            set(({
-                loading:false
-            }));
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al actualizar obtener la factura',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     //FACTURA
     facturarSeguro: async(formFactura)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {            
 
             const iniciarFactura={
@@ -195,19 +299,38 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
                 iniciarFactura,
                 { withCredentials: true }
             );
-
-            set(({
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura generada con exito!'}
-            })); 
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getFactura()
+                : await get().getMisFactura(currentUser.idUsuario);
+
+            return false;
         } catch (error:any) {
-            console.log(error)
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },  
     sendFacturasProcesar:async(selectedIds)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get(`${host.secret}/facturas/procesar-facturas-pue`,
                 {
@@ -219,23 +342,107 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
                     withCredentials:true
                 }
             );
-
-            set(({
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
-            }));
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getFactura()
+                : await get().getMisFactura(currentUser.idUsuario);
+
         } catch (error:any) {
-            console.log(error)
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
-    procesarComplementosPago:async(selectedIds)=>{
-        set({loading:true,error:null});
+    procesarComplementoPago:async(facturas)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        const facturasAbonos = facturas.map(({ idFactura, abonoNew }) => ({
+            idFactura,
+            abonoNew
+        }));
+
+        try {
+
+            await axios.post(`${host.secret}/facturas/complemento-pago`,facturasAbonos,{withCredentials:true});
+
+            useHomeStore.setState({
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getFactura()
+                : await get().getMisFactura(currentUser.idUsuario);
+
+            return false;
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
+        }
+    },
+    listaFacturasSolicitudes:async(idFactura)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.get<any[]>(`${host.secret}/facturas/listar-facturas-solicitudes/${idFactura}`,{withCredentials:true});
+
+            set({
+                facturasSolicitudes:response.data,
+            });
+            
+            useHomeStore.setState({
+                loading:false,
+            });
+
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+        }
+    },
+    facturasSolicitudes:[],
+    getFacturasParaComplementosPago:async(selectedIds)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
 
             const response = await axios.get(
-                `${host.secret}/facturas/complemento-pago`,
+                `${host.secret}/facturas/facturas-complementos-pago`,
                 {
                     params: {
                         ids:selectedIds
@@ -246,116 +453,96 @@ export const useFacturaStore=create<FacturaStore>((set)=>({
                 }
             );
 
-            set(({
+            set({
+                facturasParaComplementosPago:response.data,
+            });
+
+            useHomeStore.setState({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
-            }));
-        } catch (error:any) {
-            console.log(error)
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    listaFacturasSolicitudes:async(idFactura)=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<any[]>(`${host.secret}/facturas/listar-facturas-solicitudes/${idFactura}`,{withCredentials:true});
-            set({
-                facturasSolicitudes:response.data,
-                loading:false
             });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    facturasSolicitudes:[],
 
-    //FORMAS DE PAGO
-    getFormasPago:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataFormaPago[]>(`${host.secret}/forma-pago`,{withCredentials:true});
-            set({
-                formasPago:response.data,
-                loading:false
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
             });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },
-    formasPago:[],
+    facturasParaComplementosPago:[],
 
-    //USO CFDI
-    getUsoCfdi:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataUsoCfdi[]>(`${host.secret}/uso-cfdi`,{withCredentials:true});
-            set({
-                usoCfdi:response.data,
-                loading:false
-            });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    usoCfdi:[],
-
-    //CLAVES DE SERVICIO
-    getClavesServicios:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataClavesServicios[]>(`${host.secret}/clave-producto-sat`,{withCredentials:true});
-            set({
-                clavesServicios:response.data,
-                loading:false
-            });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    clavesServicios:[],
-
-    clearAlert:()=>set({alert:null}),
     //FIJAR FACTURA
     fijarFactura: async(idFactura)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             
             const response = await axios.get(`${host.secret}/facturas/fijar/${idFactura}`,{withCredentials:true});
 
             if(response.data==0){
-                set(({
+                
+                useHomeStore.setState({
                     loading:false,
-                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura desbloqueada!'}
-                }));
+                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura desbloqueada con exito!'}
+                });
+
             }else{
-                set(({
+                useHomeStore.setState({
                     loading:false,
-                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura fijada!'}
-                }));
+                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura fijada con exito!'}
+                });
             }
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getFactura()
+                : await get().getMisFactura(currentUser.idUsuario);
             
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    /* getEmpresa:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataEmpresa>(`${host.secret}/empresa`,{withCredentials:true});
-            set({
-                empresa:response.data,
-                loading:false
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
             });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
         }
     },
-    empresa:[], */
+
+    getClienteParaFacturar:async(idFactura)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.get<tipoDataCliente>(`${host.secret}/facturas/data-cliente/${idFactura}`,{withCredentials:true});
+
+            set({
+                dataCliente:response.data,
+            });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+        }
+    },
+    dataCliente:null
 }))

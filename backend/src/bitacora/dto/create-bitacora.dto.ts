@@ -4,16 +4,21 @@ export class CreateBitacoraDto {
     @IsNotEmpty()
     @IsNumber()
     @IsPositive()
-    idUsuarioB:number
+    idUsuarioB!:number
 
     @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El nombre debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El nombre debe tener maximo 50 caracteres'})
-    nomTablaB:string
+    @MaxLength(20,{message: 'El nombre debe tener maximo 20 caracteres'})
+    nomTablaB!:string
 
     @IsNotEmpty()
     @IsNumber()
     @IsPositive()
-    idRegistroB:number
+    idAccionB!:number
+
+    @IsNotEmpty()
+    @IsNumber()
+    @IsPositive()
+    idRegistroB!:number
 }

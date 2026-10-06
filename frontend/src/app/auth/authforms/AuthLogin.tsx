@@ -4,15 +4,16 @@ import Link from "next/link";
 import React,{useEffect, useState} from "react";
 import { postAxios, getAxios,patchAxios,deleteAxios } from "@/app/api/globalFetcher";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { redirect } from "next/navigation";
+//import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useSessionStore } from "../context"; 
 import { host } from '@/app/(DashboardLayout)/host.constants';
 
 const AuthLogin = () => {
   const [error, setError] = useState("");
-  /* const [user, setUser] = useState(""); */
   const [isLoading, setIsLoading] = useState(false);
-  /* const router=useRouter(); */
+  
+  const router = useRouter();
   const {login}=useSessionStore();
 
   const [credenciales,setCredenciales]=useState({
@@ -27,19 +28,45 @@ const AuthLogin = () => {
     })
   }
 
-  const handleSubmit = async (e : { preventDefault: () => void })=>{
-    e.preventDefault()
-    setIsLoading(true)
-    const response = await postAxios(`${host.secret}/auth/login`,credenciales)
-    if (response=="error") {
-     
-      setError(response)
-      setIsLoading(false)
-    }else{
-      login(JSON.stringify(response))
-      redirect('/')
-    }
-  }
+  const handleSubmit = async (
+    e : { preventDefault: () => void }
+  ) => {
+
+    e.preventDefault();
+
+    setIsLoading(true);
+    setError("");
+
+    try {
+
+      const response = await postAxios(
+        `${host.secret}/auth/login`,
+        credenciales
+      );
+
+      if (response === "error") {
+
+        setError(
+          "Correo o contraseña incorrectos"
+        );
+
+        setIsLoading(false);
+
+        return;
+      }
+      
+      login(response);
+
+      router.push("/");
+
+    } catch (error) {
+
+      setError(
+        "Correo o contraseña incorrectos"
+      );
+
+    } 
+  };
 
   return (
     <>

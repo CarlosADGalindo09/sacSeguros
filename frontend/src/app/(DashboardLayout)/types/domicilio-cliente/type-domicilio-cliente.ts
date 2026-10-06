@@ -12,6 +12,6 @@ export interface tipoDataDomicilioCliente {
   numExteriorDC?:string;
   numInteriorDC?:string;
   diasVencimientoDC?: number | string | null;
-  defaultDC?: boolean | number;
+  isDefaultDC?: boolean;
   acciones?: any;
 }

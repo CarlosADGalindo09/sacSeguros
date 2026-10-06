@@ -1,17 +1,14 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
-  Button,
   TextInput,
   Label,
   Select,
   Radio,
-  Datepicker,
-  Tabs,
   Textarea,
-  Alert,
   Checkbox,
+  Button,
 } from "flowbite-react";
 import { useSeguroStore } from "../context"; 
 import { tipoDataSeguro } from "../type/type-seguro";
@@ -19,8 +16,6 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import {
     Card,
     CardContent,
-    CardDescription,
-    CardFooter,
     CardHeader,
     CardTitle,
 } from "@/app/components/shadcn-ui/Default-Ui/card"
@@ -30,32 +25,39 @@ import {
   ComboboxInput,
   ComboboxOption,
   ComboboxOptions,
-  Field,
-  RadioGroup
 } from "@headlessui/react";
-import { HiInformationCircle } from "react-icons/hi";
-import FormClientesBase from "./extras/form-cliente-base-extra";
-import FormBeneficiarios from "./extras/form-beneficiario-extra";
-import FormClientes from "./extras/form-clientes-extra";
-import FormDomiciliosClientes from "./extras/form-domicilios-clientes-extra";
-import FormLineasTransportistas from "./extras/form-linea-transportista-extra";
-import FormVehiculos from "./extras/form-vehiculos-extra";
-import FormTraslados from "./extras/form-traslados-extra";
-import FormMercancias from "./extras/form-mercancia-extra";
-import FormEmpaques from "./extras/form-empaques-extra";
-import FormMonedas from "./extras/form-monedas-extra";
+import FormBeneficiario from "../../catalogos/beneficiarios/components/form-beneficiario";
+import FormCliente from "../../catalogos/clientes/components/form-cliente";
+import FormDomicilioCliente from "../../catalogos/clientes/components/form-domicilio-cliente-c";
+import FormLineaTransporte from "../../configuracion/linea-transporte/components/form-linea-transporte";
+import FormVehiculo from "../../configuracion/vehiculos/components/form-vehiculo";
+import FormTraslado from "../../configuracion/traslados/components/form-traslado";
+import FormEmpaque from "../../configuracion/empaques/components/form-empaque";
 import { tipoDataPais } from "../../types/pais/type-pais";
 import clsx from "clsx";
 import { useSessionStore } from "@/app/auth/context";
-import { formatearComoPesos, formatToDateMysql, formatToTime } from "@/app/api/globalFetcher";
+import { formatearComoPesos, formatToTime } from "@/app/api/globalFetcher";
 import { tipoDataEstado } from "../../types/estado/type-estado";
 import { tipoDataComodities } from "../../types/comodities/type-comodities";
 import { tipoDataBuque } from "../../types/buques/type-buques";
 import { tipoDataPuerto } from "../../types/puertos/type-puertos";
-import { tipoDataClienteBase } from "../../catalogos/cliente-base/type/type-cliente-base";
-import { tipoDataContenedor } from "../../configuracion/contenedores/type/type-contenedor";
-import { tipoDataCantidadContenedor } from "../../types/cantidad-contenedor/type-cantidad-contenedor";
+import { tipoDataContenedor } from "../../types/contenedor/type-contenedor";
+import { tipoDataSumasAseguradasContenedor } from "../../types/sumas-aseguradas-contenedor/sumas-aseguradas-contenedor";
 import { tipoDataBeneficiario } from "../../catalogos/beneficiarios/type/type-beneficiario";
+import { useHomeStore } from "../../home/context";
+import { useBeneficiarioStore } from "../../catalogos/beneficiarios/context";
+import { useClienteStore } from "../../catalogos/clientes/context";
+import { useLineaTransporteStore } from "../../configuracion/linea-transporte/context";
+import { useVehiculoStore } from "../../configuracion/vehiculos/context";
+import { useTrasladoStore } from "../../configuracion/traslados/context";
+import { useEmpaqueStore } from "../../configuracion/empaques/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import ModalHeader from "@/app/components/modal-header/modal-header";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import TimePicker24h from "@/app/components/time-picker-24h/time-picker";
+import { tipoDataEmpaque } from "../../configuracion/empaques/type/type-empaque";
+import { tipoDataTipoVehiculo } from "../../configuracion/vehiculos/type/type-vehiculo";
 
 interface SeguroMerSafeFormProp{
     seguroMerToEdit?:Omit<tipoDataSeguro,'acciones'> | null;
@@ -68,17 +70,17 @@ interface ErrorMessage {
     idBeneficiarioSegErr: string;
     nomBeneficiarioDosSegErr: string;
     numGuiaSegErr: string;
-    idCargaViajaSegErr: string;
-    remolqueFullSegErr: string;
-    cargaSobredimensionadaSegErr:string;
-    aseguraContenedorSegErr: string;
+    idTipoContenedorUnoSegErr: string;
+    isRemolqueFullSegErr: string;
+    isCargaSobredimensionadaSegErr:string;
+    isContenedorAseguradoSegErr: string;
     fechaCoberturaSegErr: string;
     horaCoberturaSegErr: string;
     numCajaSegErr: string;
     numContenedorUnoSegErr: string;
-    idTipoContenedorUnoSegErr: string;
+    idTamanoContenedorUnoSegErr: string;
     numContenedorDosSegErr: string;
-    idTipoContenedorDosSegErr: string;
+    idTamanoContenedorDosSegErr: string;
     nomLineaTransporteSegErr: string;
     idLineaTransporteSegErr: string;
     idVehiculoSegErr: string;
@@ -94,10 +96,9 @@ interface ErrorMessage {
     idBuqueSegErr: string;
     numViajeBuqueSegErr: string;
     idEmbarqueSegErr: string;
-    tieneGpsSegErr: string;
+    isGpsSegErr: string;
     idTrasladoSegErr: string;
     idPaisOrigenSegErr: string;
-    referenciaSegErr: string;
     idPaisOrigenCoberturaSegErr: string;
     idPaisDestinoCoberturaSegErr: string;
     idEstadoOrigenCoberturaSegErr: string;
@@ -109,25 +110,26 @@ interface ErrorMessage {
     idPuertoDescargaSegErr: string;
     rutaViajeSegErr: string;
     mercanciaSegErr: string;
-    idMercanciaSegErr: string;
+    idComoditySegErr: string;
     idEmpaqueSegErr: string;
     fechaLlegadaSegErr: string;
     idMonedaSegErr: string;
     costoMercanciaSegErr: string;
     incrementalFormSegErr: string;
-    estadoMercanciaSegErr: string;
-    seguroContratadoSegErr: string;
+    isMalEstadoMercanciaSegErr: string;
+    isContinuidadTransitoSegErr: string;
     observacionSegErr: string;
     idClienteSegErr: string;
     idDomicilioClienteSegErr: string;
     idPaisDestinoRedondoSegErr: string;
     idEstadoDestinoRedondoSegErr: string;
-    idCiudadDestinoRedondoSegErr: string;
-    calcularContenedorUnoSegErr: string;
-    calcularContenedorDosSegErr: string;
+    municipioDestinoRedondoSegErr: string;
+    sumaAseguradaContenedorUnoSegErr: string;
+    sumaAseguradaContenedorDosSegErr: string;
     preguntaContenedorUnoErr: string;
     preguntaContenedorDosErr: string;
     preguntaGuiaErr: string;
+    idCarreteraSegErr: string;
 }
 
 const errorMessage: ErrorMessage = {
@@ -135,17 +137,17 @@ const errorMessage: ErrorMessage = {
     idBeneficiarioSegErr: "",
     nomBeneficiarioDosSegErr: "",
     numGuiaSegErr: "",
-    idCargaViajaSegErr: "",
-    remolqueFullSegErr: "",
-    cargaSobredimensionadaSegErr: "",
-    aseguraContenedorSegErr: "",
+    idTipoContenedorUnoSegErr: "",
+    isRemolqueFullSegErr: "",
+    isCargaSobredimensionadaSegErr: "",
+    isContenedorAseguradoSegErr: "",
     fechaCoberturaSegErr: "",
     horaCoberturaSegErr: "",
     numCajaSegErr: "",
     numContenedorUnoSegErr: "",
-    idTipoContenedorUnoSegErr: "",
+    idTamanoContenedorUnoSegErr: "",
     numContenedorDosSegErr: "",
-    idTipoContenedorDosSegErr: "",
+    idTamanoContenedorDosSegErr: "",
     nomLineaTransporteSegErr: "",
     idLineaTransporteSegErr: "",
     idVehiculoSegErr: "",
@@ -161,10 +163,9 @@ const errorMessage: ErrorMessage = {
     idBuqueSegErr: "",
     numViajeBuqueSegErr: "",
     idEmbarqueSegErr: "",
-    tieneGpsSegErr: "",
+    isGpsSegErr: "",
     idTrasladoSegErr: "",
     idPaisOrigenSegErr: "",
-    referenciaSegErr: "",
     idPaisOrigenCoberturaSegErr: "",
     idPaisDestinoCoberturaSegErr: "",
     idEstadoOrigenCoberturaSegErr: "",
@@ -176,25 +177,26 @@ const errorMessage: ErrorMessage = {
     idPuertoDescargaSegErr: "",
     rutaViajeSegErr: "",
     mercanciaSegErr: "",
-    idMercanciaSegErr: "",
+    idComoditySegErr: "",
     idEmpaqueSegErr: "",
     fechaLlegadaSegErr: "",
     idMonedaSegErr: "",
     costoMercanciaSegErr: "",
     incrementalFormSegErr: "",
-    estadoMercanciaSegErr: "",
-    seguroContratadoSegErr: "",
+    isMalEstadoMercanciaSegErr: "",
+    isContinuidadTransitoSegErr: "",
     observacionSegErr: "",
     idClienteSegErr: "",
     idDomicilioClienteSegErr: "",
     idPaisDestinoRedondoSegErr: "",
     idEstadoDestinoRedondoSegErr: "",
-    idCiudadDestinoRedondoSegErr: "",
-    calcularContenedorUnoSegErr: "",
-    calcularContenedorDosSegErr: "",
+    municipioDestinoRedondoSegErr: "",
+    sumaAseguradaContenedorUnoSegErr: "",
+    sumaAseguradaContenedorDosSegErr: "",
     preguntaContenedorUnoErr: "",
     preguntaContenedorDosErr: "",
     preguntaGuiaErr: "",
+    idCarreteraSegErr: "",
 };
 
 const sinPais:tipoDataPais[] = [{
@@ -220,39 +222,45 @@ const sinPuerto:tipoDataPuerto[] = [{
     nomPuertoAeropuerto:'No hay datos'
 }];
 
+const sinEmpaque:tipoDataEmpaque[] = [{
+    idEmpaque:-1,
+    nomEmpaque:'No hay datos'
+}];
+
+const sinVehiculo:tipoDataTipoVehiculo[] = [{
+    idVehiculo:-1,
+    nomVehiculo:'No hay datos'
+}];
+
 const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToEdit,idTipoSolicitud}) => {
     
     const {user}=useSessionStore();
-    const userNew=JSON.parse(user);
 
-    const {addSeguroCargaSafeLink,updateSeguro,clientesBase,getClientesBase,getClientesClienteBase,beneficiarios,getBeneficiarios,getBeneficiariosClienteBase,lineasTransporte,getLineasTransporte,vehiculos,getVehiculos,transportes,getTransportes,embarques,getEmbarques,traslados,getTraslados,paises,getPaises,estadosOrigen,estadosDestino,getEstados,empaques,getEmpaques,monedas,getMonedas,clientes,getClientes,domiciliosClientes,getDomiciliosClientes,contenedoresSafe,getContenedores,cantidadContenedor,getCantidadContenedorSafeLink,alert,clearAlert,verifyNumContenedor,getUbicacionesBienes,ubicacionesBienes,getBuques,buques,getPuertos,puertos,getComodities,comodities,tokenSafeLink,loading,seguros,verifyGuiaExiste,estadosRedondo,mensajeClienteBloqueado}=useSeguroStore();
+    const { beneficiarios, getBeneficiario,getMisBeneficiario } = useBeneficiarioStore();
+
+    const {getClientesClienteBase,clientes,mensajeClienteBloqueado,getUbicacionesBienes,ubicacionesBienes,getBuques,buques,getPuertos,puertos,getComodities,comodities,searchCommoditySafelink,getEstados,estadosOrigen,estadosDestino,estadosRedondo,getContenedores,arrayContenedores,getSumasAseguradasContenedores,arraySumasAseguradasContenedor,verifyNumContenedor,verifyGuiaExiste,addSeguroCarga,updateSeguro}=useSeguroStore();
+
+    const { domiciliosClientes, getDomicilioClienteC } = useClienteStore();
+
+    const { lineasTransporte,getLineaTransporte } = useLineaTransporteStore();
+
+    const { vehiculos,getVehiculo } = useVehiculoStore();
+
+    const { traslados,getTraslado } = useTrasladoStore();
+
+    const { empaques,getEmpaque } = useEmpaqueStore();
+
+    const {loading,paises,monedas,transportes,embarques,carreteras} = useHomeStore()
 
     //VARIABLES DE SOLICITUD DE CARGA    
+    const idTipoSolicitudSeg=Number(seguroMerToEdit?.idTipoSolicitudSeg || idTipoSolicitud); 
     const [idClienteBaseSeg,setIdClienteBaseSeg]=useState(seguroMerToEdit?.idClienteBaseSeg || null);
-    const [clienteBaseSeg,setClienteBaseSeg]=useState<tipoDataClienteBase | null>(null);
     const [idBeneficiarioSeg,setIdBeneficiarioSeg]=useState(seguroMerToEdit?.idBeneficiarioSeg || null);
-    const [beneficiarioSeg,setBeneficiarioSeg]=useState<tipoDataBeneficiario | null>(null);
-    const [idBeneficiarioSafeLink,setIdBeneficiarioSafeLink]=useState<number | undefined>(-1);
     const [nomBeneficiarioDosSeg,setNomBeneficiarioDosSeg]=useState(seguroMerToEdit?.nomBeneficiarioDosSeg || '');
     const [numGuiaSeg,setNumGuiaSeg]=useState(seguroMerToEdit?.numGuiaSeg || '');
-    const [idCargaViajaSeg,setIdCargaViajaSeg]=useState(seguroMerToEdit?.idCargaViajaSeg || -1);  
-    const [idCargaViajaDosSeg,setIdCargaViajaDosSeg]=useState(seguroMerToEdit?.idCargaViajaDosSeg || -1);  
-    const [remolqueFullSeg,setRemolqueFullSeg]=useState(seguroMerToEdit?.remolqueFullSeg || 2);
-    const [cargaSobredimensionadaSeg,setCargaSobredimensionadaSeg]=useState(seguroMerToEdit?.cargaSobredimensionadaSeg || 2);
-    const [aseguraContenedorSeg,setAseguraContenedorSeg]=useState(2);
     const [fechaCoberturaSeg,setFechaCoberturaSeg]=useState(seguroMerToEdit?.fechaCoberturaSeg || '');
     const [horaCoberturaSeg,setHoraCoberturaSeg]=useState(seguroMerToEdit?.horaCoberturaSeg || '');
     const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(seguroMerToEdit?.fechaLlegadaSeg || '');  
-    /* const [numCajaSeg,setNumCajaSeg]=useState(seguroMerToEdit?.numCajaSeg || '');
-    const [calcularCajaSeg,setCalcularCajaSeg]=useState(seguroMerToEdit?.calcularCajaSeg || 2); */
-    const [numContenedorUnoSeg,setNumContenedorUnoSeg]=useState(seguroMerToEdit?.numContenedorUnoSeg || '');
-    const [idTipoContenedorUnoSeg,setIdTipoContenedorUnoSeg]=useState(seguroMerToEdit?.idTipoContenedorUnoSeg || -1);
-    const [idCantidadContenedorUnoSeg,setIdCantidadContenedorUnoSeg]=useState(seguroMerToEdit?.idCantidadContenedorUnoSeg || -1);
-    const [calcularContenedorUnoSeg,setCalcularContenedorUnoSeg]=useState(seguroMerToEdit?.calcularContenedorUnoSeg || 0);
-    const [numContenedorDosSeg,setNumContenedorDosSeg]=useState(seguroMerToEdit?.numContenedorDosSeg || '');
-    const [idTipoContenedorDosSeg,setIdTipoContenedorDosSeg]=useState(seguroMerToEdit?.idTipoContenedorDosSeg || -1);
-    const [idCantidadContenedorDosSeg,setIdCantidadContenedorDosSeg]=useState(seguroMerToEdit?.idCantidadContenedorDosSeg || -1);
-    const [calcularContenedorDosSeg,setCalcularContenedorDosSeg]=useState(seguroMerToEdit?.calcularContenedorDosSeg || 0);
     const [nomLineaTransporteSeg,setNomLineaTransporteSeg]=useState(seguroMerToEdit?.nomLineaTransporteSeg || '');
     const [idLineaTransporteSeg,setIdLineaTransporteSeg]=useState(seguroMerToEdit?.idLineaTransporteSeg || -1);
     const [idVehiculoSeg,setIdVehiculoSeg]=useState(seguroMerToEdit?.idVehiculoSeg || -1);
@@ -260,9 +268,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [marcaSeg,setMarcaSeg]=useState(seguroMerToEdit?.marcaSeg || '');
     const [serieSeg,setSerieSeg]=useState(seguroMerToEdit?.serieSeg || '');
     const [colorSeg,setColorSeg]=useState(seguroMerToEdit?.colorSeg || '');
-    const [modeloSeg,setModeloSeg]=useState(seguroMerToEdit?.modeloSeg || '');
-    //const [aceptoModeloSeg,setAceptoModeloSeg]=useState(seguroMerToEdit?.aceptoModeloSeg || 2);    
-    //const [aceptoModeloBoolean,setAceptoModeloBoolean]=useState(seguroMerToEdit?.aceptoModeloSeg===1 ? true : false);          
+    const [modeloSeg,setModeloSeg]=useState(seguroMerToEdit?.modeloSeg || '');       
     const [motorSeg,setMotorSeg]=useState(seguroMerToEdit?.motorSeg || '');
     const [nomChoferSeg,setNomChoferSeg]=useState(seguroMerToEdit?.nomChoferSeg || '');
     const [idTransporteSeg,setIdTransporteSeg]=useState(seguroMerToEdit?.idTransporteSeg || -1);
@@ -270,82 +276,58 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [buqueSeg,setBuqueSeg]=useState<tipoDataBuque | null>(null);
     const [numViajeBuqueSeg,setNumViajeBuqueSeg]=useState(seguroMerToEdit?.numViajeBuqueSeg || '');
     const [idEmbarqueSeg,setIdEmbarqueSeg]=useState(seguroMerToEdit?.idEmbarqueSeg || -1);
-    const [tieneGpsSeg,setTieneGpsSeg]=useState(seguroMerToEdit?.tieneGpsSeg || 2);
-    const [tieneGpsBoolean,setTieneGpsBoolean]=useState(seguroMerToEdit?.tieneGpsSeg===1 ? true : false);
+    const [isGpsSeg,setIsGpsSeg]=useState(seguroMerToEdit?.isGpsSeg || false);
+    const [isMalEstadoMercanciaSeg,setIsMalEstadoMercanciaSeg]=useState(seguroMerToEdit?.isMalEstadoMercanciaSeg || false);  
+    const [isContinuidadTransitoSeg,setIsContinuidadTransitoSeg]=useState(seguroMerToEdit?.isContinuidadTransitoSeg || false);  
+    const [idCarreteraSeg,setIdCarreteraSeg]=useState(seguroMerToEdit?.idCarreteraSeg || -1);
     const [idTrasladoSeg,setIdTrasladoSeg]=useState(seguroMerToEdit?.idTrasladoSeg || -1);
     const [idPaisOrigenSeg,setIdPaisOrigenSeg]=useState(seguroMerToEdit?.idPaisOrigenSeg || null);
-    const [paisOrigenSeg,setPaisOrigenSeg]=useState<tipoDataPais | null>(null);
-    const [referenciaSeg,setReferenciaSeg]=useState(seguroMerToEdit?.referenciaSeg || '');
     const [idPaisOrigenCoberturaSeg,setIdPaisOrigenCoberturaSeg]=useState(seguroMerToEdit?.idPaisOrigenCoberturaSeg || null); 
-    const [paisOrigenCoberturaSeg,setPaisOrigenCoberturaSeg]=useState<tipoDataPais | null>(null);
-    const [idPaisDestinoCoberturaSeg,setIdPaisDestinoCoberturaSeg]=useState(seguroMerToEdit?.idPaisDestinoCoberturaSeg || null);
-    const [paisDestinoCoberturaSeg,setPaisDestinoCoberturaSeg]=useState<tipoDataPais | null>(null);
     const [idEstadoOrigenCoberturaSeg,setIdEstadoOrigenCoberturaSeg]=useState(seguroMerToEdit?.idEstadoOrigenCoberturaSeg || null);
-    const [estadoOrigenCoberturaSeg,setEstadoOrigenCoberturaSeg]=useState<tipoDataEstado | null>(null);
+    const [municipioOrigenCoberturaSeg,setMunicipioOrigenCoberturaSeg]=useState(seguroMerToEdit?.municipioOrigenCoberturaSeg || '');
+    const [idPaisDestinoCoberturaSeg,setIdPaisDestinoCoberturaSeg]=useState(seguroMerToEdit?.idPaisDestinoCoberturaSeg || null);
     const [idEstadoDestinoCoberturaSeg,setIdEstadoDestinoCoberturaSeg]=useState(seguroMerToEdit?.idEstadoDestinoCoberturaSeg || null);
-    const [estadoDestinoCoberturaSeg,setEstadoDestinoCoberturaSeg]=useState<tipoDataEstado | null>(null);
-    const [municipioOrigenCoberturaSeg,setMunicipioOrigenCoberturaSeg]=useState(seguroMerToEdit?.municipioOrigenCoberturaSeg || '');  
     const [municipioDestinoCoberturaSeg,setMunicipioDestinoCoberturaSeg]=useState(seguroMerToEdit?.municipioDestinoCoberturaSeg || '');  
     const [idPaisDestinoRedondoSeg,setIdPaisDestinoRedondoSeg]=useState(seguroMerToEdit?.idPaisDestinoRedondoSeg || null); 
-    const [paisRedondoSeg,setPaisRedondoSeg]=useState<tipoDataPais | null>(null);
-    const [idEstadoDestinoRedondoSeg,setIdEstadoDestinoRedondoSeg]=useState(seguroMerToEdit?.idEstadoDestinoRedondoSeg || null); 
-    const [estadoRedondoSeg,setEstadoRedondoSeg]=useState<tipoDataEstado | null>(null);
-    const [ciudadDestinoRedondoSeg,setCiudadDestinoRedondoSeg]=useState(seguroMerToEdit?.ciudadDestinoRedondoSeg || '');
-    const [redondoSeg,setRedondoSeg]=useState(seguroMerToEdit?.redondoSeg || 2);
-    const [redondoVar,setRedondoVar]=useState(
-        seguroMerToEdit?.redondoSeg 
-        ? seguroMerToEdit?.redondoSeg==1
-            ? true
-            : false
-        : false
-        || false
-    );
-    const [idUbicacionBienesSeg,setIdUbicacionBienesSeg]=useState(seguroMerToEdit?.idUbicacionBienesSeg || -1);  
-    const [idPuertoCargaSeg,setIdPuertoCargaSeg]=useState(seguroMerToEdit?.idPuertoCargaSeg || null);  
-    const [puertoCargaSeg,setPuertoCargaSeg]=useState<tipoDataPuerto | null>(null);
-    const [idPuertoDescargaSeg,setIdPuertoDescargaSeg]=useState(seguroMerToEdit?.idPuertoDescargaSeg || null);    
-    const [puertoDescargaSeg,setPuertoDescargaSeg]=useState<tipoDataPuerto | null>(null);
-    const [rutaViajeSeg,setRutaViajeSeg]=useState(seguroMerToEdit?.rutaViajeSeg || '');  
+    const [isRedondoSeg,setIsRedondoSeg]=useState(seguroMerToEdit?.isRedondoSeg || true);
+    const [idEstadoDestinoRedondoSeg,setIdEstadoDestinoRedondoSeg]=useState(seguroMerToEdit?.idEstadoDestinoRedondoSeg || null);
+    const [municipioDestinoRedondoSeg,setmunicipioDestinoRedondoSeg]=useState(seguroMerToEdit?.municipioDestinoRedondoSeg || '');
+    const [rutaViajeSeg,setRutaViajeSeg]=useState(seguroMerToEdit?.rutaViajeSeg || ''); const [idUbicacionBienesSeg,setIdUbicacionBienesSeg]=useState(seguroMerToEdit?.idUbicacionBienesSeg || -1);  
+    const [idPuertoCargaSeg,setIdPuertoCargaSeg]=useState(seguroMerToEdit?.idPuertoCargaSeg || null); 
+    const [idPuertoDescargaSeg,setIdPuertoDescargaSeg]=useState(seguroMerToEdit?.idPuertoDescargaSeg || null);  
     const [mercanciaSeg,setMercanciaSeg]=useState(seguroMerToEdit?.mercanciaSeg || '');  
-    const [idMercanciaSeg,setIdMercanciaSeg]=useState(
-        userNew.idPerfilU!=3
-            ? seguroMerToEdit?.idMercanciaSeg
-                ? seguroMerToEdit?.idMercanciaSeg
-                : null
-            : null
-    ); 
-    const [comoditiesIniSeg,setComoditiesIniSeg]=useState<tipoDataComodities | null>(null);  
-    const [idEmpaqueSeg,setIdEmpaqueSeg]=useState(seguroMerToEdit?.idEmpaqueSeg || -1);  
+    const [idComoditySeg,setIdComoditySeg]=useState(seguroMerToEdit?.idComoditySeg || null);  
+    const [isCargaSobredimensionadaSeg,setIsCargaSobredimensionadaSeg]=useState(seguroMerToEdit?.isCargaSobredimensionadaSeg || false); 
+    const [idEmpaqueSeg,setIdEmpaqueSeg]=useState(seguroMerToEdit?.idEmpaqueSeg || -1);
     const [idMonedaSeg,setIdMonedaSeg]=useState(seguroMerToEdit?.idMonedaSeg || -1);  
-    const [costoMercanciaSeg,setCostoMercanciaSeg]=useState(seguroMerToEdit?.costoMercanciaSeg || '');  
-    const [incrementalOpcion,setIncrementalOpcion]=useState(seguroMerToEdit?.incrementalSeg ? true : false);
-    const [isIncrementalOpcionImporte,setIsIncrementalOpcionImporte]=useState(false);
-    const [incrementalFormSeg,setIncrementalFormSeg]=useState(seguroMerToEdit?.incrementalSeg || ''); 
-    const [costoIncrementalMxnSeg,setcostoIncrementalMxnSeg]=useState(seguroMerToEdit?.costoIncrementalMxnSeg || 0); 
-    const [costoIncrementaVar,setCostoIncrementaVar]=useState(seguroMerToEdit?.incrementalSeg ? seguroMerToEdit?.costoMercanciaMxnSeg : 0); 
-    const [estadoMercanciaSeg,setEstadoMercanciaSeg]=useState(seguroMerToEdit?.estadoMercanciaSeg || 2);  
-    const [seguroContratadoSeg,setSeguroContratadoSeg]=useState(seguroMerToEdit?.seguroContratadoSeg || 2);  
-    //const [estatusSeguroContratado, setEstatusSeguroContratado] = useState(false);
-    //const [idCarreteraSeg,setIdCarreteraSeg]=useState(seguroMerToEdit?.idCarreteraSeg || -1);
+    const [costoMercanciaSeg,setCostoMercanciaSeg]=useState(seguroMerToEdit?.costoMercanciaSeg || '');
+    const [isContenedorAseguradoSeg,setIsContenedorAseguradoSeg]=useState(seguroMerToEdit?.isContenedorAseguradoSeg || false);
+    const [isRemolqueFullSeg,setIsRemolqueFullSeg]=useState(seguroMerToEdit?.isRemolqueFullSeg || false);
+    const [idTipoContenedorUnoSeg,setIdTipoContenedorUnoSeg]=useState(seguroMerToEdit?.idTipoContenedorUnoSeg || -1);
+    const [numContenedorUnoSeg,setNumContenedorUnoSeg]=useState(seguroMerToEdit?.numContenedorUnoSeg || '');
+    const [idTamanoContenedorUnoSeg,setIdTamanoContenedorUnoSeg]=useState(seguroMerToEdit?.idTamanoContenedorUnoSeg || -1);
+    const [idSumaAseguradaContenedorUnoSeg,setIdSumaAseguradaContenedorUnoSeg]=useState(seguroMerToEdit?.idSumaAseguradaContenedorUnoSeg || -1);
+    const [sumaAseguradaContenedorUnoSeg,setSumaAseguradaContenedorUnoSeg]=useState(seguroMerToEdit?.sumaAseguradaContenedorUnoSeg || 0);
+    const [idTipoContenedorDosSeg,setIdTipoContenedorDosSeg]=useState(seguroMerToEdit?.idTipoContenedorDosSeg || -1);  
+    const [numContenedorDosSeg,setNumContenedorDosSeg]=useState(seguroMerToEdit?.numContenedorDosSeg || '');
+    const [idTamanoContenedorDosSeg,setIdTamanoContenedorDosSeg]=useState(seguroMerToEdit?.idTamanoContenedorDosSeg || -1);
+    const [idSumaAseguradaContenedorDosSeg,setIdSumaAseguradaContenedorDosSeg]=useState(seguroMerToEdit?.idSumaAseguradaContenedorDosSeg || -1);
+    const [sumaAseguradaContenedorDosSeg,setSumaAseguradaContenedorDosSeg]=useState(seguroMerToEdit?.sumaAseguradaContenedorDosSeg || 0);
     const [observacionSeg,setObservacionSeg]=useState(seguroMerToEdit?.observacionSeg || '');  
     const [idClienteSeg,setIdClienteSeg]=useState(seguroMerToEdit?.idClienteSeg || -1);  
-    const [idDomicilioClienteSeg,setIdDomicilioClienteSeg]=useState(seguroMerToEdit?.idDomicilioClienteSeg || -1);  
-    const idTipoSolicitudSeg=Number(seguroMerToEdit?.idTipoSolicitudSeg || idTipoSolicitud);  
+    const [idDomicilioClienteSeg,setIdDomicilioClienteSeg]=useState(seguroMerToEdit?.idDomicilioClienteSeg || -1);
+     
 
     //ABRIR VENTANAS MODALES DE CAPTURA
-    const [isModalOpenClientesBase,setIsModalOpenClientesBase]=useState(false);
     const [isModalOpenBeneficiarios,setIsModalOpenBeneficiarios]=useState(false);
     const [isModalOpenLineasTransportistas,setIsModalOpenLineasTransportistas]=useState(false);
     const [isModalOpenVehiculos,setIsModalOpenVehiculos]=useState(false);
     const [isModalOpenTraslados,setIsModalOpenTraslados]=useState(false);
-    const [isModalOpenMercancias,setIsModalOpenMercancias]=useState(false);
     const [isModalOpenEmpaques,setIsModalOpenEmpaques]=useState(false);
-    //const [isModalOpenMonedas,setIsModalOpenMonedas]=useState(false);
     const [isModalOpenClientes,setIsModalOpenClientes]=useState(false);
     const [isModalOpenDomiciliosClientes,setIsModalOpenDomiciliosClientes]=useState(false);
 
     //BUSQUEDA PARA LOS COMBOBOX
-    const [queryIdClienteBase, setQueryIdClienteBase] = useState<string>("");
     const [queryIdBeneficiario, setQueryIdBeneficiario] = useState<string>("");
     const [queryIdPaisOrigen, setQueryIdPaisOrigen] = useState<string>("");
     const [queryIdPaisOrigenCobertura, setQueryIdPaisOrigenCobertura] = useState<string>("");
@@ -358,16 +340,38 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [queryBuqueSeg, setQueryBuqueSeg] = useState<string>("");
     const [queryPuertoCargaSeg, setQueryPuertoCargaSeg] = useState<string>("");
     const [queryPuertoDescargaSeg, setQueryPuertoDescargaSeg] = useState<string>("");
+    const [queryEmpaqueSeg, setQueryEmpaqueSeg] = useState<string>("");
+    const [queryIdVehiculoSeg, setQueryIdVehiculoSeg] = useState<string>("");
 
     //DATO SELECCIONADO DEL COMBOBOX
     const [estadoOrigenSeleccionado, setEstadoOrigenSeleccionado] = useState<tipoDataEstado[]>(sinEstado);
     const [estadoDestinoSeleccionado, setEstadoDestinoSeleccionado] = useState<tipoDataEstado[]>(sinEstado);
     const [estadoRedondoSeleccionado, setEstadoRedondoSeleccionado] = useState<tipoDataEstado[]>(sinEstado);
 
+    //MOSTRAR SELECCION EN COMBOBOX
+    const [beneficiarioSeg,setBeneficiarioSeg]=useState<tipoDataBeneficiario | null>(null);
+    const [vehiculoSeg,setVehiculoSeg]=useState<tipoDataTipoVehiculo | null>(null);
+    const [paisOrigenSeg,setPaisOrigenSeg]=useState<tipoDataPais | null>(null);
+    const [paisOrigenCoberturaSeg,setPaisOrigenCoberturaSeg]=useState<tipoDataPais | null>(null);
+    const [estadoOrigenCoberturaSeg,setEstadoOrigenCoberturaSeg]=useState<tipoDataEstado | null>(null);
+    const [paisDestinoCoberturaSeg,setPaisDestinoCoberturaSeg]=useState<tipoDataPais | null>(null);
+    const [estadoDestinoCoberturaSeg,setEstadoDestinoCoberturaSeg]=useState<tipoDataEstado | null>(null);
+    const [paisRedondoSeg,setPaisRedondoSeg]=useState<tipoDataPais | null>(null);
+    const [estadoRedondoSeg,setEstadoRedondoSeg]=useState<tipoDataEstado | null>(null);
+    const [puertoCargaSeg,setPuertoCargaSeg]=useState<tipoDataPuerto | null>(null);
+    const [puertoDescargaSeg,setPuertoDescargaSeg]=useState<tipoDataPuerto | null>(null);
+    const [comoditySeg,setComoditySeg]=useState<tipoDataComodities | null>(null); 
+    const [empaqueSeg,setEmpaqueSeg]=useState<tipoDataEmpaque | null>(null); 
+
+    //EXTRAS PARA EL FUNCIONAMIENTO DE LOS COMPONENTES
+    const [ultimaDescripcionGenerada, setUltimaDescripcionGenerada] = useState("");//para la ruta
+    const [incrementalOpcion,setIncrementalOpcion]=useState<boolean>(seguroMerToEdit?.incrementalSeg ? true : false);
+    const [isIncrementalOpcionImporte,setIsIncrementalOpcionImporte]=useState(false);
+    const [incrementalFormSeg,setIncrementalFormSeg]=useState(seguroMerToEdit?.incrementalSeg || '');
+
     //CAMPOS VISIBLES DE CAPTURA
-    const [isVisibleContenedorUno, setIsVisibleContenedorUno] = useState(Number(seguroMerToEdit?.idCargaViajaSeg)>0 ? true : false);
     const [isVisiblePreguntaContenedorUno, setIsVisiblePreguntaContenedorUno] = useState(false);
-    const [isVisibleContenedorDos, setIsVisibleContenedorDos] = useState(seguroMerToEdit?.remolqueFullSeg==1 ? true : false);
+    const [isVisibleContenedorDos, setIsVisibleContenedorDos] = useState(seguroMerToEdit?.isRemolqueFullSeg || false);
     const [isVisiblePreguntaContenedorDos, setIsVisiblePreguntaContenedorDos] = useState(false);
     const [isVisibleDatosBuque, setIsVisibleDatosBuque] = useState(false);
     const [isVisiblePuertos, setIsVisiblePuertos] = useState(false);
@@ -377,51 +381,17 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [preguntaContenedorDos, setPreguntaContenedorDos] = useState(false);
 
     const [tiposContenedorUno, setTiposContenedorUno] = useState<tipoDataContenedor[] | null>(null);
-    const [sumasAseguradasContenedorUno, setSumasAseguradasContenedorUno] = useState<tipoDataCantidadContenedor[] | null>(null);
+    const [sumasAseguradasContenedorUno, setSumasAseguradasContenedorUno] = useState<tipoDataSumasAseguradasContenedor[] | null>(null);
     const [tiposContenedorDos, setTiposContenedorDos] = useState<tipoDataContenedor[] | null>(null);
-    const [sumasAseguradasContenedorDos, setSumasAseguradasContenedorDos] = useState<tipoDataCantidadContenedor[] | null>(null);
-    const idEstatusSeg=seguroMerToEdit?.idEstatusSeg || 0
-    const idSeguroSafeLinkSeg=seguroMerToEdit?.idSeguroSafeLinkSeg || 0
-
-    //VARIABLE PARA SABER QUE SOLO SE AGREGARA UNO, ESTE ES UTIL EN CONTENEDOR
-    /* const [inputs, setInputs] = useState([{ id: 1, numContenedorSeg: '', numGuiaSeg: '', idContenedorSeg: -1}]); */
+    const [sumasAseguradasContenedorDos, setSumasAseguradasContenedorDos] = useState<tipoDataSumasAseguradasContenedor[] | null>(null);
 
     //ESTADO DE ERRORES
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
-    //DATOS EXTRA
+    //DATOS EXTRA SI SE USAN BIEN
     const fechaActual = new Date();
     const anoActual = fechaActual.getFullYear();
     const today = new Date().toLocaleDateString('en-CA');  
-
-    //VERIFICAMOS SI EXISTE EL NUMERO DE GUIA EN OTRA SOLICITUD
-    const varifyGuiaExiste = (guia:string) => {
-        let seguroGuia
-
-        if(seguroMerToEdit?.idSeguro){
-            seguroGuia=seguros.find((seguro)=>(seguro.numGuiaSeg===guia && seguro.idSeguro!=seguroMerToEdit?.idSeguro));
-        }else{
-            seguroGuia=seguros.find((seguro)=>(seguro.numGuiaSeg===guia));
-        }
-        
-
-        if(seguroGuia){
-            verifyGuiaExiste(String(seguroGuia.fechaAltaSeg))
-            setIsVisiblePreguntaGuia(true)
-        }else{
-            setIsVisiblePreguntaGuia(false)
-        }
-    };
-
-    /* const handleAceptaModelo = (valor:boolean) => {
-        setAceptoModeloBoolean(valor);
-        valor==true ? setAceptoModeloSeg(1) : setAceptoModeloSeg(2)
-    };  */
-
-    const handleTieneGps = (valor:boolean) => {
-        setTieneGpsBoolean(valor);
-        valor==true ? setTieneGpsSeg(1) : setTieneGpsSeg(2)
-    }; 
 
     const filterIdBeneficiario = useMemo(() => {
         if (!queryIdBeneficiario) return beneficiarios.slice(0, 10);
@@ -438,271 +408,12 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
             const beneficiarioFound = beneficiarios.find((beneficiario)=>(beneficiario.idBeneficiario===valor.idBeneficiario));
 
-            setIdBeneficiarioSafeLink(beneficiarioFound?.idBeneficiarioSafeLink);
-
             setIdClienteBaseSeg(Number(beneficiarioFound?.idClienteBaseB));
             getClientesClienteBase(Number(beneficiarioFound?.idClienteBaseB));
+            getDomicilioClienteC(0);
         }
     }; 
-
-    const verificarTiempoTranscurrido = (horaSelect:any) => {
-        
-        const horaActual = new Date(); // Obtiene la hora actual
-        
-        const horaIni=formatToTime(horaActual);        
-        const [hoursIni, minutesIni] = horaIni.split(':').map(Number);
-        const totalMillisecondsIni = (hoursIni * 3600000) + (minutesIni * 60000);
-
-        const [hours, minutes] = horaSelect.split(':').map(Number);
-        const totalMilliseconds = (hours * 3600000) + (minutes * 60000);
-
-        const diferenciaEnMilisegundos = totalMilliseconds - totalMillisecondsIni;
-        setHoraCoberturaSeg(horaSelect);
-
-        const error: ErrorMessage = {
-            idClienteBaseSegErr:"",
-            idBeneficiarioSegErr: "",
-            nomBeneficiarioDosSegErr: "",
-            numGuiaSegErr: "",
-            idCargaViajaSegErr: "",
-            remolqueFullSegErr: "",
-            cargaSobredimensionadaSegErr: "",
-            aseguraContenedorSegErr: "",
-            fechaCoberturaSegErr: "",
-            horaCoberturaSegErr: "",
-            numCajaSegErr: "",
-            numContenedorUnoSegErr: "",
-            idTipoContenedorUnoSegErr: "",
-            numContenedorDosSegErr: "",
-            idTipoContenedorDosSegErr: "",
-            nomLineaTransporteSegErr: "",
-            idLineaTransporteSegErr: "",
-            idVehiculoSegErr: "",
-            placasSegErr: "",
-            marcaSegErr: "",
-            serieSegErr: "",
-            colorSegErr: "",
-            modeloSegErr: "",
-            aceptoModeloSegErr:"",
-            motorSegErr: "",
-            nomChoferSegErr: "",
-            idTransporteSegErr: "",
-            idBuqueSegErr: "",
-            numViajeBuqueSegErr: "",
-            idEmbarqueSegErr: "",
-            tieneGpsSegErr: "",
-            idTrasladoSegErr: "",
-            idPaisOrigenSegErr: "",
-            referenciaSegErr: "",
-            idPaisOrigenCoberturaSegErr: "",
-            idPaisDestinoCoberturaSegErr: "",
-            idEstadoOrigenCoberturaSegErr: "",
-            idEstadoDestinoCoberturaSegErr: "",
-            municipioOrigenCoberturaSegErr: "",
-            municipioDestinoCoberturaSegErr: "",
-            idUbicacionBienesSegErr: "",
-            idPuertoCargaSegErr: "",
-            idPuertoDescargaSegErr: "",
-            rutaViajeSegErr: "",
-            mercanciaSegErr: "",
-            idMercanciaSegErr: "",
-            idEmpaqueSegErr: "",
-            fechaLlegadaSegErr: "",
-            idMonedaSegErr: "",
-            costoMercanciaSegErr: "",
-            incrementalFormSegErr: "",
-            estadoMercanciaSegErr: "",
-            seguroContratadoSegErr: "",
-            observacionSegErr: "",
-            idClienteSegErr: "",
-            idDomicilioClienteSegErr: "",
-            idPaisDestinoRedondoSegErr: "",
-            idEstadoDestinoRedondoSegErr: "",
-            idCiudadDestinoRedondoSegErr: "",
-            calcularContenedorUnoSegErr: "",
-            calcularContenedorDosSegErr: "",
-            preguntaContenedorUnoErr: "",
-            preguntaContenedorDosErr: "",
     
-    preguntaGuiaErr: "",
-        }; 
-        
-        // Una hora equivale a 60 minutos * 60 segundos * 1000 milisegundos = 3,600,000 ms
-        const UNA_HORA_EN_MILISEGUNDOS = 60 * 60 * 1000;
-
-        if (today === fechaCoberturaSeg){
-
-            if (totalMilliseconds < totalMillisecondsIni) {
-                error.horaCoberturaSegErr = "La solicitud debe ser de una hora antes de que empieza el viaje";
-                setErrorMessages(error); 
-                return false;
-            } else if (diferenciaEnMilisegundos < UNA_HORA_EN_MILISEGUNDOS) {
-                error.horaCoberturaSegErr = "La solicitud debe ser de una hora antes de que empieza el viaje";
-                setErrorMessages(error); 
-                return false;
-            }else{
-                const sinError: ErrorMessage = {
-                    idClienteBaseSegErr:"",
-                    idBeneficiarioSegErr: "",
-                    nomBeneficiarioDosSegErr: "",
-                    numGuiaSegErr: "",
-                    idCargaViajaSegErr: "",
-                    remolqueFullSegErr: "",
-                    cargaSobredimensionadaSegErr: "",
-                    aseguraContenedorSegErr: "",
-                    fechaCoberturaSegErr: "",
-                    horaCoberturaSegErr: "",
-                    numCajaSegErr: "",
-                    numContenedorUnoSegErr: "",
-                    idTipoContenedorUnoSegErr: "",
-                    numContenedorDosSegErr: "",
-                    idTipoContenedorDosSegErr: "",
-                    nomLineaTransporteSegErr: "",
-                    idLineaTransporteSegErr: "",
-                    idVehiculoSegErr: "",
-                    placasSegErr: "",
-                    marcaSegErr: "",
-                    serieSegErr: "",
-                    colorSegErr: "",
-                    modeloSegErr: "",
-                    aceptoModeloSegErr:"",
-                    motorSegErr: "",
-                    nomChoferSegErr: "",
-                    idTransporteSegErr: "",
-                    idBuqueSegErr: "",
-                    numViajeBuqueSegErr: "",
-                    idEmbarqueSegErr: "",
-                    tieneGpsSegErr: "",
-                    idTrasladoSegErr: "",
-                    idPaisOrigenSegErr: "",
-                    referenciaSegErr: "",
-                    idPaisOrigenCoberturaSegErr: "",
-                    idPaisDestinoCoberturaSegErr: "",
-                    idEstadoOrigenCoberturaSegErr: "",
-                    idEstadoDestinoCoberturaSegErr: "",
-                    municipioOrigenCoberturaSegErr: "",
-                    municipioDestinoCoberturaSegErr: "",
-                    idUbicacionBienesSegErr: "",
-                    idPuertoCargaSegErr: "",
-                    idPuertoDescargaSegErr: "",
-                    rutaViajeSegErr: "",
-                    mercanciaSegErr: "",
-                    idMercanciaSegErr: "",
-                    idEmpaqueSegErr: "",
-                    fechaLlegadaSegErr: "",
-                    idMonedaSegErr: "",
-                    costoMercanciaSegErr: "",
-                    incrementalFormSegErr: "",
-                    estadoMercanciaSegErr: "",
-                    seguroContratadoSegErr: "",
-                    observacionSegErr: "",
-                    idClienteSegErr: "",
-                    idDomicilioClienteSegErr: "",
-                    idPaisDestinoRedondoSegErr: "",
-                    idEstadoDestinoRedondoSegErr: "",
-                    idCiudadDestinoRedondoSegErr: "",
-                    calcularContenedorUnoSegErr: "",
-                    calcularContenedorDosSegErr: "",
-                    preguntaContenedorUnoErr: "",
-                    preguntaContenedorDosErr: "",
-            
-    preguntaGuiaErr: "",
-                }; 
-                setErrorMessages(sinError); 
-                return true;
-            }
-
-        }else{
-
-            const sinError: ErrorMessage = {
-                idClienteBaseSegErr:"",
-                idBeneficiarioSegErr: "",
-                nomBeneficiarioDosSegErr: "",
-                numGuiaSegErr: "",
-                idCargaViajaSegErr: "",
-                remolqueFullSegErr: "",
-                cargaSobredimensionadaSegErr: "",
-                aseguraContenedorSegErr: "",
-                fechaCoberturaSegErr: "",
-                horaCoberturaSegErr: "",
-                numCajaSegErr: "",
-                numContenedorUnoSegErr: "",
-                idTipoContenedorUnoSegErr: "",
-                numContenedorDosSegErr: "",
-                idTipoContenedorDosSegErr: "",
-                nomLineaTransporteSegErr: "",
-                idLineaTransporteSegErr: "",
-                idVehiculoSegErr: "",
-                placasSegErr: "",
-                marcaSegErr: "",
-                serieSegErr: "",
-                colorSegErr: "",
-                modeloSegErr: "",
-                aceptoModeloSegErr:"",
-                motorSegErr: "",
-                nomChoferSegErr: "",
-                idTransporteSegErr: "",
-                idBuqueSegErr: "",
-                numViajeBuqueSegErr: "",
-                idEmbarqueSegErr: "",
-                tieneGpsSegErr: "",
-                idTrasladoSegErr: "",
-                idPaisOrigenSegErr: "",
-                referenciaSegErr: "",
-                idPaisOrigenCoberturaSegErr: "",
-                idPaisDestinoCoberturaSegErr: "",
-                idEstadoOrigenCoberturaSegErr: "",
-                idEstadoDestinoCoberturaSegErr: "",
-                municipioOrigenCoberturaSegErr: "",
-                municipioDestinoCoberturaSegErr: "",
-                idUbicacionBienesSegErr: "",
-                idPuertoCargaSegErr: "",
-                idPuertoDescargaSegErr: "",
-                rutaViajeSegErr: "",
-                mercanciaSegErr: "",
-                idMercanciaSegErr: "",
-                idEmpaqueSegErr: "",
-                fechaLlegadaSegErr: "",
-                idMonedaSegErr: "",
-                costoMercanciaSegErr: "",
-                incrementalFormSegErr: "",
-                estadoMercanciaSegErr: "",
-                seguroContratadoSegErr: "",
-                observacionSegErr: "",
-                idClienteSegErr: "",
-                idDomicilioClienteSegErr: "",
-                idPaisDestinoRedondoSegErr: "",
-                idEstadoDestinoRedondoSegErr: "",
-                idCiudadDestinoRedondoSegErr: "",
-                calcularContenedorUnoSegErr: "",
-                calcularContenedorDosSegErr: "",
-                preguntaContenedorUnoErr: "",
-                preguntaContenedorDosErr: "",
-        
-    preguntaGuiaErr: "",
-            }; 
-            setErrorMessages(sinError); 
-            return true;
-
-        }
-    };
-    
-    const filterIdClienteBase = useMemo(() => {
-        if (!queryIdClienteBase) return clientesBase.slice(0, 10);
-        return clientesBase.filter(p =>
-            p.nomClienteBase?.toUpperCase().includes(queryIdClienteBase.toUpperCase())
-        );
-    }, [queryIdClienteBase, clientesBase]);
-
-    const selectIdClienteBase = (valor:any) => {
-        if(valor){
-            setClienteBaseSeg(valor);
-            setIdClienteBaseSeg(valor.idClienteBase);
-            getBeneficiariosClienteBase();
-            getClientesClienteBase(Number(valor.idClienteBase));
-        }
-    }; 
-
     const filterIdPaisOrigen = useMemo(() => {
         if (!queryIdPaisOrigen) return paises.slice(0, 10);
         if (queryIdPaisOrigen.length>2){
@@ -742,7 +453,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             setIdEstadoOrigenCoberturaSeg(null);
             await getEstados(Number(valor.idPais),1);
 
-            if(redondoVar){
+            if(isRedondoSeg){
 
                 //ASIGNAMOS EL MISMO VALOR AL PAIS REDONDO
                 setPaisRedondoSeg(valor);
@@ -795,7 +506,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             setEstadoOrigenCoberturaSeg(valor);
             setIdEstadoOrigenCoberturaSeg(valor.idEstado);
 
-            if(redondoVar){
+            if(isRedondoSeg){
                 //REDONDO
                 setEstadoRedondoSeg(valor);
                 setIdEstadoDestinoRedondoSeg(valor.idEstado);
@@ -866,7 +577,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
             setEstadoRedondoSeg(null);
             setIdEstadoDestinoRedondoSeg(null);
-            await getEstados(Number(valor.idPais),6);
+            await getEstados(Number(valor.idPais),3);
         }
     };  
 
@@ -880,21 +591,20 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const handleMunicipioOrigen = (nomMunicipio:string) =>{
         setMunicipioOrigenCoberturaSeg(nomMunicipio)
 
-        if(redondoVar){
-            setCiudadDestinoRedondoSeg(nomMunicipio)
+        if(isRedondoSeg){
+            setmunicipioDestinoRedondoSeg(nomMunicipio)
         }
     }
     
-    const handleRedondo = (valor:boolean)=>{
-        setRedondoVar(valor)
-        setRedondoSeg(valor ? 1 : 2)
+    const handleRedondo = (valor:any)=>{
+        setIsRedondoSeg(valor)
 
         if(!valor){
             setIdPaisDestinoRedondoSeg(null)
             setPaisRedondoSeg(null)
             setIdEstadoDestinoRedondoSeg(null)
             setEstadoRedondoSeg(null)
-            setCiudadDestinoRedondoSeg('')
+            setmunicipioDestinoRedondoSeg('')
         }else{
             setIdPaisDestinoRedondoSeg(idPaisOrigenCoberturaSeg)
             setPaisRedondoSeg(paisOrigenCoberturaSeg)
@@ -902,9 +612,19 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             setIdEstadoDestinoRedondoSeg(idEstadoOrigenCoberturaSeg)
             setEstadoRedondoSeg(estadoOrigenCoberturaSeg)
 
-            setCiudadDestinoRedondoSeg(municipioOrigenCoberturaSeg)
+            setmunicipioDestinoRedondoSeg(municipioOrigenCoberturaSeg)
         }
         
+    }
+
+    const searchCommodity = async () => {
+        
+        const idCommodity = await searchCommoditySafelink(mercanciaSeg.trim());
+
+        if(idCommodity>0){
+            const commodityFound: any = comodities?.find(p => p.idComodity === idCommodity);
+            selectIdComodities(commodityFound);
+        }
     }
 
     const filterIdComoditiesSeg = useMemo(() => {
@@ -917,8 +637,8 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
     const selectIdComodities = (valor:any) => {
         if(valor){
-            setComoditiesIniSeg(valor);
-            setIdMercanciaSeg(valor.idComodity);
+            setComoditySeg(valor);
+            setIdComoditySeg(valor.idComodity);
         }
     }; 
 
@@ -976,26 +696,118 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         }
     }; 
 
-    /* CERRAMOS LA VENTANA MODAL DE CLIENTE BASE */
-    const closeModalClientesBase=()=>{
-        setIsModalOpenClientesBase(false);
-        getClientesBase();
-    }
-    
-    /* ABRIMOS LA VENTANA MODAL DE CLIENTE BASE*/
-    const openAddModalClientesBase = (e:React.FormEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsModalOpenClientesBase(true);
+    const filterEmpaqueSeg = useMemo(() => {
+        if (!queryEmpaqueSeg) return empaques?.slice(0, 10);
+        if (queryEmpaqueSeg.length>2){
+            return empaques?.filter(p =>
+                p.nomEmpaque?.toUpperCase().includes(queryEmpaqueSeg.toUpperCase())
+            );
+        }else{
+            return sinEmpaque;
+        }        
+    }, [queryEmpaqueSeg, empaques]);
+
+    const selectEmpaqueSeg = (valor:any) => {
+        if(valor){
+            setEmpaqueSeg(valor);
+            setIdEmpaqueSeg(valor.idEmpaque);
+        }
     }; 
 
-    /* CERRAMOS LA VENTANA MODAL DE BENEFICIARIO */
-    const closeModalBeneficiarios=()=>{
-        setIsModalOpenBeneficiarios(false);
-        if(userNew.idPerfilU!==3){
-            getBeneficiariosClienteBase();
+    const filterIdVehiculoSeg = useMemo(() => {
+        if (!queryIdVehiculoSeg) return vehiculos?.slice(0, 10);
+        if (queryIdVehiculoSeg.length>2){
+            return vehiculos?.filter(p =>
+                p.nomVehiculo?.toUpperCase().includes(queryIdVehiculoSeg.toUpperCase())
+            );
+        }else{
+            return sinVehiculo;
+        }        
+    }, [queryIdVehiculoSeg, vehiculos]);
+
+    const selectIdVehiculoSeg = (valor:any) => {
+        if(valor){
+            setVehiculoSeg(valor);
+            setIdVehiculoSeg(valor.idVehiculo);
         }
-    }
+    }; 
+
+    //FUNCIONES PARA GENERAR LA RUTA INICIA
+    const formatearUbicacion = (
+        municipio: string,
+        pais: any,
+        estado: any
+    ) => {
+        const municipioTexto = municipio?.trim().toUpperCase();
+
+        if (!municipioTexto) {
+            return "";
+        }
+
+        const nombrePais = pais?.nomPais?.trim().toUpperCase() || "";
+        const nombreEstado = estado?.nomEstado?.trim().toUpperCase() || "";
+
+        const datosUbicacion: string[] = [];
+
+        if (nombrePais) {
+            datosUbicacion.push(nombrePais);
+        }
+
+        if (nombreEstado) {
+            datosUbicacion.push(nombreEstado);
+        }
+
+        if (datosUbicacion.length === 0) {
+            return municipioTexto;
+        }
+
+        return `${municipioTexto} (${datosUbicacion.join(", ")})`;
+    };
+
+    const construirDescripcionRuta = () => {
+
+        const ubicaciones: string[] = [];
+
+        // ORIGEN
+        const origen = formatearUbicacion(
+            municipioOrigenCoberturaSeg,
+            paisOrigenCoberturaSeg,
+            estadoOrigenCoberturaSeg
+        );
+
+        if (origen) {
+            ubicaciones.push(origen);
+        }
+
+        // DESTINO
+        const destino = formatearUbicacion(
+            municipioDestinoCoberturaSeg,
+            paisDestinoCoberturaSeg,
+            estadoDestinoCoberturaSeg
+        );
+
+        if (destino) {
+            ubicaciones.push(destino);
+        }
+
+        // VIAJE REDONDO
+        if (isRedondoSeg) {
+
+            const regreso = formatearUbicacion(
+                municipioDestinoRedondoSeg,
+                paisRedondoSeg,
+                estadoRedondoSeg
+            );
+
+            if (regreso) {
+                ubicaciones.push(regreso);
+            }
+        }
+
+        return ubicaciones.join(" - ");
+    };
+
+    //FUNCIONES PARA GENERAR LA RUTA TERMINA
     
     /* ABRIMOS LA VENTANA MODAL DE BENEFICIARIO*/
     const openAddModalBeneficiarios = (e:React.FormEvent) => {
@@ -1004,10 +816,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         setIsModalOpenBeneficiarios(true);
     }; 
 
-    /* CERRAMOS LA VENTANA MODAL DE LINEA TRANSPORTISTA */
-    const closeModalLineasTransportistas=()=>{
-        setIsModalOpenLineasTransportistas(false);
-        getLineasTransporte();
+    /* CERRAMOS LA VENTANA MODAL DE BENEFICIARIO */
+    const closeModalBeneficiarios=()=>{
+        setIsModalOpenBeneficiarios(false);
     }
     
     /* ABRIMOS LA VENTANA MODAL DE LINEA TRANSPORTISTA*/
@@ -1017,10 +828,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         setIsModalOpenLineasTransportistas(true);
     }; 
 
-    /* CERRAMOS LA VENTANA MODAL DE VEHICULOS */
-    const closeModalVehiculos=()=>{
-        setIsModalOpenVehiculos(false);
-        getVehiculos();
+    /* CERRAMOS LA VENTANA MODAL DE LINEA TRANSPORTISTA */
+    const closeModalLineasTransportistas=()=>{
+        setIsModalOpenLineasTransportistas(false);
     }
     
     /* ABRIMOS LA VENTANA MODAL DE VEHICULOS*/
@@ -1030,10 +840,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         setIsModalOpenVehiculos(true);
     }; 
 
-    /* CERRAMOS LA VENTANA MODAL DE TRASLADOS */
-    const closeModalTraslados=()=>{
-        setIsModalOpenTraslados(false);
-        getTraslados();
+    /* CERRAMOS LA VENTANA MODAL DE VEHICULOS */
+    const closeModalVehiculos=()=>{
+        setIsModalOpenVehiculos(false);
     }
     
     /* ABRIMOS LA VENTANA MODAL DE TRASLADOS*/
@@ -1043,22 +852,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         setIsModalOpenTraslados(true);
     }; 
 
-    /* CERRAMOS LA VENTANA MODAL DE MERCANCIAS */
-    const closeModalMercancias=()=>{
-        setIsModalOpenMercancias(false);
-    }
-    
-    /* ABRIMOS LA VENTANA MODAL DE MERCANCIAS*/
-    /* const openAddModalMercancias = (e:React.FormEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsModalOpenMercancias(true);
-    };  */
-
-    /* CERRAMOS LA VENTANA MODAL DE EMPAQUES */
-    const closeModalEmpaques=()=>{
-        setIsModalOpenEmpaques(false);
-        getEmpaques();
+    /* CERRAMOS LA VENTANA MODAL DE TRASLADOS */
+    const closeModalTraslados=()=>{
+        setIsModalOpenTraslados(false);
     }
     
     /* ABRIMOS LA VENTANA MODAL DE EMPAQUES*/
@@ -1068,25 +864,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         setIsModalOpenEmpaques(true);
     }; 
 
-    /* CERRAMOS LA VENTANA MODAL DE MONEDAS */
-    /* const closeModalMonedas=()=>{
-        setIsModalOpenMonedas(false);
-        getMonedas(2);
-    } */
-    
-    /* ABRIMOS LA VENTANA MODAL DE MONEDAS*/
-    /* const openAddModalMonedas = (e:React.FormEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsModalOpenMonedas(true);
-    };  */
-    
-    /* CERRAMOS LA VENTANA MODAL DE CLIENTES */
-    const closeModalClientes=()=>{
-        setIsModalOpenClientes(false);
-        if(userNew.idPerfilU!==3){
-            getClientesClienteBase(Number(idClienteBaseSeg));
-        }
+    /* CERRAMOS LA VENTANA MODAL DE EMPAQUES */
+    const closeModalEmpaques=()=>{
+        setIsModalOpenEmpaques(false);
     }
     
     /* ABRIMOS LA VENTANA MODAL DE CLIENTES*/
@@ -1096,10 +876,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         setIsModalOpenClientes(true);
     }; 
     
-    /* CERRAMOS LA VENTANA MODAL DE DOMICILIO CLIENTES */
-    const closeModalDomiciliosClientes=()=>{
-        setIsModalOpenDomiciliosClientes(false);
-        getDomiciliosClientes(idClienteSeg);
+    /* CERRAMOS LA VENTANA MODAL DE CLIENTES */
+    const closeModalClientes=()=>{
+        setIsModalOpenClientes(false);
     }
     
     /* ABRIMOS LA VENTANA MODAL DE DOMICILIO CLIENTES*/
@@ -1108,27 +887,25 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         e.stopPropagation();
 
         if (idClienteSeg==-1){
-            //error.idClienteSegErr = "Campo obligatorio";
             errorMessage.idClienteSegErr = "Campo obligatorio";
-            //setErrorMessages(error);
             setErrorMessages(errorMessage);
         } else{
-
             errorMessage.idClienteSegErr = "";
-            //setErrorMessages(sinError);
             setErrorMessages(errorMessage);
 
             setIsModalOpenDomiciliosClientes(true);
         }
-        
     }; 
+    
+    /* CERRAMOS LA VENTANA MODAL DE DOMICILIO CLIENTES */
+    const closeModalDomiciliosClientes=()=>{
+        setIsModalOpenDomiciliosClientes(false);
+    }
 
+    //VERIFICAMOS QUE EL MODELO NO SEA MAYOR AL AÑO EN CURSO
     const handleVerificarModelo = (modeloVehiculo:number) => {
 
-        /* if (modeloVehiculo<anoActual-29){
-            errorMessage.modeloSegErr = "Modelo mayor a 29 años";
-            setErrorMessages(errorMessage);
-        }else  */if(modeloVehiculo>anoActual){
+        if(modeloVehiculo>anoActual){
             errorMessage.modeloSegErr = "Modelo incorrecto";
             setErrorMessages(errorMessage);
         } else{
@@ -1137,246 +914,141 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         }
     };
 
+    //AL SELECCIONAR EL CLIENTE VERIFICAMOS SI ESTA BLOQUEADO Y SI NO OBTENEMOS LOS DOMICILIOS
     const handleCliente = (idCliente:number) => {
         if(idCliente>-1){
             const clienteFound:any= clientes?.find(p => p.idCliente === idCliente);
             if(clienteFound.idEstatusC==2){
-                mensajeClienteBloqueado()
+                mensajeClienteBloqueado();
+                getDomicilioClienteC(0);
+            }else{
+                getDomicilioClienteC(Number(clienteFound.idCliente))
             }
             setIdClienteSeg(idCliente);
-            getDomiciliosClientes(idCliente);
         }
     };
 
     //SI PONE CONTENEDOR SECO, REFRIGERADO O ISOTANQUE SE MUESTRA
     const handleAseguraContenedorUno = (valor:number) => {
 
-        //SECO
-        if(valor===1){
+        //SI SI SELECCIONO UN TIPO DE CONTENEDOR
+        if(valor>0){
 
-            setIdTipoContenedorUnoSeg(-1)
-            setIdCantidadContenedorUnoSeg(-1)
-            setCalcularContenedorUnoSeg(-1)
+            setIdTamanoContenedorUnoSeg(-1)
+            setIdSumaAseguradaContenedorUnoSeg(-1)
+            setSumaAseguradaContenedorUnoSeg(-1)
 
-            const tipoContenedor = contenedoresSafe.filter(
+            const tipoContenedor = arrayContenedores.filter(
                 (item) => item.idTipoContenedorC === valor
             )
 
             setTiposContenedorUno(tipoContenedor)
             
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === valor && item.idMonedaCC===2 && item.idProveedorCC===2
+            const sumasAseguradas = arraySumasAseguradasContenedor.filter(
+                (item) => item.idTipoContenedorSAC === valor
             )
-            setSumasAseguradasContenedorUno(sumasAseguradas)
+            setSumasAseguradasContenedorUno(sumasAseguradas);
 
-            setIsVisibleContenedorUno(true);
-
-        //REFRIGERADO
-        }else if(valor==2){
-            
-            setIdTipoContenedorUnoSeg(-1)
-            setIdCantidadContenedorUnoSeg(-1)
-            setCalcularContenedorUnoSeg(-1)
-
-            const tipoContenedor = contenedoresSafe.filter(
-                (item) => item.idTipoContenedorC === valor
-            )
-
-            setTiposContenedorUno(tipoContenedor)
-
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === 4 && item.idMonedaCC===2 && item.idProveedorCC===2
-            )
-            setSumasAseguradasContenedorUno(sumasAseguradas)
-
-            setIsVisibleContenedorUno(true);
-
-        //ISOTANQUE
-        }else if(valor==3){
-            
-            setIdTipoContenedorUnoSeg(-1)
-            setIdCantidadContenedorUnoSeg(-1)
-            setCalcularContenedorUnoSeg(-1)
-
-            const tipoContenedor = contenedoresSafe.filter(
-                (item) => item.idTipoContenedorC === valor
-            )
-
-            setTiposContenedorUno(tipoContenedor)
-
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === 5 && item.idMonedaCC===2 && item.idProveedorCC===2
-            )
-            setSumasAseguradasContenedorUno(sumasAseguradas)
-
-            setIsVisibleContenedorUno(true);
-
+        //SI NO SELECCIONO UN TIPO DE CONTENEDOR
         }else{
-            setIsVisibleContenedorUno(false);
             setTiposContenedorUno(null)
             setSumasAseguradasContenedorUno(null)
-            setIdTipoContenedorUnoSeg(-1)
-            setIdCantidadContenedorUnoSeg(-1)
-            setCalcularContenedorUnoSeg(-1)
+            setIdTamanoContenedorUnoSeg(-1)
+            setIdSumaAseguradaContenedorUnoSeg(-1)
+            setSumaAseguradaContenedorUnoSeg(-1)
             setNumContenedorUnoSeg('')
             setIsVisibleContenedorDos(false);
             setTiposContenedorDos(null)
             setSumasAseguradasContenedorDos(null)
-            setIdTipoContenedorDosSeg(-1)
-            setCalcularContenedorDosSeg(-1)
+            setIdTamanoContenedorDosSeg(-1)
+            setSumaAseguradaContenedorDosSeg(-1)
             setNumContenedorDosSeg('')
-            setIdCargaViajaDosSeg(-1)
-            setRemolqueFullSeg(2)
+            setIdTipoContenedorDosSeg(-1)
+            setIsRemolqueFullSeg(false)
             setIsVisiblePreguntaContenedorUno(false)
             setPreguntaContenedorUno(false)
         }
-
-        
-        setIdCargaViajaSeg(valor);
+        setIdTipoContenedorUnoSeg(valor);
     };
 
     //SI PONE CONTENEDOR SECO, REFRIGERADO O ISOTANQUE SE MUESTRA
     const handleAseguraContenedorDos = (valor:number) => {
 
-        //SECO
-        if(valor===1){
+        //SI SI SELECCIONO UN TIPO DE CONTENEDOR
+        if(valor>0){
 
-            setIdTipoContenedorDosSeg(-1)
-            setIdCantidadContenedorDosSeg(-1)
-            setCalcularContenedorDosSeg(-1)
+            setIdTamanoContenedorDosSeg(-1)
+            setIdSumaAseguradaContenedorDosSeg(-1)
+            setSumaAseguradaContenedorDosSeg(-1)
 
-            const tipoContenedor = contenedoresSafe.filter(
+            const tipoContenedor = arrayContenedores.filter(
                 (item) => item.idTipoContenedorC === valor
             )
 
             setTiposContenedorDos(tipoContenedor)
             
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === valor && item.idMonedaCC===2 && item.idProveedorCC===2
+            const sumasAseguradas = arraySumasAseguradasContenedor.filter(
+                (item) => item.idTipoContenedorSAC === valor
             )
-            setSumasAseguradasContenedorDos(sumasAseguradas)
 
+            setSumasAseguradasContenedorDos(sumasAseguradas)
             setIsVisibleContenedorDos(true);
 
-        //REFRIGERADO
-        }else if(valor==2){
-            
-            setIdTipoContenedorDosSeg(-1)
-            setIdCantidadContenedorDosSeg(-1)
-            setCalcularContenedorDosSeg(-1)
-
-            const tipoContenedor = contenedoresSafe.filter(
-                (item) => item.idTipoContenedorC === valor
-            )
-
-            setTiposContenedorDos(tipoContenedor)
-
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === 4 && item.idMonedaCC===2 && item.idProveedorCC===2
-            )
-            setSumasAseguradasContenedorDos(sumasAseguradas)
-
-            setIsVisibleContenedorDos(true);
-
-        //ISOTANQUE
-        }else if(valor==3){
-            
-            setIdTipoContenedorDosSeg(-1)
-            setIdCantidadContenedorDosSeg(-1)
-            setCalcularContenedorDosSeg(-1)
-
-            const tipoContenedor = contenedoresSafe.filter(
-                (item) => item.idTipoContenedorC === valor
-            )
-
-            setTiposContenedorDos(tipoContenedor)
-
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === 5 && item.idMonedaCC===2 && item.idProveedorCC===2
-            )
-            setSumasAseguradasContenedorDos(sumasAseguradas)
-
-            setIsVisibleContenedorDos(true);
-
+        //SI NO SELECCIONO UN TIPO DE CONTENEDOR
         }else{
             setTiposContenedorDos(null)
             setSumasAseguradasContenedorDos(null)
-            setIdTipoContenedorDosSeg(-1)
-            setIdCantidadContenedorDosSeg(-1)
-            setCalcularContenedorDosSeg(-1)
+            setIdTamanoContenedorDosSeg(-1)
+            setIdSumaAseguradaContenedorDosSeg(-1)
+            setSumaAseguradaContenedorDosSeg(-1)
             setNumContenedorDosSeg('')
             setIsVisiblePreguntaContenedorDos(false)
             setPreguntaContenedorDos(false)
         }
 
-        
-        setIdCargaViajaDosSeg(valor);
+        setIdTipoContenedorDosSeg(valor);
     };
 
-    //CALCULAMOS EL COSTO DE LOS CONTENEDORES
+    //OBTENEMOS LA SUMA ASEGURADA DEL CONTENEDOR
     const handleCalcularContenedor = (valor:number,contenedor:number) =>{
 
-        const sumaAsegurada = cantidadContenedor.find(
-            (item) => item.idCantidadContenedor === valor
+        const sumaAsegurada = arraySumasAseguradasContenedor.find(
+            (item) => item.idSumaAseguradaContenedor === valor
         )
 
+        if(!sumaAsegurada) return;
+
         if(contenedor==1){
-            setCalcularContenedorUnoSeg(Number(sumaAsegurada?.sumaAseguradaCC))
-            setIdCantidadContenedorUnoSeg(valor)
+            setSumaAseguradaContenedorUnoSeg(Number(sumaAsegurada.sumaAseguradaSAC))
+            setIdSumaAseguradaContenedorUnoSeg(valor)
         }else{
-            setCalcularContenedorDosSeg(Number(sumaAsegurada?.sumaAseguradaCC))
-            setIdCantidadContenedorDosSeg(valor)
+            setSumaAseguradaContenedorDosSeg(Number(sumaAsegurada.sumaAseguradaSAC))
+            setIdSumaAseguradaContenedorDosSeg(valor)
         }
 
     }
 
     //SI ES FULL SE MUESTRA EL CONTENEDOR DOS
-    const handleContenedorDos = (valor:number) => {
+    const handleContenedorDos = (valor:boolean) => {
 
         //SI
-        if(valor===1){
+        if(valor){
             setIsVisibleContenedorDos(true);
         //NO
         }else{
             setIsVisibleContenedorDos(false);
             setTiposContenedorDos(null)
             setSumasAseguradasContenedorDos(null)
-            setIdTipoContenedorDosSeg(-1)
-            setCalcularContenedorDosSeg(-1)
+            setIdTamanoContenedorDosSeg(-1)
+            setSumaAseguradaContenedorDosSeg(-1)
             setNumContenedorDosSeg('')
-            setIdCargaViajaDosSeg(-1)
+            setIdTipoContenedorDosSeg(-1)
             setIsVisiblePreguntaContenedorDos(false)
             setPreguntaContenedorDos(false)
         }
 
-        setRemolqueFullSeg(valor);
+        setIsRemolqueFullSeg(valor);
     };
-
-    //CORROBORAR SI EL TIPO DE CONTENEDOR ES SECO O REFRIGERADO
-    /* const verificarTipoContenedor = (idContenedor:number,numContenedor:number) => {
-
-        const tipoContenedor:any=contenedores.find((contenedor)=>(contenedor.idContenedor===idContenedor));
-
-        //CONTENEDOR UNO
-        if(numContenedor===1){
-            setIdTipoContenedorUnoSeg(idContenedor);
-
-            if(tipoContenedor.idTipoContenedorC===1){
-                setIsVisibleContenedorSecoUno(true);
-            }else{
-                setIsVisibleContenedorSecoUno(false);
-            } 
-        //CONTEENDOR DOS
-        }else{
-            setIdTipoContenedorDosSeg(idContenedor);
-
-            if(tipoContenedor.idTipoContenedorC===1){
-                setIsVisibleContenedorSecoDos(true);
-            }else{
-                setIsVisibleContenedorSecoDos(false);
-            }
-        }
-    }; */
 
     //SI EL TRANSPORTE ES MARITIMO SE VERAN LOS DATOS DEL BUQUE
     const handleVerDatosBuque = (valor:number) => {
@@ -1403,20 +1075,31 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         getUbicacionesBienes(valor);
 
         setIdTransporteSeg(valor);
+
+        setIdUbicacionBienesSeg(-1);
+        setBuqueSeg(null);
+        setIdBuqueSeg(null);
+        setNumViajeBuqueSeg('');
+        setPuertoCargaSeg(null);
+        setIdPuertoCargaSeg(null);
+        setPuertoDescargaSeg(null);
+        setIdPuertoDescargaSeg(null);
     };
 
-    /* const handleEstatusEmbarque = (valor:number) => {
-        setEstadoMercanciaSeg(valor);
-        if(valor===1){
-            setSeguroContratadoSeg(1);
-            //setEstatusSeguroContratado(!estatusSeguroContratado);
+    //VERIFICAMOS SI EXISTE EL NUMERO DE GUIA EN OTRA SOLICITUD
+    const varifyGuiaExiste = async (guia:string) => {
+        let seguroGuia
+
+        if(seguroMerToEdit?.idSeguro){
+            seguroGuia = await verifyGuiaExiste(guia,seguroMerToEdit?.idSeguro);
         }else{
-            setSeguroContratadoSeg(2);
-            //setEstatusSeguroContratado(!estatusSeguroContratado);
+            seguroGuia = await verifyGuiaExiste(guia,0);
         }
         
-    }; */
+        setIsVisiblePreguntaGuia(seguroGuia)
+    };
 
+    //VALIDAMOS SI EL NUMERO ESTA EN EL FORMATO CORRECTO
     function validarNumeroContenedor(containerNumber: string): boolean {
         // 1. Limpiar y validar formato básico (4 letras, 6 dígitos, 1 dígito de control = 11 caracteres)
         const formatoNormalizado = containerNumber.trim().toUpperCase();
@@ -1468,6 +1151,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         return digitoVerificadorUsuario === digitoVerificadorEsperado;
     }
 
+    //VERIFICAMOS SI EXISTE EL NUMERO DE CONTENEDOR EN LA BASE DE DATOS
     const handleValidarNumContenedor = async (numContenedor:string,contenedor:number) => {
         const validateNumContenedor=validarNumeroContenedor(numContenedor);
 
@@ -1476,17 +1160,17 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idBeneficiarioSegErr: "",
             nomBeneficiarioDosSegErr: "",
             numGuiaSegErr: "",
-            idCargaViajaSegErr: "",
-            remolqueFullSegErr: "",
-            cargaSobredimensionadaSegErr: "",
-            aseguraContenedorSegErr: "",
+            idTipoContenedorUnoSegErr: "",
+            isRemolqueFullSegErr: "",
+            isCargaSobredimensionadaSegErr: "",
+            isContenedorAseguradoSegErr: "",
             fechaCoberturaSegErr: "",
             horaCoberturaSegErr: "",
             numCajaSegErr: "",
             numContenedorUnoSegErr: "",
-            idTipoContenedorUnoSegErr: "",
+            idTamanoContenedorUnoSegErr: "",
             numContenedorDosSegErr: "",
-            idTipoContenedorDosSegErr: "",
+            idTamanoContenedorDosSegErr: "",
             nomLineaTransporteSegErr: "",
             idLineaTransporteSegErr: "",
             idVehiculoSegErr: "",
@@ -1502,10 +1186,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idBuqueSegErr: "",
             numViajeBuqueSegErr: "",
             idEmbarqueSegErr: "",
-            tieneGpsSegErr: "",
+            isGpsSegErr: "",
             idTrasladoSegErr: "",
             idPaisOrigenSegErr: "",
-            referenciaSegErr: "",
             idPaisOrigenCoberturaSegErr: "",
             idPaisDestinoCoberturaSegErr: "",
             idEstadoOrigenCoberturaSegErr: "",
@@ -1517,26 +1200,26 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idPuertoDescargaSegErr: "",
             rutaViajeSegErr: "",
             mercanciaSegErr: "",
-            idMercanciaSegErr: "",
+            idComoditySegErr: "",
             idEmpaqueSegErr: "",
             fechaLlegadaSegErr: "",
             idMonedaSegErr: "",
             costoMercanciaSegErr: "",
             incrementalFormSegErr: "",
-            estadoMercanciaSegErr: "",
-            seguroContratadoSegErr: "",
+            isMalEstadoMercanciaSegErr: "",
+            isContinuidadTransitoSegErr: "",
             observacionSegErr: "",
             idClienteSegErr: "",
             idDomicilioClienteSegErr: "",
             idPaisDestinoRedondoSegErr: "",
             idEstadoDestinoRedondoSegErr: "",
-            idCiudadDestinoRedondoSegErr: "",
-            calcularContenedorUnoSegErr: "",
-            calcularContenedorDosSegErr: "",
+            municipioDestinoRedondoSegErr: "",
+            sumaAseguradaContenedorUnoSegErr: "",
+            sumaAseguradaContenedorDosSegErr: "",
             preguntaContenedorUnoErr: "",
             preguntaContenedorDosErr: "",
-    
-    preguntaGuiaErr: "",
+            preguntaGuiaErr: "",
+            idCarreteraSegErr: "",
         }; 
 
         if (validateNumContenedor==false && contenedor===1){
@@ -1551,17 +1234,17 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 idBeneficiarioSegErr: "",
                 nomBeneficiarioDosSegErr: "",
                 numGuiaSegErr: "",
-                idCargaViajaSegErr: "",
-                remolqueFullSegErr: "",
-                cargaSobredimensionadaSegErr: "",
-                aseguraContenedorSegErr: "",
+                idTipoContenedorUnoSegErr: "",
+                isRemolqueFullSegErr: "",
+                isCargaSobredimensionadaSegErr: "",
+                isContenedorAseguradoSegErr: "",
                 fechaCoberturaSegErr: "",
                 horaCoberturaSegErr: "",
                 numCajaSegErr: "",
                 numContenedorUnoSegErr: "",
-                idTipoContenedorUnoSegErr: "",
+                idTamanoContenedorUnoSegErr: "",
                 numContenedorDosSegErr: "",
-                idTipoContenedorDosSegErr: "",
+                idTamanoContenedorDosSegErr: "",
                 nomLineaTransporteSegErr: "",
                 idLineaTransporteSegErr: "",
                 idVehiculoSegErr: "",
@@ -1577,10 +1260,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 idBuqueSegErr: "",
                 numViajeBuqueSegErr: "",
                 idEmbarqueSegErr: "",
-                tieneGpsSegErr: "",
+                isGpsSegErr: "",
                 idTrasladoSegErr: "",
                 idPaisOrigenSegErr: "",
-                referenciaSegErr: "",
                 idPaisOrigenCoberturaSegErr: "",
                 idPaisDestinoCoberturaSegErr: "",
                 idEstadoOrigenCoberturaSegErr: "",
@@ -1592,45 +1274,53 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 idPuertoDescargaSegErr: "",
                 rutaViajeSegErr: "",
                 mercanciaSegErr: "",
-                idMercanciaSegErr: "",
+                idComoditySegErr: "",
                 idEmpaqueSegErr: "",
                 fechaLlegadaSegErr: "",
                 idMonedaSegErr: "",
                 costoMercanciaSegErr: "",
                 incrementalFormSegErr: "",
-                estadoMercanciaSegErr: "",
-                seguroContratadoSegErr: "",
+                isMalEstadoMercanciaSegErr: "",
+                isContinuidadTransitoSegErr: "",
                 observacionSegErr: "",
                 idClienteSegErr: "",
                 idDomicilioClienteSegErr: "",
                 idPaisDestinoRedondoSegErr: "",
                 idEstadoDestinoRedondoSegErr: "",
-                idCiudadDestinoRedondoSegErr: "",
-                calcularContenedorUnoSegErr: "",
-                calcularContenedorDosSegErr: "",
+                municipioDestinoRedondoSegErr: "",
+                sumaAseguradaContenedorUnoSegErr: "",
+                sumaAseguradaContenedorDosSegErr: "",
                 preguntaContenedorUnoErr: "",
                 preguntaContenedorDosErr: "",
-        
-    preguntaGuiaErr: "",
+                preguntaGuiaErr: "",
+                idCarreteraSegErr: "",
             };
 
             setErrorMessages(sinError);
 
-            let existeNumContenedor:tipoDataSeguro | null
+            let existeNumContenedor
             if(seguroMerToEdit?.idSeguro){
-                existeNumContenedor=seguros.find((seguro)=>(seguro.numContenedorUnoSeg===numContenedor || seguro.numContenedorDosSeg===numContenedor) && seguro.idSeguro!=seguroMerToEdit?.idSeguro) || null;
+                existeNumContenedor=await verifyNumContenedor(numContenedor,seguroMerToEdit?.idSeguro);
             }else{
-                existeNumContenedor=seguros.find((seguro)=>(seguro.numContenedorUnoSeg===numContenedor || seguro.numContenedorDosSeg===numContenedor)) || null;
+                existeNumContenedor=await verifyNumContenedor(numContenedor,0);
             }
 
-            if(existeNumContenedor!=null){
+            if(contenedor===1){
+                setIsVisiblePreguntaContenedorUno(existeNumContenedor)
+                setPreguntaContenedorUno(existeNumContenedor)
+            }else{
+                setIsVisiblePreguntaContenedorDos(existeNumContenedor)
+                setPreguntaContenedorDos(existeNumContenedor)
+            }
+
+            /* if(existeNumContenedor){
                 if(contenedor===1){
                     setIsVisiblePreguntaContenedorUno(true)
                 }else{
                     setIsVisiblePreguntaContenedorDos(true)
                 }
 
-                await verifyNumContenedor(String(existeNumContenedor?.fechaAltaSeg));
+                
             }else{
                 if(contenedor===1){
                     setIsVisiblePreguntaContenedorUno(false)
@@ -1639,250 +1329,108 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     setIsVisiblePreguntaContenedorDos(false)
                     setPreguntaContenedorDos(false)
                 }
-            }
+            } */
 
-        }
+        } 
     };
 
     //INCREMENTAL
-    const handleVerificarPorcentaje = (valor:number) => {
+    const handleVerificarPorcentaje = (valor: number) => {
         const error: ErrorMessage = {
-            idClienteBaseSegErr:"",
-            idBeneficiarioSegErr:"",
-            nomBeneficiarioDosSegErr:"",
-            numGuiaSegErr:"",
-            idCargaViajaSegErr:"",
-            remolqueFullSegErr:"",
-            cargaSobredimensionadaSegErr:"",
-            aseguraContenedorSegErr:"",
-            fechaCoberturaSegErr:"",
-            horaCoberturaSegErr:"",
-            numCajaSegErr:"",
-            numContenedorUnoSegErr:"",
-            idTipoContenedorUnoSegErr:"",
-            numContenedorDosSegErr:"",
-            idTipoContenedorDosSegErr:"",
-            nomLineaTransporteSegErr:"",
-            idLineaTransporteSegErr:"",
-            idVehiculoSegErr:"",
-            placasSegErr:"",
-            marcaSegErr:"",
-            serieSegErr:"",
-            colorSegErr:"",
-            modeloSegErr:"",
-            aceptoModeloSegErr:"",
-            motorSegErr:"",
-            nomChoferSegErr:"",
-            idTransporteSegErr:"",
-            idBuqueSegErr:"",
-            numViajeBuqueSegErr:"",
-            idEmbarqueSegErr:"",
-            tieneGpsSegErr:"",
-            idTrasladoSegErr:"",
-            idPaisOrigenSegErr:"",
-            referenciaSegErr:"",
-            idPaisOrigenCoberturaSegErr:"",
-            idPaisDestinoCoberturaSegErr:"",
-            idEstadoOrigenCoberturaSegErr:"",
-            idEstadoDestinoCoberturaSegErr:"",
-            municipioOrigenCoberturaSegErr:"",
-            municipioDestinoCoberturaSegErr:"",
-            idUbicacionBienesSegErr:"",
-            idPuertoCargaSegErr:"",
-            idPuertoDescargaSegErr:"",
-            rutaViajeSegErr:"",
-            mercanciaSegErr:"",
-            idMercanciaSegErr:"",
-            idEmpaqueSegErr:"",
-            fechaLlegadaSegErr:"",
-            idMonedaSegErr:"",
-            costoMercanciaSegErr:"",
+            idClienteBaseSegErr: "",
+            idBeneficiarioSegErr: "",
+            nomBeneficiarioDosSegErr: "",
+            numGuiaSegErr: "",
+            idTipoContenedorUnoSegErr: "",
+            isRemolqueFullSegErr: "",
+            isCargaSobredimensionadaSegErr: "",
+            isContenedorAseguradoSegErr: "",
+            fechaCoberturaSegErr: "",
+            horaCoberturaSegErr: "",
+            numCajaSegErr: "",
+            numContenedorUnoSegErr: "",
+            idTamanoContenedorUnoSegErr: "",
+            numContenedorDosSegErr: "",
+            idTamanoContenedorDosSegErr: "",
+            nomLineaTransporteSegErr: "",
+            idLineaTransporteSegErr: "",
+            idVehiculoSegErr: "",
+            placasSegErr: "",
+            marcaSegErr: "",
+            serieSegErr: "",
+            colorSegErr: "",
+            modeloSegErr: "",
+            aceptoModeloSegErr: "",
+            motorSegErr: "",
+            nomChoferSegErr: "",
+            idTransporteSegErr: "",
+            idBuqueSegErr: "",
+            numViajeBuqueSegErr: "",
+            idEmbarqueSegErr: "",
+            isGpsSegErr: "",
+            idTrasladoSegErr: "",
+            idPaisOrigenSegErr: "",
+            idPaisOrigenCoberturaSegErr: "",
+            idPaisDestinoCoberturaSegErr: "",
+            idEstadoOrigenCoberturaSegErr: "",
+            idEstadoDestinoCoberturaSegErr: "",
+            municipioOrigenCoberturaSegErr: "",
+            municipioDestinoCoberturaSegErr: "",
+            idUbicacionBienesSegErr: "",
+            idPuertoCargaSegErr: "",
+            idPuertoDescargaSegErr: "",
+            rutaViajeSegErr: "",
+            mercanciaSegErr: "",
+            idComoditySegErr: "",
+            idEmpaqueSegErr: "",
+            fechaLlegadaSegErr: "",
+            idMonedaSegErr: "",
+            costoMercanciaSegErr: "",
             incrementalFormSegErr: "",
-            estadoMercanciaSegErr:"",
-            seguroContratadoSegErr:"",
-            observacionSegErr:"",
-            idClienteSegErr:"",
-            idDomicilioClienteSegErr:"",
+            isMalEstadoMercanciaSegErr: "",
+            isContinuidadTransitoSegErr: "",
+            observacionSegErr: "",
+            idClienteSegErr: "",
+            idDomicilioClienteSegErr: "",
             idPaisDestinoRedondoSegErr: "",
             idEstadoDestinoRedondoSegErr: "",
-            idCiudadDestinoRedondoSegErr: "",
-            calcularContenedorUnoSegErr: "",
-            calcularContenedorDosSegErr: "",
+            municipioDestinoRedondoSegErr: "",
+            sumaAseguradaContenedorUnoSegErr: "",
+            sumaAseguradaContenedorDosSegErr: "",
             preguntaContenedorUnoErr: "",
             preguntaContenedorDosErr: "",
-    
-    preguntaGuiaErr: "",
+            preguntaGuiaErr: "",
+            idCarreteraSegErr: "",
         };
 
-        if(!valor){
-            setCostoIncrementaVar(0)
+        // Campo obligatorio
+        if (!valor) {
             error.incrementalFormSegErr = "Campo obligatorio";
-            setErrorMessages(error); 
+            setErrorMessages(error);
             return false;
-        }else{
-            if(valor<1){
-                setCostoIncrementaVar(0)
-                error.incrementalFormSegErr = "No puede ser menor de 1";
-                setErrorMessages(error); 
-                return false;
-            }else{
-                //ES PORCENTAJE
-                if(!isIncrementalOpcionImporte){
-                    if(valor>100){
-                        setCostoIncrementaVar(0)
-                        error.incrementalFormSegErr = "En porcentaje no puede ser mayor de 100";
-                        setErrorMessages(error); 
-                        return false;
-                    }else{
-                        const sinError: ErrorMessage = {
-                            idClienteBaseSegErr:"",
-                            idBeneficiarioSegErr: "",
-                            nomBeneficiarioDosSegErr: "",
-                            numGuiaSegErr: "",
-                            idCargaViajaSegErr: "",
-                            remolqueFullSegErr: "",
-                            cargaSobredimensionadaSegErr: "",
-                            aseguraContenedorSegErr: "",
-                            fechaCoberturaSegErr: "",
-                            horaCoberturaSegErr: "",
-                            numCajaSegErr: "",
-                            numContenedorUnoSegErr: "",
-                            idTipoContenedorUnoSegErr: "",
-                            numContenedorDosSegErr: "",
-                            idTipoContenedorDosSegErr: "",
-                            nomLineaTransporteSegErr: "",
-                            idLineaTransporteSegErr: "",
-                            idVehiculoSegErr: "",
-                            placasSegErr: "",
-                            marcaSegErr: "",
-                            serieSegErr: "",
-                            colorSegErr: "",
-                            modeloSegErr: "",
-                            aceptoModeloSegErr:"",
-                            motorSegErr: "",
-                            nomChoferSegErr: "",
-                            idTransporteSegErr: "",
-                            idBuqueSegErr: "",
-                            numViajeBuqueSegErr: "",
-                            idEmbarqueSegErr: "",
-                            tieneGpsSegErr: "",
-                            idTrasladoSegErr: "",
-                            idPaisOrigenSegErr: "",
-                            referenciaSegErr: "",
-                            idPaisOrigenCoberturaSegErr: "",
-                            idPaisDestinoCoberturaSegErr: "",
-                            idEstadoOrigenCoberturaSegErr: "",
-                            idEstadoDestinoCoberturaSegErr: "",
-                            municipioOrigenCoberturaSegErr: "",
-                            municipioDestinoCoberturaSegErr: "",
-                            idUbicacionBienesSegErr: "",
-                            idPuertoCargaSegErr: "",
-                            idPuertoDescargaSegErr: "",
-                            rutaViajeSegErr: "",
-                            mercanciaSegErr: "",
-                            idMercanciaSegErr: "",
-                            idEmpaqueSegErr: "",
-                            fechaLlegadaSegErr: "",
-                            idMonedaSegErr: "",
-                            costoMercanciaSegErr: "",
-                            incrementalFormSegErr: "",
-                            estadoMercanciaSegErr: "",
-                            seguroContratadoSegErr: "",
-                            observacionSegErr: "",
-                            idClienteSegErr: "",
-                            idDomicilioClienteSegErr: "",
-                            idPaisDestinoRedondoSegErr: "",
-                            idEstadoDestinoRedondoSegErr: "",
-                            idCiudadDestinoRedondoSegErr: "",
-                            calcularContenedorUnoSegErr: "",
-                            calcularContenedorDosSegErr: "",
-                            preguntaContenedorUnoErr: "",
-                            preguntaContenedorDosErr: "",
-                    
-    preguntaGuiaErr: "",
-                        };
-                        setCostoIncrementaVar(Number(costoMercanciaSeg)*(1+(Number(valor)/100)))
-                        setcostoIncrementalMxnSeg(Number(costoMercanciaSeg)*(Number(valor)/100))
-                        setErrorMessages(sinError);
-                        return true;
-                    }
-                //ES IMPORTE
-                }else{
-                    const sinError: ErrorMessage = {
-                        idClienteBaseSegErr:"",
-                        idBeneficiarioSegErr: "",
-                        nomBeneficiarioDosSegErr: "",
-                        numGuiaSegErr: "",
-                        idCargaViajaSegErr: "",
-                        remolqueFullSegErr: "",
-                        cargaSobredimensionadaSegErr: "",
-                        aseguraContenedorSegErr: "",
-                        fechaCoberturaSegErr: "",
-                        horaCoberturaSegErr: "",
-                        numCajaSegErr: "",
-                        numContenedorUnoSegErr: "",
-                        idTipoContenedorUnoSegErr: "",
-                        numContenedorDosSegErr: "",
-                        idTipoContenedorDosSegErr: "",
-                        nomLineaTransporteSegErr: "",
-                        idLineaTransporteSegErr: "",
-                        idVehiculoSegErr: "",
-                        placasSegErr: "",
-                        marcaSegErr: "",
-                        serieSegErr: "",
-                        colorSegErr: "",
-                        modeloSegErr: "",
-                        aceptoModeloSegErr:"",
-                        motorSegErr: "",
-                        nomChoferSegErr: "",
-                        idTransporteSegErr: "",
-                        idBuqueSegErr: "",
-                        numViajeBuqueSegErr: "",
-                        idEmbarqueSegErr: "",
-                        tieneGpsSegErr: "",
-                        idTrasladoSegErr: "",
-                        idPaisOrigenSegErr: "",
-                        referenciaSegErr: "",
-                        idPaisOrigenCoberturaSegErr: "",
-                        idPaisDestinoCoberturaSegErr: "",
-                        idEstadoOrigenCoberturaSegErr: "",
-                        idEstadoDestinoCoberturaSegErr: "",
-                        municipioOrigenCoberturaSegErr: "",
-                        municipioDestinoCoberturaSegErr: "",
-                        idUbicacionBienesSegErr: "",
-                        idPuertoCargaSegErr: "",
-                        idPuertoDescargaSegErr: "",
-                        rutaViajeSegErr: "",
-                        mercanciaSegErr: "",
-                        idMercanciaSegErr: "",
-                        idEmpaqueSegErr: "",
-                        fechaLlegadaSegErr: "",
-                        idMonedaSegErr: "",
-                        costoMercanciaSegErr: "",
-                        incrementalFormSegErr: "",
-                        estadoMercanciaSegErr: "",
-                        seguroContratadoSegErr: "",
-                        observacionSegErr: "",
-                        idClienteSegErr: "",
-                        idDomicilioClienteSegErr: "",
-                        idPaisDestinoRedondoSegErr: "",
-                        idEstadoDestinoRedondoSegErr: "",
-                        idCiudadDestinoRedondoSegErr: "",
-                        calcularContenedorUnoSegErr: "",
-                        calcularContenedorDosSegErr: "",
-                        preguntaContenedorUnoErr: "",
-                        preguntaContenedorDosErr: "",
-                
-    preguntaGuiaErr: "",
-                    };
-                    setCostoIncrementaVar(Number(costoMercanciaSeg)+Number(valor))
-                    setcostoIncrementalMxnSeg(Number(valor))
-                    setErrorMessages(sinError);
-                    return true;
-                }
-            }
         }
-    };
+
+        // No puede ser menor de 1
+        if (valor < 1) {
+            error.incrementalFormSegErr = "No puede ser menor de 1";
+            setErrorMessages(error);
+            return false;
+        }
+
+        // Si es porcentaje, no puede superar 100
+        if (!isIncrementalOpcionImporte && valor > 100) {
+            error.incrementalFormSegErr =
+                "En porcentaje no puede ser mayor de 100";
+
+            setErrorMessages(error);
+            return false;
+        }
+
+        // Sin errores
+        setErrorMessages(error);
+
+        return true;
+    }
 
     const handleSiPorcentaje = (valor:boolean) => {
         setIncrementalOpcion(valor);
@@ -1890,33 +1438,253 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         if(valor){
             setIncrementalFormSeg('');
             setIsIncrementalOpcionImporte(false);
-        }else{
-            setCostoIncrementaVar(0)
-            setcostoIncrementalMxnSeg(0)
         }
     }
 
-    const hendleSumaIncremental = (valor:number) => {
+    //CASI NO SE USA PERO NO BORRAR
+    const verificarTiempoTranscurrido = (horaSelect:any) => {
+        
+        const horaActual = new Date(); // Obtiene la hora actual
+        
+        const horaIni=formatToTime(horaActual);        
+        const [hoursIni, minutesIni] = horaIni.split(':').map(Number);
+        const totalMillisecondsIni = (hoursIni * 3600000) + (minutesIni * 60000);
 
-        if(incrementalOpcion && Number(incrementalFormSeg)>1){
+        const [hours, minutes] = horaSelect.split(':').map(Number);
+        const totalMilliseconds = (hours * 3600000) + (minutes * 60000);
 
-            //ES PORCENTAJE
-            if(!isIncrementalOpcionImporte){
-                if(Number(incrementalFormSeg)<100){
-                    setCostoIncrementaVar(Number(valor)*(1+(Number(incrementalFormSeg)/100)))
-                    setcostoIncrementalMxnSeg(Number(valor)*(Number(incrementalFormSeg)/100))
-                }
-            //ES IMPORTE
+        const diferenciaEnMilisegundos = totalMilliseconds - totalMillisecondsIni;
+        setHoraCoberturaSeg(horaSelect);
+
+        const error: ErrorMessage = {
+            idClienteBaseSegErr:"",
+            idBeneficiarioSegErr: "",
+            nomBeneficiarioDosSegErr: "",
+            numGuiaSegErr: "",
+            idTipoContenedorUnoSegErr: "",
+            isRemolqueFullSegErr: "",
+            isCargaSobredimensionadaSegErr: "",
+            isContenedorAseguradoSegErr: "",
+            fechaCoberturaSegErr: "",
+            horaCoberturaSegErr: "",
+            numCajaSegErr: "",
+            numContenedorUnoSegErr: "",
+            idTamanoContenedorUnoSegErr: "",
+            numContenedorDosSegErr: "",
+            idTamanoContenedorDosSegErr: "",
+            nomLineaTransporteSegErr: "",
+            idLineaTransporteSegErr: "",
+            idVehiculoSegErr: "",
+            placasSegErr: "",
+            marcaSegErr: "",
+            serieSegErr: "",
+            colorSegErr: "",
+            modeloSegErr: "",
+            aceptoModeloSegErr:"",
+            motorSegErr: "",
+            nomChoferSegErr: "",
+            idTransporteSegErr: "",
+            idBuqueSegErr: "",
+            numViajeBuqueSegErr: "",
+            idEmbarqueSegErr: "",
+            isGpsSegErr: "",
+            idTrasladoSegErr: "",
+            idPaisOrigenSegErr: "",
+            idPaisOrigenCoberturaSegErr: "",
+            idPaisDestinoCoberturaSegErr: "",
+            idEstadoOrigenCoberturaSegErr: "",
+            idEstadoDestinoCoberturaSegErr: "",
+            municipioOrigenCoberturaSegErr: "",
+            municipioDestinoCoberturaSegErr: "",
+            idUbicacionBienesSegErr: "",
+            idPuertoCargaSegErr: "",
+            idPuertoDescargaSegErr: "",
+            rutaViajeSegErr: "",
+            mercanciaSegErr: "",
+            idComoditySegErr: "",
+            idEmpaqueSegErr: "",
+            fechaLlegadaSegErr: "",
+            idMonedaSegErr: "",
+            costoMercanciaSegErr: "",
+            incrementalFormSegErr: "",
+            isMalEstadoMercanciaSegErr: "",
+            isContinuidadTransitoSegErr: "",
+            observacionSegErr: "",
+            idClienteSegErr: "",
+            idDomicilioClienteSegErr: "",
+            idPaisDestinoRedondoSegErr: "",
+            idEstadoDestinoRedondoSegErr: "",
+            municipioDestinoRedondoSegErr: "",
+            sumaAseguradaContenedorUnoSegErr: "",
+            sumaAseguradaContenedorDosSegErr: "",
+            preguntaContenedorUnoErr: "",
+            preguntaContenedorDosErr: "",
+            preguntaGuiaErr: "",
+            idCarreteraSegErr: "",
+        }; 
+        
+        // Una hora equivale a 60 minutos * 60 segundos * 1000 milisegundos = 3,600,000 ms
+        const UNA_HORA_EN_MILISEGUNDOS = 60 * 60 * 1000;
+
+        if (today === fechaCoberturaSeg){
+
+            if (totalMilliseconds < totalMillisecondsIni) {
+                error.horaCoberturaSegErr = "La solicitud debe ser de una hora antes de que empieza el viaje";
+                setErrorMessages(error); 
+                return false;
+            } else if (diferenciaEnMilisegundos < UNA_HORA_EN_MILISEGUNDOS) {
+                error.horaCoberturaSegErr = "La solicitud debe ser de una hora antes de que empieza el viaje";
+                setErrorMessages(error); 
+                return false;
             }else{
-                setCostoIncrementaVar(Number(valor)+Number(incrementalFormSeg))
-                setcostoIncrementalMxnSeg(Number(incrementalFormSeg))
+                const sinError: ErrorMessage = {
+                    idClienteBaseSegErr:"",
+                    idBeneficiarioSegErr: "",
+                    nomBeneficiarioDosSegErr: "",
+                    numGuiaSegErr: "",
+                    idTipoContenedorUnoSegErr: "",
+                    isRemolqueFullSegErr: "",
+                    isCargaSobredimensionadaSegErr: "",
+                    isContenedorAseguradoSegErr: "",
+                    fechaCoberturaSegErr: "",
+                    horaCoberturaSegErr: "",
+                    numCajaSegErr: "",
+                    numContenedorUnoSegErr: "",
+                    idTamanoContenedorUnoSegErr: "",
+                    numContenedorDosSegErr: "",
+                    idTamanoContenedorDosSegErr: "",
+                    nomLineaTransporteSegErr: "",
+                    idLineaTransporteSegErr: "",
+                    idVehiculoSegErr: "",
+                    placasSegErr: "",
+                    marcaSegErr: "",
+                    serieSegErr: "",
+                    colorSegErr: "",
+                    modeloSegErr: "",
+                    aceptoModeloSegErr:"",
+                    motorSegErr: "",
+                    nomChoferSegErr: "",
+                    idTransporteSegErr: "",
+                    idBuqueSegErr: "",
+                    numViajeBuqueSegErr: "",
+                    idEmbarqueSegErr: "",
+                    isGpsSegErr: "",
+                    idTrasladoSegErr: "",
+                    idPaisOrigenSegErr: "",
+                    idPaisOrigenCoberturaSegErr: "",
+                    idPaisDestinoCoberturaSegErr: "",
+                    idEstadoOrigenCoberturaSegErr: "",
+                    idEstadoDestinoCoberturaSegErr: "",
+                    municipioOrigenCoberturaSegErr: "",
+                    municipioDestinoCoberturaSegErr: "",
+                    idUbicacionBienesSegErr: "",
+                    idPuertoCargaSegErr: "",
+                    idPuertoDescargaSegErr: "",
+                    rutaViajeSegErr: "",
+                    mercanciaSegErr: "",
+                    idComoditySegErr: "",
+                    idEmpaqueSegErr: "",
+                    fechaLlegadaSegErr: "",
+                    idMonedaSegErr: "",
+                    costoMercanciaSegErr: "",
+                    incrementalFormSegErr: "",
+                    isMalEstadoMercanciaSegErr: "",
+                    isContinuidadTransitoSegErr: "",
+                    observacionSegErr: "",
+                    idClienteSegErr: "",
+                    idDomicilioClienteSegErr: "",
+                    idPaisDestinoRedondoSegErr: "",
+                    idEstadoDestinoRedondoSegErr: "",
+                    municipioDestinoRedondoSegErr: "",
+                    sumaAseguradaContenedorUnoSegErr: "",
+                    sumaAseguradaContenedorDosSegErr: "",
+                    preguntaContenedorUnoErr: "",
+                    preguntaContenedorDosErr: "",
+                    preguntaGuiaErr: "",
+                    idCarreteraSegErr: "",
+                }; 
+                setErrorMessages(sinError); 
+                return true;
             }
 
+        }else{
+
+            const sinError: ErrorMessage = {
+                idClienteBaseSegErr:"",
+                idBeneficiarioSegErr: "",
+                nomBeneficiarioDosSegErr: "",
+                numGuiaSegErr: "",
+                idTipoContenedorUnoSegErr: "",
+                isRemolqueFullSegErr: "",
+                isCargaSobredimensionadaSegErr: "",
+                isContenedorAseguradoSegErr: "",
+                fechaCoberturaSegErr: "",
+                horaCoberturaSegErr: "",
+                numCajaSegErr: "",
+                numContenedorUnoSegErr: "",
+                idTamanoContenedorUnoSegErr: "",
+                numContenedorDosSegErr: "",
+                idTamanoContenedorDosSegErr: "",
+                nomLineaTransporteSegErr: "",
+                idLineaTransporteSegErr: "",
+                idVehiculoSegErr: "",
+                placasSegErr: "",
+                marcaSegErr: "",
+                serieSegErr: "",
+                colorSegErr: "",
+                modeloSegErr: "",
+                aceptoModeloSegErr:"",
+                motorSegErr: "",
+                nomChoferSegErr: "",
+                idTransporteSegErr: "",
+                idBuqueSegErr: "",
+                numViajeBuqueSegErr: "",
+                idEmbarqueSegErr: "",
+                isGpsSegErr: "",
+                idTrasladoSegErr: "",
+                idPaisOrigenSegErr: "",
+                idPaisOrigenCoberturaSegErr: "",
+                idPaisDestinoCoberturaSegErr: "",
+                idEstadoOrigenCoberturaSegErr: "",
+                idEstadoDestinoCoberturaSegErr: "",
+                municipioOrigenCoberturaSegErr: "",
+                municipioDestinoCoberturaSegErr: "",
+                idUbicacionBienesSegErr: "",
+                idPuertoCargaSegErr: "",
+                idPuertoDescargaSegErr: "",
+                rutaViajeSegErr: "",
+                mercanciaSegErr: "",
+                idComoditySegErr: "",
+                idEmpaqueSegErr: "",
+                fechaLlegadaSegErr: "",
+                idMonedaSegErr: "",
+                costoMercanciaSegErr: "",
+                incrementalFormSegErr: "",
+                isMalEstadoMercanciaSegErr: "",
+                isContinuidadTransitoSegErr: "",
+                observacionSegErr: "",
+                idClienteSegErr: "",
+                idDomicilioClienteSegErr: "",
+                idPaisDestinoRedondoSegErr: "",
+                idEstadoDestinoRedondoSegErr: "",
+                municipioDestinoRedondoSegErr: "",
+                sumaAseguradaContenedorUnoSegErr: "",
+                sumaAseguradaContenedorDosSegErr: "",
+                preguntaContenedorUnoErr: "",
+                preguntaContenedorDosErr: "",
+                preguntaGuiaErr: "",
+                idCarreteraSegErr: "",
+            }; 
+            setErrorMessages(sinError); 
+            return true;
+
         }
-    }
+    };
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+
+        if (!user) return;
 
         //const isValidTime = verificarTiempoTranscurrido(horaCoberturaSeg);
         const validateNumContenedorUno = validarNumeroContenedor(numContenedorUnoSeg);
@@ -1929,17 +1697,17 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idBeneficiarioSegErr:"",
             nomBeneficiarioDosSegErr:"",
             numGuiaSegErr:"",
-            idCargaViajaSegErr:"",
-            remolqueFullSegErr:"",
-            cargaSobredimensionadaSegErr:"",
-            aseguraContenedorSegErr:"",
+            idTipoContenedorUnoSegErr:"",
+            isRemolqueFullSegErr:"",
+            isCargaSobredimensionadaSegErr:"",
+            isContenedorAseguradoSegErr:"",
             fechaCoberturaSegErr:"",
             horaCoberturaSegErr:"",
             numCajaSegErr:"",
             numContenedorUnoSegErr:"",
-            idTipoContenedorUnoSegErr:"",
+            idTamanoContenedorUnoSegErr:"",
             numContenedorDosSegErr:"",
-            idTipoContenedorDosSegErr:"",
+            idTamanoContenedorDosSegErr:"",
             nomLineaTransporteSegErr:"",
             idLineaTransporteSegErr:"",
             idVehiculoSegErr:"",
@@ -1955,10 +1723,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idBuqueSegErr:"",
             numViajeBuqueSegErr:"",
             idEmbarqueSegErr:"",
-            tieneGpsSegErr:"",
+            isGpsSegErr:"",
             idTrasladoSegErr:"",
             idPaisOrigenSegErr:"",
-            referenciaSegErr:"",
             idPaisOrigenCoberturaSegErr:"",
             idPaisDestinoCoberturaSegErr:"",
             idEstadoOrigenCoberturaSegErr:"",
@@ -1970,32 +1737,29 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idPuertoDescargaSegErr:"",
             rutaViajeSegErr:"",
             mercanciaSegErr:"",
-            idMercanciaSegErr:"",
+            idComoditySegErr:"",
             idEmpaqueSegErr:"",
             fechaLlegadaSegErr:"",
             idMonedaSegErr:"",
             costoMercanciaSegErr:"",
             incrementalFormSegErr: "",
-            estadoMercanciaSegErr:"",
-            seguroContratadoSegErr:"",
+            isMalEstadoMercanciaSegErr:"",
+            isContinuidadTransitoSegErr:"",
             observacionSegErr:"",
             idClienteSegErr:"",
             idDomicilioClienteSegErr:"",
             idPaisDestinoRedondoSegErr: "",
             idEstadoDestinoRedondoSegErr: "",
-            idCiudadDestinoRedondoSegErr: "",
-            calcularContenedorUnoSegErr: "",
-            calcularContenedorDosSegErr: "",
+            municipioDestinoRedondoSegErr: "",
+            sumaAseguradaContenedorUnoSegErr: "",
+            sumaAseguradaContenedorDosSegErr: "",
             preguntaContenedorUnoErr: "",
             preguntaContenedorDosErr: "",
-    
-    preguntaGuiaErr: "",
+            preguntaGuiaErr: "",
+            idCarreteraSegErr: "",
         };
 
         // VALIDACIONES
-
-        /* if (!idClienteBaseSeg && userNew.idPerfilU!==3)
-            error.idClienteBaseSegErr="Campo obligatorio"; */
 
         if (!idBeneficiarioSeg)
             error.idBeneficiarioSegErr="Campo obligatorio";
@@ -2009,64 +1773,46 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (!fechaCoberturaSeg)
             error.fechaCoberturaSegErr="Campo obligatorio";
 
-        /* else if (!isValidTime)
-            return; */
-
         else if (!fechaLlegadaSeg)
             error.fechaLlegadaSegErr="Campo obligatorio";
 
-        else if (!numContenedorUnoSeg.trim() && idCargaViajaSeg>0)
+        else if (!numContenedorUnoSeg.trim() && idTipoContenedorUnoSeg>0)
             error.numContenedorUnoSegErr="Campo obligatorio";
 
-        else if (!validateNumContenedorUno && idCargaViajaSeg>0)
+        else if (!validateNumContenedorUno && idTipoContenedorUnoSeg>0)
             error.numContenedorUnoSegErr="Contenedor incorrecto";
 
-        else if (idTipoContenedorUnoSeg===-1 && idCargaViajaSeg>0)
-            error.idTipoContenedorUnoSegErr="Campo obligatorio";
+        else if (idTamanoContenedorUnoSeg===-1 && idTipoContenedorUnoSeg>0)
+            error.idTamanoContenedorUnoSegErr="Campo obligatorio";
 
-        else if (idCantidadContenedorUnoSeg===-1 && idCargaViajaSeg>0)
-            error.calcularContenedorUnoSegErr="Campo obligatorio";
+        else if (idSumaAseguradaContenedorUnoSeg===-1 && idTipoContenedorUnoSeg>0)
+            error.sumaAseguradaContenedorUnoSegErr="Campo obligatorio";
 
         else if (!preguntaContenedorUno && isVisiblePreguntaContenedorUno)
             error.preguntaContenedorUnoErr="Campo obligatorio";
 
-        else if (!numContenedorDosSeg.trim() && remolqueFullSeg===1)
+        else if (!numContenedorDosSeg.trim() && isRemolqueFullSeg)
             error.numContenedorDosSegErr="Campo obligatorio";
 
-        else if (!validateNumContenedorDos && remolqueFullSeg===1)
+        else if (!validateNumContenedorDos && isRemolqueFullSeg)
             error.numContenedorDosSegErr="Contenedor incorrecto";
 
-        else if (idTipoContenedorDosSeg===-1 && remolqueFullSeg===1)
-            error.idTipoContenedorDosSegErr="Campo obligatorio";
+        else if (idTamanoContenedorDosSeg===-1 && isRemolqueFullSeg)
+            error.idTamanoContenedorDosSegErr="Campo obligatorio";
 
-        else if (idCantidadContenedorDosSeg===-1 && remolqueFullSeg===1)
-            error.calcularContenedorDosSegErr="Campo obligatorio";
+        else if (idSumaAseguradaContenedorDosSeg===-1 && isRemolqueFullSeg)
+            error.sumaAseguradaContenedorDosSegErr="Campo obligatorio";
 
         else if (!preguntaContenedorDos && isVisiblePreguntaContenedorDos)
             error.preguntaContenedorDosErr="Campo obligatorio";
 
-        /* else if (!nomLineaTransporteSeg.trim())
-            error.nomLineaTransporteSegErr="Campo obligatorio";
-
-        else if (idLineaTransporteSeg===-1)
-            error.idLineaTransporteSegErr="Campo obligatorio";
-
-        else if (idVehiculoSeg===-1)
-            error.idVehiculoSegErr="Campo obligatorio";
-
-        else if (!placasSeg.trim())
-            error.placasSegErr="Campo obligatorio"; */
-
         else if(Number(modeloSeg)>anoActual)
             error.modeloSegErr="Modelo incorrecto";
-
-        /* else if(aceptoModeloSeg===2)
-            error.aceptoModeloSegErr="Campo obligatorio"; */
 
         else if (idTransporteSeg==-1)
             error.idTransporteSegErr="Campo obligatorio";
 
-        else if (!idBuqueSeg && idTransporteSeg===1)
+        else if ((!idBuqueSeg || idBuqueSeg===-1) && idTransporteSeg===1)
             error.idBuqueSegErr="Campo obligatorio";
 
         else if (!numViajeBuqueSeg && idTransporteSeg===1)
@@ -2075,8 +1821,8 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (idEmbarqueSeg==-1)
             error.idEmbarqueSegErr = "Campo obligatorio";
             
-        else if (tieneGpsSeg===2)
-            error.tieneGpsSegErr = "Campo obligatorio";
+        else if (!isGpsSeg)
+            error.isGpsSegErr = "Campo obligatorio";
             
         else if (!idTrasladoSeg)
             error.idTrasladoSegErr = "Campo obligatorio";
@@ -2084,19 +1830,19 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (idTrasladoSeg==-1)
             error.idTrasladoSegErr = "Campo obligatorio";
             
-        else if (!idPaisOrigenSeg)
+        else if (!idPaisOrigenSeg || idPaisOrigenSeg===-1)
             error.idPaisOrigenSegErr = "Campo obligatorio";
             
-        else if (!idPaisOrigenCoberturaSeg)
+        else if (!idPaisOrigenCoberturaSeg || idPaisOrigenCoberturaSeg===-1)
             error.idPaisOrigenCoberturaSegErr = "Campo obligatorio";
             
-        else if (!idPaisDestinoCoberturaSeg)
+        else if (!idPaisDestinoCoberturaSeg || idPaisDestinoCoberturaSeg===-1)
             error.idPaisDestinoCoberturaSegErr = "Campo obligatorio";
             
-        else if (!idEstadoOrigenCoberturaSeg)
+        else if (!idEstadoOrigenCoberturaSeg || idEstadoOrigenCoberturaSeg===-1)
             error.idEstadoOrigenCoberturaSegErr = "Campo obligatorio";
             
-        else if (!idEstadoDestinoCoberturaSeg)
+        else if (!idEstadoDestinoCoberturaSeg || idEstadoDestinoCoberturaSeg===-1)
             error.idEstadoDestinoCoberturaSegErr = "Campo obligatorio";
             
         else if (!municipioOrigenCoberturaSeg.trim())
@@ -2105,31 +1851,31 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         else if (!municipioDestinoCoberturaSeg.trim())
             error.municipioDestinoCoberturaSegErr = "Campo obligatorio";
 
-        else if (!idPaisDestinoRedondoSeg && aseguraContenedorSeg==1)
+        else if ((!idPaisDestinoRedondoSeg || idPaisDestinoRedondoSeg===-1) && isRedondoSeg)
             error.idPaisDestinoRedondoSegErr = "Campo obligatorio";
 
-        else if (!idEstadoDestinoRedondoSeg && aseguraContenedorSeg==1)
+        else if ((!idEstadoDestinoRedondoSeg || idEstadoDestinoRedondoSeg===-1) && isRedondoSeg)
             error.idEstadoDestinoRedondoSegErr = "Campo obligatorio";
 
-        else if (!ciudadDestinoRedondoSeg.trim() && aseguraContenedorSeg==1)
-            error.idCiudadDestinoRedondoSegErr = "Campo obligatorio";
+        else if (!municipioDestinoRedondoSeg.trim() && isRedondoSeg)
+            error.municipioDestinoRedondoSegErr = "Campo obligatorio";
             
         else if (idUbicacionBienesSeg===-1)
             error.idUbicacionBienesSegErr = "Campo obligatorio";
             
-        else if (!idPuertoCargaSeg && (idTransporteSeg===1 || idTransporteSeg===3))
+        else if ((!idPuertoCargaSeg || idPuertoCargaSeg===-1) && (idTransporteSeg===1 || idTransporteSeg===3))
             error.idPuertoCargaSegErr = "Campo obligatorio";
             
-        else if (!idPuertoDescargaSeg && (idTransporteSeg===1 || idTransporteSeg===3))
+        else if ((!idPuertoDescargaSeg  || idPuertoDescargaSeg===-1)&& (idTransporteSeg===1 || idTransporteSeg===3))
             error.idPuertoDescargaSegErr = "Campo obligatorio";
             
         else if (!mercanciaSeg.trim())
             error.mercanciaSegErr="Campo obligatorio";
         
-        else if (!idMercanciaSeg && userNew.idPerfilU!=3)
-            error.idMercanciaSegErr = "Campo obligatorio";
+        else if (!idComoditySeg || idComoditySeg===-1)
+            error.idComoditySegErr = "Campo obligatorio";
 
-        else if (idEmpaqueSeg==-1)
+        else if (!idEmpaqueSeg || idEmpaqueSeg==-1)
             error.idEmpaqueSegErr="Campo obligatorio";
 
         else if (idMonedaSeg==-1)
@@ -2143,6 +1889,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
         else if (!isValidIncremental && incrementalOpcion)
             return;
+
+        else if (idCarreteraSeg===-1 && isContenedorAseguradoSeg)
+            error.idCarreteraSegErr="Campo obligatorio";
 
         else if (idClienteSeg==-1)
             error.idClienteSegErr="Campo obligatorio";
@@ -2164,9 +1913,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
 
         //PARA RECONFIRMAR QUE SI NO SE QUIERE INCREMENTAL, LA VARIABLE SEA NULL
         let incrementalSeg:number | null=null
-        if(!incrementalOpcion){
-            
-        }else{
+        if(incrementalOpcion){
             if(isIncrementalOpcionImporte){
                 const porcentaje:number=((Number(incrementalFormSeg)/Number(costoMercanciaSeg))*100);
                 incrementalSeg=Number(porcentaje.toFixed(4))
@@ -2177,34 +1924,98 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         }
 
         // OBJETO FINAL
-        let formSeguroMer
+        const formSeguroMer = {
+            idClienteBaseSeg,
+            idBeneficiarioSeg,
+            nomBeneficiarioDosSeg,
+            numGuiaSeg,
+            idTipoContenedorUnoSeg,
+            idTipoContenedorDosSeg,
+            isRemolqueFullSeg,
+            isCargaSobredimensionadaSeg,
+            isContenedorAseguradoSeg,
+            fechaCoberturaSeg,
+            horaCoberturaSeg,
+            fechaLlegadaSeg,
+            numContenedorUnoSeg,
+            idTamanoContenedorUnoSeg,
+            idSumaAseguradaContenedorUnoSeg,
+            sumaAseguradaContenedorUnoSeg,
+            numContenedorDosSeg,
+            idTamanoContenedorDosSeg,
+            idSumaAseguradaContenedorDosSeg,
+            sumaAseguradaContenedorDosSeg,
+            nomLineaTransporteSeg,
+            idLineaTransporteSeg,
+            idVehiculoSeg,
+            placasSeg,
+            marcaSeg,
+            serieSeg,
+            colorSeg,
+            modeloSeg,
+            motorSeg,
+            nomChoferSeg,
+            idTransporteSeg,
+            idBuqueSeg,
+            numViajeBuqueSeg,
+            idEmbarqueSeg,
+            isGpsSeg,
+            idTrasladoSeg,
+            idPaisOrigenSeg,
+            idPaisOrigenCoberturaSeg,
+            idPaisDestinoCoberturaSeg,
+            idEstadoOrigenCoberturaSeg,
+            idEstadoDestinoCoberturaSeg,
+            municipioOrigenCoberturaSeg,
+            municipioDestinoCoberturaSeg,
+            idUbicacionBienesSeg,
+            idPuertoCargaSeg,
+            idPuertoDescargaSeg,
+            rutaViajeSeg,
+            mercanciaSeg,
+            idComoditySeg,
+            idEmpaqueSeg,
+            idMonedaSeg,
+            costoMercanciaSeg,
+            incrementalSeg,
+            isMalEstadoMercanciaSeg,
+            isContinuidadTransitoSeg,
+            observacionSeg,
+            idClienteSeg,
+            idDomicilioClienteSeg,
+            idTipoSolicitudSeg,
+            isRedondoSeg,
+            idPaisDestinoRedondoSeg,
+            idEstadoDestinoRedondoSeg,
+            municipioDestinoRedondoSeg,
+            idCarreteraSeg
+        };
 
         try{
             
-
+            let result = false;
             if(seguroMerToEdit?.idSeguro){
-                formSeguroMer = {
+                /* formSeguroMer = {
                     idClienteBaseSeg,
                     idBeneficiarioSeg,
-                    idBeneficiarioSafeLink,
                     nomBeneficiarioDosSeg,
                     numGuiaSeg,
-                    idCargaViajaSeg,
-                    idCargaViajaDosSeg,
-                    remolqueFullSeg,
-                    cargaSobredimensionadaSeg,
-                    aseguraContenedorSeg,
+                    idTipoContenedorUnoSeg,
+                    idTipoContenedorDosSeg,
+                    isRemolqueFullSeg,
+                    isCargaSobredimensionadaSeg,
+                    isContenedorAseguradoSeg,
                     fechaCoberturaSeg,
                     horaCoberturaSeg,
                     fechaLlegadaSeg,
                     numContenedorUnoSeg,
-                    idTipoContenedorUnoSeg,
-                    idCantidadContenedorUnoSeg,
-                    calcularContenedorUnoSeg,
+                    idTamanoContenedorUnoSeg,
+                    idSumaAseguradaContenedorUnoSeg,
+                    sumaAseguradaContenedorUnoSeg,
                     numContenedorDosSeg,
-                    idTipoContenedorDosSeg,
-                    idCantidadContenedorDosSeg,
-                    calcularContenedorDosSeg,
+                    idTamanoContenedorDosSeg,
+                    idSumaAseguradaContenedorDosSeg,
+                    sumaAseguradaContenedorDosSeg,
                     nomLineaTransporteSeg,
                     idLineaTransporteSeg,
                     idVehiculoSeg,
@@ -2213,17 +2024,15 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     serieSeg,
                     colorSeg,
                     modeloSeg,
-                    //aceptoModeloSeg,
                     motorSeg,
                     nomChoferSeg,
                     idTransporteSeg,
                     idBuqueSeg,
                     numViajeBuqueSeg,
                     idEmbarqueSeg,
-                    tieneGpsSeg,
+                    isGpsSeg,
                     idTrasladoSeg,
                     idPaisOrigenSeg,
-                    referenciaSeg,
                     idPaisOrigenCoberturaSeg,
                     idPaisDestinoCoberturaSeg,
                     idEstadoOrigenCoberturaSeg,
@@ -2235,51 +2044,46 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     idPuertoDescargaSeg,
                     rutaViajeSeg,
                     mercanciaSeg,
-                    idMercanciaSeg,
+                    idComoditySeg,
                     idEmpaqueSeg,
                     idMonedaSeg,
                     costoMercanciaSeg,
-                    costoIncrementalMxnSeg,
                     incrementalSeg,
-                    estadoMercanciaSeg,
-                    seguroContratadoSeg,
-                    //idCarreteraSeg,
+                    isMalEstadoMercanciaSeg,
+                    isContinuidadTransitoSeg,
                     observacionSeg,
                     idClienteSeg,
                     idDomicilioClienteSeg,
                     idTipoSolicitudSeg,
-                    redondoSeg,
+                    isRedondoSeg,
                     idPaisDestinoRedondoSeg,
                     idEstadoDestinoRedondoSeg,
-                    ciudadDestinoRedondoSeg,
-                    idEstatusSeg,
-                    idSeguroSafeLinkSeg
-                };
-                await updateSeguro(seguroMerToEdit.idSeguro,formSeguroMer,userNew.idUsuario);
+                    municipioDestinoRedondoSeg,
+                }; */
+                result = await updateSeguro(seguroMerToEdit.idSeguro,formSeguroMer);
             }else{
 
-                formSeguroMer = {
+                /* formSeguroMer = {
                     idClienteBaseSeg,
                     idBeneficiarioSeg,
-                    idBeneficiarioSafeLink,
                     nomBeneficiarioDosSeg,
                     numGuiaSeg,
-                    idCargaViajaSeg,
-                    idCargaViajaDosSeg,
-                    remolqueFullSeg,
-                    cargaSobredimensionadaSeg,
-                    aseguraContenedorSeg,
+                    idTipoContenedorUnoSeg,
+                    idTipoContenedorDosSeg,
+                    isRemolqueFullSeg,
+                    isCargaSobredimensionadaSeg,
+                    isContenedorAseguradoSeg,
                     fechaCoberturaSeg,
                     horaCoberturaSeg,
                     fechaLlegadaSeg,
                     numContenedorUnoSeg,
-                    idTipoContenedorUnoSeg,
-                    idCantidadContenedorUnoSeg,
-                    calcularContenedorUnoSeg,
+                    idTamanoContenedorUnoSeg,
+                    idSumaAseguradaContenedorUnoSeg,
+                    sumaAseguradaContenedorUnoSeg,
                     numContenedorDosSeg,
-                    idTipoContenedorDosSeg,
-                    idCantidadContenedorDosSeg,
-                    calcularContenedorDosSeg,
+                    idTamanoContenedorDosSeg,
+                    idSumaAseguradaContenedorDosSeg,
+                    sumaAseguradaContenedorDosSeg,
                     nomLineaTransporteSeg,
                     idLineaTransporteSeg,
                     idVehiculoSeg,
@@ -2288,17 +2092,15 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     serieSeg,
                     colorSeg,
                     modeloSeg,
-                    //aceptoModeloSeg,
                     motorSeg,
                     nomChoferSeg,
                     idTransporteSeg,
                     idBuqueSeg,
                     numViajeBuqueSeg,
                     idEmbarqueSeg,
-                    tieneGpsSeg,
+                    isGpsSeg,
                     idTrasladoSeg,
                     idPaisOrigenSeg,
-                    referenciaSeg,
                     idPaisOrigenCoberturaSeg,
                     idPaisDestinoCoberturaSeg,
                     idEstadoOrigenCoberturaSeg,
@@ -2310,30 +2112,28 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     idPuertoDescargaSeg,
                     rutaViajeSeg,
                     mercanciaSeg,
-                    idMercanciaSeg,
+                    idComoditySeg,
                     idEmpaqueSeg,
                     idMonedaSeg,
                     costoMercanciaSeg,
-                    costoIncrementalMxnSeg,
                     incrementalSeg,
-                    estadoMercanciaSeg,
-                    seguroContratadoSeg,
-                    //idCarreteraSeg,
+                    isMalEstadoMercanciaSeg,
+                    isContinuidadTransitoSeg,
                     observacionSeg,
                     idClienteSeg,
                     idDomicilioClienteSeg,
                     idTipoSolicitudSeg,
-                    redondoSeg,
+                    isRedondoSeg,
                     idPaisDestinoRedondoSeg,
                     idEstadoDestinoRedondoSeg,
-                    ciudadDestinoRedondoSeg,
+                    municipioDestinoRedondoSeg,
+                    idCarreteraSeg
+                }; */
 
-                };
-
-                await addSeguroCargaSafeLink(formSeguroMer,userNew.idUsuario);
+                result = await addSeguroCarga(formSeguroMer);
             }   
 
-            onClose();
+            if(result===false) onClose();
 
         }catch(e){
 
@@ -2346,129 +2146,33 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     //SOLO SE CARGAN UNA VEZ
     useEffect(() => {
         //CARGAMOS LA LISTA DE REGISTROS 
-        getTransportes()
-        getEmbarques()
-        getPaises()
-        getContenedores(1)    
-        getBeneficiariosClienteBase()
-        getCantidadContenedorSafeLink()
-        getComodities(idTipoSolicitudSeg)
-        getMonedas(2)        
-        getClientesClienteBase(0)
-        getDomiciliosClientes(0)
+        getContenedores();
+        getSumasAseguradasContenedores();
+        getComodities();
+        getClientesClienteBase(0);
+        getDomicilioClienteC(0);
 
     }, []);
 
-    /* useEffect(() => {
-        //CARGAMOS LA LISTA DE REGISTROS 
-        
-        if(idTipoSolicitud===17980){
-            getComodities(17980);
-        //CARGA DEDUCIBLE 0%
-        }else if(idTipoSolicitud===18013){
-            getComodities(18013);
-        }
+    useEffect(() => {
+        if (!user) return;
 
-    }, []); */
+        if(user.idPerfilU===3){
+            getMisBeneficiario(Number(user.idUsuario));
+        }else{    
+            getBeneficiario();
+        }  
+
+    }, []);
 
     useEffect(() => {
         //CARGAMOS LA LISTA DE REGISTROS 
+        getLineaTransporte();
+        getVehiculo();
+        getTraslado();
+        getEmpaque();    
 
-        if(userNew.idPerfilU===3){
-            getBeneficiarios(Number(userNew.idUsuario));//
-            getClientes(Number(userNew.idUsuario));//
-        }       
-
-    }, [getBeneficiarios,getClientes]);
-
-    /* useEffect(() => {
-        //CARGAMOS LA LISTA DE REGISTROS 
-        getClientesBase();
-
-    }, [getClientesBase]); */
-
-    useEffect(() => {
-        //CARGAMOS LA LISTA DE REGISTROS 
-        getLineasTransporte();
-
-    }, [getLineasTransporte]);
-
-    useEffect(() => {
-        //CARGAMOS LA LISTA DE REGISTROS 
-        getVehiculos();
-
-    }, [getVehiculos]);
-
-    useEffect(() => {
-        //CARGAMOS LA LISTA DE REGISTROS 
-        getTraslados();
-
-    }, [getTraslados]);
-
-    useEffect(() => {
-        //CARGAMOS LA LISTA DE REGISTROS 
-        getEmpaques();          
-
-    }, [getEmpaques]);
-
-   /*  useEffect(() => {
-        //CARGAMOS LA LISTA DE REGISTROS 
-        getMonedas(2); 
-
-    }, [getMonedas]); */
-    
-    /* useEffect(() => {
-        if(seguroMerToEdit?.idPaisOrigenSeg){
-            const paisesNew = paises?.find((pais)=>(pais.idPais===seguroMerToEdit?.idPaisOrigenSeg));
-            setPaisOrigenSeg(paisesNew || null);
-        }
-
-        if(seguroMerToEdit?.idPaisOrigenCoberturaSeg){
-            const paisesNew = paises?.find((pais)=>(pais.idPais===seguroMerToEdit?.idPaisOrigenCoberturaSeg));
-            setPaisOrigenCoberturaSeg(paisesNew || null);
-        }
-
-        if(seguroMerToEdit?.idPaisDestinoCoberturaSeg){
-            const paisesNew = paises?.find((pais)=>(pais.idPais===seguroMerToEdit?.idPaisDestinoCoberturaSeg));
-            setPaisDestinoCoberturaSeg(paisesNew || null);
-        }
-
-        if(seguroMerToEdit?.idEstadoOrigenCoberturaSeg){
-            const estadosNew = estadosOrigen?.find((estado)=>(estado.idEstado===seguroMerToEdit?.idEstadoOrigenCoberturaSeg));
-            setEstadoOrigenCoberturaSeg(estadosNew || null);
-        }
-
-        if(seguroMerToEdit?.idEstadoDestinoCoberturaSeg){
-            const estadosNew = estadosDestino?.find((estado)=>(estado.idEstado===seguroMerToEdit?.idEstadoDestinoCoberturaSeg));
-            setEstadoDestinoCoberturaSeg(estadosNew || null);
-        }
-
-        if(seguroMerToEdit?.idMercanciaSeg){
-            const mercanciasNew = mercancias?.find((mercancia)=>(mercancia.idMercancia===seguroMerToEdit?.idMercanciaSeg));
-            setMercanciaIniSeg(mercanciasNew || null);
-        }
-
-        if(seguroMerToEdit?.idBuqueSeg){
-            const buquesNew = buques?.find((buque)=>(buque.idBuque===seguroMerToEdit?.idBuqueSeg));
-            setBuqueSeg(buquesNew || null);
-        }
-
-        if(seguroMerToEdit?.idPuertoCargaSeg){
-            const puertosNew = puertos?.find((puerto)=>(puerto.idPuertoAeropuerto===seguroMerToEdit?.idPuertoCargaSeg));
-            setPuertoCargaSeg(puertosNew || null);
-        }
-
-        if(seguroMerToEdit?.idPuertoDescargaSeg){
-            const puertosNew = puertos?.find((puerto)=>(puerto.idPuertoAeropuerto===seguroMerToEdit?.idPuertoDescargaSeg));
-            setPuertoDescargaSeg(puertosNew || null);
-        }
-    }, []); */
-
-    const tipoContenedorMap: Record<number, number> = {
-        1: 1,
-        2: 4,
-        3: 5,
-    };
+    }, []);
 
     //DATOS A BUSCAR SI ES EN EDITAR
     useEffect(() => {
@@ -2478,114 +2182,178 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             const beneficiarioNew = beneficiarios?.find((beneficiario)=>(beneficiario.idBeneficiario===seguroMerToEdit?.idBeneficiarioSeg));
 
             setBeneficiarioSeg(beneficiarioNew || null);
-            //getBeneficiariosClienteBase();
+            
             getClientesClienteBase(Number(seguroMerToEdit?.idClienteBaseSeg));
         }
 
+    }, [beneficiarios]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
+
+        //BENEFICIARIO
+        if(seguroMerToEdit?.idEmpaqueSeg){
+            const empaqueNew = empaques?.find((empaque)=>(empaque.idEmpaque===seguroMerToEdit?.idEmpaqueSeg));
+
+            setEmpaqueSeg(empaqueNew || null);
+        }
+
+    }, [empaques]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
+
         //CONTENEDOR UNO
-        if(Number(seguroMerToEdit?.idCargaViajaSeg)>0){
+        if(Number(seguroMerToEdit?.idTipoContenedorUnoSeg)>0){
 
-            const idTipoContenedorUnoSafeLink =
-                        tipoContenedorMap[Number(seguroMerToEdit?.idCargaViajaSeg)];
-
-            const tipoContenedor = contenedoresSafe.filter(
-                (item) => item.idTipoContenedorC === Number(seguroMerToEdit?.idCargaViajaSeg)
+            const tipoContenedor = arrayContenedores.filter(
+                (item) => item.idTipoContenedorC === Number(seguroMerToEdit?.idTipoContenedorUnoSeg)
             )
 
             setTiposContenedorUno(tipoContenedor)
             
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === idTipoContenedorUnoSafeLink && item.idMonedaCC===2 && item.idProveedorCC===2
+            const sumasAseguradas = arraySumasAseguradasContenedor.filter(
+                (item) => item.idTipoContenedorSAC === Number(seguroMerToEdit?.idTipoContenedorUnoSeg)
             )
             setSumasAseguradasContenedorUno(sumasAseguradas)
 
-            setIdTipoContenedorUnoSeg(Number(seguroMerToEdit?.idTipoContenedorUnoSeg))
-            //setCalcularContenedorUnoSeg(Number(seguroMerToEdit?.calcularContenedorUnoSeg))
+            setIdTamanoContenedorUnoSeg(Number(seguroMerToEdit?.idTamanoContenedorUnoSeg))
 
         }
+    }, [arrayContenedores,arraySumasAseguradasContenedor]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
 
         //CONTENEDOR DOS
-        if(Number(seguroMerToEdit?.idCargaViajaDosSeg)>0){
+        if(Number(seguroMerToEdit?.idTipoContenedorDosSeg)>0){
 
-            const idTipoContenedorDosSafeLink =
-                        tipoContenedorMap[Number(seguroMerToEdit?.idCargaViajaDosSeg)];
-
-            const tipoContenedor = contenedoresSafe.filter(
-                (item) => item.idTipoContenedorC === Number(seguroMerToEdit?.idCargaViajaDosSeg)
+            const tipoContenedor = arrayContenedores.filter(
+                (item) => item.idTipoContenedorC === Number(seguroMerToEdit?.idTipoContenedorDosSeg)
             )
 
             setTiposContenedorDos(tipoContenedor)
             
-            const sumasAseguradas = cantidadContenedor.filter(
-                (item) => item.idTipoContenedorCC === idTipoContenedorDosSafeLink && item.idMonedaCC===2 && item.idProveedorCC===2
+            const sumasAseguradas = arraySumasAseguradasContenedor.filter(
+                (item) => item.idTipoContenedorSAC === Number(seguroMerToEdit?.idTipoContenedorDosSeg)
             )
             setSumasAseguradasContenedorDos(sumasAseguradas)
 
-            setIdTipoContenedorDosSeg(Number(seguroMerToEdit?.idTipoContenedorDosSeg))
-            //setCalcularContenedorDosSeg(Number(seguroMerToEdit?.calcularContenedorDosSeg))
+            setIdTamanoContenedorDosSeg(Number(seguroMerToEdit?.idTamanoContenedorDosSeg))
 
         }
+
+    }, [arrayContenedores,arraySumasAseguradasContenedor]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
     
         //TRANSPORTE
         if(Number(seguroMerToEdit?.idTransporteSeg)>0){
 
+            getPuertos(Number(seguroMerToEdit?.idTransporteSeg))
+
             //MARITIMO
             if(Number(seguroMerToEdit?.idTransporteSeg)==1){
-
-                setIsVisibleDatosBuque(true)
-                setIsVisiblePuertos(true)
-                getPuertos(Number(seguroMerToEdit?.idTransporteSeg))
-                getBuques(1)
-
-                //CLIENTE BASE
-                if(seguroMerToEdit?.idBuqueSeg){
-                    const buqueNew = buques?.find((buque)=>(buque.idBuque==seguroMerToEdit?.idBuqueSeg));
-
-                    setBuqueSeg(buqueNew || null);
-                }
-
-                //PUERTOS AEROPUERTOS CARGA
-                if(seguroMerToEdit?.idPuertoCargaSeg){
-                    const puertoCargaNew = puertos?.find((puerto)=>(puerto.idPuertoAeropuerto==seguroMerToEdit?.idPuertoCargaSeg));
-
-                    setPuertoCargaSeg(puertoCargaNew || null);
-                }
-
-                //PUERTOS AEROPUERTOS DESCARGA
-                if(seguroMerToEdit?.idPuertoDescargaSeg){
-                    const puertoDescargaNew = puertos?.find((puerto)=>(puerto.idPuertoAeropuerto==seguroMerToEdit?.idPuertoDescargaSeg));
-
-                    setPuertoDescargaSeg(puertoDescargaNew || null);
-                }
-                
-
+                getBuques(1);
             //AEREO
             }else if(Number(seguroMerToEdit?.idTransporteSeg)==3){
-
-                setIsVisibleDatosBuque(false)
-                setIsVisiblePuertos(true)
-                getPuertos(Number(seguroMerToEdit?.idTransporteSeg))
-                getBuques(0)
-
-                //PUERTOS AEROPUERTOS CARGA
-                if(seguroMerToEdit?.idPuertoCargaSeg){
-                    const puertoCargaNew = puertos?.find((puerto)=>(puerto.idPuertoAeropuerto==seguroMerToEdit?.idPuertoCargaSeg));
-
-                    setPuertoCargaSeg(puertoCargaNew || null);
-                }
-
-                //PUERTOS AEROPUERTOS DESCARGA
-                if(seguroMerToEdit?.idPuertoDescargaSeg){
-                    const puertoDescargaNew = puertos?.find((puerto)=>(puerto.idPuertoAeropuerto==seguroMerToEdit?.idPuertoDescargaSeg));
-
-                    setPuertoDescargaSeg(puertoDescargaNew || null);
-                }
-
+                getBuques(0);
             }
 
-            getUbicacionesBienes(Number(seguroMerToEdit?.idTransporteSeg))
-
         }
+
+    }, []);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    const datosEditInicializadosPuertosBuques = useRef(false);
+        
+    useEffect(() => {
+
+        // Ya inicializamos los datos, no volver a hacerlo
+        if (datosEditInicializadosPuertosBuques.current) {
+            return;
+        }
+
+        const idTransporte = Number(seguroMerToEdit?.idTransporteSeg);
+
+        if (idTransporte <= 0) {
+            return;
+        }
+
+        // Todavía no tenemos los datos necesarios
+        if (!puertos?.length) {
+            return;
+        }
+
+        // Si es marítimo, necesitamos también buques
+        if (idTransporte === 1 && !buques?.length) {
+            return;
+        }
+
+        // MARÍTIMO
+        if (idTransporte === 1) {
+
+            setIsVisibleDatosBuque(true);
+            setIsVisiblePuertos(true);
+
+            if (seguroMerToEdit?.idBuqueSeg) {
+                const buqueNew = buques?.find(
+                    buque => buque.idBuque == seguroMerToEdit.idBuqueSeg
+                );
+
+                setBuqueSeg(buqueNew || null);
+            }
+
+            if (seguroMerToEdit?.idPuertoCargaSeg) {
+                const puertoCargaNew = puertos.find(
+                    puerto => puerto.idPuertoAeropuerto == seguroMerToEdit.idPuertoCargaSeg
+                );
+
+                setPuertoCargaSeg(puertoCargaNew || null);
+            }
+
+            if (seguroMerToEdit?.idPuertoDescargaSeg) {
+                const puertoDescargaNew = puertos.find(
+                    puerto => puerto.idPuertoAeropuerto == seguroMerToEdit.idPuertoDescargaSeg
+                );
+
+                setPuertoDescargaSeg(puertoDescargaNew || null);
+            }
+
+        // AÉREO
+        } else if (idTransporte === 3) {
+
+            setIsVisibleDatosBuque(false);
+            setIsVisiblePuertos(true);
+
+            if (seguroMerToEdit?.idPuertoCargaSeg) {
+                const puertoCargaNew = puertos.find(
+                    puerto => puerto.idPuertoAeropuerto == seguroMerToEdit.idPuertoCargaSeg
+                );
+
+                setPuertoCargaSeg(puertoCargaNew || null);
+            }
+
+            if (seguroMerToEdit?.idPuertoDescargaSeg) {
+                const puertoDescargaNew = puertos.find(
+                    puerto => puerto.idPuertoAeropuerto == seguroMerToEdit.idPuertoDescargaSeg
+                );
+
+                setPuertoDescargaSeg(puertoDescargaNew || null);
+            }
+        }
+
+        getUbicacionesBienes(idTransporte);
+
+        // IMPORTANTE:
+        // Marcamos como inicializado DESPUÉS de cargar los datos
+        datosEditInicializadosPuertosBuques.current = true;
+
+    }, [buques, puertos, seguroMerToEdit]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
 
         //PAIS ORIGEN
         if(seguroMerToEdit?.idPaisOrigenSeg){
@@ -2601,13 +2369,6 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             setPaisOrigenCoberturaSeg(paisesNew || null);
             getEstados(Number(seguroMerToEdit?.idPaisOrigenCoberturaSeg),1);
         }
-        
-        //ESTADO ORIGEN COBERTURA
-        if(seguroMerToEdit?.idEstadoOrigenCoberturaSeg){
-            //getEstadoEdit(seguroMerToEdit?.idEstadoOrigenCoberturaSeg);
-            const estadoNew = estadosOrigen?.find((estado)=>(estado.idEstado===seguroMerToEdit?.idEstadoOrigenCoberturaSeg));
-            setEstadoOrigenCoberturaSeg(estadoNew || null);
-        } 
 
         //PAIS DESTINO COBERTURA
         if(seguroMerToEdit?.idPaisDestinoCoberturaSeg){
@@ -2616,6 +2377,43 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             setPaisDestinoCoberturaSeg(paisesNew || null);
             getEstados(Number(seguroMerToEdit?.idPaisDestinoCoberturaSeg),2);
         }
+
+        //VIAJE REDONDO
+        if(seguroMerToEdit?.isRedondoSeg){
+
+            //PAIS REDONDO
+            if(seguroMerToEdit?.idPaisDestinoRedondoSeg){
+                const paisesNew = paises?.find((pais)=>(pais.idPais===seguroMerToEdit?.idPaisDestinoRedondoSeg));
+
+                setPaisRedondoSeg(paisesNew || null);
+                getEstados(Number(seguroMerToEdit?.idPaisDestinoRedondoSeg),3);
+            }
+
+        }
+
+        //DOMICILIOS CLIENTES
+        if(seguroMerToEdit?.idClienteSeg){
+
+            getDomicilioClienteC(Number(seguroMerToEdit?.idClienteSeg))
+
+        }      
+
+    }, []);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
+        
+        //ESTADO ORIGEN COBERTURA
+        if(seguroMerToEdit?.idEstadoOrigenCoberturaSeg){
+            //getEstadoEdit(seguroMerToEdit?.idEstadoOrigenCoberturaSeg);
+            const estadoNew = estadosOrigen?.find((estado)=>(estado.idEstado===seguroMerToEdit?.idEstadoOrigenCoberturaSeg));
+            setEstadoOrigenCoberturaSeg(estadoNew || null);
+        }
+        
+    }, [estadosOrigen]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => { 
         
         //ESTADO DESTINO COBERTURA
         if(seguroMerToEdit?.idEstadoDestinoCoberturaSeg){
@@ -2623,17 +2421,14 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             const estadoNew = estadosDestino?.find((estado)=>(estado.idEstado===seguroMerToEdit?.idEstadoDestinoCoberturaSeg));
             setEstadoDestinoCoberturaSeg(estadoNew || null);
         } 
+        
+    }, [estadosDestino]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
 
         //VIAJE REDONDO
-        if(seguroMerToEdit?.redondoSeg==1){
-
-            //PAIS REDONDO
-            if(seguroMerToEdit?.idPaisDestinoRedondoSeg){
-                const paisesNew = paises?.find((pais)=>(pais.idPais===seguroMerToEdit?.idPaisDestinoRedondoSeg));
-
-                setPaisRedondoSeg(paisesNew || null);
-                getEstados(Number(seguroMerToEdit?.idPaisDestinoRedondoSeg),6);
-            }
+        if(seguroMerToEdit?.isRedondoSeg){
             
             //ESTADO REDONDO
             if(seguroMerToEdit?.idEstadoDestinoRedondoSeg){
@@ -2641,902 +2436,963 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 const estadoNew = estadosRedondo?.find((estado)=>(estado.idEstado===seguroMerToEdit?.idEstadoDestinoRedondoSeg));
                 setEstadoRedondoSeg(estadoNew || null);
             } 
+        }
+        
+    }, [estadosRedondo]);
 
+    //RUTA DE VIAJE
+    useEffect(() => {
+
+        const nuevaDescripcion = construirDescripcionRuta();
+
+        if (!nuevaDescripcion) {
+            return;
         }
 
+        setRutaViajeSeg((descripcionActual) => {
+
+            /*
+            * Si está vacío significa que todavía
+            * no hay modificación manual.
+            */
+            if (descripcionActual.trim() === "") {
+                setUltimaDescripcionGenerada(nuevaDescripcion);
+                return nuevaDescripcion;
+            }
+
+            /*
+            * Si el contenido actual es exactamente
+            * lo que nosotros generamos anteriormente,
+            * podemos actualizarlo.
+            */
+            if (descripcionActual === ultimaDescripcionGenerada) {
+                setUltimaDescripcionGenerada(nuevaDescripcion);
+                return nuevaDescripcion;
+            }
+
+            /*
+            * El usuario agregó/modificó texto manualmente.
+            * No lo sobrescribimos.
+            */
+            return descripcionActual;
+        });
+
+    }, [
+        paisOrigenCoberturaSeg,
+        estadoOrigenCoberturaSeg,
+        municipioOrigenCoberturaSeg,
+
+        paisDestinoCoberturaSeg,
+        estadoDestinoCoberturaSeg,
+        municipioDestinoCoberturaSeg,
+
+        paisRedondoSeg,
+        estadoRedondoSeg,
+        municipioDestinoRedondoSeg,
+
+        isRedondoSeg
+    ]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
+
         //COMODITIES
-        if(seguroMerToEdit?.idMercanciaSeg){
+        if(seguroMerToEdit?.idComoditySeg){
 
-            const comoditiesNew = comodities?.find((comodity)=>(comodity.idComodity==seguroMerToEdit?.idMercanciaSeg));
+            const comoditiesNew = comodities?.find((comodity)=>(comodity.idComodity==seguroMerToEdit?.idComoditySeg));
 
-            setComoditiesIniSeg(comoditiesNew || null);
+            setComoditySeg(comoditiesNew || null);
 
         }
         
-        //DOMICILIOS CLIENTES
-        if(seguroMerToEdit?.idClienteSeg){
-
-            getDomiciliosClientes(Number(seguroMerToEdit?.idClienteSeg))
-
-        }
-
-    }, []);
+    }, [comodities]);
 
     useEffect(() => {
-        //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
-        if(alert){
-        const timer=setTimeout(() => {
-        clearAlert();
-        }, 3000);
-        return ()=> clearTimeout(timer);
+        const primerError = Object.entries(errorMessages).find(
+            ([, mensaje]) => mensaje && String(mensaje).trim() !== ""
+        );
+
+        if (!primerError) return;
+
+        const [nombreError] = primerError;
+
+        // Quitamos "Err" del nombre del error
+        const idCampo = nombreError.replace(/Err$/, "");
+
+        const buscarCampo = () => {
+            let elemento = document.getElementById(idCampo);
+
+            // Para TextInput que utiliza name en lugar de id
+            if (!elemento) {
+                elemento = document.querySelector(
+                    `[name="${idCampo}"]`
+                ) as HTMLElement | null;
+            }
+
+            if (!elemento) return false;
+
+            // Si el campo está oculto por una condición, no intentamos enfocarlo
+            if (
+                elemento instanceof HTMLElement &&
+                elemento.offsetParent === null
+            ) {
+                return false;
+            }
+
+            if (elemento) {
+
+            elemento.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+            });
+
+            setTimeout(() => {
+                elemento.focus();
+            }, 400);
+        
+            elemento.classList.add('ring-2', 'ring-red-400');
+
+            setTimeout(() => {
+                elemento.classList.remove('ring-2', 'ring-red-400');
+            }, 3000);
+            
         }
-    }, [alert, clearAlert]);
+
+            return true;
+        };
+
+        // Primer intento después de actualizar el DOM
+        requestAnimationFrame(() => {
+            buscarCampo();
+        });
+    }, [errorMessages]);
+
+    if (!user) return null;
 
     return (
         <>
         <div>
             <form noValidate onSubmit={handleSubmit}>
-                {/* {userNew.idPerfilU===3
-                    ? ''
-                    : ( <div className="grid grid-cols-12 gap-6 pb-5">
-    
-                            <div className="md:col-span-11 col-span-12">
-                                <label htmlFor="" className="mb-2 block capitalize text-black">
-                                    <span className="text-red-500">*</span>Cliente base:
-                                </label>
-                                <Combobox
-                                value={clienteBaseSeg}
-                                onChange={(value) => selectIdClienteBase(value)}
-                                onClose={() => setQueryIdClienteBase("")}
-                                >
-                                    <div className="relative">
-                                        <ComboboxInput
-                                        className={clsx(
-                                            "w-full ui-form-control rounded-md p-2 text-black",
-                                            "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                        )}
-                                        displayValue={(clienteBase: any) => clienteBase?.nomClienteBase}
-                                        onChange={(event) => setQueryIdClienteBase(event.target.value)}
-                                        />
-                                        <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                        <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                        </ComboboxButton>
-                                    </div>
 
-                                    <ComboboxOptions
-                                        anchor="bottom"
-                                        transition
-                                        className={clsx(
-                                        "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                        "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                        )}
+                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="solar:user-id-outline"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
+
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Datos del asegurado y beneficiario
+                            </h5>
+
+                            <p className="text-sm text-gray-500">
+                                Información principal de la solicitud
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-6 p-6">
+                        <div className="md:col-span-7 col-span-12">
+                            <div className="flex items-end gap-3">
+
+                                <div className="flex-1">
+                                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                                        <span className="text-red-500">*</span> 
+                                        {' '} Beneficiario:
+                                    </label>
+
+                                    <Combobox
+                                        value={beneficiarioSeg}
+                                        onChange={(value) => selectIdBeneficiario(value)}
+                                        onClose={() => setQueryIdBeneficiario("")}
                                     >
-                                        {filterIdClienteBase.map((clienteBase) => (
-                                        <ComboboxOption
-                                            key={clienteBase.idClienteBase}
-                                            value={clienteBase}
-                                            className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                        <div className="relative">
+                                            <ComboboxInput
+                                                className={clsx(
+                                                    "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                    "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                                )}
+                                                id="idBeneficiarioSeg"
+                                                displayValue={(beneficiario: any) => beneficiario?.nomBeneficiario}
+                                                onChange={(event) => setQueryIdBeneficiario(event.target.value)}
+                                            />
+                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                            </ComboboxButton>
+                                        </div>
+
+                                        <ComboboxOptions
+                                            anchor="bottom"
+                                            transition
+                                            className={clsx(
+                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                            )}
                                         >
-                                            <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                            {clienteBase.nomClienteBase}
-                                            </div>
-                                        </ComboboxOption>
-                                        ))}
-                                    </ComboboxOptions>
-                                </Combobox>
-                                <span className="text-red-500">{errorMessages.idClienteBaseSegErr}</span>
-                            </div>
-            
-                            <div className="sm:col-span-1 col-span-12">
-                                <button title="Agregar un cliente base" className="hover:text-primary pt-8"  onClick={openAddModalClientesBase}>
-                                <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
+                                            {filterIdBeneficiario.map((beneficiario) => (
+                                                <ComboboxOption
+                                                    key={beneficiario.idBeneficiario}
+                                                    value={beneficiario}
+                                                    className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                                >
+                                                    <span>
+                                                        {beneficiario.nomBeneficiario}
+                                                    </span>
+                                                </ComboboxOption>
+                                            ))}
+                                        </ComboboxOptions>
+                                    </Combobox>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    title="Agregar beneficiario"
+                                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalBeneficiarios}
+                                >
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
                                 </button>
+
                             </div>
-    
+                            <span className="text-red-500">{errorMessages.idBeneficiarioSegErr}</span>
                         </div>
-                    )
-                } */}
 
-                <div className="grid grid-cols-12 gap-6 mb-3">
-
-                    <div className="md:col-span-12 col-span-12">
-                        <Alert
-                            color="primary"
-                            icon={HiInformationCircle}
-                            className="rounded-md"
-                            >
-                            <span className="font-medium">Datos del asegurado y beneficiario</span>
-                        </Alert>
-                    </div>
-
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Beneficiario:
-                        </label>
-
-                        <Combobox
-                            value={beneficiarioSeg}
-                            onChange={(value) => selectIdBeneficiario(value)}
-                            onClose={() => setQueryIdBeneficiario("")}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(beneficiario: any) => beneficiario?.nomBeneficiario}
-                                onChange={(event) => setQueryIdBeneficiario(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterIdBeneficiario.map((beneficiario) => (
-                                <ComboboxOption
-                                    key={beneficiario.idBeneficiario}
-                                    value={beneficiario}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {beneficiario.nomBeneficiario}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idBeneficiarioSegErr}</span>
-                    </div>
-                                    
-                    <div className="sm:col-span-1 col-span-12">
-                        <button title="Agregar un beneficiario" className="hover:text-primary pt-8"  onClick={openAddModalBeneficiarios}>
-                        <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
-                        </button>
-                    </div>
-
-                    <div className="md:col-span-5 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Beneficiario adicional:
-                        </label>
-                        <TextInput
-                            name="nomBeneficiarioDosSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNomBeneficiarioDosSeg(e.target.value.toUpperCase())}
-                            value={nomBeneficiarioDosSeg}
-                            maxLength={60}
-                        />
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <Alert
-                            color="primary"
-                            icon={HiInformationCircle}
-                            className="rounded-md"
-                            >
-                            <span className="font-medium">Datos del embarque y transporte</span>
-                        </Alert>
-                    </div>
-
-                    <div className={isVisiblePreguntaGuia ? 'md:col-span-8 col-span-12' : 'md:col-span-12 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>No. de Guia / BL / Pedimento / Factura (Capture almenos uno de esos datos):
-                        </label>
-                        <TextInput
-                            name="numGuiaSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNumGuiaSeg(e.target.value.toUpperCase())}
-                            onBlur={(e)=>varifyGuiaExiste(e.target.value.toUpperCase())}
-                            value={numGuiaSeg}
-                            maxLength={100}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.numGuiaSegErr}</span>
-                    </div>
-
-                    <div className={ isVisiblePreguntaGuia ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="preguntaUno" 
-                                onChange={(e)=>setPreguntaGuia(e.target.checked)}
-                                checked={preguntaGuia}
-                            />
-                            <label htmlFor="preguntaUno" className="text-ld">
-                            ¿Está seguro de que desea procesar la solicitud con el No. de Guia / BL / Pedimento / Factura que ya fue registrado anteriormente?
-                            </label>
-                        </div>
-                        <span className="text-red-500">{errorMessages.preguntaGuiaErr}</span>
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Referencia:
-                        </label>
-                        <TextInput
-                            name="referenciaSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setReferenciaSeg(e.target.value.toUpperCase())}
-                            value={referenciaSeg}
-                            maxLength={100}
-                        />
-                        <span className="text-red-500">{errorMessages.referenciaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Cobertura apartir de:
-                        </label>
-                        <TextInput
-                            name="fechaCoberturaSeg"
-                            className="form-control"
-                            type="date"
-                            onChange={(e)=>setFechaCoberturaSeg(e.target.value)}
-                            min={seguroMerToEdit?.fechaCoberturaSeg || today}
-                            value={fechaCoberturaSeg}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.fechaCoberturaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Hora de cobertura:
-                        </label>
-                        <TextInput
-                            name="horaCoberturaSeg"
-                            className="form-control"
-                            type="time"
-                            onChange={(e)=>verificarTiempoTranscurrido(e.target.value)}
-                            value={horaCoberturaSeg}
-                            maxLength={15}
-                        />
-                        <span className="text-red-500">{errorMessages.horaCoberturaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Fecha tentativa de llegada:
-                        </label>
-                        <TextInput
-                            name="fechaLlegadaSeg"
-                            className="form-control"
-                            type="date"
-                            onChange={(e)=>setFechaLlegadaSeg(e.target.value)}
-                            value={fechaLlegadaSeg}                            
-                            min={seguroMerToEdit?.fechaLlegadaSeg || today}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.fechaLlegadaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <Alert
-                            color="error"
-                            icon={HiInformationCircle}
-                            className="rounded-md"
-                            >
-                            <span className="font-medium">NOTA: Es importante resaltar que, si este embarque ya comenzó su recorrido previo a esta solicitud, se anulará el presente documento.</span>
-                        </Alert>
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <Alert
-                            color="primary"
-                            icon={HiInformationCircle}
-                            className="rounded-md"
-                            >
-                            <span className="font-medium">Datos de la línea del transportista</span>
-                        </Alert>
-                    </div>
-
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Nombre de la linea transportista:
-                        </label>
-                        <TextInput
-                            name="nomLineaTransporteSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNomLineaTransporteSeg(e.target.value.toUpperCase())}
-                            value={nomLineaTransporteSeg}
-                            maxLength={60}
-                        />
-                        <span className="text-red-500">{errorMessages.nomLineaTransporteSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-5 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Tipo de linea transportista:
-                        </label>
-                        <Select
-                            id="idLineaTransporteSeg"
-                            className="select-md"
-                            name="idLineaTransporteSeg"
-                            onChange={(e)=>setIdLineaTransporteSeg(Number(e.target.value))}
-                            value={idLineaTransporteSeg}
-                        >
-                            <option value="-1">-Selecciona linea de transporte-</option>
-                            {lineasTransporte.map((item) => [
-                                <option key={item.idLineaTransporte} value={item.idLineaTransporte}>{item.nomLineaTransporte}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idLineaTransporteSegErr}</span>
-                    </div>
-                                    
-                    <div className="sm:col-span-1 col-span-12">
-                        <button title="Agregar tipo de linea transportista" className="hover:text-primary pt-8"  onClick={openAddModalLineasTransportistas}>
-                        <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
-                        </button>
-                    </div>
-
-                    <div className="md:col-span-5 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Tipo de vehículo:
-                        </label>
-                        <Select
-                            id="idVehiculoSeg"
-                            className="select-md"
-                            name="idVehiculoSeg"
-                            onChange={(e)=>setIdVehiculoSeg(Number(e.target.value))}
-                            value={idVehiculoSeg}
-                        >
-                            <option value="-1">-Selecciona tipo de vehículo-</option>
-                            {vehiculos.map((item) => [
-                                <option key={item.idVehiculo} value={item.idVehiculo}>{item.nomVehiculo}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idVehiculoSegErr}</span>
-                    </div>
-                    
-                    <div className="sm:col-span-1 col-span-12">
-                        <button title="Agregar tipo de vehículo" className="hover:text-primary pt-8"  onClick={openAddModalVehiculos}>
-                        <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
-                        </button>
-                    </div>
-
-                    <div className="md:col-span-2 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Placa:
-                        </label>
-                        <TextInput
-                            name="placasSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setPlacasSeg(e.target.value.toUpperCase())}
-                            value={placasSeg}
-                            maxLength={20}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.placasSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-2 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Marca:
-                        </label>
-                        <TextInput
-                            name="marcaSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setMarcaSeg(e.target.value.toUpperCase())}
-                            value={marcaSeg}
-                            maxLength={20}
-                        />
-                        <span className="text-red-500">{errorMessages.marcaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-2 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Color:
-                        </label>
-                        <TextInput
-                            name="colorSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setColorSeg(e.target.value.toUpperCase())}
-                            value={colorSeg}
-                            maxLength={20}
-                        />
-                        <span className="text-red-500">{errorMessages.colorSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Serie:
-                        </label>
-                        <TextInput
-                            name="serieSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setSerieSeg(e.target.value.toUpperCase())}
-                            value={serieSeg}
-                            maxLength={20}
-                        />
-                        <span className="text-red-500">{errorMessages.serieSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-2 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Modelo:
-                        </label>
-                        <TextInput
-                            name="modeloSeg"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setModeloSeg(e.target.value)}
-                            onBlur={(e)=>handleVerificarModelo(Number(e.target.value))}
-                            value={modeloSeg}
-                            maxLength={20}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.modeloSegErr}</span>
-                    </div>
-
-                    {/* <div className="md:col-span-5 col-span-12">
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="aceptoModeloSeg" 
-                                onChange={(e)=>handleAceptaModelo(e.target.checked)}
-                                checked={aceptoModeloBoolean}
-                            />
-                            <label htmlFor="aceptoModeloSeg" className="text-ld">
-                            Estoy de acuerdo en que, si mi mercancía tiene un siniestro y este es derivado de la antigüedad de la unidad, será un reclamo no procedente.
-                            </label>
-                        </div>
-                        <span className="text-red-500">{errorMessages.aceptoModeloSegErr}</span>
-                    </div> */}
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Motor:
-                        </label>
-                        <TextInput
-                            name="motorSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setMotorSeg(e.target.value.toUpperCase())}
-                            value={motorSeg}
-                            maxLength={30}
-                        />
-                        <span className="text-red-500">{errorMessages.motorSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Nombre del chofer:
-                        </label>
-                        <TextInput
-                            name="nomChoferSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNomChoferSeg(e.target.value.toUpperCase())}
-                            value={nomChoferSeg}
-                            maxLength={60}
-                        />
-                        <span className="text-red-500">{errorMessages.nomChoferSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <Alert
-                            color="primary"
-                            icon={HiInformationCircle}
-                            className="rounded-md"
-                            >
-                            <span className="font-medium">Datos del embarque</span>
-                        </Alert>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Medio de transporte:
-                        </label>
-                        <Select
-                            id="idTransporteSeg"
-                            className="select-md"
-                            name="idTransporteSeg"
-                            onChange={(e)=>handleVerDatosBuque(Number(e.target.value))}
-                            value={idTransporteSeg}
-                        >
-                            <option value="-1">-Selecciona linea de transporte-</option>
-                            {transportes.map((item) => [
-                                <option key={item.idTransporte} value={item.idTransporte}>{item.nomTransporte}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idTransporteSegErr}</span>
-                    </div>
-
-                    <div className={ isVisibleDatosBuque ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Nombre del buque:
-                        </label>
-                        <Combobox
-                        value={buqueSeg}
-                        onChange={(value) => selectBuqueSeg(value)}
-                        onClose={() => setQueryBuqueSeg("")}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(buque: any) => buque?.nomBuque}
-                                onChange={(event) => setQueryBuqueSeg(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterBuqueSeg?.map((buque) => (
-                                <ComboboxOption
-                                    key={buque.idBuque}
-                                    value={buque}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {buque.nomBuque}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idBuqueSegErr}</span>
-                    </div>
-
-                    <div className={ isVisibleDatosBuque ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Número de viaje:
-                        </label>
-                        <TextInput
-                            name="numViajeBuqueSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNumViajeBuqueSeg(e.target.value)}
-                            value={numViajeBuqueSeg}
-                            maxLength={30}
-                        />
-                        <span className="text-red-500">{errorMessages.numViajeBuqueSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Embarque:
-                        </label>
-                        <Select
-                            id="idEmbarqueSeg"
-                            className="select-md"
-                            name="idEmbarqueSeg"
-                            onChange={(e)=>setIdEmbarqueSeg(Number(e.target.value))}
-                            value={idEmbarqueSeg}
-                        >
-                            <option value="-1">-Selecciona embarque-</option>
-                            {embarques.map((item) => [
-                                <option key={item.idEmbarque} value={item.idEmbarque}>{item.nomEmbarque}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idEmbarqueSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-6 col-span-12">
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="tieneGpsSeg" 
-                                onChange={(e)=>handleTieneGps(e.target.checked)}
-                                checked={tieneGpsBoolean}
-                            />
-                            <label htmlFor="tieneGpsSeg" className="text-ld">
-                            Confirmo que el vehículo en el que será transportada mi carga cuenta con sistema de localización GPS; en caso contrario, la póliza quedará automáticamente sin validez.
-                            </label>
-                        </div>
-                        <span className="text-red-500">{errorMessages.tieneGpsSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>¿Se trata de embarques usados, reconstruidos y/o de desperdicio?:
-                        </label>
-                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="si" name="estadoMercanciaSeg" value="1" checked={estadoMercanciaSeg===1} onChange={(e) => setEstadoMercanciaSeg(Number(e.target.value))}/>
-                            <Label htmlFor="si">Si</Label>
-                        </div>
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="no" name="estadoMercanciaSeg" value="2" checked={estadoMercanciaSeg===2} onChange={(e) => setEstadoMercanciaSeg(Number(e.target.value))}/>
-                            <Label htmlFor="no">No</Label>
-                        </div>
-                        </div>
-                        <span className="text-red-500">{errorMessages.estadoMercanciaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-4 col-span-12">
+                        <div className="md:col-span-5 col-span-12">
                             <label htmlFor="" className="mb-2 block capitalize text-black">
-                                <span className="text-red-500">*</span>El embarque se asegura como continuidad de transito:
+                                Beneficiario adicional:
                             </label>
-                            <div className="grid grid-cols-12 items-center gap-[1.875rem]">
-                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                                <Radio id="basica" name="seguroContratadoSeg" value="1" checked={seguroContratadoSeg===1} onChange={(e) => setSeguroContratadoSeg(Number(e.target.value))} />
-                                <Label htmlFor="basica">Si</Label>
-                            </div>
-                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                                <Radio id="todoRiesgo" name="seguroContratadoSeg" value="2" checked={seguroContratadoSeg===2} onChange={(e) => setSeguroContratadoSeg(Number(e.target.value))}  />
-                                <Label htmlFor="todoRiesgo">No</Label>
-                            </div>
-                            </div>
-                        <span className="text-red-500">{errorMessages.seguroContratadoSegErr}</span>
+                            <TextInput
+                                id="nomBeneficiarioDosSeg"
+                                name="nomBeneficiarioDosSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setNomBeneficiarioDosSeg(e.target.value.toUpperCase())}
+                                value={nomBeneficiarioDosSeg}
+                                maxLength={60}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="rounded-xl border border-gray-200 bg-white shadow-sm mt-6">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="solar:calendar-mark-outline"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
+
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Datos del viaje
+                            </h5>
+
+                            <p className="text-sm text-gray-500">
+                                Información de la guia, referencia y fechas
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="md:col-span-4 col-span-12">
+                    <div className="grid grid-cols-12 gap-6 p-6">
 
-                        <div className="grid grid-cols-12 gap-6">
+                        <div className={isVisiblePreguntaGuia ? 'md:col-span-8 col-span-12' : 'md:col-span-12 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} No. de Guia / BL / Pedimento / Factura (Capture almenos uno de esos datos):
+                            </label>
+                            <TextInput
+                                id="numGuiaSeg"
+                                name="numGuiaSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setNumGuiaSeg(e.target.value.toUpperCase())}
+                                onBlur={(e)=>varifyGuiaExiste(e.target.value.toUpperCase())}
+                                value={numGuiaSeg}
+                                maxLength={100}
+                                required
+                            />
+                            <span className="text-red-500">{errorMessages.numGuiaSegErr}</span>
+                        </div>
 
-                            <div className="md:col-span-10 col-span-12">
-                                <label htmlFor="" className="mb-2 block capitalize text-black">
-                                    <span className="text-red-500">*</span>El traslado de efectua por:
-                                </label>
-                                <Select
-                                    id="idTrasladoSeg"
-                                    className="select-md"
-                                    name="idTrasladoSeg"
-                                    onChange={(e)=>setIdTrasladoSeg(Number(e.target.value))}
-                                    value={idTrasladoSeg}
+                        <div className={ isVisiblePreguntaGuia ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="preguntaGuia" 
+                                    onChange={(e)=>setPreguntaGuia(e.target.checked)}
+                                    checked={preguntaGuia}
+                                />
+    
+                                <label
+                                    htmlFor="preguntaGuia"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
                                 >
-                                    <option value="-1">-Selecciona el traslado-</option>
-                                    {traslados.map((item) => [
-                                        <option key={item.idTraslado} value={item.idTraslado}>{item.nomTraslado}</option>
-                                    ])}
-                                </Select>
-                                <span className="text-red-500">{errorMessages.idTrasladoSegErr}</span>
+                                    ¿Está seguro de que desea procesar la solicitud con el No. de Guia / BL / Pedimento / Factura que ya fue registrado anteriormente?
+                                </label>
                             </div>
+                            <span className="text-red-500">{errorMessages.preguntaGuiaErr}</span>
+                        </div>
 
-                            <div className="sm:col-span-2 col-span-12">
-                                <button title="Agregar tipo de traslado" className="hover:text-primary pt-8"  onClick={openAddModalTraslados}>
-                                <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
+                        <div className="md:col-span-4 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} Cobertura apartir de:
+                            </label>
+                            <TextInput
+                                id="fechaCoberturaSeg"
+                                name="fechaCoberturaSeg"
+                                className="form-control"
+                                type="date"
+                                onChange={(e)=>setFechaCoberturaSeg(e.target.value)}
+                                min={seguroMerToEdit?.fechaCoberturaSeg || today}
+                                value={fechaCoberturaSeg}
+                                required
+                            />
+                            <span className="text-red-500">{errorMessages.fechaCoberturaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-4 col-span-12">
+                            <TimePicker24h 
+                                id="horaCoberturaSeg" 
+                                name="horaCoberturaSeg" 
+                                label="Hora de cobertura:" 
+                                value={horaCoberturaSeg} 
+                                onChange={(value) => { verificarTiempoTranscurrido(value); }} 
+                                error={errorMessages.horaCoberturaSegErr} 
+                            />
+                        </div>
+
+                        <div className="md:col-span-4 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} Fecha tentativa de llegada:
+                            </label>
+                            <TextInput
+                                id="fechaLlegadaSeg"
+                                name="fechaLlegadaSeg"
+                                className="form-control"
+                                type="date"
+                                onChange={(e)=>setFechaLlegadaSeg(e.target.value)}
+                                value={fechaLlegadaSeg}                            
+                                min={seguroMerToEdit?.fechaLlegadaSeg || today}
+                                required
+                            />
+                            <span className="text-red-500">{errorMessages.fechaLlegadaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-12 col-span-12">
+                            <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3">
+                                <div className="flex items-start gap-3">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100">
+                                        <Icon icon="solar:danger-triangle-outline" width={20} className="text-red-500" />
+                                    </div>
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-red-600">Importante</p>
+                                        <p className="mt-1 text-sm leading-6 text-red-700">NOTA: Es importante resaltar que, si este embarque ya comenzó su recorrido previo a esta solicitud, se anulará el presente documento.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm mt-6">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="mdi:truck-outline"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
+
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Datos de la línea del transportista
+                            </h5>
+
+                            <p className="text-sm text-gray-500">
+                                Información de la unidad que realizara el servicio logistico.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-6 p-6">
+
+                        <div className="md:col-span-7 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Nombre de la linea transportista:
+                            </label>
+                            <TextInput
+                                id="nomLineaTransporteSeg"
+                                name="nomLineaTransporteSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setNomLineaTransporteSeg(e.target.value.toUpperCase())}
+                                value={nomLineaTransporteSeg}
+                                maxLength={60}
+                            />
+                            <span className="text-red-500">{errorMessages.nomLineaTransporteSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-5 col-span-12">
+                            <div className="flex items-end gap-3">
+                                <div className="flex-1">
+
+                                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                                        Tipo de linea transportista:
+                                    </label>
+                                    <Select
+                                        id="idLineaTransporteSeg"
+                                        className="select-md"
+                                        name="idLineaTransporteSeg"
+                                        onChange={(e)=>setIdLineaTransporteSeg(Number(e.target.value))}
+                                        value={idLineaTransporteSeg}
+                                    >
+                                        <option value="-1">-Selecciona linea de transporte-</option>
+                                        {lineasTransporte.map((item) => [
+                                            <option key={item.idLineaTransporte} value={item.idLineaTransporte}>{item.nomLineaTransporte}</option>
+                                        ])}
+                                    </Select>
+
+                                </div>
+
+                                <button
+                                    type="button"
+                                    title="Agregar beneficiario"
+                                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalLineasTransportistas}
+                                >
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
+                                </button>
+
+                            </div>
+                            <span className="text-red-500">{errorMessages.idLineaTransporteSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-6 col-span-12">
+                            <div className="flex items-end gap-3">
+                                <div className="flex-1">
+                                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                                        Tipo de vehículo:
+                                    </label>
+                                    <Combobox
+                                        value={vehiculoSeg}
+                                        onChange={(value) => selectIdVehiculoSeg(value)}
+                                        onClose={() => setQueryIdVehiculoSeg("")}
+                                    >
+                                        <div className="relative">
+                                            <ComboboxInput
+                                                className={clsx(
+                                                    "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                    "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                                )}
+                                                id="idVehiculoSeg"
+                                                name="idVehiculoSeg"
+                                                displayValue={(vehiculo: any) => vehiculo?.nomVehiculo}
+                                                onChange={(event) => setQueryIdVehiculoSeg(event.target.value)}
+                                            />
+                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                            </ComboboxButton>
+                                        </div>
+
+                                        <ComboboxOptions
+                                            anchor="bottom"
+                                            transition
+                                            className={clsx(
+                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                            )}
+                                        >
+                                            {filterIdVehiculoSeg.map((vehiculo) => (
+                                                <ComboboxOption
+                                                    key={vehiculo.idVehiculo}
+                                                    value={vehiculo}
+                                                    className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                                >
+                                                    <span>
+                                                        {vehiculo.nomVehiculo}
+                                                    </span>
+                                                </ComboboxOption>
+                                            ))}
+                                        </ComboboxOptions>
+                                    </Combobox>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    title="Agregar beneficiario"
+                                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalVehiculos}
+                                >
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
+                                </button>
+
+                            </div>
+                            <span className="text-red-500">{errorMessages.idVehiculoSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-2 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Placa:
+                            </label>
+                            <TextInput
+                                id="placasSeg"
+                                name="placasSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setPlacasSeg(e.target.value.toUpperCase())}
+                                value={placasSeg}
+                                maxLength={20}
+                                required
+                            />
+                            <span className="text-red-500">{errorMessages.placasSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-2 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Marca:
+                            </label>
+                            <TextInput
+                                id="marcaSeg"
+                                name="marcaSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setMarcaSeg(e.target.value.toUpperCase())}
+                                value={marcaSeg}
+                                maxLength={20}
+                            />
+                            <span className="text-red-500">{errorMessages.marcaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-2 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Color:
+                            </label>
+                            <TextInput
+                                id="colorSeg"
+                                name="colorSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setColorSeg(e.target.value.toUpperCase())}
+                                value={colorSeg}
+                                maxLength={20}
+                            />
+                            <span className="text-red-500">{errorMessages.colorSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-3 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Serie:
+                            </label>
+                            <TextInput
+                                id="serieSeg"
+                                name="serieSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setSerieSeg(e.target.value.toUpperCase())}
+                                value={serieSeg}
+                                maxLength={20}
+                            />
+                            <span className="text-red-500">{errorMessages.serieSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-2 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Modelo:
+                            </label>
+                            <TextInput
+                                id="modeloSeg"
+                                name="modeloSeg"
+                                className="form-control"
+                                type="number"
+                                onChange={(e)=>setModeloSeg(e.target.value)}
+                                onBlur={(e)=>handleVerificarModelo(Number(e.target.value))}
+                                value={modeloSeg}
+                                maxLength={20}
+                                required
+                            />
+                            <span className="text-red-500">{errorMessages.modeloSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-3 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Motor:
+                            </label>
+                            <TextInput
+                                id="motorSeg"
+                                name="motorSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setMotorSeg(e.target.value.toUpperCase())}
+                                value={motorSeg}
+                                maxLength={30}
+                            />
+                            <span className="text-red-500">{errorMessages.motorSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-4 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Nombre del chofer:
+                            </label>
+                            <TextInput
+                                id="nomChoferSeg"
+                                name="nomChoferSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setNomChoferSeg(e.target.value.toUpperCase())}
+                                value={nomChoferSeg}
+                                maxLength={60}
+                            />
+                            <span className="text-red-500">{errorMessages.nomChoferSegErr}</span>
+                        </div>
+                        
+                    </div>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm mt-6">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="ic:outline-directions-boat"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
+
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Datos del embarque
+                            </h5>
+
+                            <p className="text-sm text-gray-500">
+                                Información principal de la solicitud
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-6 p-6">
+
+                        <div className="md:col-span-3 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} Medio de transporte:
+                            </label>
+                            <Select
+                                id="idTransporteSeg"
+                                className="select-md"
+                                name="idTransporteSeg"
+                                onChange={(e)=>handleVerDatosBuque(Number(e.target.value))}
+                                value={idTransporteSeg}
+                            >
+                                <option value="-1">-Selecciona linea de transporte-</option>
+                                {transportes.map((item) => [
+                                    <option key={item.idTransporte} value={item.idTransporte}>{item.nomTransporte}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idTransporteSegErr}</span>
+                        </div>
+
+                        <div className={ isVisibleDatosBuque ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} Nombre del buque:
+                            </label>
+                            <Combobox
+                            value={buqueSeg}
+                            onChange={(value) => selectBuqueSeg(value)}
+                            onClose={() => setQueryBuqueSeg("")}
+                            >
+                                <div className="relative">
+                                    <ComboboxInput
+                                                    id="idBuqueSeg"
+                                    className={clsx(
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    )}
+                                    displayValue={(buque: any) => buque?.nomBuque}
+                                    onChange={(event) => setQueryBuqueSeg(event.target.value)}
+                                    />
+                                    <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                    </ComboboxButton>
+                                </div>
+
+                                <ComboboxOptions
+                                    anchor="bottom"
+                                    transition
+                                    className={clsx(
+                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 text-base shadow-lg ring-1 ring-gray-200 focus:outline-none sm:text-sm",
+                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                    )}
+                                >
+                                    {filterBuqueSeg?.map((buque) => (
+                                    <ComboboxOption
+                                        key={buque.idBuque}
+                                        value={buque}
+                                        className="group flex cursor-pointer px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                    >
+                                        <span>
+                                        {buque.nomBuque}
+                                        </span>
+                                    </ComboboxOption>
+                                    ))}
+                                </ComboboxOptions>
+                            </Combobox>
+                            <span className="text-red-500">{errorMessages.idBuqueSegErr}</span>
+                        </div>
+
+                        <div className={ isVisibleDatosBuque ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} Número de viaje:
+                            </label>
+                            <TextInput
+                                id="numViajeBuqueSeg"
+                                name="numViajeBuqueSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setNumViajeBuqueSeg(e.target.value)}
+                                value={numViajeBuqueSeg}
+                                maxLength={30}
+                            />
+                            <span className="text-red-500">{errorMessages.numViajeBuqueSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-3 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} Embarque:
+                            </label>
+                            <Select
+                                id="idEmbarqueSeg"
+                                className="select-md"
+                                name="idEmbarqueSeg"
+                                onChange={(e)=>setIdEmbarqueSeg(Number(e.target.value))}
+                                value={idEmbarqueSeg}
+                            >
+                                <option value="-1">-Selecciona embarque-</option>
+                                {embarques.map((item) => [
+                                    <option key={item.idEmbarque} value={item.idEmbarque}>{item.nomEmbarque}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idEmbarqueSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-6 col-span-12">
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isGpsSeg"
+                                    onChange={(e) => setIsGpsSeg(e.target.checked)}
+                                    checked={isGpsSeg}
+                                />
+    
+                                <label
+                                    htmlFor="isGpsSeg"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Confirmo que el vehículo en el que será transportada mi carga cuenta con sistema de localización GPS; en caso contrario, la póliza quedará automáticamente sin validez.
+                                </label>
+                            </div>
+                            <span className="text-red-500">{errorMessages.isGpsSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-4 col-span-12">
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isMalEstadoMercanciaSeg"
+                                    onChange={(e) => setIsMalEstadoMercanciaSeg(e.target.checked)}
+                                    checked={isMalEstadoMercanciaSeg}
+                                />
+    
+                                <label
+                                    htmlFor="isMalEstadoMercanciaSeg"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Se trata de embarques usados, reconstruidos y/o de desperdicio.
+                                </label>
+                            </div>
+                            <span className="text-red-500">{errorMessages.isMalEstadoMercanciaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-4 col-span-12">
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isContinuidadTransitoSeg"
+                                    onChange={(e) => setIsContinuidadTransitoSeg(e.target.checked)}
+                                    checked={isContinuidadTransitoSeg}
+                                />
+    
+                                <label
+                                    htmlFor="isContinuidadTransitoSeg"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Confirmo que el embarque aun no ha iniciado el recorrido.
+                                </label>
+                            </div>
+                            <span className="text-red-500">{errorMessages.isContinuidadTransitoSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-4 col-span-12">
+
+                            <div className="flex items-end gap-3">
+                                <div className="flex-1">
+                                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                                        <span className="text-red-500">*</span> 
+                                        {' '} El traslado de efectua por:
+                                    </label>
+                                    <Select
+                                        id="idTrasladoSeg"
+                                        className="select-md"
+                                        name="idTrasladoSeg"
+                                        onChange={(e)=>setIdTrasladoSeg(Number(e.target.value))}
+                                        value={idTrasladoSeg}
+                                    >
+                                        <option value="-1">-Selecciona el traslado-</option>
+                                        {traslados.map((item) => [
+                                            <option key={item.idTraslado} value={item.idTraslado}>{item.nomTraslado}</option>
+                                        ])}
+                                    </Select>
+                                </div>
+                                <button
+                                    type="button"
+                                    title="Agregar cliente base"
+                                    className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalTraslados}
+                                >
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
                                 </button>
                             </div>
+                            <span className="text-red-500">{errorMessages.idTrasladoSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-4 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span> 
+                                {' '} Pais de origen del embarque:
+                            </label>
+
+                            <Combobox
+                            value={paisOrigenSeg}
+                            onChange={(value) => selectIdPaisOrigen(value)}
+                            onClose={() => setQueryIdPaisOrigen("")}
+                            >
+                                <div className="relative">
+                                    <ComboboxInput
+                                                    id="idPaisOrigenSeg"
+                                    className={clsx(
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    )}
+                                    displayValue={(paisOrigen: any) => paisOrigen?.nomPais}
+                                    onChange={(event) => setQueryIdPaisOrigen(event.target.value)}
+                                    />
+                                    <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                    </ComboboxButton>
+                                </div>
+
+                                <ComboboxOptions
+                                    anchor="bottom"
+                                    transition
+                                    className={clsx(
+                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 text-base shadow-lg ring-1 ring-gray-200 focus:outline-none sm:text-sm",
+                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                    )}
+                                >
+                                    {filterIdPaisOrigen.map((paisOrigen) => (
+                                    <ComboboxOption
+                                        key={paisOrigen.idPais}
+                                        value={paisOrigen}
+                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                    >
+                                        <b>{paisOrigen.clavePais}</b>
+        
+                                        <span>
+                                            {paisOrigen.nomPais}
+                                        </span>
+                                    </ComboboxOption>
+                                    ))}
+                                </ComboboxOptions>
+                            </Combobox>
+                            <span className="text-red-500">{errorMessages.idPaisOrigenSegErr}</span>
 
                         </div>
                         
                     </div>
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Pais de origen del embarque:
-                        </label>
-
-                        <Combobox
-                        value={paisOrigenSeg}
-                        onChange={(value) => selectIdPaisOrigen(value)}
-                        onClose={() => setQueryIdPaisOrigen("")}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(paisOrigen: any) => paisOrigen?.nomPais}
-                                onChange={(event) => setQueryIdPaisOrigen(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterIdPaisOrigen.map((paisOrigen) => (
-                                <ComboboxOption
-                                    key={paisOrigen.idPais}
-                                    value={paisOrigen}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                    {paisOrigen.clavePais}
-                                    </b>
-                                    </div>
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {paisOrigen.nomPais}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idPaisOrigenSegErr}</span>
-
-                    </div>
-
                 </div>
 
-                <div className="grid grid-cols-12 gap-6 mt-4 mb-4">
+                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm mt-6">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="solar:map-point-outline"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
 
-                    <div className="md:col-span-6 col-span-12">
-                        <Card className="w-full">
-                            <CardHeader className="flex flex-row justify-between w-full items-center">
-                                <div>
-                                <CardTitle>Origen de cobertura</CardTitle>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="md:col-span-15 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Pais:
-                                    </label>
-                                    <Combobox
-                                    value={paisOrigenCoberturaSeg}
-                                    onChange={(value) => selectIdPaisOrigenCobertura(value)}
-                                    onClose={() => setQueryIdPaisOrigenCobertura("")}
-                                    >
-                                        <div className="relative">
-                                            <ComboboxInput
-                                            className={clsx(
-                                                "w-full ui-form-control rounded-md p-2 text-black",
-                                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                            )}
-                                            displayValue={(paisOrigenCobertura: any) => paisOrigenCobertura?.nomPais}
-                                            onChange={(event) => setQueryIdPaisOrigenCobertura(event.target.value)}
-                                            />
-                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                            </ComboboxButton>
-                                        </div>
-
-                                        <ComboboxOptions
-                                            anchor="bottom"
-                                            transition
-                                            className={clsx(
-                                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                            )}
-                                        >
-                                            {filterIdPaisOrigenCobertura.map((paisOrigenCobertura) => (
-                                            <ComboboxOption
-                                                key={paisOrigenCobertura.idPais}
-                                                value={paisOrigenCobertura}
-                                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                            >
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                                {paisOrigenCobertura.clavePais}
-                                                </b>
-                                                </div>
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                {paisOrigenCobertura.nomPais}
-                                                </div>
-                                            </ComboboxOption>
-                                            ))}
-                                        </ComboboxOptions>
-                                    </Combobox>
-                                    <span className="text-red-500">{errorMessages.idPaisOrigenCoberturaSegErr}</span>
-                                    
-                                </div>                                   
-
-                                <div className="md:col-span-12 col-span-12 pt-3">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Estado:
-                                    </label>
-
-                                    <Combobox
-                                    value={estadoOrigenCoberturaSeg}
-                                    onChange={(value) => selectIdEstadoOrigenCobertura(value)}
-                                    onClose={() => setQueryIdEstadoOrigenCobertura("")} 
-                                    >
-                                        <div className="relative">
-                                            <ComboboxInput
-                                            className={clsx(
-                                                "w-full ui-form-control rounded-md p-2 text-black",
-                                                "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                            )}
-                                            displayValue={(estadoOrigenCobertura: any) => estadoOrigenCobertura?.nomEstado}
-                                            onChange={(event) => setQueryIdEstadoOrigenCobertura(event.target.value)}
-                                            />
-                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                            </ComboboxButton>
-                                        </div>
-
-                                        <ComboboxOptions
-                                            anchor="bottom"
-                                            transition
-                                            className={clsx(
-                                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                            )}
-                                        >
-                                            {filterIdEstadoOrigenCobertura.map((estadoOrigenCobertura:any) => (
-                                            <ComboboxOption
-                                                key={estadoOrigenCobertura.idEstado}
-                                                value={estadoOrigenCobertura}
-                                                className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                            >
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                                {estadoOrigenCobertura.claveEstado}
-                                                </b>
-                                                </div>
-                                                <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                {estadoOrigenCobertura.nomEstado}
-                                                </div>
-                                            </ComboboxOption>
-                                            ))}
-                                        </ComboboxOptions>
-                                    </Combobox>
-                                    <span className="text-red-500">{errorMessages.idEstadoOrigenCoberturaSegErr}</span>
-
-                                </div>
-
-                                <div className="md:col-span-12 col-span-12 pt-3">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Población, municipio o delegación:
-                                    </label>
-
-                                    <TextInput
-                                        name="municipioOrigenCoberturaSeg"
-                                        className="form-control"
-                                        type="text"
-                                        onChange={(e)=>handleMunicipioOrigen(e.target.value.toUpperCase())}
-                                        value={municipioOrigenCoberturaSeg}
-                                        maxLength={200}
-                                    />
-                                    <span className="text-red-500">{errorMessages.municipioOrigenCoberturaSegErr}</span>
-
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Ubicaciones del viaje
+                            </h5>
+                            <p className="text-sm text-gray-500">
+                                Origen, destino final e informacion de la mercancia
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="md:col-span-6 col-span-12">
-                        <Card className="w-full">
-                            <CardHeader className="flex flex-row justify-between w-full items-center">
-                                <div>
-                                <CardTitle>Destino final</CardTitle>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="md:col-span-12 col-span-12">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Pais:
-                                    </label>
+                    <div className="grid grid-cols-12 gap-6 p-6">
 
-                                    <Combobox
-                                        value={paisDestinoCoberturaSeg}
-                                        onChange={(value) => selectIdPaisDestinoCobertura(value)}
-                                        onClose={() => setQueryIdPaisDestinoCobertura("")} 
+                        <div className="md:col-span-6 col-span-12">
+                            <Card className="w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                                <CardHeader className="flex w-full flex-row items-center justify-between border-b border-gray-100 bg-gray-50/70 px-5 py-4">
+                                    <div>
+                                        <CardTitle>Origen de cobertura</CardTitle>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="md:col-span-15 col-span-12">
+                                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                                            <span className="text-red-500">*</span>
+                                            {' '} Pais:
+                                        </label>
+                                        <Combobox
+                                            value={paisOrigenCoberturaSeg}
+                                            onChange={(value) => selectIdPaisOrigenCobertura(value)}
+                                            onClose={() => setQueryIdPaisOrigenCobertura("")}
                                         >
                                             <div className="relative">
                                                 <ComboboxInput
-                                                className={clsx(
-                                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                                )}
-                                                displayValue={(paisDestinoCobertura: any) => paisDestinoCobertura?.nomPais}
-                                                onChange={(event) => setQueryIdPaisDestinoCobertura(event.target.value)}
+                                                    className={clsx(
+                                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                                    )}
+                                                    id="idPaisOrigenCoberturaSeg"
+                                                    displayValue={(paisOrigenCobertura: any) => paisOrigenCobertura?.nomPais}
+                                                    onChange={(event) => setQueryIdPaisOrigenCobertura(event.target.value)}
                                                 />
                                                 <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
                                                 </ComboboxButton>
                                             </div>
 
@@ -3544,51 +3400,187 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                                                 anchor="bottom"
                                                 transition
                                                 className={clsx(
-                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                                )}
+                                            >
+                                                {filterIdPaisOrigenCobertura.map((paisOrigenCobertura) => (
+                                                    <ComboboxOption
+                                                        key={paisOrigenCobertura.idPais}
+                                                        value={paisOrigenCobertura}
+                                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                                    >
+                                                        <b>
+                                                            {paisOrigenCobertura.clavePais}
+                                                        </b>
+                                                        <span>
+                                                            {paisOrigenCobertura.nomPais}
+                                                        </span>
+                                                    </ComboboxOption>
+                                                ))}
+                                            </ComboboxOptions>
+                                        </Combobox>
+                                        <span className="text-red-500">{errorMessages.idPaisOrigenCoberturaSegErr}</span>
+
+                                    </div>
+
+                                    <div className="md:col-span-6 col-span-12 pt-3">
+                                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                                            <span className="text-red-500">*</span>
+                                            {' '} Estado:
+                                        </label>
+                                        <Combobox
+                                            value={estadoOrigenCoberturaSeg}
+                                            onChange={(value) => selectIdEstadoOrigenCobertura(value)}
+                                            onClose={() => setQueryIdEstadoOrigenCobertura("")}
+                                        >
+                                            <div className="relative">
+                                                <ComboboxInput
+                                                    className={clsx(
+                                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                                    )}
+                                                    id="idEstadoOrigenCoberturaSeg"
+                                                    displayValue={(estadoOrigenCobertura: any) => estadoOrigenCobertura?.nomEstado}
+                                                    onChange={(event) => setQueryIdEstadoOrigenCobertura(event.target.value)}
+                                                />
+                                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                                </ComboboxButton>
+                                            </div>
+
+                                            <ComboboxOptions
+                                                anchor="bottom"
+                                                transition
+                                                className={clsx(
+                                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                                )}
+                                            >
+                                                {filterIdEstadoOrigenCobertura.map((estadoOrigenCobertura: any) => (
+                                                    <ComboboxOption
+                                                        key={estadoOrigenCobertura.idEstado}
+                                                        value={estadoOrigenCobertura}
+                                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                                    >
+                                                        <b>
+                                                            {estadoOrigenCobertura.claveEstado}
+                                                        </b>
+                                                        <span>
+                                                            {estadoOrigenCobertura.nomEstado}
+                                                        </span>
+                                                    </ComboboxOption>
+                                                ))}
+                                            </ComboboxOptions>
+                                        </Combobox>
+                                        <span className="text-red-500">{errorMessages.idEstadoOrigenCoberturaSegErr}</span>
+                                    </div>
+
+                                    <div className="md:col-span-6 col-span-12 pt-3">
+                                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                                            <span className="text-red-500">*</span>
+                                            {' '} Población, municipio o delegación:
+                                        </label>
+
+                                        <TextInput
+                                id="municipioOrigenCoberturaSeg"
+                                            name="municipioOrigenCoberturaSeg"
+                                            className="form-control"
+                                            type="text"
+                                            onChange={(e) => handleMunicipioOrigen(e.target.value.toUpperCase())}
+                                            value={municipioOrigenCoberturaSeg}
+                                            maxLength={200}
+                                        />
+                                        <span className="text-red-500">{errorMessages.municipioOrigenCoberturaSegErr}</span>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+
+                        <div className="md:col-span-6 col-span-12">
+                            <Card className="w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                                <CardHeader className="flex w-full flex-row items-center justify-between border-b border-gray-100 bg-gray-50/70 px-5 py-4">
+                                    <div>
+                                        <CardTitle>Destino final</CardTitle>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="md:col-span-12 col-span-12">
+                                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                                            <span className="text-red-500">*</span>
+                                            {' '} Pais:
+                                        </label>
+
+                                        <Combobox
+                                            value={paisDestinoCoberturaSeg}
+                                            onChange={(value) => selectIdPaisDestinoCobertura(value)}
+                                            onClose={() => setQueryIdPaisDestinoCobertura("")}
+                                        >
+                                            <div className="relative">
+                                                <ComboboxInput
+                                                    className={clsx(
+                                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                                    )}
+                                                    id="idPaisDestinoCoberturaSeg"
+                                                    displayValue={(paisDestinoCobertura: any) => paisDestinoCobertura?.nomPais}
+                                                    onChange={(event) => setQueryIdPaisDestinoCobertura(event.target.value)}
+                                                />
+                                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                                </ComboboxButton>
+                                            </div>
+
+                                            <ComboboxOptions
+                                                anchor="bottom"
+                                                transition
+                                                className={clsx(
+                                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                                 )}
                                             >
                                                 {filterIdPaisDestinoCobertura.map((paisDestinoCobertura) => (
-                                                <ComboboxOption
-                                                    key={paisDestinoCobertura.idPais}
-                                                    value={paisDestinoCobertura}
-                                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                                >
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                                    {paisDestinoCobertura.clavePais}
-                                                    </b>
-                                                    </div>
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                    {paisDestinoCobertura.nomPais}
-                                                    </div>
-                                                </ComboboxOption>
+                                                    <ComboboxOption
+                                                        key={paisDestinoCobertura.idPais}
+                                                        value={paisDestinoCobertura}
+                                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                                    >
+                                                        <b>
+                                                            {paisDestinoCobertura.clavePais}
+                                                        </b>
+                                                        <span>
+                                                            {paisDestinoCobertura.nomPais}
+                                                        </span>
+                                                    </ComboboxOption>
                                                 ))}
                                             </ComboboxOptions>
-                                    </Combobox>
-                                    <span className="text-red-500">{errorMessages.idPaisDestinoCoberturaSegErr}</span>
-                                </div>
+                                        </Combobox>
+                                        <span className="text-red-500">{errorMessages.idPaisDestinoCoberturaSegErr}</span>
+                                    </div>
 
-                                <div className="md:col-span-12 col-span-12 pt-3">
-                                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Estado:
-                                    </label>
+                                    <div className="md:col-span-6 col-span-12 pt-3">
+                                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                                            <span className="text-red-500">*</span>
+                                            {' '} Estado:
+                                        </label>
 
-                                    <Combobox
-                                        value={estadoDestinoCoberturaSeg}
-                                        onChange={(value) => selectIdEstadoDestinoCobertura(value)}
-                                        onClose={() => setQueryIdEstadoDestinoCobertura("")}
+                                        <Combobox
+                                            value={estadoDestinoCoberturaSeg}
+                                            onChange={(value) => selectIdEstadoDestinoCobertura(value)}
+                                            onClose={() => setQueryIdEstadoDestinoCobertura("")}
                                         >
                                             <div className="relative">
                                                 <ComboboxInput
-                                                className={clsx(
-                                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                                )}
-                                                displayValue={(estadoDestinoCobertura: any) => estadoDestinoCobertura?.nomEstado}
-                                                onChange={(event) => setQueryIdEstadoDestinoCobertura(event.target.value)}
+                                                    className={clsx(
+                                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                                    )}
+                                                    id="idEstadoDestinoCoberturaSeg"
+                                                    displayValue={(estadoDestinoCobertura: any) => estadoDestinoCobertura?.nomEstado}
+                                                    onChange={(event) => setQueryIdEstadoDestinoCobertura(event.target.value)}
                                                 />
                                                 <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
                                                 </ComboboxButton>
                                             </div>
 
@@ -3596,956 +3588,1133 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                                                 anchor="bottom"
                                                 transition
                                                 className={clsx(
-                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                                 )}
                                             >
                                                 {filterIdEstadoDestinoCobertura.map((estadoDestinoCobertura) => (
-                                                <ComboboxOption
-                                                    key={estadoDestinoCobertura.idEstado}
-                                                    value={estadoDestinoCobertura}
-                                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                                >
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                                    {estadoDestinoCobertura.claveEstado}
-                                                    </b>
-                                                    </div>
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                    {estadoDestinoCobertura.nomEstado}
-                                                    </div>
-                                                </ComboboxOption>
+                                                    <ComboboxOption
+                                                        key={estadoDestinoCobertura.idEstado}
+                                                        value={estadoDestinoCobertura}
+                                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                                    >
+                                                        <b>
+                                                            {estadoDestinoCobertura.claveEstado}
+                                                        </b>
+                                                        <span>
+                                                            {estadoDestinoCobertura.nomEstado}
+                                                        </span>
+                                                    </ComboboxOption>
                                                 ))}
                                             </ComboboxOptions>
-                                    </Combobox>
-                                    <span className="text-red-500">{errorMessages.idEstadoDestinoCoberturaSegErr}</span>
+                                        </Combobox>
+                                        <span className="text-red-500">{errorMessages.idEstadoDestinoCoberturaSegErr}</span>
+                                    </div>
 
+                                    <div className="md:col-span-6 col-span-12 pt-3">
+                                        <label htmlFor="" className="mb-2 block capitalize text-black">
+                                            <span className="text-red-500">*</span>
+                                            {' '} Población, municipio o delegación:
+                                        </label>
+
+                                        <TextInput
+                                id="municipioDestinoCoberturaSeg"
+                                            name="municipioDestinoCoberturaSeg"
+                                            className="form-control"
+                                            type="text"
+                                            onChange={(e) => setMunicipioDestinoCoberturaSeg(e.target.value.toUpperCase())}
+                                            value={municipioDestinoCoberturaSeg}
+                                            maxLength={200}
+                                        />
+                                        <span className="text-red-500">{errorMessages.municipioDestinoCoberturaSegErr}</span>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                        
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-6 pr-6 pl-6 pb-6">
+
+                        <div className="md:col-span-5 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Ubicación de los bienes al momento de la solicitud:
+                            </label>
+                            <Select
+                                id="idUbicacionBienesSeg"
+                                className="select-md"
+                                name="idUbicacionBienesSeg"
+                                onChange={(e)=>setIdUbicacionBienesSeg(Number(e.target.value))}
+                                value={idUbicacionBienesSeg}
+                            >
+                                <option value="-1">-Selecciona la ubicacion-</option>
+                                {ubicacionesBienes.map((item) => [
+                                    <option key={item.idUbicacionBien} value={item.idUbicacionBien}>{item.nomUbicacionBien}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idUbicacionBienesSegErr}</span>
+                        </div>
+
+                        <div className={ isVisiblePuertos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Puerto y/o aeropuerto de carga:
+                            </label>
+                            <Combobox
+                            value={puertoCargaSeg}
+                            onChange={(value) => selectPuertoCargaSeg(value)}
+                            onClose={() => setQueryPuertoCargaSeg("")}
+                            >
+                                <div className="relative">
+                                    <ComboboxInput
+                                                    id="idPuertoCargaSeg"
+                                    className={clsx(
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    )}
+                                    displayValue={(puertoCarga: any) => puertoCarga?.nomPuertoAeropuerto}
+                                    onChange={(event) => setQueryPuertoCargaSeg(event.target.value)}
+                                    />
+                                    <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                    </ComboboxButton>
                                 </div>
 
-                                <div className="md:col-span-12 col-span-12 pt-3">
+                                <ComboboxOptions
+                                    anchor="bottom"
+                                    transition
+                                    className={clsx(
+                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                    )}
+                                >
+                                    {filterPuertoCargaSeg?.map((puertoCarga) => (
+                                    <ComboboxOption
+                                        key={puertoCarga.idPuertoAeropuerto}
+                                        value={puertoCarga}
+                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                    >
+                                        <span>
+                                        {puertoCarga.nomPuertoAeropuerto}
+                                        </span>
+                                    </ComboboxOption>
+                                    ))}
+                                </ComboboxOptions>
+                            </Combobox>
+                            <span className="text-red-500">{errorMessages.idPuertoCargaSegErr}</span>
+                        </div>
+
+                        <div className={ isVisiblePuertos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Puerto y/o aeropuerto de descarga:
+                            </label>
+                            <Combobox
+                            value={puertoDescargaSeg}
+                            onChange={(value) => selectPuertoDescargaSeg(value)}
+                            onClose={() => setQueryPuertoDescargaSeg("")}
+                            >
+                                <div className="relative">
+                                    <ComboboxInput
+                                                    id="idPuertoDescargaSeg"
+                                    className={clsx(
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    )}
+                                    displayValue={(puertoDescarga: any) => puertoDescarga?.nomPuertoAeropuerto}
+                                    onChange={(event) => setQueryPuertoDescargaSeg(event.target.value)}
+                                    />
+                                    <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                    </ComboboxButton>
+                                </div>
+
+                                <ComboboxOptions
+                                    anchor="bottom"
+                                    transition
+                                    className={clsx(
+                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                    )}
+                                >
+                                    {filterPuertoDescargaSeg?.map((puertoDescarga) => (
+                                    <ComboboxOption
+                                        key={puertoDescarga.idPuertoAeropuerto}
+                                        value={puertoDescarga}
+                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                    >
+                                        <span>
+                                        {puertoDescarga.nomPuertoAeropuerto}
+                                        </span>
+                                    </ComboboxOption>
+                                    ))}
+                                </ComboboxOptions>
+                            </Combobox>
+                            <span className="text-red-500">{errorMessages.idPuertoDescargaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-10 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>Tipo de mercancias:
+                            </label>
+                            <TextInput
+                                id="mercanciaSeg"
+                                name="mercanciaSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setMercanciaSeg(e.target.value.toUpperCase())}
+                                value={mercanciaSeg}
+                                maxLength={60}
+                                required
+                            />
+                            <span className="text-red-500">{errorMessages.mercanciaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-2 col-span-12 flex items-center pt-3">
+                            <Button
+                                color="primary"
+                                title="Buscar commodity"
+                                disabled={mercanciaSeg.trim().length>0 ? false : true}
+                                onClick={searchCommodity}
+                                className="
+                                    !py-1.5
+                                    whitespace-nowrap
+                                    text-md
+                                "
+                            >
+                                <Icon
+                                    icon="material-symbols:search-rounded"
+                                    className="me-1.5"
+                                    width={24}
+                                />
+                                Commodity
+                            </Button>
+                        </div>
+
+                        <div className={user.idPerfilU!=3 ? "md:col-span-9 col-span-12" :'hidden'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Clasificación de la mercancia:
+                            </label>
+
+                            <Combobox
+                            value={comoditySeg}
+                            onChange={(value) => selectIdComodities(value)}
+                            onClose={() => setQueryIdComoditiesSeg("")}
+                            >
+                                <div className="relative">
+                                    <ComboboxInput
+                                    id="idComoditySeg"
+                                    className={clsx(
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    )}
+                                    displayValue={(comoditySeg: any) => comoditySeg?.nomComodity}
+                                    onChange={(event) => setQueryIdComoditiesSeg(event.target.value)}
+                                    />
+                                    <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                    </ComboboxButton>
+                                </div>
+
+                                <ComboboxOptions
+                                    anchor="bottom"
+                                    transition
+                                    className={clsx(
+                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                    )}
+                                >
+                                    {filterIdComoditiesSeg.map((comoditySeg:any) => (
+                                    <ComboboxOption
+                                        key={comoditySeg.idComodity}
+                                        value={comoditySeg}
+                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                    >
+                                        <span>
+                                        {comoditySeg.nomComodity}
+                                        </span>
+                                    </ComboboxOption>
+                                    ))}
+                                </ComboboxOptions>
+                            </Combobox>
+                            <span className="text-red-500">{errorMessages.idComoditySegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-3 col-span-12">
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isCargaSobredimensionadaSeg"
+                                    onChange={(e) => setIsCargaSobredimensionadaSeg(e.target.checked)}
+                                    checked={isCargaSobredimensionadaSeg}
+                                />
+    
+                                <label
+                                    htmlFor="isCargaSobredimensionadaSeg"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Confirmo que es carga sobredimensionada.
+                                </label>
+                            </div>                            
+                            <span className="text-red-500">{errorMessages.isCargaSobredimensionadaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-8 col-span-12">
+                            <div className="flex items-end gap-3">
+                                <div className="flex-1">
                                     <label htmlFor="" className="mb-2 block capitalize text-black">
-                                        <span className="text-red-500">*</span>Población, municipio o delegación:
+                                        <span className="text-red-500">*</span>
+                                        {' '} Tipo de empaque:
                                     </label>
 
-                                    <TextInput
-                                        name="municipioDestinoCoberturaSeg"
-                                        className="form-control"
-                                        type="text"
-                                        onChange={(e)=>setMunicipioDestinoCoberturaSeg(e.target.value.toUpperCase())}
-                                        value={municipioDestinoCoberturaSeg}
-                                        maxLength={200}
-                                    />
-                                    <span className="text-red-500">{errorMessages.municipioDestinoCoberturaSegErr}</span>
+                                    <Combobox
+                                    value={empaqueSeg}
+                                    onChange={(value) => selectEmpaqueSeg(value)}
+                                    onClose={() => setQueryEmpaqueSeg("")}
+                                    >
+                                        <div className="relative">
+                                            <ComboboxInput
+                                                    id="idEmpaqueSeg"
+                                            className={clsx(
+                                                "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                            )}
+                                            displayValue={(empaque: any) => empaque?.nomEmpaque}
+                                            onChange={(event) => setQueryEmpaqueSeg(event.target.value)}
+                                            />
+                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                            <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                            </ComboboxButton>
+                                        </div>
 
+                                        <ComboboxOptions
+                                            anchor="bottom"
+                                            transition
+                                            className={clsx(
+                                            "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                            "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                            )}
+                                        >
+                                            {filterEmpaqueSeg.map((empaque:any) => (
+                                            <ComboboxOption
+                                                key={empaque.idEmpaque}
+                                                value={empaque}
+                                                className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                            >
+                                                <span>
+                                                {empaque.nomEmpaque}
+                                                </span>
+                                            </ComboboxOption>
+                                            ))}
+                                        </ComboboxOptions>
+                                    </Combobox>
                                 </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                </div>
-
-                <div className="grid grid-cols-12 gap-6">
-
-                    <div className="md:col-span-4 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Ubicación de los bienes al momento de la solicitud:
-                        </label>
-                        <Select
-                            id="idUbicacionBienesSeg"
-                            className="select-md"
-                            name="idUbicacionBienesSeg"
-                            onChange={(e)=>setIdUbicacionBienesSeg(Number(e.target.value))}
-                            value={idUbicacionBienesSeg}
-                        >
-                            <option value="-1">-Selecciona la ubicacion-</option>
-                            {ubicacionesBienes.map((item) => [
-                                <option key={item.idUbicacionBien} value={item.idUbicacionBien}>{item.nomUbicacionBien}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idUbicacionBienesSegErr}</span>
-                    </div>
-
-                    <div className={ isVisiblePuertos ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Puerto y/o aeropuerto de carga:
-                        </label>
-                        <Combobox
-                        value={puertoCargaSeg}
-                        onChange={(value) => selectPuertoCargaSeg(value)}
-                        onClose={() => setQueryPuertoCargaSeg("")}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(puertoCarga: any) => puertoCarga?.nomPuertoAeropuerto}
-                                onChange={(event) => setQueryPuertoCargaSeg(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterPuertoCargaSeg?.map((puertoCarga) => (
-                                <ComboboxOption
-                                    key={puertoCarga.idPuertoAeropuerto}
-                                    value={puertoCarga}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                <button
+                                    type="button"
+                                    title="Agregar cliente base"
+                                    className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalEmpaques}
                                 >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {puertoCarga.nomPuertoAeropuerto}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idPuertoCargaSegErr}</span>
-                    </div>
-
-                    <div className={ isVisiblePuertos ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Puerto y/o aeropuerto de descarga:
-                        </label>
-                        <Combobox
-                        value={puertoDescargaSeg}
-                        onChange={(value) => selectPuertoDescargaSeg(value)}
-                        onClose={() => setQueryPuertoDescargaSeg("")}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(puertoDescarga: any) => puertoDescarga?.nomPuertoAeropuerto}
-                                onChange={(event) => setQueryPuertoDescargaSeg(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterPuertoDescargaSeg?.map((puertoDescarga) => (
-                                <ComboboxOption
-                                    key={puertoDescarga.idPuertoAeropuerto}
-                                    value={puertoDescarga}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {puertoDescarga.nomPuertoAeropuerto}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idPuertoDescargaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Ruta de viaje (en caso de realizar repartos/escalas):
-                        </label>
-                        <TextInput
-                            name="rutaViajeSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setRutaViajeSeg(e.target.value.toUpperCase())}
-                            value={rutaViajeSeg}
-                            maxLength={200}
-                        />
-                        <span className="text-red-500">{errorMessages.rutaViajeSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tipo de mercancias:
-                        </label>
-                        <TextInput
-                            name="mercanciaSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setMercanciaSeg(e.target.value.toUpperCase())}
-                            value={mercanciaSeg}
-                            maxLength={60}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.mercanciaSegErr}</span>
-                    </div>
-
-                    <div className={userNew.idPerfilU!=3 ? "md:col-span-9 col-span-12" :'hidden'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Clasificación de la mercancia:
-                        </label>
-
-                        <Combobox
-                        value={comoditiesIniSeg}
-                        onChange={(value) => selectIdComodities(value)}
-                        onClose={() => setQueryIdComoditiesSeg("")}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(comoditiesIniSeg: any) => comoditiesIniSeg?.nomComodity}
-                                onChange={(event) => setQueryIdComoditiesSeg(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterIdComoditiesSeg.map((comoditiesIniSeg:any) => (
-                                <ComboboxOption
-                                    key={comoditiesIniSeg.idComodity}
-                                    value={comoditiesIniSeg}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
-                                >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {comoditiesIniSeg.nomComodity}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idMercanciaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                        <span className="text-red-500">*</span>¿Es carga sobredimensionada?:
-                        </label>
-                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="si" name="cargaSobredimencionada" value="1" checked={cargaSobredimensionadaSeg===1}   onChange={(e) => setCargaSobredimensionadaSeg(Number(e.target.value))} />
-                            <Label htmlFor="si">Si</Label>
-                            
-                        </div>
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="no" name="cargaSobredimencionada" value="2" checked={cargaSobredimensionadaSeg===2}   onChange={(e) => setCargaSobredimensionadaSeg(Number(e.target.value))} />
-                            <Label htmlFor="no">No</Label>
-                        </div>
-                        </div> 
-                        
-                        <span className="text-red-500">{errorMessages.cargaSobredimensionadaSegErr}</span>
-                    </div>
-
-                    <div className="md:col-span-7 col-span-12">
-
-                        <div className="grid grid-cols-12 gap-6">
-
-                            <div className="md:col-span-10 col-span-12">
-
-                                <label htmlFor="" className="mb-2 block capitalize text-black">
-                                    <span className="text-red-500">*</span>Tipo de empaque:
-                                </label>
-                                <Select
-                                    id="idEmpaqueSeg"
-                                    className="select-md"
-                                    name="idEmpaqueSeg"
-                                    onChange={(e)=>setIdEmpaqueSeg(Number(e.target.value))}
-                                    value={idEmpaqueSeg}
-                                >
-                                    <option value="-1">-Selecciona un empaque-</option>
-                                    {empaques.map((item) => [
-                                        <option key={item.idEmpaque} value={item.idEmpaque}>{item.nomEmpaque}</option>
-                                    ])}
-                                </Select>
-                                <span className="text-red-500">{errorMessages.idEmpaqueSegErr}</span>
-
-                            </div>
-
-                            <div className="sm:col-span-1 col-span-12">
-                                <button title="Agregar tipo de empaque" className="hover:text-primary pt-8"  onClick={openAddModalEmpaques}>
-                                <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
                                 </button>
                             </div>
-
-                        </div>
-                        
-                    </div>
-
-                    <div className="md:col-span-3 col-span-12">
-
-                        <div className="grid grid-cols-12 gap-6">
-
-                            <div className="md:col-span-10 col-span-12">
-
-                                <label htmlFor="" className="mb-2 block capitalize text-black">
-                                    <span className="text-red-500">*</span>Moneda:
-                                </label>
-                                <Select
-                                    id="idMonedaSeg"
-                                    className="select-md"
-                                    name="idMonedaSeg"
-                                    onChange={(e)=>setIdMonedaSeg(Number(e.target.value))}
-                                    value={idMonedaSeg}
-                                >
-                                    <option value="-1">-Selecciona un moneda-</option>
-                                    {monedas.map((item) => [
-                                        <option key={item.idMoneda} value={item.idMoneda}>{item.nomMoneda}</option>
-                                    ])}
-                                </Select>
-                                <span className="text-red-500">{errorMessages.idMonedaSegErr}</span>
-
-                            </div>
-
-                            {/* <div className="sm:col-span-2 col-span-12">
-                                <button title="Agregar tipo de moneda" className="hover:text-primary pt-8"  onClick={openAddModalMonedas}>
-                                <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
-                                </button>
-                            </div> */}
-
+                            <span className="text-red-500">{errorMessages.idEmpaqueSegErr}</span>                            
                         </div>
 
-                    </div>
+                        <div className="md:col-span-4 col-span-12">
 
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Suma asegurada:
-                        </label>
-                        <TextInput
-                            name="costoMercanciaSeg"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setCostoMercanciaSeg(e.target.value)}
-                            onBlur={(e)=>hendleSumaIncremental(Number(e.target.value))}
-                            value={costoMercanciaSeg}
-                            maxLength={7}
-                            required
-                        />
-                        <span className="text-red-500">{errorMessages.costoMercanciaSegErr}</span>
-                    </div>
-
-                    <div className={incrementalOpcion ? "md:col-span-2 col-span-12" : "md:col-span-2 col-span-12 mt-5"} >
-                        
-                        <label className={incrementalOpcion ? "mb-2 block capitalize text-black font-semibold" : "hidden"} >
-                            Total: {formatearComoPesos(Number(costoIncrementaVar))}
-                        </label>
-                        <div className="flex items-center space-x-2 mt-5">
-                            <Checkbox 
-                                id="incrementalOpcion" 
-                                onChange={(e)=>handleSiPorcentaje(e.target.checked)}
-                                checked={incrementalOpcion}
-                            />
-                            <label htmlFor="incremental" className="text-ld">
-                            Incrementables
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Moneda:
                             </label>
-                        </div>
-                    </div>
-
-                    <div className={incrementalOpcion ? 'md:col-span-2 col-span-12' : 'hidden md:col-span-2 col-span-12'}>
-
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            {isIncrementalOpcionImporte
-                                ? <>
-                                    <span className="text-red-500">*</span>Importe:
-                                </> 
-                                : <>
-                                    <span className="text-red-500">*</span>Porcentaje:
-                                </> 
-                            } 
-                        </label>
-                        <TextInput
-                            name="incrementalFormSeg"
-                            className="form-control"
-                            type="number"
-                            onChange={(e)=>setIncrementalFormSeg(e.target.value)}
-                            onBlur={(e)=>handleVerificarPorcentaje(Number(e.target.value))}
-                            value={incrementalFormSeg}
-                        />
-                        <span className="text-red-500">{errorMessages.incrementalFormSegErr}</span>
-
-                    </div>
-
-                    <div className={incrementalOpcion ? 'md:col-span-2 col-span-12 mt-4' : 'hidden md:col-span-2 col-span-12 mt-4'}>
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="isIncrementalOpcion" 
-                                onChange={(e)=>setIsIncrementalOpcionImporte(e.target.checked)}
-                                checked={isIncrementalOpcionImporte}
-                            />
-                            <label htmlFor="incremental" className="text-ld">
-                            En importe ($)
-                            </label>
-                        </div>
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <Alert
-                            color="primary"
-                            icon={HiInformationCircle}
-                            className="rounded-md"
+                            <Select
+                                id="idMonedaSeg"
+                                className="select-md"
+                                name="idMonedaSeg"
+                                onChange={(e)=>setIdMonedaSeg(Number(e.target.value))}
+                                value={idMonedaSeg}
                             >
-                            <span className="font-medium">Datos del contenedor</span>
-                        </Alert>
-                    </div>
+                                <option value="-1">-Selecciona un moneda-</option>
+                                {monedas.map((item) => [
+                                    <option key={item.idMoneda} value={item.idMoneda}>{item.nomMoneda}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idMonedaSegErr}</span>
 
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>¿Además de la carga se asegura el contenedor?:
-                        </label>
-                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
-                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                                <Radio id="si" name="aseguraContenedor" value="1" checked={aseguraContenedorSeg===1}   onChange={(e) => setAseguraContenedorSeg(Number(e.target.value))} />
-                                <Label htmlFor="si">Si</Label>
-                            </div>
-                            <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                                <Radio id="no" name="aseguraContenedor" value="2" checked={aseguraContenedorSeg===2}   onChange={(e) => setAseguraContenedorSeg(Number(e.target.value))} />
-                                <Label htmlFor="no">No</Label>
+                        </div>
+
+                        <div className="md:col-span-3 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Suma asegurada:
+                            </label>
+                            <TextInput
+                                id="costoMercanciaSeg"
+                                name="costoMercanciaSeg"
+                                className="form-control"
+                                type="number"
+                                onChange={(e)=>setCostoMercanciaSeg(e.target.value)}
+                                value={costoMercanciaSeg}
+                                maxLength={7}
+                                required
+                            />
+                            <span className="text-red-500">{errorMessages.costoMercanciaSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-2 col-span-12 mt-5" >
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="incrementalOpcion" 
+                                    onChange={(e)=>handleSiPorcentaje(e.target.checked)}
+                                    checked={incrementalOpcion}
+                                />
+    
+                                <label
+                                    htmlFor="incrementalOpcion"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Incrementables
+                                </label>
                             </div>
                         </div>
-                        <span className="text-red-500">{errorMessages.aseguraContenedorSegErr}</span>
+
+                        <div className={incrementalOpcion ? 'md:col-span-2 col-span-12' : 'hidden md:col-span-2 col-span-12'}>
+
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                {isIncrementalOpcionImporte
+                                    ? <>
+                                        <span className="text-red-500">*</span>
+                                        {' '} Importe:
+                                    </> 
+                                    : <>
+                                        <span className="text-red-500">*</span>
+                                        {' '} Porcentaje:
+                                    </> 
+                                } 
+                            </label>
+                            <TextInput
+                                id="incrementalFormSeg"
+                                name="incrementalFormSeg"
+                                className="form-control"
+                                type="number"
+                                onChange={(e)=>setIncrementalFormSeg(e.target.value)}
+                                onBlur={(e)=>handleVerificarPorcentaje(Number(e.target.value))}
+                                value={incrementalFormSeg}
+                            />
+                            <span className="text-red-500">{errorMessages.incrementalFormSegErr}</span>
+
+                        </div>
+
+                        <div className={incrementalOpcion ? 'md:col-span-2 col-span-12 mt-4' : 'hidden md:col-span-2 col-span-12 mt-4'}>
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isIncrementalOpcion" 
+                                    onChange={(e)=>setIsIncrementalOpcionImporte(e.target.checked)}
+                                    checked={isIncrementalOpcionImporte}
+                                />
+    
+                                <label
+                                    htmlFor="isIncrementalOpcion"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    En importe ($)
+                                </label>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm mt-6">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="solar:box-outline"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
+
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Datos del contenedor
+                            </h5>
+                            <p className="text-sm text-gray-500">
+                                Información de carga, tipo de contenedor y suma asegurada
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="md:col-span-6 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                        <span className="text-red-500">*</span>¿Es un doble remolque (Carga full)?:
-                        </label>
-                        <div className="grid grid-cols-12 items-center gap-[1.875rem]">
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="si" name="remolque" value="1" checked={remolqueFullSeg===1}   onChange={(e) => handleContenedorDos(Number(e.target.value))} disabled={!isVisibleContenedorUno} />
-                            <Label htmlFor="si">Si</Label>
+                    <div className="grid grid-cols-12 gap-6 p-6">
+
+                        <div className={isContenedorAseguradoSeg ? "md:col-span-4 col-span-12" : "md:col-span-6 col-span-12"}>
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isContenedorAseguradoSeg" 
+                                    onChange={(e)=>setIsContenedorAseguradoSeg(e.target.checked)}
+                                    checked={isContenedorAseguradoSeg}
+                                />
+    
+                                <label
+                                    htmlFor="isContenedorAseguradoSeg"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Confirmo que además de la carga se asegura el contenedor.
+                                </label>
+                            </div>
+                            <span className="text-red-500">{errorMessages.isContenedorAseguradoSegErr}</span>
+                        </div>
+
+                        <div className={isContenedorAseguradoSeg ? "md:col-span-4 col-span-12" : "md:col-span-6 col-span-12"}>
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isRemolqueFullSeg" 
+                                    onChange={(e)=>handleContenedorDos(e.target.checked)}
+                                    checked={isRemolqueFullSeg}
+                                />
+    
+                                <label
+                                    htmlFor="isRemolqueFullSeg"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Confirmo que es un doble remolque (Carga full).
+                                </label>
+                            </div>                            
+                            <span className="text-red-500">{errorMessages.isRemolqueFullSegErr}</span>
+                        </div>
+
+                        <div className={isContenedorAseguradoSeg ? "md:col-span-4 col-span-12" : "hidden"}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Medidas de seguridad:
+                            </label>
+                            <Select
+                                id="idCarreteraSeg"
+                                className="select-md"
+                                name="idCarreteraSeg"
+                                onChange={(e) => setIdCarreteraSeg(Number(e.target.value))}
+                                value={idCarreteraSeg}
+                            >
+                                <option value="-1">-Selecciona medida de seguridad-</option>
+                                {carreteras.map((item) => [
+                                    <option key={item.idCarretera} value={item.idCarretera}>{item.nomCarretera}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idCarreteraSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-3 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Tipo contenedor 1:
+                            </label>
+                            <Select
+                                id="idTipoContenedorUnoSeg"
+                                className="select-md"
+                                name="idTipoContenedorUnoSeg"
+                                onChange={(e)=>handleAseguraContenedorUno(Number(e.target.value))}
+                                value={idTipoContenedorUnoSeg}
+                            >
+                                <option value="-1">-Selecciona el tipo-</option>
+                                <option value="1">SECO</option>
+                                <option value="4">REFRIGERADO</option>
+                                <option value="5">ISOTANQUE</option>
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idTipoContenedorUnoSegErr}</span>
+                        </div>
+
+                        <div className={'md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Núm contenedor 1:
+                            </label>
+                            <TextInput
+                                id="numContenedorUnoSeg"
+                                name="numContenedorUnoSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setNumContenedorUnoSeg(e.target.value.toUpperCase())}
+                                onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),1)}
+                                value={numContenedorUnoSeg}
+                                maxLength={15}
+                            />
+                            <span className="text-red-500">{errorMessages.numContenedorUnoSegErr}</span>
+                        </div>
+
+                        <div className={ isVisiblePreguntaContenedorUno ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="preguntaUno" 
+                                    onChange={(e)=>setPreguntaContenedorUno(e.target.checked)}
+                                    checked={preguntaContenedorUno}
+                                />
+    
+                                <label
+                                    htmlFor="preguntaUno"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    ¿Está seguro de que desea procesar la solicitud con el número de contenedor 1 que ya fue registrado anteriormente?
+                                </label>
+                            </div>
+                            <span className="text-red-500">{errorMessages.preguntaContenedorUnoErr}</span>
+                        </div>
+
+                        <div className={'md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Tamaño de contenedor 1:
+                            </label>
+                            <Select
+                                id="idTamanoContenedorUnoSeg"
+                                className="select-md"
+                                name="idTamanoContenedorUnoSeg"
+                                onChange={(e)=>setIdTamanoContenedorUnoSeg(Number(e.target.value))}
+                                value={idTamanoContenedorUnoSeg}
+                            >
+                                <option value="-1">-Selecciona el tamaño-</option>
+                                {tiposContenedorUno?.map((item) => [
+                                    <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===4 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idTamanoContenedorUnoSegErr}</span>
+                        </div>
+
+                        <div className={ isContenedorAseguradoSeg ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Asegurar contenedor 1 con?:
+                            </label>
+                            <Select
+                                className="select-md"
+                                name="sumaAseguradaContenedorUnoSeg"
+                                onChange={(e) => handleCalcularContenedor(Number(e.target.value),1)}
+                                value={idSumaAseguradaContenedorUnoSeg}
+                            >
+                                <option value="-1">-Selecciona la suma-</option>
+                                {sumasAseguradasContenedorUno?.map((item:any) => [
+                                    <option key={`${item.idSumaAseguradaContenedor}-suma`} value={item.idSumaAseguradaContenedor}>{formatearComoPesos(item.sumaAseguradaSAC)}</option>
+                                ])}
+                            </Select>
+
+                            <span className="text-red-500">{errorMessages.sumaAseguradaContenedorUnoSegErr}</span>
+                        </div> 
+
+                    </div>
+
+                    <div className={isVisibleContenedorDos ? "grid grid-cols-12 gap-6 p-6" : 'hidden'}>
+
+                        <div className={ 'md:col-span-3 col-span-12'} >
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Tipo contenedor 2:
+                            </label>
+                            <Select
+                                id="idTipoContenedorUnoSeg"
+                                className="select-md"
+                                name="idTipoContenedorUnoSeg"
+                                onChange={(e)=>handleAseguraContenedorDos(Number(e.target.value))}
+                                value={idTipoContenedorDosSeg}
+                            >
+                                <option value="-1">-Selecciona el tipo-</option>
+                                <option value="1">SECO</option>
+                                <option value="4">REFRIGERADO</option>
+                                <option value="5">ISOTANQUE</option>
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idTipoContenedorUnoSegErr}</span>
+                        </div>
+                        
+                        <div className={ 'md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Núm contenedor 2:
+                            </label>
+                            <TextInput
+                                id="numContenedorDosSeg"
+                                name="numContenedorDosSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setNumContenedorDosSeg(e.target.value.toUpperCase())}
+                                onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),2)}
+                                value={numContenedorDosSeg}
+                                maxLength={15}
+                            />
+                            <span className="text-red-500">{errorMessages.numContenedorDosSegErr}</span>
+                        </div>     
+                        
+                        <div className={ isVisiblePreguntaContenedorDos ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="preguntaDos" 
+                                    onChange={(e)=>setPreguntaContenedorDos(e.target.checked)}
+                                    checked={preguntaContenedorDos}
+                                />
+    
+                                <label
+                                    htmlFor="preguntaDos"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    ¿Está seguro de que desea procesar la solicitud con el número de contenedor 2 que ya fue registrado anteriormente?
+                                </label>
+                            </div>
+                            <span className="text-red-500">{errorMessages.preguntaContenedorDosErr}</span>
+                        </div>               
+
+                        <div className={ 'md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Tamaño de contenedor 2:
+                            </label>
+                            <Select
+                                id="idTamanoContenedorDosSeg"
+                                className="select-md"
+                                name="idTamanoContenedorDosSeg"
+                                onChange={(e)=>setIdTamanoContenedorDosSeg(Number(e.target.value))}
+                                value={idTamanoContenedorDosSeg}
+                            >
+                                <option value="-1">-Selecciona el tamaño-</option>
+                                {tiposContenedorDos?.map((item) => [
+                                    <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===4 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.idTamanoContenedorDosSegErr}</span>
+                        </div>
+
+                        <div className={ isContenedorAseguradoSeg ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                <span className="text-red-500">*</span>
+                                {' '} Asegurar contenedor 2 con?:
+                            </label>
+                            <Select
+                                className="select-md"
+                                name="sumaAseguradaContenedorDosSeg"
+                                onChange={(e) => handleCalcularContenedor(Number(e.target.value),2)}
+                                value={idSumaAseguradaContenedorDosSeg}
+                            >
+                                <option value="-1">-Selecciona la suma-</option>
+                                {sumasAseguradasContenedorDos?.map((item:any) => [
+                                    <option key={`${item.idSumaAseguradaContenedor}-suma`} value={item.idSumaAseguradaContenedor}>{formatearComoPesos(item.sumaAseguradaSAC)}</option>
+                                ])}
+                            </Select>
+                            <span className="text-red-500">{errorMessages.sumaAseguradaContenedorDosSegErr}</span>
+                        </div>
+                        
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-6 pl-6 pr-6 pb-6">
+
+                        <div className={'md:col-span-3 col-span-12'}>
+                            <div className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">            
+                                <Checkbox
+                                    id="isRedondoSeg" 
+                                    onChange={(e)=>handleRedondo(Boolean(e.target.checked))}
+                                    checked={isRedondoSeg}
+                                />
+    
+                                <label
+                                    htmlFor="isRedondoSeg"
+                                    className="cursor-pointer text-sm font-medium text-gray-700"
+                                >
+                                    Viaje redondo
+                                </label>
+                            </div>
+                        </div>
+
+                        <div className={'md:col-span-3 col-span-12'}>
+
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Pais:
+                            </label>
+                            <Combobox
+                            value={paisRedondoSeg}
+                            onChange={(value) => selectIdPaisRedondo(value)}
+                            onClose={() => setQueryIdPaisRedondo("")}
+                            disabled={!isRedondoSeg}
+                            >
+                                <div className="relative">
+                                    <ComboboxInput
+                                                    id="idPaisDestinoRedondoSeg"
+                                    className={clsx(
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    )}
+                                    displayValue={(paisRedondo: any) => paisRedondo?.nomPais}
+                                    onChange={(event) => setQueryIdPaisRedondo(event.target.value)}
+                                    />
+                                    <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                    </ComboboxButton>
+                                </div>
+        
+                                <ComboboxOptions
+                                    anchor="bottom"
+                                    transition
+                                    className={clsx(
+                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                    )}
+                                >
+                                    {filterIdPaisRedondo.map((paisRedondo) => (
+                                    <ComboboxOption
+                                        key={paisRedondo.idPais}
+                                        value={paisRedondo}
+                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                    >
+                                        <b>
+                                        {paisRedondo.clavePais}
+                                        </b>
+                                        <span>
+                                        {paisRedondo.nomPais}
+                                        </span>
+                                    </ComboboxOption>
+                                    ))}
+                                </ComboboxOptions>
+                            </Combobox>
+                            <span className="text-red-500">{errorMessages.idPaisDestinoRedondoSegErr}</span>
                             
                         </div>
-                        <div className="md:col-span-6 col-span-12  flex items-center gap-2">
-                            <Radio id="no" name="remolque" value="2" checked={remolqueFullSeg===2}   onChange={(e) => handleContenedorDos(Number(e.target.value))} disabled={!isVisibleContenedorUno} />
-                            <Label htmlFor="no">No</Label>
-                        </div>
-                        </div> 
-                        
-                        <span className="text-red-500">{errorMessages.remolqueFullSegErr}</span>
-                    </div>
 
-                    <div className="md:col-span-3 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Tipo contenedor 1:
-                        </label>
-                        <Select
-                            id="idCargaViajaSeg"
-                            className="select-md"
-                            name="idCargaViajaSeg"
-                            onChange={(e)=>handleAseguraContenedorUno(Number(e.target.value))}
-                            value={idCargaViajaSeg}
-                        >
-                            <option value="-1">-Selecciona el tipo-</option>
-                            <option value="1">SECO</option>
-                            <option value="2">REFRIGERADO</option>
-                            <option value="3">ISOTANQUE</option>
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idCargaViajaSegErr}</span>
-                    </div>
+                        <div className={'md:col-span-3 col-span-12'}>
 
-                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Núm contenedor 1:
-                        </label>
-                        <TextInput
-                            name="numContenedorUnoSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNumContenedorUnoSeg(e.target.value.toUpperCase())}
-                            onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),1)}
-                            value={numContenedorUnoSeg}
-                            maxLength={15}
-                        />
-                        <span className="text-red-500">{errorMessages.numContenedorUnoSegErr}</span>
-                    </div>
-
-                    <div className={ isVisiblePreguntaContenedorUno ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="preguntaUno" 
-                                onChange={(e)=>setPreguntaContenedorUno(e.target.checked)}
-                                checked={preguntaContenedorUno}
-                            />
-                            <label htmlFor="preguntaUno" className="text-ld">
-                            ¿Está seguro de que desea procesar la solicitud con el número de contenedor 1 que ya fue registrado anteriormente?
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Estado:
                             </label>
-                        </div>
-                        <span className="text-red-500">{errorMessages.preguntaContenedorUnoErr}</span>
-                    </div>
-
-                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tamaño de contenedor 1:
-                        </label>
-                        <Select
-                            id="idTipoContenedorUnoSeg"
-                            className="select-md"
-                            name="idTipoContenedorUnoSeg"
-                            onChange={(e)=>setIdTipoContenedorUnoSeg(Number(e.target.value))}
-                            value={idTipoContenedorUnoSeg}
-                        >
-                            <option value="-1">-Selecciona el tamaño-</option>
-                            {tiposContenedorUno?.map((item) => [
-                                <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===2 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idTipoContenedorUnoSegErr}</span>
-                    </div>
-
-                    <div className={ isVisibleContenedorUno ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Asegurar contenedor 1 con?:
-                        </label>
-                        <Select
-                            className="select-md"
-                            name="calcularContenedorUnoSeg"
-                            onChange={(e) => handleCalcularContenedor(Number(e.target.value),1)}
-                            value={idCantidadContenedorUnoSeg}
-                        >
-                            <option value="-1">-Selecciona la suma-</option>
-                            {sumasAseguradasContenedorUno?.map((item:any) => [
-                                <option key={`${item.idCantidadContenedor}-suma`} value={item.idCantidadContenedor}>{formatearComoPesos(item.sumaAseguradaCC)}</option>
-                            ])}
-                        </Select>
-
-                        <span className="text-red-500">{errorMessages.calcularContenedorUnoSegErr}</span>
-                    </div> 
-
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'} >
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Tipo contenedor 2:
-                        </label>
-                        <Select
-                            id="idCargaViajaSeg"
-                            className="select-md"
-                            name="idCargaViajaSeg"
-                            onChange={(e)=>handleAseguraContenedorDos(Number(e.target.value))}
-                            value={idCargaViajaDosSeg}
-                        >
-                            <option value="-1">-Selecciona el tipo-</option>
-                            <option value="1">SECO</option>
-                            <option value="2">REFRIGERADO</option>
-                            <option value="3">ISOTANQUE</option>
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idCargaViajaSegErr}</span>
-                    </div>
-                    
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Núm contenedor 2:
-                        </label>
-                        <TextInput
-                            name="numContenedorDosSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setNumContenedorDosSeg(e.target.value.toUpperCase())}
-                            onBlur={(e)=>handleValidarNumContenedor(String(e.target.value),2)}
-                            value={numContenedorDosSeg}
-                            maxLength={15}
-                        />
-                        <span className="text-red-500">{errorMessages.numContenedorDosSegErr}</span>
-                    </div>     
-                    
-                    <div className={ isVisiblePreguntaContenedorDos ? 'md:col-span-4 col-span-12' : 'hidden md:col-span-4 col-span-12'}>
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="preguntaDos" 
-                                onChange={(e)=>setPreguntaContenedorDos(e.target.checked)}
-                                checked={preguntaContenedorDos}
-                            />
-                            <label htmlFor="preguntaDos" className="text-ld">
-                            ¿Está seguro de que desea procesar la solicitud con el número de contenedor 2 que ya fue registrado anteriormente?
-                            </label>
-                        </div>
-                        <span className="text-red-500">{errorMessages.preguntaContenedorDosErr}</span>
-                    </div>               
-
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Tamaño de contenedor 2:
-                        </label>
-                        <Select
-                            id="idTipoContenedorDosSeg"
-                            className="select-md"
-                            name="idTipoContenedorDosSeg"
-                            onChange={(e)=>setIdTipoContenedorDosSeg(Number(e.target.value))}
-                            value={idTipoContenedorDosSeg}
-                        >
-                            <option value="-1">-Selecciona el tamaño-</option>
-                            {tiposContenedorDos?.map((item) => [
-                                <option key={item.idContenedor} value={item.idContenedor}>{item.idTipoContenedorC===1 ? 'Seco' : item.idTipoContenedorC===2 ? 'Refrigerado' : 'Isotanque'} - {item.nomContenedor}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idTipoContenedorDosSegErr}</span>
-                    </div>
-
-                    <div className={ isVisibleContenedorDos ? 'md:col-span-3 col-span-12' : 'hidden md:col-span-3 col-span-12'}>
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Asegurar contenedor 2 con?:
-                        </label>
-                        <Select
-                            className="select-md"
-                            name="calcularContenedorDosSeg"
-                            onChange={(e) => handleCalcularContenedor(Number(e.target.value),2)}
-                            value={idCantidadContenedorDosSeg}
-                        >
-                            <option value="-1">-Selecciona la suma-</option>
-                            {sumasAseguradasContenedorDos?.map((item:any) => [
-                                <option key={`${item.idCantidadContenedor}-suma`} value={item.idCantidadContenedor}>{formatearComoPesos(item.sumaAseguradaCC)}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.calcularContenedorDosSegErr}</span>
-                    </div>
-
-                    <div className={aseguraContenedorSeg==1 ? 'md:col-span-3 col-span-12' : 'hidden'}>
-
-                        <div className="flex items-center space-x-2 pt-5">
-                            <Checkbox 
-                                id="redondoSeg" 
-                                onChange={(e:any)=>handleRedondo(e.target.checked)}
-                                checked={redondoVar}
-                            />
-                            <label htmlFor="incremental" className="text-ld">
-                            Viaje redondo
-                            </label>
-                        </div>
-
-                    </div>
-
-                    <div className={redondoVar ? 'md:col-span-3 col-span-12' : 'hidden'}>
-
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Pais:
-                        </label>
-                        <Combobox
-                        value={paisRedondoSeg}
-                        onChange={(value) => selectIdPaisRedondo(value)}
-                        onClose={() => setQueryIdPaisRedondo("")}
-                        disabled={!redondoVar}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(paisRedondo: any) => paisRedondo?.nomPais}
-                                onChange={(event) => setQueryIdPaisRedondo(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-    
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
+                            <Combobox
+                            value={estadoRedondoSeg}
+                            onChange={(value) => selectIdEstadoRedondo(value)}
+                            onClose={() => setQueryIdEstadoRedondo("")} 
+                            disabled={!isRedondoSeg}
                             >
-                                {filterIdPaisRedondo.map((paisRedondo) => (
-                                <ComboboxOption
-                                    key={paisRedondo.idPais}
-                                    value={paisRedondo}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                <div className="relative">
+                                    <ComboboxInput
+                                                    id="idEstadoDestinoRedondoSeg"
+                                    className={clsx(
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                        "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                    )}
+                                    displayValue={(estadoRedondo: any) => estadoRedondo?.nomEstado}
+                                    onChange={(event) => setQueryIdEstadoRedondo(event.target.value)}
+                                    />
+                                    <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                    <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                    </ComboboxButton>
+                                </div>
+        
+                                <ComboboxOptions
+                                    anchor="bottom"
+                                    transition
+                                    className={clsx(
+                                    "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                    "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                    )}
                                 >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                    {paisRedondo.clavePais}
-                                    </b>
-                                    </div>
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {paisRedondo.nomPais}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idPaisDestinoRedondoSegErr}</span>
+                                    {filterIdEstadoRedondo.map((estadoRedondo:any) => (
+                                    <ComboboxOption
+                                        key={estadoRedondo.idEstado}
+                                        value={estadoRedondo}
+                                        className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                    >
+                                        <b>
+                                        {estadoRedondo.claveEstado}
+                                        </b>
+                                        <span>
+                                        {estadoRedondo.nomEstado}
+                                        </span>
+                                    </ComboboxOption>
+                                    ))}
+                                </ComboboxOptions>
+                            </Combobox>
+                            <span className="text-red-500">{errorMessages.idEstadoDestinoRedondoSegErr}</span>
+
+                        </div>
+
+                        <div className={'md:col-span-3 col-span-12'}>
+
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Población, municipio o delegación:
+                            </label>
+        
+                            <TextInput
+                                id="municipioDestinoRedondoSeg"
+                                name="municipioDestinoRedondoSeg"
+                                className="form-control"
+                                type="text"
+                                onChange={(e)=>setmunicipioDestinoRedondoSeg(e.target.value.toUpperCase())}
+                                value={municipioDestinoRedondoSeg}
+                                maxLength={200}
+                                disabled={!isRedondoSeg}
+                            />
+                            <span className="text-red-500">{errorMessages.municipioDestinoRedondoSegErr}</span>
+
+                        </div>
+
+                        <div className="md:col-span-12 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Ruta de viaje (en caso de realizar repartos/escalas):
+                            </label>
+                            <TextInput
+                                id="rutaViajeSeg"
+                                name="rutaViajeSeg"
+                                className="form-control"
+                                type="text"
+                                value={rutaViajeSeg}
+                                onChange={(e) => {
+                                    setRutaViajeSeg(e.target.value);
+                                }}
+                                onBlur={() => {
+
+                                    if (!rutaViajeSeg.trim()) {
+
+                                        const rutaMinima = construirDescripcionRuta();
+
+                                        setRutaViajeSeg(rutaMinima);
+                                        setUltimaDescripcionGenerada(rutaMinima);
+                                    }
+                                }}
+                                maxLength={500}
+                            />
+                            <span className="text-red-500">{errorMessages.rutaViajeSegErr}</span>
+                        </div>
                         
                     </div>
+                </div>
 
-                    <div className={redondoVar ? 'md:col-span-3 col-span-12' : 'hidden'}>
+                <div className="w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm mt-6">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="solar:notes-outline"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
 
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Estado:
-                        </label>
-                        <Combobox
-                        value={estadoRedondoSeg}
-                        onChange={(value) => selectIdEstadoRedondo(value)}
-                        onClose={() => setQueryIdEstadoRedondo("")} 
-                        disabled={!redondoVar}
-                        >
-                            <div className="relative">
-                                <ComboboxInput
-                                className={clsx(
-                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
-                                )}
-                                displayValue={(estadoRedondo: any) => estadoRedondo?.nomEstado}
-                                onChange={(event) => setQueryIdEstadoRedondo(event.target.value)}
-                                />
-                                <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
-                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
-                                </ComboboxButton>
-                            </div>
-    
-                            <ComboboxOptions
-                                anchor="bottom"
-                                transition
-                                className={clsx(
-                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
-                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
-                                )}
-                            >
-                                {filterIdEstadoRedondo.map((estadoRedondo:any) => (
-                                <ComboboxOption
-                                    key={estadoRedondo.idEstado}
-                                    value={estadoRedondo}
-                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Observaciones
+                            </h5>
+                            <p className="text-sm text-gray-500">
+                                Información adicional relacionada con la solicitud
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-5 p-6">
+                        <div className="md:col-span-12 col-span-12">
+                            <label htmlFor="" className="mb-2 block capitalize text-black">
+                                Observaciones:
+                            </label>
+                            <Textarea
+                                placeholder="Observaciones del seguro"
+                                className="resize-none w-full h-[150px]"
+                                onChange={(e) => setObservacionSeg(e.target.value.toUpperCase())}
+                                value={observacionSeg}
+                                maxLength={500}
+                            />
+                        </div>
+                    </div>
+                    
+                </div>
+
+                <div className="w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm mt-6">
+                    <div className="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                            <Icon
+                                icon="solar:bill-list-outline"
+                                className="text-primary"
+                                width={24}
+                            />
+                        </div>
+
+                        <div>
+                            <h5 className="text-lg font-semibold text-gray-800">
+                                Datos para facturación
+                            </h5>
+                            <p className="text-sm text-gray-500">
+                                Cliente y domicilio de facturación
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-5 p-6">
+                        <div className="md:col-span-6 col-span-12">
+                            <div className="flex items-end gap-3">
+                                <div className="flex-1">
+                                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                                        <span className="text-red-500">*</span>
+                                        {' '} Facturar a:
+                                    </label>
+                                    <Select
+                                        id="idClienteSeg"
+                                        className="select-md"
+                                        name="idClienteSeg"
+                                        onChange={(e) => handleCliente(Number(e.target.value))}
+                                        value={idClienteSeg}
+                                    >
+                                        <option value="-1">-Selecciona un cliente-</option>
+                                        {clientes.map((item) => [
+                                            <option key={item.idCliente} value={item.idCliente}>{item.nomCliente}</option>
+                                        ])}
+                                    </Select>
+                                    
+                                </div>
+
+                                <button
+                                    type="button"
+                                    title="Agregar cliente base"
+                                    className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalClientes}
                                 >
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary"><b>
-                                    {estadoRedondo.claveEstado}
-                                    </b>
-                                    </div>
-                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                    {estadoRedondo.nomEstado}
-                                    </div>
-                                </ComboboxOption>
-                                ))}
-                            </ComboboxOptions>
-                        </Combobox>
-                        <span className="text-red-500">{errorMessages.idEstadoDestinoRedondoSegErr}</span>
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
+                                </button>
+
+                            </div>
+                            <span className="text-red-500">{errorMessages.idClienteSegErr}</span>
+                        </div>
+
+                        <div className="md:col-span-6 col-span-12">
+                            <div className="flex items-end gap-3">
+                                <div className="flex-1">
+                                    <label htmlFor="" className="mb-2 block capitalize text-black">
+                                        <span className="text-red-500">*</span>
+                                        {' '} Dirección de facturación:
+                                    </label>
+                                    <Select
+                                        id="idDomicilioClienteSeg"
+                                        className="select-md"
+                                        name="idDomicilioClienteSeg"
+                                        onChange={(e) => setIdDomicilioClienteSeg(Number(e.target.value))}
+                                        value={idDomicilioClienteSeg}
+                                    >
+                                        <option value="-1">-Selecciona un domicilio-</option>
+                                        {domiciliosClientes.map((item) => [
+                                            <option key={item.idDomicilioCliente} value={item.idDomicilioCliente}>
+                                                {item.calleDC}{','}{item.coloniaDC}{','}{item.numExteriorDC}{','}{item.municipioDC}{','}{item.nomEstado}
+                                            </option>
+                                        ])}
+                                    </Select>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    title="Agregar cliente base"
+                                    className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalDomiciliosClientes}
+                                >
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
+                                </button>
+
+                            </div>
+                            <span className="text-red-500">{errorMessages.idDomicilioClienteSegErr}</span>
+                        </div>
 
                     </div>
-
-                    <div className={redondoVar ? 'md:col-span-3 col-span-12' : 'hidden'}>
-
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Población, municipio o delegación:
-                        </label>
-    
-                        <TextInput
-                            name="ciudadDestinoRedondoSeg"
-                            className="form-control"
-                            type="text"
-                            onChange={(e)=>setCiudadDestinoRedondoSeg(e.target.value.toUpperCase())}
-                            value={ciudadDestinoRedondoSeg}
-                            maxLength={200}
-                            disabled={!redondoVar}
-                        />
-                        <span className="text-red-500">{errorMessages.idCiudadDestinoRedondoSegErr}</span>
-
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            Observaciones:
-                        </label>
-                        <Textarea
-                            placeholder="Observaciones del seguro"
-                            className="resize-none w-full h-[150px]"
-                            onChange={(e)=>setObservacionSeg(e.target.value.toUpperCase())}
-                            value={observacionSeg}
-                            maxLength={500}
-                        />
-                    </div>
-
-                    <div className="md:col-span-12 col-span-12">
-                        <Alert
-                            color="primary"
-                            icon={HiInformationCircle}
-                            className="rounded-md"
-                            >
-                            <span className="font-medium">Datos para facturación</span>
-                        </Alert>
-                    </div>
-
-                    <div className="md:col-span-11 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Facturar a:
-                        </label>
-                        <Select
-                            id="idClienteSeg"
-                            className="select-md"
-                            name="idClienteSeg"
-                            onChange={(e)=>handleCliente(Number(e.target.value))}
-                            value={idClienteSeg}
-                        >
-                            <option value="-1">-Selecciona un cliente-</option>
-                            {clientes.map((item) => [
-                                <option key={item.idCliente} value={item.idCliente}>{item.nomCliente}</option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idClienteSegErr}</span>
-                    </div>
-                    
-                    <div className="sm:col-span-1 col-span-12">
-                        <button title="Agregar un cliente" className="hover:text-primary pt-8"  onClick={openAddModalClientes}>
-                        <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
-                        </button>
-                    </div>
-
-                    <div className="md:col-span-11 col-span-12">
-                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                            <span className="text-red-500">*</span>Dirección de facturación:
-                        </label>
-                        <Select
-                            id="idDomicilioClienteSeg"
-                            className="select-md"
-                            name="idDomicilioClienteSeg"
-                            onChange={(e)=>setIdDomicilioClienteSeg(Number(e.target.value))}
-                            value={idDomicilioClienteSeg}
-                        >
-                            <option value="-1">-Selecciona un domicilio-</option>
-                            {domiciliosClientes.map((item) => [
-                                <option key={item.idDomicilioCliente} value={item.idDomicilioCliente}>
-                                    {item.calleDC}{','}{item.coloniaDC}{','}{item.numExteriorDC}{','}{item.municipioDC}{','}{item.nomEstado}
-                                </option>
-                            ])}
-                        </Select>
-                        <span className="text-red-500">{errorMessages.idDomicilioClienteSegErr}</span>
-                    </div>
-                    
-                    <div className="sm:col-span-1 col-span-12">
-                        <button title="Agregar un domicilio del cliente" className="hover:text-primary pt-8"  onClick={openAddModalDomiciliosClientes}>
-                        <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
-                        </button>
-                    </div>
-
                 </div>
 
-                <div className="md:col-span-6 col-span-12 pt-3">
-                Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-                </div>
-                <Modal.Footer className="p-0 pt-6">
-                <Button color={"primary"} className="bg-primary" type="submit" disabled={loading} >
-                    <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> {seguroMerToEdit ? 'Actualizar' : 'Agregar'}
-                </Button>
-                <Button color="error" onClick={onClose}>
-                    <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-                </Button>
-                </Modal.Footer>
+                {/* =========================================================
+                    NOTA Y FOOTER
+                ========================================================= */}
+                <ModalFooterActions
+                    onClose={onClose}
+                    isEdit={!!seguroMerToEdit}
+                />
             </form>
         </div>
 
-            {/* MODAL PARA AGREGAR CLIENTES BASE */}
-            <Modal show={isModalOpenClientesBase} size="4xl" onClose={closeModalClientesBase} >
-                <Modal.Header className="pb-0">Agregar un cliente base</Modal.Header>
-                <Modal.Body>
-                <FormClientesBase onClose={closeModalClientesBase} />
-                </Modal.Body>
-            </Modal>
+        {/* MODAL PARA AGREGAR BENEFICIARIO */}
+        <Modal show={isModalOpenBeneficiarios} size="4xl" onClose={closeModalBeneficiarios} >
+            <ModalHeader 
+                icon="solar:buildings-2-outline"
+                title={'Agregar un beneficiario '}
+                description="Administra la información de los beneficiarios." 
+            />
+            <Modal.Body>
+            <FormBeneficiario onClose={closeModalBeneficiarios} />
+            </Modal.Body>
+        </Modal>
 
-            {/* MODAL PARA AGREGAR BENEFICIARIO */}
-            <Modal show={isModalOpenBeneficiarios} size="4xl" onClose={closeModalBeneficiarios} >
-                <Modal.Header className="pb-0">Agregar un beneficiario</Modal.Header>
-                <Modal.Body>
-                <FormBeneficiarios onClose={closeModalBeneficiarios} />
-                </Modal.Body>
-            </Modal>
+        {/* MODAL PARA AGREGAR LINEA TRANSPORTISTA */}
+        <Modal show={isModalOpenLineasTransportistas} size="4xl" onClose={closeModalLineasTransportistas} >
+            <ModalHeader 
+                icon="solar:map-arrow-right-outline"
+                title={'Agregar una linea de trasporte'}
+                description="Administra la información de las lineas de transporte." 
+            />
+            <Modal.Body>
+            <FormLineaTransporte onClose={closeModalLineasTransportistas} />
+            </Modal.Body>
+        </Modal>
 
-            {/* MODAL PARA AGREGAR LINEA TRANSPORTISTA */}
-            <Modal show={isModalOpenLineasTransportistas} size="4xl" onClose={closeModalLineasTransportistas} >
-                <Modal.Header className="pb-0">Agregar una linea transportista</Modal.Header>
-                <Modal.Body>
-                <FormLineasTransportistas onClose={closeModalLineasTransportistas} />
-                </Modal.Body>
-            </Modal>
+        {/* MODAL PARA AGREGAR VEHICULOS */}
+        <Modal show={isModalOpenVehiculos} size="4xl" onClose={closeModalVehiculos} >
+            <ModalHeader 
+                icon="tabler:car"
+                title={'Agregar tipo de vehículos'}
+                description="Administra la información de los vehículos." 
+            />
+            <Modal.Body>
+            <FormVehiculo onClose={closeModalVehiculos} />
+            </Modal.Body>
+        </Modal>
 
-            {/* MODAL PARA AGREGAR VEHICULOS */}
-            <Modal show={isModalOpenVehiculos} size="4xl" onClose={closeModalVehiculos} >
-                <Modal.Header className="pb-0">Agregar un vehículo</Modal.Header>
-                <Modal.Body>
-                <FormVehiculos onClose={closeModalVehiculos} />
-                </Modal.Body>
-            </Modal>
+        {/* MODAL PARA AGREGAR TRASLADO */}
+        <Modal show={isModalOpenTraslados} size="4xl" onClose={closeModalTraslados} >
+            <ModalHeader 
+                icon="solar:routing-2-linear"
+                title={'Agregar un traslado'}
+                description="Administra la información de los traslados." 
+            />
+            <Modal.Body>
+            <FormTraslado onClose={closeModalTraslados} />
+            </Modal.Body>
+        </Modal>
 
-            {/* MODAL PARA AGREGAR TRASLADO */}
-            <Modal show={isModalOpenTraslados} size="4xl" onClose={closeModalTraslados} >
-                <Modal.Header className="pb-0">Agregar un traslado</Modal.Header>
-                <Modal.Body>
-                <FormTraslados onClose={closeModalTraslados} />
-                </Modal.Body>
-            </Modal>
+        {/* MODAL PARA AGREGAR EMPAQUES */}
+        <Modal show={isModalOpenEmpaques} size="4xl" onClose={closeModalEmpaques} >
+            <ModalHeader 
+                icon="solar:box-outline"
+                title={'Agregar un empaque'}
+                description="Administra la información de los empaques." 
+            />
+            <Modal.Body>
+            <FormEmpaque onClose={closeModalEmpaques} />
+            </Modal.Body>
+        </Modal>
 
-            {/* MODAL PARA AGREGAR MERCANCIA */}
-            <Modal show={isModalOpenMercancias} size="4xl" onClose={closeModalMercancias} >
-                <Modal.Header className="pb-0">Agregar una mercancia</Modal.Header>
-                <Modal.Body>
-                <FormMercancias onClose={closeModalMercancias} />
-                </Modal.Body>
-            </Modal>
+        {/* MODAL PARA AGREGAR CLIENTE */}
+        <Modal show={isModalOpenClientes} size="6xl" onClose={closeModalClientes} >
+            <ModalHeader 
+                icon="solar:buildings-2-outline"
+                title={'Agregar un cliente '}
+                description="Administra la información de los clientes." 
+            />
+            <Modal.Body>
+            <FormCliente onClose={closeModalClientes} />
+            </Modal.Body>
+        </Modal>
 
-            {/* MODAL PARA AGREGAR EMPAQUES */}
-            <Modal show={isModalOpenEmpaques} size="4xl" onClose={closeModalEmpaques} >
-                <Modal.Header className="pb-0">Agregar un empaque</Modal.Header>
-                <Modal.Body>
-                <FormEmpaques onClose={closeModalEmpaques} />
-                </Modal.Body>
-            </Modal>
+        {/* MODAL PARA AGREGAR DOMICILIO CLINETE */}
+        <Modal show={isModalOpenDomiciliosClientes} size="4xl" onClose={closeModalDomiciliosClientes} >
+            <ModalHeader 
+                icon="solar:users-group-rounded-outline"
+                title={'Agregar un domicilio '}
+                description="Administra la información de los domicilios del cliente." 
+            />
+            <Modal.Body>
+            <FormDomicilioCliente idClienteDCSeguro={idClienteSeg} onClose={closeModalDomiciliosClientes} />
+            </Modal.Body>
+        </Modal>
+                    
+        {/* ALERTAS DE ACCION */}
+        <GlobalAlert />
 
-            {/* MODAL PARA AGREGAR MONEDA */}
-            {/* <Modal show={isModalOpenMonedas} size="4xl" onClose={closeModalMonedas} >
-                <Modal.Header className="pb-0">Agregar una moneda</Modal.Header>
-                <Modal.Body>
-                <FormMonedas onClose={closeModalMonedas} />
-                </Modal.Body>
-            </Modal> */}
-
-            {/* MODAL PARA AGREGAR CLIENTE */}
-            <Modal show={isModalOpenClientes} size="6xl" onClose={closeModalClientes} >
-                <Modal.Header className="pb-0">Agregar un cliente</Modal.Header>
-                <Modal.Body>
-                <FormClientes onClose={closeModalClientes} />
-                </Modal.Body>
-            </Modal>
-
-            {/* MODAL PARA AGREGAR DOMICILIO CLINETE */}
-            <Modal show={isModalOpenDomiciliosClientes} size="4xl" onClose={closeModalDomiciliosClientes} >
-                <Modal.Header className="pb-0">Agregar un domicilio del cliente</Modal.Header>
-                <Modal.Body>
-                <FormDomiciliosClientes idClienteDC={idClienteSeg} onClose={closeModalDomiciliosClientes} />
-                </Modal.Body>
-            </Modal>
-
-            {/* ALERTAS DE ACCION */}
-            {alert && (
-                <Alert
-                color={alert.type}
-                rounded
-                className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-                icon={() => (
-                    <Icon
-                    icon={alert.icon}
-                    className="text-green"
-                    height={25}
-                    />
-                )}
-                >
-                <span className="ms-2 font-medium">{alert.message}</span>
-                </Alert>
-            )}
+        {/* MODAL LOADING */}
+        <LoadingModal loading={loading} />
 
         </>
     );

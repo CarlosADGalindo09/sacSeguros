@@ -6,17 +6,11 @@ export class CreateDistribuidoresDto {
     @IsString()
     @MinLength(1,{message: 'El nombre debe tener minimo 1 caracteres'})
     @MaxLength(60,{message: 'El nombre debe tener maximo 60 caracteres'})
-    nomDistribuidor:string;
+    nomDistribuidor!:string;
 
     @IsNotEmpty()
-    cuotaBasicaNormalD:number;
+    cuotaAsignadaD!:number;
 
     @IsNotEmpty()
-    cuotaTodoRiesgoNormalD:number;
-
-    @IsNotEmpty()
-    costoMinimoBasicaD:number;
-
-    @IsNotEmpty()
-    costoMinimoTodoRiesgoD:number;
+    costoMinimoSafelinkD!:number;
 }

@@ -9,23 +9,24 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconInfoCircleFilled,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useTrasladoStore } from "./context";
 import {tipoDataTraslado} from './type/type-traslado'
 import FormTraslado from "./components/form-traslado";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import { useHomeStore } from "../../home/context";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasTraslados = createColumnHelper<tipoDataTraslado>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -43,7 +44,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {traslados,loading,error,alert,getTraslado,deleteTraslado,clearAlert}=useTrasladoStore();
+  const {traslados,getTraslado,deleteTraslado}=useTrasladoStore();
+
+  const { loading } = useHomeStore();
+
   const [editingTraslado,setEditingTraslado]=useState<tipoDataTraslado | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [trasladoToDelete,setTrasladoToDelete]=useState<number | null>(null);
@@ -190,17 +194,9 @@ function page() {
   };
 
   useEffect(()=>{
-      /* CARGAMOS LA LISTA DE REGISTROS */
-      getTraslado();
-  
-      /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-      if(alert){
-        const timer=setTimeout(() => {
-        clearAlert();
-      }, 3000);
-      return ()=> clearTimeout(timer);
-      }
-    },[alert,clearAlert]);
+    /* CARGAMOS LA LISTA DE REGISTROS */
+    getTraslado();
+  },[]);
 
   return (
     <>
@@ -358,7 +354,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingTraslado ? 'Editar un traslado' : 'Agregar un traslado'}</Modal.Header>
+        <ModalHeader 
+          icon="solar:routing-2-linear"
+          title={editingTraslado ? 'Editar un traslado' : 'Agregar un traslado'}
+          description="Administra la información de los traslados." 
+        />
         <Modal.Body>
           <FormTraslado trasladoToEdit={editingTraslado} onClose={closeModal} />
         </Modal.Body>
@@ -390,24 +390,13 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+                  
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

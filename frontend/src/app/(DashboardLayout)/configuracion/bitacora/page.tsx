@@ -9,26 +9,29 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Button } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
-  IconInfoCircle,
-  IconPlus,
-  IconSquareX,
+  IconEye,
+  IconTrash,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useBitacoraStore } from "./context";
 import {tipoDataBitacora} from './type/type-bitacora'
-import { Icon } from "@iconify/react/dist/iconify.js";
 import { formatToDate } from "@/app/api/globalFetcher";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "../../home/context";
+import DataTable from "@/app/components/data-table/data-table";
 const columnasBitacoras = createColumnHelper<tipoDataBitacora>();
 
 function page() {
-  const {bitacoras,loading,error,alert,getBitacora,clearAlert}=useBitacoraStore();
+  const {bitacoras,getBitacora}=useBitacoraStore();
+
+  const { loading } = useHomeStore();
+
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
           nomUsuario: '',
@@ -146,7 +149,6 @@ function page() {
       <TitleIconCard title="Bitacora" onDownload={handleDownload}>
         <div className="border rounded-md border-ld overflow-hidden">
             <div className="p-4">
-                {/* Filtering Inputs */}
                 <div className="flex sm:flex-row flex-col gap-6   mb-4">
                     <div className="w-full">
                         <input
@@ -223,9 +225,6 @@ function page() {
           </div>
           <div className="sm:flex  gap-2 p-3 items-center justify-between">
             <div className="flex items-center gap-2">
-              {/* <Button color="primary" onClick={() => rerender()}>
-                Force Rerender
-              </Button> */}
               <h1 className="text-gray-700">
                 {table.getPrePaginationRowModel().rows.length} Filas
               </h1>
@@ -310,6 +309,9 @@ function page() {
           </div>
         </div>
       </TitleIconCard>
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
 
     </>
   );

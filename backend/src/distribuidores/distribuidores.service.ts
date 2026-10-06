@@ -4,32 +4,33 @@ import { UpdateDistribuidoresDto } from './dto/update-distribuidores.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Distribuidores } from './entities/distribuidores.entity';
-import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
-import { RegisterBitacoraDistribuidorDto } from './dto/register-bitacora-distribuidor.dto';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Injectable()
 export class DistribuidoresService {
 
-  constructor(@InjectRepository(Distribuidores) private distribuidorRepository:Repository<Distribuidores>,
-        @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
+  constructor(
+    @InjectRepository(Distribuidores) private distribuidorRepository:Repository<Distribuidores>,
+    readonly bitacoraService: BitacoraService,
+  ){}
 
   async create(distribuidor: CreateDistribuidoresDto,idUsuarioReq:number) {
     const newDistribuidor= this.distribuidorRepository.create(distribuidor);
     const distribuidorSave=await this.distribuidorRepository.save(newDistribuidor);
 
     if(!distribuidorSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'DISTRIBUIDORES',idAccionB:1,idRegistroB:distribuidorSave.idDistribuidor}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   findAll() {
     return this.distribuidorRepository.query('SELECT * FROM distribuidores WHERE idEstatusD=1');
   }
 
-  async findOne(id: number) {
+  /* async findOne(id: number) {
     const distribuidorFound=await this.distribuidorRepository.findOne({
       where:{
         idDistribuidor:id,
@@ -42,7 +43,7 @@ export class DistribuidoresService {
     }
 
     return distribuidorFound;
-  }
+  } */
 
   async update(id: number, distribuidor: UpdateDistribuidoresDto,idUsuarioReq:number) {
     const distribuidorFound=await this.distribuidorRepository.findOne({
@@ -60,11 +61,11 @@ export class DistribuidoresService {
     const distribuidorSave= await this.distribuidorRepository.save(distribuidorUpdate);
 
     if(!distribuidorSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al actualizar al distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'DISTRIBUIDORES',idAccionB:2,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   async remove(id: number,idUsuarioReq:number) {
@@ -76,22 +77,17 @@ export class DistribuidoresService {
     });
 
     if(!distribuidorFound){
-      throw new HttpException('El cliente no existe', HttpStatus.NOT_FOUND);//codigo 404
+      throw new HttpException('El distribuidor no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
     const distribuidorSave= await this.distribuidorRepository.query(`UPDATE distribuidores SET idEstatusD=0 WHERE idDistribuidor=${id}`);
 
     if(!distribuidorSave){
-      throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al eliminar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'DISTRIBUIDORES',idAccionB:5,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
-  //REGISTRAR EN BITACORA
-  registerBitacora(bitacora:RegisterBitacoraDistribuidorDto){
-    const newBitacora= this.bitacoraRepository.create(bitacora);
-    return this.bitacoraRepository.save(newBitacora);
-  }
 }

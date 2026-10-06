@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { IsBoolean, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class CreateRangoComisionDto {
     
@@ -17,8 +17,8 @@ export class CreateRangoComisionDto {
     @IsNotEmpty()
     comisionRangoRC:number;
 
-    @IsNotEmpty()
-    porcentajeRangoRC:boolean;
+    @IsBoolean()
+    isPorcentajeRangoRC:boolean;
 
     @IsNotEmpty()
     idUsuarioRC:number;

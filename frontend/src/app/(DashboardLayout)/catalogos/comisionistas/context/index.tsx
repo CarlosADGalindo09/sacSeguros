@@ -3,88 +3,138 @@ import {tipoDataComisionista} from '../type/type-comisionista'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type ComisionistaStore = {
     comisionistas: tipoDataComisionista[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getComisionista:() => Promise<void>;
-    addComisionista: (nomComisionista: string) => Promise<void>;
-    updateComisionista:(id:number,nomComisionista: string) => Promise<void>;
-    deleteComisionista:(id:number) => Promise<void>;
-    clearAlert: ()=>void
+    addComisionista: (nomComisionista: string) => Promise<boolean>;
+    updateComisionista:(id:number,nomComisionista: string) => Promise<boolean>;
+    deleteComisionista:(id:number) => Promise<boolean>;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useComisionistaStore=create<ComisionistaStore>((set)=>({
+export const useComisionistaStore=create<ComisionistaStore>((set,get)=>({
     comisionistas:[],
-    loading:false,
-    error:null,
-    alert:null,
     getComisionista:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+        
         try {
             const response = await axios.get<tipoDataComisionista[]>(`${host.secret}/comisionistas`,{withCredentials:true});
+
             set({
                 comisionistas:response.data,
-                loading:false
             });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addComisionista: async(nomComisionista)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addComisionista={nomComisionista:nomComisionista?.trim()};
+
             const response = await axios.post<tipoDataComisionista>(`${host.secret}/comisionistas`,addComisionista,{withCredentials:true});
-            set((state)=>({
-                //comisionistas:[...state.comisionistas,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getComisionista()
+
+            return false;
+
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateComisionista: async(id,nomComisionista)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateComisionista={nomComisionista:nomComisionista?.trim()};
+
             const response = await axios.patch<tipoDataComisionista>(`${host.secret}/comisionistas/${id}`,updateComisionista,{withCredentials:true});
-            set((state)=>({
-                //comisionistas:state.comisionistas.map((comisionista)=>(comisionista.idComisionista===id ? response.data:comisionista)),
+
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            await get().getComisionista();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteComisionista: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/comisionistas/${id}`,{withCredentials:true});
-            set((state)=>({
-                //comisionistas:state.comisionistas.filter((comisionista)=>(comisionista.idComisionista!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            await get().getComisionista();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null})
 }))

@@ -15,17 +15,18 @@ import {
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconInfoCircleFilled,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useEmpaqueStore } from "./context";
 import {tipoDataEmpaque} from './type/type-empaque'
 import FormTraslado from "./components/form-empaque";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "../../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasEmpaques = createColumnHelper<tipoDataEmpaque>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -43,7 +44,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {empaques,loading,error,alert,getEmpaque,deleteEmpaque,clearAlert}=useEmpaqueStore();
+  const {empaques,getEmpaque,deleteEmpaque}=useEmpaqueStore();
+
+  const { loading } = useHomeStore();
+
   const [editingEmpaque,setEditingEmpaque]=useState<tipoDataEmpaque | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [empaqueToDelete,setEmpaqueToDelete]=useState<number | null>(null);
@@ -190,17 +194,9 @@ function page() {
   };
 
   useEffect(()=>{
-      /* CARGAMOS LA LISTA DE REGISTROS */
-      getEmpaque();
-  
-      /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-      if(alert){
-        const timer=setTimeout(() => {
-        clearAlert();
-      }, 3000);
-      return ()=> clearTimeout(timer);
-      }
-    },[getEmpaque,alert,clearAlert]);
+    /* CARGAMOS LA LISTA DE REGISTROS */
+    getEmpaque();
+  },[]);
 
   return (
     <>
@@ -358,7 +354,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingEmpaque ? 'Editar un empaque' : 'Agregar un empaque'}</Modal.Header>
+        <ModalHeader 
+          icon="solar:box-outline"
+          title={editingEmpaque ? 'Editar un empaque' : 'Agregar un empaque'}
+          description="Administra la información de los empaques." 
+        />
         <Modal.Body>
           <FormTraslado empaqueToEdit={editingEmpaque} onClose={closeModal} />
         </Modal.Body>
@@ -390,24 +390,13 @@ function page() {
             </div>
         </Modal.Body>   
       </Modal>
-
+                  
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

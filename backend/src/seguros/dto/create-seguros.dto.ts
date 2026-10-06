@@ -1,4 +1,4 @@
-import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator";
+import { IsOptional, IsNotEmpty, IsNumber, IsPositive, IsString, IsBoolean } from "class-validator";
 
 export class CreateSegurosDto {
 
@@ -6,6 +6,11 @@ export class CreateSegurosDto {
     @IsNumber()
     @IsPositive()
     idProveedorSeg!:number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    @IsPositive()
+    idTipoSolicitudSeg!:number;
 
     @IsNotEmpty()
     @IsNumber()
@@ -22,22 +27,7 @@ export class CreateSegurosDto {
     @IsNotEmpty()
     @IsString()
     numGuiaSeg!:string;
-
-    @IsOptional()
-    idCargaViajaSeg!:number;
-
-    @IsOptional()
-    idCargaViajaDosSeg!:number;
-
-    @IsOptional()
-    remolqueFullSeg!:number; //si/no
-
-    @IsOptional()
-    cargaSobredimensionadaSeg!:number; //si/no
-
-    @IsOptional()
-    aseguraContenedorSeg!:number;    //si/no
-
+    
     @IsOptional()
     fechaCoberturaSeg!:string;
 
@@ -46,36 +36,6 @@ export class CreateSegurosDto {
 
     @IsOptional()
     fechaLlegadaSeg!:string;
-
-    @IsOptional()
-    numCajaSeg!:string;
-
-    @IsOptional()
-    calcularCajaSeg!:number;
-
-    @IsOptional()
-    numContenedorUnoSeg!:string;
-
-    @IsOptional()
-    idTipoContenedorUnoSeg!:number;
-
-    @IsOptional()
-    idCantidadContenedorUnoSeg!:number;
-
-    @IsOptional()
-    calcularContenedorUnoSeg!:number;
-
-    @IsOptional()
-    numContenedorDosSeg!:string;
-
-    @IsOptional()
-    idTipoContenedorDosSeg!:number;
-
-    @IsOptional()
-    idCantidadContenedorDosSeg!:number;
-
-    @IsOptional()
-    calcularContenedorDosSeg!:number;
 
     @IsOptional()
     nomLineaTransporteSeg!:string;
@@ -102,9 +62,6 @@ export class CreateSegurosDto {
     modeloSeg!:string;
 
     @IsOptional()
-    aceptoModeloSeg!:number;   //si/no
-
-    @IsOptional()
     motorSeg!:string;
 
     @IsOptional()
@@ -122,9 +79,18 @@ export class CreateSegurosDto {
     @IsOptional()
     idEmbarqueSeg!:number;
 
-    @IsOptional()
-    tieneGpsSeg!:number; //si/no
+    @IsBoolean()
+    isGpsSeg!:boolean; //si/no
 
+    @IsBoolean()
+    isMalEstadoMercanciaSeg!:boolean;   //si/no
+
+    @IsBoolean()
+    isContinuidadTransitoSeg!:boolean;   //basico/todoriesgo
+
+    @IsOptional()
+    idCarreteraSeg!:number;
+    
     @IsOptional()
     idTrasladoSeg!:number;
 
@@ -132,32 +98,25 @@ export class CreateSegurosDto {
     idPaisOrigenSeg!:number;
 
     @IsOptional()
-    referenciaSeg!:string;
+    idPaisOrigenCoberturaSeg!:number;
 
     @IsOptional()
-    idPaisOrigenCoberturaSeg!:number;
+    idEstadoOrigenCoberturaSeg!:number;
+
+    @IsOptional()
+    municipioOrigenCoberturaSeg?:string;
 
     @IsOptional()
     idPaisDestinoCoberturaSeg!:number;
 
-    @IsNotEmpty()
-    @IsNumber()
-    idEstadoOrigenCoberturaSeg!:number;
-
-    @IsNotEmpty()
-    @IsNumber()
+    @IsOptional()
     idEstadoDestinoCoberturaSeg!:number;
 
-    @IsNotEmpty()
-    @IsString()
-    municipioOrigenCoberturaSeg?:string;
-
-    @IsNotEmpty()
-    @IsString()
+    @IsOptional()
     municipioDestinoCoberturaSeg?:string;
 
-    @IsOptional()
-    redondoSeg!:number; //si/no
+    @IsBoolean()
+    isRedondoSeg!:boolean; //si/no
 
     @IsOptional()
     idPaisDestinoRedondoSeg!:number;
@@ -166,7 +125,10 @@ export class CreateSegurosDto {
     idEstadoDestinoRedondoSeg!:number;
 
     @IsOptional()
-    ciudadDestinoRedondoSeg!:string;
+    municipioDestinoRedondoSeg!:string;
+
+    @IsOptional()
+    rutaViajeSeg!:string;
 
     @IsOptional()
     idUbicacionBienesSeg!:number;
@@ -178,13 +140,13 @@ export class CreateSegurosDto {
     idPuertoDescargaSeg!:number;
 
     @IsOptional()
-    rutaViajeSeg!:string;
-
-    @IsOptional()
     mercanciaSeg!:string;
 
     @IsOptional()
-    idMercanciaSeg!:number;
+    idComoditySeg!:number;
+
+    @IsBoolean()
+    isCargaSobredimensionadaSeg!:boolean; //si/no
 
     @IsOptional()
     idEmpaqueSeg!:number;
@@ -202,79 +164,43 @@ export class CreateSegurosDto {
     costoMercanciaMxnSeg!:number;
 
     @IsOptional()   
-    costoIncrementalMxnSeg!:number;
-
-    @IsOptional()   
     incrementalSeg?:number;
 
-    @IsOptional()
-    estadoMercanciaSeg!:number;   //si/no
+    @IsBoolean()
+    isContenedorAseguradoSeg!:boolean;    //si/no
+
+    @IsBoolean()
+    isRemolqueFullSeg!:boolean; //si/no
 
     @IsOptional()
-    seguroContratadoSeg!:number;   //basico/todoriesgo
-
-    @IsOptional()   
-    cuotaAsignadaProvSeg!:number;
-
-    @IsOptional()   
-    gastoExpedicionProvSeg!:number;
-
-    @IsOptional()   
-    primaNetaMercanciaProvSeg!:number; 
-        
-    @IsOptional()  
-    cuotaAsignadaContenedorProvSeg!:number; 
-
-    @IsOptional()  
-    gastoExpedicionContenedorProvSeg!:number; 
-    
-    @IsOptional()  
-    valorMaximoContenedorUnoProvSeg!:number; 
-    
-    @IsOptional()  
-    valorMaximoContenedorDosProvSeg!:number; 
-    
-    @IsOptional()  
-    costoContenedorUnoProvSeg!:number; 
-    
-    @IsOptional()  
-    costoContenedorDosProvSeg!:number; 
-        
-    @IsOptional()  
-    costoPrimaNetaContenedorProvSeg!:number; 
-        
-    @IsOptional()  
-    costoPrimaNetaAgenteProvSeg!:number; 
-
-    @IsOptional() 
-    ivaAsignadoSeg!:number; 
-
-    @IsOptional() 
-    ivaPrimaTotalProvSeg!:number; 
-    
-    @IsOptional()  
-    costoPrimaTotalProvSeg!:number; 
-        
-    @IsOptional()  
-    costoContenedorUnoClienteSeg!:number; 
-    
-    @IsOptional()  
-    costoContenedorDosClienteSeg!:number; 
-    
-    @IsOptional()  
-    cuotaAsignadaClienteSeg!:number; 
-    
-    @IsOptional() 
-    costoPrimaCobradaSinIvaSeg!:number; 
-
-    @IsOptional() 
-    ivaPrimaCobradaClienteSeg!:number; 
-
-    @IsOptional() 
-    costoPrimaCobradaClienteSeg!:number;
+    idTipoContenedorUnoSeg!:number;
 
     @IsOptional()
-    idCarreteraSeg!:number;
+    numContenedorUnoSeg!:string;
+
+    @IsOptional()
+    idTamanoContenedorUnoSeg!:number;
+
+    @IsOptional()
+    idSumaAseguradaContenedorUnoSeg!:number;
+
+    @IsOptional()
+    sumaAseguradaContenedorUnoSeg!:number;
+
+    @IsOptional()
+    idTipoContenedorDosSeg!:number;
+
+    @IsOptional()
+    numContenedorDosSeg!:string;
+
+    @IsOptional()
+    idTamanoContenedorDosSeg!:number;
+
+    @IsOptional()
+    idSumaAseguradaContenedorDosSeg!:number;
+
+    @IsOptional()
+    sumaAseguradaContenedorDosSeg!:number;
 
     @IsOptional()
     observacionSeg!:string;
@@ -288,27 +214,39 @@ export class CreateSegurosDto {
     @IsNumber()
     @IsPositive()
     idDomicilioClienteSeg!:number;
+        
+    @IsOptional()  
+    subtotalProveedorSeg!:number;
+
+    @IsOptional() 
+    ivaTotalProveedorSeg!:number; 
+    
+    @IsOptional()  
+    totalProveedorSeg!:number; 
+    
+    @IsOptional()  
+    cuotaAsignadaClienteSeg!:number; 
+
+    @IsOptional() 
+    ivaAsignadoSeg!:number; 
     
     @IsOptional() 
-    idCoberturaMercanciaSeg!:number;
+    subtotalClienteSeg!:number; 
 
     @IsOptional() 
-    idCoberturaContenedorSeg!:number;
+    ivaTotalClienteSeg!:number; 
 
     @IsOptional() 
-    idDeducibleMercanciaSeg!:number;
+    totalClienteSeg!:number;
 
     @IsOptional() 
-    idDeducibleContenedorSeg!:number;
+    idSeguroSafelinkSeg!:number;
 
-    @IsNotEmpty()
-    @IsNumber()
-    idAseguradoSeg!:number;
+    @IsOptional() 
+    numOperacionSafelinkSeg!:string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    @IsPositive()
-    idTipoSolicitudSeg!:number;
+    @IsOptional() 
+    numSeguridadSafelinkSeg!:string;
 
     @IsNotEmpty()
     @IsNumber()
@@ -318,12 +256,4 @@ export class CreateSegurosDto {
     @IsNumber()
     idEstatusSeg!:number;
 
-    @IsOptional() 
-    idSeguroSafeLinkSeg!:number;
-
-    @IsOptional() 
-    numOperacionSafeLinkSeg!:string;
-
-    @IsOptional() 
-    numSeguridadSafeLinkSeg!:string;
 }

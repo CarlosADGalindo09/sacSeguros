@@ -4,11 +4,11 @@ import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 export class Asegurados {
     
     @PrimaryGeneratedColumn()
-    idAsegurado: number;
+    idAsegurado!: number;
 
     @Column({type:'varchar',length:55})
-    nomAsegurado:string;
+    nomAsegurado!:string;
 
-    @Column()
-    defaultA:boolean;
+    @Column({type:'boolean'})
+    isDefaultA!:boolean;
 }

@@ -8,16 +8,22 @@ import { Empresa } from 'src/empresa/entities/empresa.entity';
 import { Clientes } from 'src/clientes/entities/clientes.entity';
 import { Seguros } from 'src/seguros/entities/seguros.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
-import { CertificadoSeguro } from 'src/certificado-seguro/entities/certificado-seguro.entity';
 import { Proceso } from 'src/proceso/entities/proceso.entity';
 import { FormaPago } from 'src/forma-pago/entities/forma-pago.entity';
 import { ClaveProductoSat } from 'src/clave-producto-sat/entities/clave-producto-sat.entity';
 import { UsoCfdi } from 'src/uso-cfdi/entities/uso-cfdi.entity';
 import { DomicilioCliente } from 'src/domicilio-cliente/entities/domicilio-cliente.entity';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
+import { ThrowErrorService } from 'src/utils/throw-error.service';
+import { MotivoCancelacion } from 'src/motivo-cancelacion/entities/motivo-cancelacion.entity';
+import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
+import { ClienteBase } from 'src/cliente-base/entities/cliente-base.entity';
+import { FacturasPagosService } from 'src/facturas-pagos/facturas-pagos.service';
+import { FacturasPagos } from 'src/facturas-pagos/entities/facturas-pagos.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Facturas,Empresa,Clientes,DomicilioCliente,FormaPago,ClaveProductoSat,UsoCfdi,Seguros,CertificadoSeguro,Proceso,Bitacora])],
+  imports:[TypeOrmModule.forFeature([Facturas,Empresa,ClienteBase,Clientes,DomicilioCliente,FormaPago,ClaveProductoSat,UsoCfdi,Seguros,Proceso,Bitacora,MotivoCancelacion,Usuarios,FacturasPagos])],
   controllers: [FacturasController],
-  providers: [FacturasService,JwtStrategy],
+  providers: [FacturasService,JwtStrategy,BitacoraService,ThrowErrorService,FacturasPagosService],
 })
 export class FacturasModule {}

@@ -31,12 +31,12 @@ const NavItems: React.FC<NavItemsProps> = ({ item }) => {
       >
         <span onClick={handleMobileSidebar} className="flex gap-3 align-center items-center truncate">
           {item.icon ? (
-            <Icon icon={item.icon} height={18} />
+            <Icon icon={item.icon} height={22} />
           ) : (
             <span
               className={`${item.url == pathname
-                ? "dark:bg-white rounded-full mx-1.5 group-hover/link:bg-primary !bg-primary h-[6px] w-[6px]"
-                : "h-[6px] w-[6px] bg-darklink dark:bg-white rounded-full mx-1.5 group-hover/link:bg-primary"
+                ? "dark:bg-primary rounded-full mx-1.5 group-hover/link:bg-primary !bg-primary h-[6px] w-[6px]"
+                : "h-[6px] w-[6px] bg-darklink dark:bg-primary rounded-full mx-1.5 group-hover/link:bg-primary"
                 } `}
             ></span>
           )}

@@ -1,6 +1,6 @@
 export interface tipoDataAsegurado {
   idAsegurado?: number;
   nomAsegurado?:string;
-  defaultA?:boolean; 
+  isDefaultA?:boolean; 
   acciones?: any;
 }

@@ -4,11 +4,12 @@ import {
   Modal,
   Button,
   TextInput,
-  Label,
 } from "flowbite-react";
 import { useComisionistaStore } from "../context"; 
 import { tipoDataComisionista } from "../type/type-comisionista";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface ComisionistaFormProp{
   comisionistaToEdit?:tipoDataComisionista | null;
@@ -46,12 +47,14 @@ const FormComisionista:React.FC<ComisionistaFormProp> = ({onClose,comisionistaTo
 
       setErrorMessages(error);
 
+      let result=false;
+
       if(comisionistaToEdit?.idComisionista){
-        await updateComisionista(comisionistaToEdit.idComisionista,nomComisionista);
+        result = await updateComisionista(comisionistaToEdit.idComisionista,nomComisionista);
       }else{
-        await addComisionista(nomComisionista);
+        result = await addComisionista(nomComisionista);
       }
-      onClose();
+      if(result===false) onClose();
     }
   };
 
@@ -74,19 +77,19 @@ const FormComisionista:React.FC<ComisionistaFormProp> = ({onClose,comisionistaTo
               />
               <span className="text-red-500">{errorMessages.nomComisionistaErr}</span>
             </div>
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> {comisionistaToEdit ? 'Actualizar' : 'Agregar'}
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!comisionistaToEdit}
+            />
         </form>
         </div>
+                                                  
+        {/* ALERTAS DE ACCION */}
+        <GlobalAlert />
     </>
   );
 };

@@ -10,12 +10,8 @@ export class PuertoAeropuertoService {
 
   constructor(@InjectRepository(PuertoAeropuerto) private puertoAeropuertoRepository:Repository<PuertoAeropuerto>){}
 
-  findAll() {
-    return this.puertoAeropuertoRepository.find();
-  }
-
-  findAllId(id: number) {
-    return this.puertoAeropuertoRepository.find({where:{idModalidadPA:id}});
+  findAllId(idTransporte:number) {
+    return this.puertoAeropuertoRepository.find({where:{idModalidadPA:idTransporte}});
   }
 
 }

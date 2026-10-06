@@ -20,10 +20,10 @@ export class ComisionistasController {
     return this.comisionistasService.findAll();
   }
 
-  @Get(':id')
+  /* @Get(':id')
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.comisionistasService.findOne(id);
-  }
+  } */
 
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() comisionista: UpdateComisionistasDto,@Req() req) {

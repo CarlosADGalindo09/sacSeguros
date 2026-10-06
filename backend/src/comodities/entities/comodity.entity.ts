@@ -8,6 +8,6 @@ export class Comodities {
     @Column({type: "varchar", length: 205})
     nomComodity!:string
     
-    @Column({type: "int"})
-    cargaDeducible!:number;
+    @Column({type: "boolean"})
+    isCargaDeducible!:boolean;
 }

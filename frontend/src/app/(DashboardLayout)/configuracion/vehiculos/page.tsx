@@ -9,22 +9,24 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Badge, Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useVehiculoStore } from "./context";
 import {tipoDataTipoVehiculo} from './type/type-vehiculo'
 import FormVehiculo from "./components/form-vehiculo";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import { useHomeStore } from "../../home/context";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasTipoVehiculos = createColumnHelper<tipoDataTipoVehiculo>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -42,7 +44,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {vehiculos,loading,error,alert,getVehiculo,deleteVehiculo,clearAlert}=useVehiculoStore();
+  const {vehiculos,getVehiculo,deleteVehiculo}=useVehiculoStore();
+
+  const { loading } = useHomeStore();
+
   const [editingVehiculo,setEditingVehiculo]=useState<tipoDataTipoVehiculo | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [vehiculoToDelete,setVehiculoToDelete]=useState<number | null>(null);
@@ -190,15 +195,7 @@ function page() {
 
   useEffect(()=>{
     getVehiculo();
-
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+  },[]);
 
   return (
     <>
@@ -356,7 +353,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingVehiculo ? 'Editar tipo de vehiculo' : 'Agregar tipo de vehiculo'}</Modal.Header>
+        <ModalHeader 
+          icon="tabler:car"
+          title={editingVehiculo ? 'Editar tipo de vehículos' : 'Agregar tipo de vehículos'}
+          description="Administra la información de los vehículos." 
+        />
         <Modal.Body>
           <FormVehiculo vehiculoToEdit={editingVehiculo} onClose={closeModal} />
         </Modal.Body>
@@ -390,22 +391,11 @@ function page() {
       </Modal>
 
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
+
     </>
   );
 }

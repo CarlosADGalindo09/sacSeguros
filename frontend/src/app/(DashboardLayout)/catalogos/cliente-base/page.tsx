@@ -15,10 +15,8 @@ import {
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
   IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useClienteBaseStore } from "./context";
@@ -26,6 +24,10 @@ import {tipoDataClienteBase} from './type/type-cliente-base'
 import FormClienteBase from "./components/form-cliente-base";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import { useHomeStore } from "../../home/context";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 const columnasClientesBase = createColumnHelper<tipoDataClienteBase>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -43,7 +45,10 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {clientesBase,loading,error,alert,getClienteBase,deleteClienteBase,clearAlert}=useClienteBaseStore();
+  const {clientesBase,getClienteBase,deleteClienteBase}=useClienteBaseStore();
+
+  const { loading } = useHomeStore();
+
   const [editingClienteBase,setEditingClienteBase]=useState<Omit<tipoDataClienteBase,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [clienteBaseToDelete,setClienteBaseToDelete]=useState<number | null>(null);
@@ -191,14 +196,7 @@ function page() {
 
   useEffect(()=>{
     getClienteBase();
-    /* ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION */
-    if(alert){
-      const timer=setTimeout(() => {
-      clearAlert();
-    }, 3000);
-    return ()=> clearTimeout(timer);
-    }
-  },[alert,clearAlert]);
+  },[]);
 
   return (
     <>
@@ -356,7 +354,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpen} size="4xl" onClose={closeModal} >
-        <Modal.Header className="pb-0">{editingClienteBase ? 'Editar un cliente base' : 'Agregar un cliente base'}</Modal.Header>
+        <ModalHeader 
+          icon="solar:buildings-2-outline"
+          title={editingClienteBase ? 'Editar un cliente base' : 'Agregar un cliente base'}
+          description="Administra la información de los clientes base." 
+        />
         <Modal.Body>
           <FormClienteBase clienteBaseToEdit={editingClienteBase} onClose={closeModal} />
         </Modal.Body>
@@ -390,22 +392,10 @@ function page() {
       </Modal>
 
       {/* ALERTAS DE ACCION */}
-      {alert && (
-        <Alert
-          color={alert.type}
-          rounded
-          className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-          icon={() => (
-            <Icon
-              icon={alert.icon}
-              className="text-green"
-              height={25}
-            />
-          )}
-        >
-          <span className="ms-2 font-medium">{alert.message}</span>
-        </Alert>
-      )}
+      <GlobalAlert />
+
+      {/* MODAL LOADING */}
+      <LoadingModal loading={loading} />
     </>
   );
 }

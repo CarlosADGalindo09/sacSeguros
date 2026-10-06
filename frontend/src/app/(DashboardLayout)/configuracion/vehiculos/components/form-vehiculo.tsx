@@ -4,11 +4,12 @@ import {
   Modal,
   Button,
   TextInput,
-  Label,
 } from "flowbite-react";
 import { useVehiculoStore } from "../context"; 
 import { tipoDataTipoVehiculo } from "../type/type-vehiculo";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface VehiculoFormProp{
   vehiculoToEdit?:tipoDataTipoVehiculo | null;
@@ -24,8 +25,9 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
-  const [nomVehiculo,setNomVehiculo]=useState(vehiculoToEdit?.nomVehiculo || '')
   const {addVehiculo,updateVehiculo}=useVehiculoStore();
+
+  const [nomVehiculo,setNomVehiculo]=useState(vehiculoToEdit?.nomVehiculo || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
@@ -46,12 +48,15 @@ const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
 
       setErrorMessages(error);
 
+      let result = false;
+
       if(vehiculoToEdit?.idVehiculo){
-        await updateVehiculo(vehiculoToEdit.idVehiculo,nomVehiculo);
+        result = await updateVehiculo(vehiculoToEdit.idVehiculo,nomVehiculo);
       }else{
-        await addVehiculo(nomVehiculo);
+        result = await addVehiculo(nomVehiculo);
       }
-      onClose();
+
+      if(result===false) onClose();
     }
 
   };
@@ -75,19 +80,19 @@ const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
               />
               <span className="text-red-500">{errorMessages.nomVehiculoErr}</span>
             </div>
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> {vehiculoToEdit ? 'Actualizar' : 'Agregar'}
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!vehiculoToEdit}
+            />
         </form>
         </div>
+                                                  
+        {/* ALERTAS DE ACCION */}
+        <GlobalAlert />
     </>
   );
 };

@@ -51,10 +51,7 @@ export class Clientes {
     diasVencimientoC!:number
 
     @Column({ type:"float"})
-    cuotaBasicaNormalC!:number
-
-    @Column({ type:"float"})
-    cuotaTodoRiesgoNormalC!:number
+    cuotaAsignadaC!:number
 
     @Column({ type:"float"})
     cuotaContenedorUnoC!:number
@@ -62,17 +59,8 @@ export class Clientes {
     @Column({ type:"float"})
     cuotaContenedorDosC!:number
 
-    @Column()
-    calculoCuotaBasica!:boolean
-
-    @Column()
-    defaultC!:boolean
-
-    @Column({type:'int'})
-    calcularContenedorSecoC!:number
-
-    @Column({type:'int',default:15})
-    calcularContenedorRefrigeradoC!:number   
+    @Column({type:'boolean'})
+    isDefaultC!:boolean 
 
     @Column({ type:"float",nullable:true})
     costoContenedorSecoSafeC!:number | null
@@ -84,7 +72,7 @@ export class Clientes {
     costoContenedorIsotanqueSafeC!:number | null
 
     @Column({ type:"float",nullable:true})
-    costoMinimoSafeLinkC!:number | null
+    costoMinimoSafelinkC!:number | null
 
     @Column({type:'int',default:1})
     idEstatusC!:number

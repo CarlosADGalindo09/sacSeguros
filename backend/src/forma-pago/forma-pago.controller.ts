@@ -13,9 +13,4 @@ export class FormaPagoController {
   findAll() {
     return this.formaPagoService.findAll();
   }
-
-  @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.formaPagoService.findOne(id);
-  }
 }

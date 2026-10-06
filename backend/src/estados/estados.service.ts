@@ -17,8 +17,4 @@ export class EstadosService {
   findAllId(idPais:number) {
     return this.estadosRepository.find({where:{idPaisE:idPais}});
   }
-
-  findOneId(idEstado:number) {
-    return this.estadosRepository.findOneBy({idEstado:idEstado});
-  }
 }

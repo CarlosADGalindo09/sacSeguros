@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   createColumnHelper,
   flexRender,
@@ -9,29 +9,26 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Alert, Button, Modal } from "flowbite-react";
+import { Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconEdit,
   IconInfoCircle,
-  IconInfoCircleFilled,
-  IconPlus,
-  IconSquareX,
 } from "@tabler/icons-react";
 import { useComisionStore } from "../context";
 import {tipoDataRangoComision} from '../type/type-comision'
 import FormRangoComision from "./form-rango-comision";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
+import { formatearComoPesos } from "@/app/api/globalFetcher";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 
 const ColumnasRangoComision = createColumnHelper<tipoDataRangoComision>();
 
 const tipoCobertura: { [key: number]: string } = {
   1: "SAFELINK",
-  2: "BÁSICA ESPECIAL",
+  /* 2: "BÁSICA ESPECIAL",
   3: "BÁSICA ESPECIAL MOTOS",
   4: "BÁSICA ESPECIAL VIDRIO",
   5: "BÁSICA ESPECIAL MINERALES",
@@ -39,11 +36,12 @@ const tipoCobertura: { [key: number]: string } = {
   7: "TODO RIESGO ESPECIAL",
   8: "TODO RIESGO ESPECIAL MOTOS",
   9: "TODO RIESGO ESPECIAL VIDRIO",
-  10: "TODO RIESGO ESPECIAL MINERALES",
+  10: "TODO RIESGO ESPECIAL MINERALES", */
 };
 
 function page() {
-  const {getRangoComision,getRangoComisionAdd,rangoComision,loading,error,alert,deleteRangoComision,comisionEditar}=useComisionStore();
+  const {getRangoComision,getRangoComisionAdd,rangoComision,deleteRangoComision,comisionEditar}=useComisionStore();
+
   const [editingRangoComision,setEditingRangoComision]=useState<Omit<tipoDataRangoComision,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [rangoComisionToDelete,setRangoComisionToDelete]=useState<number | null>(null);
@@ -76,7 +74,7 @@ function page() {
       cell: (info:any) => (
         <p className="text-darklink dark:text-bodytext text-sm">
           {
-            info.row.original.porcentajeRangoRC
+            info.row.original.isPorcentajeRangoRC
               ? `${info.getValue()}%`
               : formatearComoPesos(info.getValue())
           } 
@@ -84,7 +82,7 @@ function page() {
       ),
       header: () => <span>Comisión</span>,
     }),
-    ColumnasRangoComision.accessor("porcentajeRangoRC", {
+    ColumnasRangoComision.accessor("isPorcentajeRangoRC", {
       cell: (info:any) => (
         <p className="text-darklink dark:text-bodytext text-sm">
           {info.getValue()==true
@@ -93,7 +91,7 @@ function page() {
           } 
         </p>
       ),
-      header: () => <span>Porcentaje</span>,
+      header: () => <span>isPorcentaje</span>,
     }),
     ColumnasRangoComision.accessor("idRangoComision", {
       cell: (info:any) => (
@@ -194,7 +192,7 @@ function page() {
     }else{
       getRangoComisionAdd();
     }    
-  },[alert]);
+  },[]);
 
   return (
     <>
@@ -331,7 +329,11 @@ function page() {
 
       {/* MODAL PARA AGREGAR O EDITAR */}
       <Modal show={isModalOpenRango} onClose={closeModalRango} >
-        <Modal.Header className="pb-0">{editingRangoComision ? 'Editar un rango' : 'Agregar un rango'}</Modal.Header>
+        <ModalHeader 
+          icon="solar:sale-square-outline"
+          title={editingRangoComision ? 'Editar un rango' : 'Agregar un rango'}
+          description="Administra la información de los rangos de comisión." 
+        />
         <Modal.Body>
           <FormRangoComision rangoComisionToEdit={editingRangoComision} onClose={closeModalRango} />
         </Modal.Body>

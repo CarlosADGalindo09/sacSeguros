@@ -4,12 +4,12 @@ import {
   Modal,
   Button,
   TextInput,
-  Label,
-  Select,
   FileInput,
 } from "flowbite-react";
 import { useHomeStore } from "../../../home/context"; 
 import { Icon } from "@iconify/react/dist/iconify.js";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface PdfFormProp{
   onClose:()=>void;
@@ -19,6 +19,7 @@ interface ErrorMessage {
     nomPdfErr: string;
     filePdfErr: string;
 }
+
 const errorMessage: ErrorMessage = {
     nomPdfErr: "",
     filePdfErr: "",
@@ -60,8 +61,12 @@ const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
       setErrorMessages(sinError);
 
       const formPdf = {filePdf,nomPdf}
-      await addPdf(formPdf);
-      onClose();
+
+      let result = false;
+
+      result = await addPdf(formPdf);
+
+      if(result===false) onClose();
     }  
   };
 
@@ -98,19 +103,19 @@ const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
                 />
                 <span className="text-red-500">{errorMessages.filePdfErr}</span>
             </div>
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> Agregar
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!false}
+            />
         </form>
       </div>
+                                                
+      {/* ALERTAS DE ACCION */}
+      <GlobalAlert />
     </>
   );
 };

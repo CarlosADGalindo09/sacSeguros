@@ -78,7 +78,7 @@
     "react": "^19.0.0",
     "react-apexcharts": "1.4.1",
     "react-big-calendar": "1.13.0",
-    "react-datepicker": "^7.3.0",
+    "react-datepicker": "^7.6.0",
     "react-day-picker": "^8.10.1",
     "react-dnd": "^16.0.1",
     "react-dom": "^19.0.0",

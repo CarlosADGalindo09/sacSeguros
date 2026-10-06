@@ -10,8 +10,5 @@ export interface tipoDataUsuario {
   idEstatusU?:number
   primeraVezU?:number
   contrasenaSafeLinkU?:string
-  btnCargaSafeLinkU?:number | null
-  btnCargaDeducibleSafeLinkU?:number | null
-  btnContenedorSafeLinkU?:number | null
   acciones?: any
 }

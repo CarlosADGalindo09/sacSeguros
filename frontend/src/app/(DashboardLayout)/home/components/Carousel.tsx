@@ -65,29 +65,3 @@ const Dots = ({ itemsLength, selectedIndex }: Props) => {
       </div>
    )
 }
-
-/* function Carousel({ images }) {
-  const [emblaRef] = useEmblaCarousel();
-
-  return (
-    <div className="embla" ref={emblaRef}>
-      <div className="embla__viewport">
-        <div className="embla__container">
-          {images.map((image, index) => (
-            <div className="embla__slide" key={index}>
-              <Image
-                src={image.src}
-                alt={image.alt}
-                width={500} // Ajusta las dimensiones según tu necesidad
-                height={300}
-                priority // Para optimizar la carga de imágenes
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default Carousel; */

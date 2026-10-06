@@ -9,12 +9,12 @@ import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 export class UbicacionesBienesController {
   constructor(private readonly ubicacionesBienesService: UbicacionesBienesService) {}
 
-  @Get()
+  @Get()  //TODOS
   findAll() {
     return this.ubicacionesBienesService.findAll();
   }
 
-  @Get(':id')
+  @Get(':id') //AL ELEGIR EL TIPO DE TRANSPORTE SE SABE CUALES REGISTROS MANDAR
   findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idTransporte: number) {
     return this.ubicacionesBienesService.findAllId(idTransporte);
   }

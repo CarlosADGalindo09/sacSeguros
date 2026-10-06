@@ -14,13 +14,4 @@ export class EmbarquesService {
     return this.embarquesRepository.find();
   }
 
-  async findOne(id: number) {
-    const embarquesFound= await this.embarquesRepository.findOneBy({idEmbarque:id});
-
-    if(!embarquesFound){
-      throw new HttpException('El medio de transporte no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    return embarquesFound;
-  }
 }

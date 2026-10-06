@@ -16,33 +16,33 @@ export class CotizacionesController {
     return this.cotizacionesService.create(cotizacion,userId);
   }
 
-  @Get()
+  @Get()  //TODAS LAS COTIZACIONES
   findAll() {
     return this.cotizacionesService.findAll();
   }
 
-  @Get('activas-mercancia')
+  @Get('activas-mercancia') //LAS ACTIVAS PARA UTILIZAR EN CALCULO DE SEGURO EN MERCANCIAS
   findAllActivasMercancia() {
     return this.cotizacionesService.findAllActivasMercancia();
   }
 
-  @Get('activas-contenedor')
+  @Get('activas-contenedor') //LAS ACTIVAS PARA UTILIZAR EN CALCULO DE SEGURO EN CONTENEDOR
   findAllActivasContenedor() {
     return this.cotizacionesService.findAllActivasContenedor();
   }
 
-  @Get(':id')
+  @Get(':id') //LAS COTIZACIONES POR USUARIO
   findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idUsuario: number) {
     return this.cotizacionesService.findAllId(idUsuario);
   }
 
-  @Get('send-mail/:id')
+  @Get('send-mail/:id') //MANDAR CORREO A CLIENTE CON LA COTIZACION EN PDF
   sendMail(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCotizacion: number,@Req() req) {
     const { userId }=req.user;
     return this.cotizacionesService.sendMail(idCotizacion,userId);
   }
 
-  @Get('download-pdf/:id')
+  @Get('download-pdf/:id')  //DESCARGAR PDF DE COTIZACION
   async downloadPdf(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCotizacion: number,@Res() res: Response) {
 
     //SE CONVIERTE EN PDF
@@ -61,13 +61,13 @@ export class CotizacionesController {
 
   }
 
-  @Patch(':id')
+  @Patch(':id') //EDITAR COTIZACION
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() cotizacion: UpdateCotizacionesDto,@Req() req) {
     const { userId }=req.user;
     return this.cotizacionesService.update(id, cotizacion,userId);
   }
 
-  @Delete(':id')
+  @Delete(':id')  //ELIMINAR COTIZACION
   remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;
     return this.cotizacionesService.remove(id,userId);

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { IsBoolean, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class CreateComisionesDto {
     @IsNotEmpty()
@@ -14,17 +14,20 @@ export class CreateComisionesDto {
     comisionContenedorSecoC!:number;
 
     @IsNotEmpty()
-    porcentajeContenedorSecoC!:boolean;
+    @IsBoolean()
+    isPorcentajeContenedorSecoC!:boolean;
     
     @IsNotEmpty()
     comisionContenedorRefrigeradoC!:number;
 
     @IsNotEmpty()
-    porcentajeContenedorRefrigeradoC!:boolean;
+    @IsBoolean()
+    isPorcentajeContenedorRefrigeradoC!:boolean;
 
     @IsNotEmpty()
     comisionContenedorIsotanqueC!:number;
 
     @IsNotEmpty()
-    porcentajeContenedorIsotanqueC!:boolean;
+    @IsBoolean()
+    isPorcentajeContenedorIsotanqueC!:boolean;
 }

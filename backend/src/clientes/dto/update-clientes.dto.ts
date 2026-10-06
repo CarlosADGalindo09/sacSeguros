@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
 export class UpdateClientesDto {
     @IsNotEmpty() 
@@ -80,22 +80,13 @@ export class UpdateClientesDto {
     diasVencimientoC!:number;
 
     @IsNotEmpty()
-    cuotaBasicaNormalC!:number;
-
-    @IsNotEmpty()
-    cuotaTodoRiesgoNormalC!:number;
+    cuotaAsignadaC!:number;
 
     @IsNotEmpty()
     cuotaContenedorUnoC!:number;
 
     @IsNotEmpty()
     cuotaContenedorDosC!:number;
-
-    @IsNotEmpty()
-    calculoCuotaBasica!:boolean ;
-    
-    @IsNotEmpty()
-    calcularContenedorSecoC!:number;
         
     @IsOptional()
     costoContenedorSecoSafeC!:number
@@ -107,5 +98,5 @@ export class UpdateClientesDto {
     costoContenedorIsotanqueSafeC!:number
 
     @IsOptional()
-    costoMinimoSafeLinkC!:number
+    costoMinimoSafelinkC!:number
 }

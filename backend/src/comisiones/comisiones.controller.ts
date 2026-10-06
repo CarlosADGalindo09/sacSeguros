@@ -20,11 +20,6 @@ export class ComisionesController {
     return this.comisionesService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.comisionesService.findOne(id);
-  }
-
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() comision: UpdateComisionesDto,@Req() req) {
     const { userId }=req.user;

@@ -13,14 +13,4 @@ export class RegimenFiscalService {
   findAll() {
     return this.regimenFiscalRepository.find();
   }
-
-  async findOne(id: number) {
-    const regimenFiscalFound= await this.regimenFiscalRepository.findOneBy({idRegimenFiscal:id});
-        
-    if(!regimenFiscalFound){
-      throw new HttpException('El regimen fiscal no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    return regimenFiscalFound;
-  }
 }

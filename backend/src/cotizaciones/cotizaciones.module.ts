@@ -7,10 +7,11 @@ import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { SendMailService } from './utils/send-cotizacion-mail.service';
 import { PdfCotizacionService } from './utils/generar-cotizacion.service';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Module({
   imports:[TypeOrmModule.forFeature([Cotizaciones,Bitacora])],
   controllers: [CotizacionesController],
-  providers: [CotizacionesService,JwtStrategy,SendMailService,PdfCotizacionService],
+  providers: [CotizacionesService,JwtStrategy,SendMailService,PdfCotizacionService,BitacoraService],
 })
 export class CotizacionesModule {}

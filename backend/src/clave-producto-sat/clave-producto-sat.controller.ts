@@ -14,9 +14,4 @@ export class ClaveProductoSatController {
     return this.claveProductoSatService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.claveProductoSatService.findOne(id);
-  }
-
 }

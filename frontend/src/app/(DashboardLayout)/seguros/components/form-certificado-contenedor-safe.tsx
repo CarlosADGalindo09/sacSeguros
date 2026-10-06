@@ -5,7 +5,6 @@ import {
   Button,
   TextInput,
   Select,
-  Alert,
   Tabs,
   TabsRef,
 } from "flowbite-react";
@@ -15,16 +14,16 @@ import {
   ComboboxInput,
   ComboboxOption,
   ComboboxOptions,
-  RadioGroup
 } from "@headlessui/react";
 import clsx from "clsx";
 import { useSeguroStore } from "../context"; 
 import { Icon } from '@iconify/react/dist/iconify.js';
 import { tipoDataSeguro } from "../type/type-seguro";
-import { HiInformationCircle } from "react-icons/hi";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import VistaPreviaContenedor from "./vista-previa-contenedor";
 import { tipoDataCotizacion } from "../../cotizaciones/type/type-cotizacion";
+import { useHomeStore } from "../../home/context";
+import GlobalAlert from "@/hooks/globalAlert";
 
 interface CertificadoContenedorFormProp{
     seguroDetalles?:Omit<tipoDataSeguro,'acciones'> | null;
@@ -41,7 +40,9 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguroDetalles}) => {
-    const {addCertificadoSeguro,getMonedas,monedas,tipoCambio,getTipoCambio,loading,getCotizacionesContenedor,cotizacionesContenedor,contenedoresSafe,getContenedores,clienteDetalle,empresa,getEmpresa}=useSeguroStore();
+    const {addCertificadoSeguro,getCotizacionesContenedor,cotizacionesContenedor,contenedoresSafe,getContenedores,clienteDetalle}=useSeguroStore();
+
+    const { loading, empresa, monedas,  } = useHomeStore();
 
     //VARIABLES QUE SOLO SE INICIAN
     const [costoContenedorSacForm,setCostoContenedorSacForm]=useState(0);
@@ -49,7 +50,6 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
     //VARIABLES A MANDAR AL ENDPOINT
     const idSeguroCS=Number(seguroDetalles?.idSeguro)
     const [idMonedaCS,setIdMonedaCS]=useState(1);
-    const [tipoCambioCS,setTipoCambioCS]=useState(0);
     const [primaNetaContenedorSacCS,setPrimaNetaContenedorSacCS]=useState(0);
     const [ivaPagarSacCS,setIvaPagarSacCS]=useState(0);
     const [primaTotalSacCS,setPrimaTotalSacCS]=useState(0);
@@ -90,6 +90,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
     }; 
 
     const handleSubmitCalculo = () => {
+
         let importeContenedorSac=0
 
         //VERIFICAMOS SI EL COSTO DEL CONTENEDOR DE SAC CAMBIO
@@ -101,11 +102,8 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                 setPrimaNetaContenedorSacCS(importeContenedorSac)
             }else{
                 //OBTENEMOS EL TIPO DE CAMBIO
-                const tipoCambioFound:any=tipoCambio.find((tp)=>(tp.idMonedaTC===idMonedaCS));
+                importeContenedorSac=(Number(costoContenedorSacForm)*Number(seguroDetalles?.tipoCambioMxnSeg))
 
-                importeContenedorSac=(Number(costoContenedorSacForm)*Number(tipoCambioFound.importeTC))
-
-                setTipoCambioCS(Number(tipoCambioFound.importeTC))
                 setPrimaNetaContenedorSacCS(importeContenedorSac)
             }
 
@@ -145,11 +143,8 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
 
     useEffect(()=>{
         //CARGAMOS LA LISTA DE REGISTROS
-        getContenedores(1)
-        getMonedas(1)
-        getTipoCambio()
-        getCotizacionesContenedor()
-        getEmpresa()
+        getContenedores(1);
+        getCotizacionesContenedor();
 
     },[]);
 
@@ -168,7 +163,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             case 1:
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorSecoSafeC) === 0
-                        ? Number(empresa.costoContenedorSecoSafeSacE)
+                        ? Number(empresa?.costoContenedorSecoSafeSacE)
                         : Number(clienteDetalle.costoContenedorSecoSafeC)
                 );
                 break;
@@ -176,7 +171,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             case 2:
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorRefrigeradoSafeC) === 0
-                        ? Number(empresa.costoContenedorRefrigeradoSafeSacE)
+                        ? Number(empresa?.costoContenedorRefrigeradoSafeSacE)
                         : Number(clienteDetalle.costoContenedorRefrigeradoSafeC)
                 );
                 break;
@@ -184,7 +179,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             case 3:
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorIsotanqueSafeC) === 0
-                        ? Number(empresa.costoContenedorIsotanqueSafeSacE)
+                        ? Number(empresa?.costoContenedorIsotanqueSafeSacE)
                         : Number(clienteDetalle.costoContenedorIsotanqueSafeC)
                 );
                 break;
@@ -217,6 +212,8 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             </span>
         </div>
     );
+
+    //if (!user) return null;
 
     return (
         <>
@@ -404,14 +401,14 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                         <Fila
                                             label="Costo contenedor"
                                             value={formatearComoPesos(
-                                                Number(seguroDetalles?.costoPrimaNetaAgenteProvSeg)
+                                                Number(seguroDetalles?.subtotalProveedorSeg)
                                             )}
                                         />
 
                                         <Fila
                                             label={`IVA (${seguroDetalles?.ivaAsignadoSeg}%)`}
                                             value={formatearComoPesos(
-                                                Number(seguroDetalles?.ivaPrimaTotalProvSeg)
+                                                Number(seguroDetalles?.ivaTotalProveedorSeg)
                                             )}
                                         />
 
@@ -419,7 +416,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                             <FilaTotal
                                                 label="Prima total a pagar"
                                                 value={formatearComoPesos(
-                                                    Number(seguroDetalles?.costoPrimaTotalProvSeg)
+                                                    Number(seguroDetalles?.totalProveedorSeg)
                                                 )}
                                             />
                                         </div>
@@ -484,6 +481,9 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             </Tabs>
             
         </div>
+                                                  
+        {/* ALERTAS DE ACCION */}
+        <GlobalAlert />
 
         </>
     );

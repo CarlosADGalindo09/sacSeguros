@@ -3,50 +3,53 @@ import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 @Entity()
 export class Beneficiarios {
     @PrimaryGeneratedColumn()
-    idBeneficiario: number;
+    idBeneficiario!: number;
 
     @Column({type:'int'})
-    idClienteBaseB:number;
+    idClienteBaseB!:number;
 
     @Column({type:'varchar',length:65})
-    nomBeneficiario:string;
+    nomBeneficiario!:string;
 
     @Column({type:'varchar',length:15})
-    rfcB:string;
+    rfcB!:string;
 
     @Column({type:'varchar',length:55})
-    correoB:string
+    correoB!:string
 
     @Column({type:'varchar',length:10})
-    codigoPostalB:string;
+    codigoPostalB!:string;
 
     @Column({type:'int'})
-    idPaisB:number;
+    idPaisB!:number;
 
     @Column({type:'int'})
-    idEstadoB:number;
+    idEstadoB!:number;
 
     @Column({type:'varchar',length:255})
-    municipioB:string;
+    municipioB!:string;
 
     @Column({type:'varchar',length:65})
-    coloniaB:string;
+    coloniaB!:string;
 
     @Column({type:'varchar',length:65})
-    calleB:string;
+    calleB!:string;
 
     @Column({type:'varchar',length:55})
-    numExteriorB:string;
+    numExteriorB!:string;
 
     @Column({type:'varchar',length:55})
-    numInteriorB:string;
+    numInteriorB!:string;
 
     @Column({type: 'int', default: 1})
-    idEstatusB:number;
+    idEstatusB!:number;
 
     @Column({type:'int'})
-    idUsuarioB:number;
+    idUsuarioB!:number;
 
     @Column({type:'int'})
-    idBeneficiarioSafeLink:number;
+    idBeneficiarioSafeLink!:number;
+
+    @Column({type:'boolean', default: true})
+    isDeducibleSafelink!:boolean;
 }

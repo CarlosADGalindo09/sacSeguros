@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res, Query } from '@nestjs/common';
 import { FacturasService } from './facturas.service';
 import { CreateFacturasDto } from './dto/create-facturas.dto';
 import { UpdateFacturasDto } from './dto/update-facturas.dto';
@@ -7,32 +7,61 @@ import { InicioFacturasSegurosDto } from './dto/inicio-factura-seguros.dto';
 import { Response } from 'express';
 import axios from 'axios';
 import { CreateComplementoPagoDto } from './dto/create-complemento-pago.dto';
+import { CancelFacturaDto } from './dto/cancel-factura.dto';
+import { FacturaAbonoDto } from './dto/factura-abono.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('facturas')
 export class FacturasController {
   constructor(private readonly facturasService: FacturasService) {}
 
-  @Post()
+  @Post() //CREAMOS UNA FACTURA QUE FUE SOLICITUD EN MODULO FACTURA
   create(@Body() formFactura: CreateFacturasDto,@Req() req) {
     const { userId }=req.user;
     return this.facturasService.create(formFactura,userId);
   }
 
-  @Post('seguros')
+  @Post('seguros')  //CREAMOS UNA FACTURA DESDE EL MODULO DE SEGUROS
   createFacturaSeguros(@Body() dateIniciarFactura: InicioFacturasSegurosDto,@Req() req) {
     const { userId }=req.user;
     return this.facturasService.createFacturaSeguros(dateIniciarFactura,userId);
   }
 
-  @Get('complemento-pago')
-  crearComplementoPago(@Query('ids') ids: string | string[],@Req() req) {
+  @Post('cancelar') //CANCELAMOS UNA FACTURA
+  cancelarFactura(@Body() cancelarFactura: CancelFacturaDto,@Req() req) {
+    const { userId }=req.user;
+    return this.facturasService.cancelarFactura(cancelarFactura,userId);
+  }
+
+  @Post('complemento-pago')  //CREAMOS EL COMPLEMENTO DE PAGO FALTA MANDAR LOS ABONOS
+  crearComplementoPago(@Body() facturaAbonos: FacturaAbonoDto[],@Req() req) {
+    const { userId }=req.user;
+
+    return this.facturasService.createComplementoPago(facturaAbonos,userId);
+  }
+
+  @Get('solicitar-factura') //CREAMOS LA SOLICITUD PARA FACTURAR
+  solicitarFactura(@Query('ids') ids: string | string[]) {
     const idsArray = Array.isArray(ids) ? ids : [ids];
     const idsNumber = idsArray.map(Number);
 
-    const { userId }=req.user;
+    return this.facturasService.solicitarFactura(idsNumber);
+  }
 
-    return this.facturasService.createComplementoPago(idsNumber,userId);
+  @Get('procesar-facturas-pue') //PONEMOS COMO PAGADAS LAS FACTURAS PUE
+  procesarFacturasPue(@Query('ids') ids: string | string[]) {
+    const idsArray = Array.isArray(ids) ? ids : [ids];
+    const idsNumber = idsArray.map(Number);
+
+    return this.facturasService.procesarFacturasPue(idsNumber);
+  }
+
+  @Get('facturas-complementos-pago')  //OBTENEMOS LAS FACTURAS QUE SE LES DARA PAGO EN ESE COMPLEMENTO
+  facturasParaComplementosPago(@Query('ids') ids: string | string[]) {
+    const idsArray = Array.isArray(ids) ? ids : [ids];
+    const idsNumber = idsArray.map(Number);
+
+    return this.facturasService.facturasParaComplementosPago(idsNumber);
   }
 
   @Get()
@@ -40,7 +69,12 @@ export class FacturasController {
     return this.facturasService.findAll();
   }
 
-  @Get('download-pdf/:id')
+  @Get(':id') //OBTENEMOS LAS FACTURAS PARA ESE USUARIO
+  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idUsuario: number,) {
+    return this.facturasService.findAllId(idUsuario);
+  }
+
+  @Get('download-pdf/:id')  //DESCARGAMOS FACTURA EN PDF
   async downloadPdf(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number,@Res() res: Response) {
 
     const facturaFound = await this.facturasService.findOneId(idFactura);
@@ -81,7 +115,7 @@ export class FacturasController {
 
   }
 
-  @Get('download-xml/:id')
+  @Get('download-xml/:id')  //DESCARGAMOS FACTURA EN XML
   async downloadXml(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number,@Res() res: Response) {
 
     const xmlText = await this.facturasService.findOneId(idFactura);
@@ -98,41 +132,24 @@ export class FacturasController {
 
   }
 
-  @Get('fijar/:id')
+  @Get('fijar/:id') //FIJAMOS LA FACTURA
   fijarFactura(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
     return this.facturasService.fijarFactura(idFactura);
   }
 
-  @Get('solicitar-factura')
-  solicitarFactura(@Query('ids') ids: string | string[]) {
-    const idsArray = Array.isArray(ids) ? ids : [ids];
-    const idsNumber = idsArray.map(Number);
-
-    return this.facturasService.solicitarFactura(idsNumber);
-  }
-
-  @Get('procesar-facturas-pue')
-  procesarFacturasPue(@Query('ids') ids: string | string[]) {
-    const idsArray = Array.isArray(ids) ? ids : [ids];
-    const idsNumber = idsArray.map(Number);
-
-    return this.facturasService.procesarFacturasPue(idsNumber);
-  }
-
-  @Get('listar-facturas-solicitudes/:id')
+  @Get('listar-facturas-solicitudes/:id') //LISTAMOS LAS FACTURAS
   facturasSolicitudes(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
     return this.facturasService.facturasSolicitudes(idFactura);
   }
 
-  @Delete('eliminar/:id')
+  @Get('data-cliente/:id')  //OBTENEMOS LOS DATOS DEL CLIENTE PARA MOSTRAR EN PANTALLA DE FACTURAR
+  getDataCliente(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
+    return this.facturasService.getDataCliente(idFactura);
+  }
+
+  @Delete('eliminar/:id') //ELIMINAMOS UNA SOLICITUD DE FACTURA
   eliminarSolicitud(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;
     return this.facturasService.eliminarSolicitud(id,userId);
-  }
-
-  @Delete('cancelar/:id')
-  cancelarFactura(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.facturasService.cancelarFactura(id,userId);
   }
 }

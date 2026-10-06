@@ -2,550 +2,304 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { CreateSegurosDto } from './dto/create-seguros.dto';
 import { UpdateSegurosDto } from './dto/update-seguros.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import axios from 'axios';
+import { Not, Repository } from 'typeorm';
 import { Seguros } from './entities/seguros.entity';
-import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
-import { RegisterBitacoraSeguroDto } from './dto/register-bitacora-seguro.dto';
 import { Asegurados } from 'src/asegurados/entities/asegurados.entity';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
-import { Mercancias } from 'src/mercancias/entities/mercancias.entity';
 import { Clientes } from 'src/clientes/entities/clientes.entity';
-import { CuotasProveedor } from 'src/cuotas-proveedor/entities/cuotas-proveedor.entity';
 import { Contenedores } from 'src/contenedores/entities/contenedores.entity';
-import { Paises } from 'src/paises/entities/paises.entity';
-import { TipoCambio } from 'src/tipo-cambio/entities/tipo-cambio.entity';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
-import { CantidadContenedor } from 'src/cantidad-contenedor/entities/cantidad-contenedor.entity';
-import { CertificadoSeguro } from 'src/certificado-seguro/entities/certificado-seguro.entity';
 import { Cotizaciones } from 'src/cotizaciones/entities/cotizaciones.entity';
-import { format } from 'date-fns';
 import { SearchRangoComisiones } from './dto/search-rango-comisiones.dto';
 import { ComisionistaCliente } from 'src/comisionista-cliente/entities/comisionista-cliente.entity';
 import { DistribuidorCliente } from 'src/distribuidor-cliente/entities/distribuidor-cliente.entity';
-
-const fechaActual = new Date();
-const anoActual = fechaActual.getFullYear();
-let seguroSave:any;
-let cuotaSeguro:number=0;
-let gastoExpedicion:number=0;
-let seguroContratado:number=0;
-let cuotaClienteSeguro:number=0;
+import { Beneficiarios } from 'src/beneficiarios/entities/beneficiarios.entity';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
+import { GetTokenSafeLinkService } from 'src/utils/get-token-safelink.service';
+import { ThrowErrorService } from 'src/utils/throw-error.service';
+import { SendSolicitudMailService } from './utils/send-solicitud-mail.service';
+import { SaveCalculoDto } from './dto/save-calculo.dto';
 
 @Injectable()
 export class SegurosService {
 
-  constructor(@InjectRepository(Seguros) private segurosRepository:Repository<Seguros>,
-        @InjectRepository(Contenedores) private contenedorRepository:Repository<Contenedores>,
-        @InjectRepository(Asegurados) private aseguradoMerRepository:Repository<Asegurados>,
-        @InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
-        @InjectRepository(Mercancias) private mercanciaRepository:Repository<Mercancias>,
-        @InjectRepository(Clientes) private clienteRepository:Repository<Clientes>,
-        @InjectRepository(ComisionistaCliente) private comisionistaClienteRepository:Repository<ComisionistaCliente>,
-        @InjectRepository(DistribuidorCliente) private distribuidorClienteRepository:Repository<DistribuidorCliente>,
-        @InjectRepository(CuotasProveedor) private cuotaProveedorRepository:Repository<CuotasProveedor>,
-        @InjectRepository(Paises) private paisesRepository:Repository<Paises>,
-        @InjectRepository(TipoCambio) private tipoCambioRepository:Repository<TipoCambio>,
-        @InjectRepository(Empresa) private empresaRepository:Repository<Empresa>,
-        @InjectRepository(CantidadContenedor) private cantidadContenedorRepository:Repository<CantidadContenedor>,
-        @InjectRepository(CertificadoSeguro) private certificadoRepository:Repository<CertificadoSeguro>,
-        @InjectRepository(Cotizaciones) private cotizacionesRepository:Repository<Cotizaciones>,
-        @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
-        
-  async create(seguro: CreateSegurosDto,idUsuarioReq:number) {
+  constructor(
+    @InjectRepository(Seguros) private segurosRepository: Repository<Seguros>,
+    @InjectRepository(Contenedores) private contenedorRepository: Repository<Contenedores>,
+    @InjectRepository(Asegurados) private aseguradoMerRepository: Repository<Asegurados>,
+    @InjectRepository(Usuarios) private usuarioRepository: Repository<Usuarios>,
+    @InjectRepository(Clientes) private clienteRepository: Repository<Clientes>,
+    @InjectRepository(Beneficiarios) private beneficiarioRepository: Repository<Beneficiarios>,
+    @InjectRepository(ComisionistaCliente) private comisionistaClienteRepository: Repository<ComisionistaCliente>,
+    @InjectRepository(DistribuidorCliente) private distribuidorClienteRepository: Repository<DistribuidorCliente>,
+    @InjectRepository(Empresa) private empresaRepository: Repository<Empresa>,
+    @InjectRepository(Cotizaciones) private cotizacionesRepository: Repository<Cotizaciones>,
+    private readonly sendSolicitudMailService: SendSolicitudMailService,
+    readonly bitacoraService: BitacoraService,
+    private readonly getTokenSafeLinkService: GetTokenSafeLinkService,
+    private readonly throwErrorService: ThrowErrorService,
+  ) { }
+
+  async createCarga(seguro: CreateSegurosDto, idUsuarioReq: number) {
+    let seguroSave: any;
+    let tipoCambioMxnVar: number | null = null
+
+    //OBTENEMOS LA FECHA DE HOY EN FORMATO AAAA/MM/DD
+    const today = this.getFechaHoy()
+
+    //OBTENEMOS LA HORA EN FORMATO HH:MM:SS
+    const hora = this.getHora()
+
+    //OBTENEMOS EL TOTAL DE MILISEGUNDOS
+    const [hoursIni, minutesIni] = hora.split(':').map(Number);
+    const totalMilliseconds = (hoursIni * 3600000) + (minutesIni * 60000);
 
     //ASIGNAMOS EL USUARIO QUE CAPTURO LA SOLICITUD
-    seguro.idUsuarioSeg=idUsuarioReq;
+    seguro.idUsuarioSeg = idUsuarioReq;
 
     //OBTENEMOS LOS DATOS DEL USUARIO
-    const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
+    const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuarioReq });
 
-    //SI EL USUARIO ES EMPLEADO DE OTRA EMPRESA LE ASIGAMOS EL CLIENTE BASE DEL USAURIO
-    if(usuarioFound?.idPerfilU===3){
-      seguro.idClienteBaseSeg=usuarioFound?.idEmpresaU || 0;
+    if (!usuarioFound) {
+      throw new HttpException('Usuario no encontrado', HttpStatus.NOT_FOUND);
     }
 
-    //OBTENEMOS EL ASEGURADO
-    const aseguradoFound = await this.aseguradoMerRepository.findOneBy({defaultA:true});
+    //OBTENEMOS EL TOKEN DE SAFELINK
+    const tokenSafelink = await this.getTokenSafeLinkService.getTokenSafeLink(usuarioFound);
 
-    //ASIGNAMOS EL ASEGURADO
-    seguro.idAseguradoSeg=aseguradoFound?.idAsegurado || 0;
+    let getTipoCambioSafeLink:any
+    try {
+
+      getTipoCambioSafeLink = await axios.get(`${process.env.URL_API_SAFELINK}/getTipoCambio/date/${today}`, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+  
+    } catch (error) {
+
+      this.throwErrorService.throwErrorService(
+        'Obtenemos el tipo de cambio de safelink',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
+
+    }
+
+    tipoCambioMxnVar = Number(getTipoCambioSafeLink.data.data.tipo_cambio);
+
+    //OBTENEMOS EL ASEGURADO
+    const aseguradoFound = await this.aseguradoMerRepository.findOneBy({ isDefaultA: true });
+
+    if (!aseguradoFound) {
+      throw new HttpException('Asegurado no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    seguro.idProveedorSeg=aseguradoFound.idAsegurado;
 
     //VAMOS A VER QUE TIPO DE SEGURO SE LE VA A ASIGNAR DEPENDIENDO DE LOS DATOS CAPTURADOS
-
     //OBTENEMOS LOS DATOS DEL CLIENTE
-    const clienteFound=await this.clienteRepository.findOneBy({idCliente:seguro.idClienteSeg});
+    const clienteFound = await this.clienteRepository.findOneBy({ idCliente: seguro.idClienteSeg });
 
-    //VERIFICAMOS QUE CUOTA TIENE POR DEFAULT EL CLIENTE
-    if(clienteFound?.calculoCuotaBasica==true){
-      seguro.cuotaAsignadaClienteSeg=Number(clienteFound.cuotaBasicaNormalC);
-    }else{
-      seguro.cuotaAsignadaClienteSeg=Number(clienteFound?.cuotaTodoRiesgoNormalC);
+    if (!clienteFound) {
+      throw new HttpException('Cliente no encontrado', HttpStatus.NOT_FOUND);
     }
 
     //OBTENEMOS LOS DATOS DE LA EMPRESA
-    const empresaFound=await this.empresaRepository.findOneBy({idEmpresa:1}); 
+    const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
+
+    if (!empresaFound) {
+      throw new HttpException('Empresa no encontrada', HttpStatus.NOT_FOUND);
+    }
 
     //ASIGNAMOS EL IVA CON EL QUE SE VA A TRABAJAR
-    seguro.ivaAsignadoSeg=Number(empresaFound?.cuotaIvaE)
+    seguro.ivaAsignadoSeg = Number(empresaFound.cuotaIvaE)
 
-    //VERIFICAMOS EL TIPO DE PROVEEDOR QUE ELIGIO
-    //PROVEEEDOR UNO
-    if(seguro.idProveedorSeg==1){
+    //OBTENEMOS LOS DATOS DEL BENEFICIARIO
+    const beneficiarioFound = await this.beneficiarioRepository.findOneBy({ idBeneficiario: seguro.idBeneficiarioSeg });
 
-      //OBTENEMOS LAS CUOTAS DEL PROVEEDOR
-      const cuotaProveedorFound=await this.cuotaProveedorRepository.findOneBy({idCuotaProveedor:1});
+    if (!beneficiarioFound) {
+      throw new HttpException('Beneficiario no encontrado', HttpStatus.NOT_FOUND);
+    }
 
-      //SOLICITUD DE CARGA
-      if(seguro.idTipoSolicitudSeg==1){
+    let responseSafeLinkCarga: any, responseSafeLinkContenedorUno: any, responseSafeLinkContenedorDos: any, sumaAseguradaContenedorUno: number, sumaAseguradaContenedorDos: number
 
-        //OBTENEMOS LOS PAISES QUE SON EXCLUIDOS
-        const paisOrigenCoberturaFound=await this.paisesRepository.findOneBy({idPais:seguro.idPaisOrigenCoberturaSeg});
-        const paisDestinoCoberturaFound=await this.paisesRepository.findOneBy({idPais:seguro.idPaisDestinoCoberturaSeg});
-        //OBTENEMOS LOS DATOS DE LA MERCANCIA
-        const mercanciaFound=await this.mercanciaRepository.findOneBy({idMercancia:seguro.idMercanciaSeg});
+    //VERIFICAMOS QUE CUOTA TIENE POR DEFAULT EL CLIENTE
+    seguro.cuotaAsignadaClienteSeg = Number(clienteFound.cuotaAsignadaC);
 
-        //SI EL COSTO DE LA MERCANCIA ESTA EN OTRA MONEDA QUE NO SEA LA MEXICANA HAY QUE CAMBIARLO
-        if(seguro.idMonedaSeg!==1){
+    //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
+    let costoMercanciaMxnVar: number
+    if (Number(seguro.idMonedaSeg) != 1) {
+      costoMercanciaMxnVar = tipoCambioMxnVar * Number(seguro.costoMercanciaSeg)
+    } else {
+      costoMercanciaMxnVar = Number(seguro.costoMercanciaSeg)
+    }
 
-          //OBTENEMOS EL TIPO DE CAMBIO A LA MONEDA SELECCIONADA
-          const tipoCambioSacFound=await this.tipoCambioRepository.findOneBy({idMonedaTC:seguro.idMonedaSeg,idEstatusTC:1});
+    seguro.costoMercanciaSeg = costoMercanciaMxnVar
+    seguro.costoMercanciaMxnSeg = costoMercanciaMxnVar
 
-          //ASIGNAMOS EL TIPO DE CAMBIO AL DIA
-          seguro.tipoCambioMxnSeg=Number(tipoCambioSacFound?.importeTC);
+    //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
+    const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafeLinkCarga(seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, costoMercanciaMxnVar);
 
-          //ASIGNAMOS EL COSTO YA EN MXN
-          seguro.costoMercanciaMxnSeg=Number(seguro.costoMercanciaSeg)*seguro.tipoCambioMxnSeg;
-          const costoMercanciaVar=Number(seguro.costoMercanciaSeg)
-          seguro.costoMercanciaSeg=Number(costoMercanciaVar)
+    //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
+    if (totalMilliseconds >= 0 && totalMilliseconds <= 28800000 && usuarioFound.idPerfilU == 3) {
 
-        }else if(seguro.idMonedaSeg===1){
+      const addSeguroSafeLinkCarga = {
+        idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
+        idEstadoDestino: seguro.idEstadoDestinoCoberturaSeg,
+        idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+        idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+        idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+        idModalidad: seguro.idTransporteSeg,
+        idAtributoMarine: idAtributoMarineCarga,
+        idMoneda: 1,
+        idTipoBienes: seguro.isMalEstadoMercanciaSeg,//1
+        idUbicacionesBienes: seguro.idUbicacionBienesSeg,
+        sumaAsegurada: Number(costoMercanciaMxnVar),
+        deducible: false,
+        redondo: null,
+        ciudadOrigen: seguro.municipioOrigenCoberturaSeg,
+        ciudadDestino: seguro.municipioDestinoCoberturaSeg,
+        fechaInicioCobertura: seguro.fechaCoberturaSeg,
+        fechaFinCobertura: seguro.fechaLlegadaSeg,
+        haveRc: null,
+        idCommodity: seguro.idComoditySeg,
+        descripcionCarga: seguro.mercanciaSeg,
+        idPuertoAeropuertoOrigen: seguro.idPuertoCargaSeg,
+        idPuertoAeropuertoDestino: seguro.idPuertoDescargaSeg,
+        idBuque: seguro.idBuqueSeg,
+        numViaje: seguro.numViajeBuqueSeg,
+        idEstadoDestinoRedondo: null,
+        ciudadDestinoRedondo: null,
+        porcentajeIncrementable: seguro.incrementalSeg,
+        mysafelink: process.env.ID_MY_SAFELINK,
+        datosAdicionales: seguro.observacionSeg,
+        ruta: seguro.rutaViajeSeg,
+        referencias: seguro.numGuiaSeg,
+        ventaClienteFinal: null
+      }
 
-          //ASIGNAMOS EL COSTO YA EN MXN
-          seguro.costoMercanciaMxnSeg=Number(seguro.costoMercanciaSeg);
-          seguro.costoMercanciaSeg=Number(seguro.costoMercanciaMxnSeg)
+      try {
+
+        //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD DE CARGA
+        responseSafeLinkCarga = await axios.post(`${process.env.URL_API_SAFELINK}/genDraft`, addSeguroSafeLinkCarga, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_PRUEBAS_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+    
+      } catch (error) {
+
+        this.throwErrorService.throwErrorService(
+          'Obtenemos datos de safelink',
+          error,
+          HttpStatus.UNAUTHORIZED
+        );
+
+      }
+
+      //SI SE ASEGURA EL CONTENEDOR
+      if (seguro.isContenedorAseguradoSeg) {
+
+        sumaAseguradaContenedorUno = Number(seguro.sumaAseguradaContenedorUnoSeg) * Number(tipoCambioMxnVar)
+
+        //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CONTENEDOR UNO
+        const idAtributoMarineContenedorUno: number = await this.getAtributoMarineSafeLinkContenedor(Number(seguro.idTipoContenedorUnoSeg), sumaAseguradaContenedorUno, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+
+        const addSeguroSafeLinkContenedorUno = {
+          idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
+          idEstadoDestino: seguro.idEstadoDestinoCoberturaSeg,
+          idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+          idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+          idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+          idModalidad: seguro.idTransporteSeg,
+          idAtributoMarine: idAtributoMarineContenedorUno,
+          idMoneda: 1,
+          idUbicacionesBienes: seguro.idUbicacionBienesSeg,
+          sumaAsegurada: sumaAseguradaContenedorUno,
+          deducible: false,
+          redondo: Boolean(seguro.isRedondoSeg),
+          ciudadOrigen: seguro.municipioOrigenCoberturaSeg,
+          ciudadDestino: seguro.municipioDestinoCoberturaSeg,
+          fechaInicioCobertura: seguro.fechaCoberturaSeg,
+          fechaFinCobertura: seguro.fechaLlegadaSeg,
+          idTipoContenedor: Number(seguro.idTipoContenedorUnoSeg),
+          idTamanioContenedor: seguro.idTamanoContenedorUnoSeg,
+          numContenedor: seguro.numContenedorUnoSeg,
+          idPuertoAeropuertoOrigen: seguro.idPuertoCargaSeg,
+          idPuertoAeropuertoDestino: seguro.idPuertoDescargaSeg,
+          idBuque: seguro.idBuqueSeg,
+          numViaje: seguro.numViajeBuqueSeg,
+          idEstadoDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.idEstadoDestinoRedondoSeg : null,
+          ciudadDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.municipioDestinoRedondoSeg : null,
+          datosAdicionales: seguro.observacionSeg,
+          ruta: seguro.rutaViajeSeg,
+          referencias: seguro.numGuiaSeg,
+          ventaClienteFinal: null,
+        }
+
+        try {
+
+          //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD CONTENEDOR UNO
+          responseSafeLinkContenedorUno = await axios.post(`${process.env.URL_API_SAFELINK}/genDraft`, addSeguroSafeLinkContenedorUno, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_PRUEBAS_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      
+        } catch (error) {
+
+          this.throwErrorService.throwErrorService(
+            'Obtenemos datos de safelink',
+            error,
+            HttpStatus.UNAUTHORIZED
+          );
 
         }
 
-        //VERIFICAMOS SI ES BASICA O TODO RIESGO
-        //BASICA
-        if(seguro.seguroContratadoSeg===1){
+        //SI HAY DOS REMOLQUES
+        if (seguro.isRemolqueFullSeg) {
 
-          cuotaSeguro=Number(cuotaProveedorFound?.cuotaBasicaNormalProvCP);
-          gastoExpedicion=Number(cuotaProveedorFound?.cuotaExpedicionNormalProvCP);
-          seguroContratado=1;
+          sumaAseguradaContenedorDos = Number(seguro.sumaAseguradaContenedorDosSeg) * Number(tipoCambioMxnVar)
 
-          //CARGA SOBREDIMENSIONADA O VEHICULO EDAD MAYOR O TIPO DE MERCANCIA: MEDICAMENTOS O RECICLAJE
-          if(seguro.cargaSobredimensionadaSeg==1 || Number(seguro.modeloSeg)<anoActual-29 || mercanciaFound?.idTipoMercanciaM===12 || mercanciaFound?.idTipoMercanciaM===25){
+          //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CONTENEDOR DOS
+          const idAtributoMarineContenedorDos: number = await this.getAtributoMarineSafeLinkContenedor(Number(seguro.idTipoContenedorDosSeg), sumaAseguradaContenedorDos, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
 
-            cuotaSeguro=cuotaProveedorFound?.cuotaBasicaVariosProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionVariosProvCP || 0;
-            seguroContratado=2;
-            
+          const addSeguroSafeLinkContenedorDos = {
+            idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
+            idEstadoDestino: seguro.idEstadoDestinoCoberturaSeg,
+            idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+            idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+            idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+            idModalidad: seguro.idTransporteSeg,
+            idAtributoMarine: idAtributoMarineContenedorDos,
+            idMoneda: 1,
+            idUbicacionesBienes: seguro.idUbicacionBienesSeg,
+            sumaAsegurada: sumaAseguradaContenedorDos,
+            deducible: false,
+            redondo: Boolean(seguro.isRedondoSeg),
+            ciudadOrigen: seguro.municipioOrigenCoberturaSeg,
+            ciudadDestino: seguro.municipioDestinoCoberturaSeg,
+            fechaInicioCobertura: seguro.fechaCoberturaSeg,
+            fechaFinCobertura: seguro.fechaLlegadaSeg,
+            idTipoContenedor: Number(seguro.idTipoContenedorDosSeg),
+            idTamanioContenedor: seguro.idTamanoContenedorUnoSeg,
+            numContenedor: seguro.numContenedorDosSeg,
+            idPuertoAeropuertoOrigen: seguro.idPuertoCargaSeg,
+            idPuertoAeropuertoDestino: seguro.idPuertoDescargaSeg,
+            idBuque: seguro.idBuqueSeg,
+            numViaje: seguro.numViajeBuqueSeg,
+            idEstadoDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.idEstadoDestinoRedondoSeg : null,
+            ciudadDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.municipioDestinoRedondoSeg : null,
+            datosAdicionales: seguro.observacionSeg,
+            ruta: seguro.rutaViajeSeg,
+            referencias: seguro.numGuiaSeg,
+            ventaClienteFinal: null,
           }
 
-          //TIPO DE MERCANCIA: MOTOS
-          if(mercanciaFound?.idTipoMercanciaM===24){
+          try {
 
-            cuotaSeguro=cuotaProveedorFound?.cuotaBasicaMotoProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionMotoProvCP || 0;
-            seguroContratado=3;
-          }
-
-          //TIPO DE MERCANCIA: VIDRIO
-          if(mercanciaFound?.idTipoMercanciaM===23){
-
-            cuotaSeguro=cuotaProveedorFound?.cuotaBasicaVidrioProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionVidrioProvCP || 0;
-            seguroContratado=4;
-
-          }
-
-          //TIPO DE MERCANCIA: MINERALES
-          if(mercanciaFound?.idTipoMercanciaM===14){
-
-            cuotaSeguro=cuotaProveedorFound?.cuotaBasicaMineralesProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionMineralesProvCP || 0;
-            seguroContratado=5;
-
-          }
-
-        //TODO RIESGO
-        }else if(seguro.seguroContratadoSeg===2){
-
-          cuotaSeguro=cuotaProveedorFound?.cuotaTodoRiesgoNormalProvCP || 0;
-          gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionNormalProvCP || 0;
-          seguroContratado=6;
-
-          //CARGA SOBREDIMENSIONADA O VEHICULO EDAD MAYOR O TIPO DE MERCANCIA: MEDICAMENTOS O RECICLAJE
-          if(seguro.cargaSobredimensionadaSeg==1 || Number(seguro.modeloSeg)<anoActual-29 || mercanciaFound?.idTipoMercanciaM===12 || mercanciaFound?.idTipoMercanciaM===25){
-
-            cuotaSeguro=cuotaProveedorFound?.cuotaTodoRiesgoVariosProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionVariosProvCP || 0;
-            seguroContratado=7;
-            
-          }
-
-          //TIPO DE MERCANCIA: MOTOS
-          if(mercanciaFound?.idTipoMercanciaM===24){
-
-            cuotaSeguro=cuotaProveedorFound?.cuotaTodoRiesgoMotoProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionMotoProvCP || 0;
-            seguroContratado=8;
-
-          }
-
-          //TIPO DE MERCANCIA: VIDRIO
-          if(mercanciaFound?.idTipoMercanciaM===23){
-
-            cuotaSeguro=cuotaProveedorFound?.cuotaTodoRiesgoVidrioProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionVidrioProvCP || 0;
-            seguroContratado=9;
-
-          }
-
-          //TIPO DE MERCANCIA: MINERALES
-          if(mercanciaFound?.idTipoMercanciaM===14){
-
-            cuotaSeguro=cuotaProveedorFound?.cuotaTodoRiesgoMineralesProvCP || 0;
-            gastoExpedicion=cuotaProveedorFound?.cuotaExpedicionMineralesProvCP || 0;
-            seguroContratado=10;
-
-          }
-
-        }//TODO RIESGO
-
-        //OBTENEMOS LA PRIMA NETA DE LA MERCANCIA
-        //seguro.primaNetaMercanciaProvSeg=(seguro.costoMercanciaMxnSeg || 0)*(cuotaSeguro/100);
-
-        //ASIGNAMOS LOS VALORES
-        seguro.seguroContratadoSeg=seguroContratado;
-        seguro.cuotaAsignadaProvSeg=cuotaSeguro;
-        seguro.gastoExpedicionProvSeg=gastoExpedicion;
-
-        //VERIFICAMOS SI SE ASEGURO EL CONTENEDOR
-        //ASEGURADO
-        if(seguro.aseguraContenedorSeg===1){
-
-          seguro.cuotaAsignadaContenedorProvSeg=Number(cuotaProveedorFound?.cuotaContenedoresProvCP);
-          seguro.gastoExpedicionContenedorProvSeg=Number(cuotaProveedorFound?.cuotaExpedicionContenedoresProvCP);
-
-          //DEDUCIBLE Y COBERTURA DE CONTENEDOR
-          seguro.idDeducibleContenedorSeg=2;
-          seguro.idCoberturaContenedorSeg=2;
-
-          const costoAseguraContenedorRefrigerado = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:clienteFound?.calcularContenedorRefrigeradoC})
-
-          //CONTENEDOR
-          if(Number(seguro.idCargaViajaSeg)===1){
-
-            //UN SOLO CONTENEDOR
-            const tipoContenedorUno = await this.contenedorRepository.findOneBy({idContenedor:seguro.idTipoContenedorUnoSeg});
+            //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD CONTENEDOR DOS
+            responseSafeLinkContenedorDos = await axios.post(`${process.env.URL_API_SAFELINK}/genDraft`, addSeguroSafeLinkContenedorDos, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_PRUEBAS_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
         
-            //VERIFICAMOS SI EL CONTENEDOR UNO ES SECA O REFRIGERADA
-            //SECA
-            if(tipoContenedorUno?.idTipoContenedorC==1){
+          } catch (error) {
 
-              //VERIFICAMOS SI EN LA SOLICITUD EL CAPTURISTA MODIFICO LA FORMA DE CALCULAR LOS CONTENEDORES
-              //CONTENEDOR UNO
-              let costoAseguraContenedorUnoSeco
-              if(seguro.calcularContenedorUnoSeg!=-1 && seguro.calcularContenedorUnoSeg!=clienteFound?.calcularContenedorSecoC){
-                //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-                costoAseguraContenedorUnoSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:seguro?.calcularContenedorUnoSeg})
-              }else{
-                //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-                costoAseguraContenedorUnoSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:clienteFound?.calcularContenedorSecoC})
-
-                seguro.calcularContenedorUnoSeg=Number(clienteFound?.calcularContenedorSecoC)
-              }
-
-              //ASIGNAMOS EL VALOR MAXIMO DEL CONTENEDOR UNO
-              seguro.valorMaximoContenedorUnoProvSeg=Number(costoAseguraContenedorUnoSeco?.sumaAseguradaCC);
-
-              if(seguro.valorMaximoContenedorUnoProvSeg==100000){
-                //COSTO CONTENEDOR SECO UNO PARA CLIENTE
-                seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorSecoUnoSacE);
-              }else{
-                //COSTO CONTENEDOR SECO DOS PARA CLIENTE
-                seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorSecoDosSacE);
-              }
-              
-              
-            //REFRIGERADA
-            }else{
-              seguro.valorMaximoContenedorUnoProvSeg=Number(costoAseguraContenedorRefrigerado?.sumaAseguradaCC);
-              //COSTO CONTENEDOR REFRIGERADO PARA CLIENTE
-              seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorRefrigeradoSacE);
-                
-              seguro.calcularContenedorDosSeg=Number(clienteFound?.calcularContenedorRefrigeradoC)
-            }
-
-            seguro.costoContenedorUnoProvSeg=(Number(seguro.cuotaAsignadaContenedorProvSeg)/100)*Number(seguro.valorMaximoContenedorUnoProvSeg);
-
-            //SUMAMOS LOS COSTOS DE LOS CONTENEDORES
-            seguro.costoPrimaNetaContenedorProvSeg=Number(seguro.costoContenedorUnoProvSeg)
-
-            //DOS CONTENEDORES
-            if(seguro.remolqueFullSeg==1){
-
-              //CONTENEDOR DOS
-              const tipoContenedorDos = await this.contenedorRepository.findOneBy({idContenedor:seguro.idTipoContenedorDosSeg});
-          
-              //VERIFICAMOS SI EL CONTENEDOR DOS ES SECA O REFRIGERADA
-              //SECA
-              if(tipoContenedorDos?.idTipoContenedorC==1){
-
-                //VERIFICAMOS SI EN LA SOLICITUD EL CAPTURISTA MODIFICO LA FORMA DE CALCULAR LOS CONTENEDORES
-                //CONTENEDOR DOS
-                let costoAseguraContenedorDosSeco
-                if(seguro.calcularContenedorDosSeg!=-1 && seguro.calcularContenedorDosSeg!=clienteFound?.calcularContenedorSecoC){
-                  //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-                  costoAseguraContenedorDosSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:seguro?.calcularContenedorDosSeg})
-                }else{
-                  //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-                  costoAseguraContenedorDosSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:clienteFound?.calcularContenedorSecoC})
-
-                  seguro.calcularContenedorDosSeg=Number(clienteFound?.calcularContenedorSecoC)
-                }
-                
-                //ASIGNAMOS EL VALOR MAXIMO DEL CONTENEDOR DOS
-                seguro.valorMaximoContenedorDosProvSeg=Number(costoAseguraContenedorDosSeco?.sumaAseguradaCC);
-
-                if(seguro.valorMaximoContenedorDosProvSeg==100000){
-                  //COSTO CONTENEDOR SECO UNO PARA CLIENTE
-                  seguro.costoContenedorDosClienteSeg=Number(empresaFound?.cuotaContenedorSecoUnoSacE);
-                }else{
-                  //COSTO CONTENEDOR SECO DOS PARA CLIENTE
-                  seguro.costoContenedorDosClienteSeg=Number(empresaFound?.cuotaContenedorSecoDosSacE);
-                }
-                
-              //REFRIGERADA
-              }else{
-                seguro.valorMaximoContenedorDosProvSeg=Number(costoAseguraContenedorRefrigerado?.sumaAseguradaCC);
-                //COSTO CONTENEDOR REFRIGERAD PARA CLIENTE
-                seguro.costoContenedorDosClienteSeg=Number(empresaFound?.cuotaContenedorRefrigeradoSacE);
-                
-                seguro.calcularContenedorDosSeg=Number(clienteFound?.calcularContenedorRefrigeradoC)
-              }
-
-              seguro.costoContenedorDosProvSeg=(Number(seguro.cuotaAsignadaContenedorProvSeg)/100)*Number(seguro.valorMaximoContenedorDosProvSeg);
-
-              //SUMAMOS LOS COSTOS DE LOS CONTENEDORES
-              seguro.costoPrimaNetaContenedorProvSeg+=Number(seguro.costoContenedorDosProvSeg)
-
-            }
-
-          //CAJA SECA
-          }else if(Number(seguro.idCargaViajaSeg)===2){
-
-            //VERIFICAMOS SI EN LA SOLICITUD EL CAPTURISTA MODIFICO LA FORMA DE CALCULAR LOS CONTENEDORES
-            //CONTENEDOR DOS
-            let costoAseguraCajaSeco
-            if(seguro.calcularCajaSeg!=-1 && seguro.calcularCajaSeg!=clienteFound?.calcularContenedorSecoC){
-              //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-              costoAseguraCajaSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:seguro?.calcularCajaSeg})
-            }else{
-              //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-              costoAseguraCajaSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:clienteFound?.calcularContenedorSecoC})
-
-              seguro.calcularCajaSeg=Number(clienteFound?.calcularContenedorSecoC)
-            }
-            
-            seguro.valorMaximoContenedorUnoProvSeg=Number(costoAseguraCajaSeco?.sumaAseguradaCC);
-
-            if(seguro.valorMaximoContenedorUnoProvSeg==100000){
-              //COSTO CONTENEDOR SECO UNO PARA CLIENTE
-                seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorSecoUnoSacE);
-            }else{
-              //COSTO CONTENEDOR SECO DOS PARA CLIENTE
-              seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorSecoDosSacE);
-            }
-
-            seguro.costoContenedorUnoProvSeg=(Number(seguro.cuotaAsignadaContenedorProvSeg)/100)*Number(seguro.valorMaximoContenedorUnoProvSeg);
-
-            //SUMAMOS LOS COSTOS DE LOS CONTENEDORES
-            seguro.costoPrimaNetaContenedorProvSeg=Number(seguro.costoContenedorUnoProvSeg)
-
-          //CAJA REFRIGERADA
-          }else if(Number(seguro.idCargaViajaSeg)===3){
-
-            seguro.valorMaximoContenedorUnoProvSeg=Number(costoAseguraContenedorRefrigerado?.sumaAseguradaCC);
-            seguro.costoContenedorUnoProvSeg=(Number(seguro.cuotaAsignadaContenedorProvSeg)/100)*Number(seguro.valorMaximoContenedorUnoProvSeg);
-
-            //COSTO CONTENEDOR REFRIGERADO PARA CLIENTE
-            seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorRefrigeradoSacE);
-
-            //SUMAMOS LOS COSTOS DE LOS CONTENEDORES
-            seguro.costoPrimaNetaContenedorProvSeg=Number(seguro.costoContenedorUnoProvSeg)
-
-            seguro.calcularCajaSeg=Number(clienteFound?.calcularContenedorRefrigeradoC)
+            this.throwErrorService.throwErrorService(
+              'Obtenemos datos de safelink',
+              error,
+              HttpStatus.UNAUTHORIZED
+            );
 
           }
-
-        }
-
-        //SI EL PAIS SELECCIONADO ESTA EXCLUIDO
-        if(paisOrigenCoberturaFound?.excluidoProveedorUno==1 || paisDestinoCoberturaFound?.excluidoProveedorUno==1){
-
-          seguro.idEstatusSeg=4
-          seguro.idCoberturaMercanciaSeg=7
-          
-        //MERCANCIA EXCLUIDA
-        }else if(mercanciaFound?.excluidoM==true){
-
-          seguro.idEstatusSeg=4
-          seguro.idCoberturaMercanciaSeg=8
-
-        //SI EL COSTO DEL EMBARQUE ES MAYOR A LO QUE SE PUEDE ASEGURAR DEPENDIENDO LA MERCANCIA SE EXCLUYE
-        }else if(seguro.costoMercanciaMxnSeg>Number(mercanciaFound?.valorMaximoM)){
-
-          seguro.idEstatusSeg=4
-          seguro.idCoberturaMercanciaSeg=9
-
-        //NO CONTINUACION Y NO MAL ESTADO
-        }else if(seguro.seguroContratadoSeg==6 && seguro.estadoMercanciaSeg==2){
-          seguro.idCoberturaMercanciaSeg=3
-          seguro.idDeducibleMercanciaSeg=3
-        //NO CONTINUACION Y SI MAL ESTADO
-        }else if(seguro.seguroContratadoSeg==6 && seguro.estadoMercanciaSeg==1){
-          seguro.idCoberturaMercanciaSeg=1
-          seguro.idDeducibleMercanciaSeg=3
-        //SI CONTINUACION Y SI MAL ESTADO
-        }else if(seguro.seguroContratadoSeg==1 && seguro.estadoMercanciaSeg==1){
-          seguro.idCoberturaMercanciaSeg=1
-          seguro.idDeducibleMercanciaSeg=3
-        //SI CONTINUACION Y NO MAL ESTADO
-        }else if(seguro.seguroContratadoSeg==1 && seguro.estadoMercanciaSeg==2){
-          seguro.idCoberturaMercanciaSeg=2
-          seguro.idDeducibleMercanciaSeg=3
-        //BASICA ESPECIAL
-        }else if(seguro.seguroContratadoSeg==2){
-          seguro.idCoberturaMercanciaSeg=3
-          seguro.idDeducibleMercanciaSeg=3
-        //TODO RIESGO ESPECIAL
-        }else if(seguro.seguroContratadoSeg==7){
-          seguro.idCoberturaMercanciaSeg=3
-          seguro.idDeducibleMercanciaSeg=3
-        //BASICA MOTO Y VIDRIO
-        }else if(seguro.seguroContratadoSeg==3 || seguro.seguroContratadoSeg==4){
-          seguro.idCoberturaMercanciaSeg=4
-          seguro.idDeducibleMercanciaSeg=5
-        //TODO RIESGO MOTO Y VIDRIO
-        }else if(seguro.seguroContratadoSeg==8 || seguro.seguroContratadoSeg==9){
-          seguro.idCoberturaMercanciaSeg=5
-          seguro.idDeducibleMercanciaSeg=5
-        //BASICA MINERAL
-        }else if(seguro.seguroContratadoSeg==5){
-          seguro.idCoberturaMercanciaSeg=6
-          seguro.idDeducibleMercanciaSeg=6
-        //TODO RIESGO MINERAL
-        }else if(seguro.seguroContratadoSeg==10){
-          seguro.idCoberturaMercanciaSeg=6
-          seguro.idDeducibleMercanciaSeg=6
-        }else{
-          //DEDUCIBLE Y COBERTURA PARA LA MERCANCIA
-          seguro.idDeducibleMercanciaSeg=1
-        }
-
-      //SOLICITUD DE CONTENEDOR
-      }else if(seguro.idTipoSolicitudSeg===2){
-
-        seguro.cuotaAsignadaContenedorProvSeg=Number(cuotaProveedorFound?.cuotaContenedoresProvCP);
-        seguro.gastoExpedicionContenedorProvSeg=Number(cuotaProveedorFound?.cuotaExpedicionContenedoresProvCP);
-
-        //DEDUCIBLE Y COBERTURA DE CONTENEDOR
-        seguro.idDeducibleContenedorSeg=2;
-        seguro.idCoberturaContenedorSeg=2;
-
-        const costoAseguraContenedorRefrigerado = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:clienteFound?.calcularContenedorRefrigeradoC})
-
-        //UN SOLO CONTENEDOR
-        const tipoContenedorUno = await this.contenedorRepository.findOneBy({idContenedor:seguro.idTipoContenedorUnoSeg});
-    
-        //VERIFICAMOS SI EL CONTENEDOR UNO ES SECA O REFRIGERADA
-        //SECA
-        if(tipoContenedorUno?.idTipoContenedorC==1){
-
-          //VERIFICAMOS SI EN LA SOLICITUD EL CAPTURISTA MODIFICO LA FORMA DE CALCULAR LOS CONTENEDORES
-          //CONTENEDOR UNO
-          let costoAseguraContenedorUnoSeco
-          if(seguro.calcularContenedorUnoSeg!=-1 && seguro.calcularContenedorUnoSeg!=0 && seguro.calcularContenedorUnoSeg!=clienteFound?.calcularContenedorSecoC){
-            //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-            costoAseguraContenedorUnoSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:seguro?.calcularContenedorUnoSeg})
-          }else{
-            //OBTENEMOS LOS PRECIOS CON LOS QUE SE ASEGURAN LOS CONTENEDORES
-            costoAseguraContenedorUnoSeco = await this.cantidadContenedorRepository.findOneBy({idCantidadContenedor:clienteFound?.calcularContenedorSecoC})
-          }
-
-          //ASIGNAMOS EL VALOR MAXIMO DEL CONTENEDOR UNO
-          seguro.valorMaximoContenedorUnoProvSeg=Number(costoAseguraContenedorUnoSeco?.sumaAseguradaCC);
-
-          if(seguro.valorMaximoContenedorUnoProvSeg===100000){
-            //COSTO CONTENEDOR SECO UNO PARA CLIENTE
-            seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorSecoUnoSacE);
-            seguro.costoPrimaCobradaSinIvaSeg=Number(empresaFound?.cuotaContenedorSecoUnoSacE);
-          }else{
-            //COSTO CONTENEDOR SECO DOS PARA CLIENTE
-            seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorSecoDosSacE);
-            seguro.costoPrimaCobradaSinIvaSeg=Number(empresaFound?.cuotaContenedorSecoDosSacE);
-          }
-          
-        //REFRIGERADA
-        }else{
-          seguro.valorMaximoContenedorUnoProvSeg=Number(costoAseguraContenedorRefrigerado?.sumaAseguradaCC);
-          //COSTO CONTENEDOR REFRIGERADO PARA CLIENTE
-          seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.cuotaContenedorRefrigeradoSacE);
-          seguro.costoPrimaCobradaSinIvaSeg=Number(empresaFound?.cuotaContenedorRefrigeradoSacE);
-        }
-
-        seguro.costoContenedorUnoProvSeg=(Number(seguro.cuotaAsignadaContenedorProvSeg)/100)*Number(seguro.valorMaximoContenedorUnoProvSeg);
-
-        //SACAMOS LOS COSTOS DE LOS CONTENEDORES EN EL PROVEEDOR
-        seguro.costoPrimaNetaContenedorProvSeg=Number(seguro.costoContenedorUnoProvSeg)
-
-        const ivaPrimaProvVar=(Number(seguro.costoContenedorUnoProvSeg)+Number(cuotaProveedorFound?.cuotaExpedicionContenedoresProvCP))*(Number(empresaFound?.cuotaIvaE)/100)
-
-        seguro.ivaPrimaTotalProvSeg=ivaPrimaProvVar
-
-        seguro.costoPrimaTotalProvSeg=ivaPrimaProvVar+Number(seguro.costoContenedorUnoProvSeg)+Number(cuotaProveedorFound?.cuotaExpedicionContenedoresProvCP)
-
-        //SACAMOS LOS COSTOS DE LOS CONTENEDORES EN EL CLIENTE
-        const ivaPrimaClienteVar=Number(seguro.costoPrimaCobradaSinIvaSeg)*(Number(empresaFound?.cuotaIvaE)/100)
-
-        seguro.ivaPrimaCobradaClienteSeg=ivaPrimaClienteVar
-
-        seguro.costoPrimaCobradaClienteSeg=ivaPrimaClienteVar+Number(seguro.costoPrimaCobradaSinIvaSeg)
-
-      }//SOLICITUD DE CONTENEDOR
-
-    //PROVEEDOR DOS
-    }else if(seguro.idProveedorSeg==2){
-
-      //SOLICITUD DE CONTENEDOR
-      if(seguro.idTipoSolicitudSeg==18018){
-
-        //UN SOLO CONTENEDOR
-        const tipoContenedorUno = await this.contenedorRepository.findOneBy({idContenedor:seguro.idTipoContenedorUnoSeg});
-    
-        //VERIFICAMOS SI EL CONTENEDOR UNO ES SECA O REFRIGERADA
-        //SECA
-        if(tipoContenedorUno?.idTipoContenedorC==1){
-
-          //COSTO CONTENEDOR SECO UNO PARA CLIENTE
-          seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.costoContenedorSecoSafeSacE);
-          seguro.costoPrimaCobradaSinIvaSeg=Number(empresaFound?.costoContenedorSecoSafeSacE);
-          
-        //REFRIGERADA
-        }else if(tipoContenedorUno?.idTipoContenedorC==2){
-          //COSTO CONTENEDOR REFRIGERADO PARA CLIENTE
-          seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.costoContenedorRefrigeradoSafeSacE);
-          seguro.costoPrimaCobradaSinIvaSeg=Number(empresaFound?.costoContenedorRefrigeradoSafeSacE);
-
-        //ISOTANQUE
-        }else if(tipoContenedorUno?.idTipoContenedorC==3){
-
-          //COSTO CONTENEDOR ISOTANQUE PARA CLIENTE
-          seguro.costoContenedorUnoClienteSeg=Number(empresaFound?.costoContenedorIsotanqueSafeSacE);
-          seguro.costoPrimaCobradaSinIvaSeg=Number(empresaFound?.costoContenedorIsotanqueSafeSacE);
 
         }
 
@@ -553,121 +307,1005 @@ export class SegurosService {
 
     }
 
-    //GUARDAMOS LA SOLICITUD DE SEGURO
-    const newSeguro= this.segurosRepository.create(seguro);
-    seguroSave=await this.segurosRepository.save(newSeguro);
+    seguroSave = {
+      idProveedorSeg: seguro.idProveedorSeg,
+      idClienteBaseSeg: seguro.idClienteBaseSeg,
+      idBeneficiarioSeg: seguro.idBeneficiarioSeg,
+      nomBeneficiarioDosSeg: seguro.nomBeneficiarioDosSeg,
+      numGuiaSeg: seguro.numGuiaSeg,
+      idTipoContenedorUnoSeg: seguro.idTipoContenedorUnoSeg,
+      idTipoContenedorDosSeg: seguro.idTipoContenedorDosSeg,
+      isRemolqueFullSeg: Boolean(seguro.isRemolqueFullSeg),
+      fechaCoberturaSeg: seguro.fechaCoberturaSeg,
+      horaCoberturaSeg: seguro.horaCoberturaSeg,
+      fechaLlegadaSeg: seguro.fechaLlegadaSeg,
+      numContenedorUnoSeg: seguro.numContenedorUnoSeg,
+      idTamanoContenedorUnoSeg: seguro.idTamanoContenedorUnoSeg,
+      idSumaAseguradaContenedorUnoSeg: seguro.idSumaAseguradaContenedorUnoSeg,
+      sumaAseguradaContenedorUnoSeg: seguro.sumaAseguradaContenedorUnoSeg,
+      numContenedorDosSeg: seguro.numContenedorDosSeg,
+      idTamanoContenedorDosSeg: seguro.idTamanoContenedorDosSeg,
+      idSumaAseguradaContenedorDosSeg: seguro.idSumaAseguradaContenedorDosSeg,
+      sumaAseguradaContenedorDosSeg: seguro.sumaAseguradaContenedorDosSeg,
+      nomLineaTransporteSeg: seguro.nomLineaTransporteSeg,
+      idLineaTransporteSeg: seguro.idLineaTransporteSeg,
+      idVehiculoSeg: seguro.idVehiculoSeg,
+      placasSeg: seguro.placasSeg,
+      marcaSeg: seguro.marcaSeg,
+      serieSeg: seguro.serieSeg,
+      colorSeg: seguro.colorSeg,
+      modeloSeg: seguro.modeloSeg,
+      motorSeg: seguro.motorSeg,
+      nomChoferSeg: seguro.nomChoferSeg,
+      idTransporteSeg: seguro.idTransporteSeg,
+      idBuqueSeg: seguro.idBuqueSeg,
+      numViajeBuqueSeg: seguro.numViajeBuqueSeg,
+      idEmbarqueSeg: seguro.idEmbarqueSeg,
+      isGpsSeg: Boolean(seguro.isGpsSeg),
+      isMalEstadoMercanciaSeg: Boolean(seguro.isMalEstadoMercanciaSeg),
+      isContinuidadTransitoSeg: Boolean(seguro.isContinuidadTransitoSeg),
+      idTrasladoSeg: seguro.idTrasladoSeg,
+      idPaisOrigenSeg: seguro.idPaisOrigenSeg,
+      idPaisOrigenCoberturaSeg: seguro.idPaisOrigenCoberturaSeg,
+      idPaisDestinoCoberturaSeg: seguro.idPaisDestinoCoberturaSeg,
+      idEstadoOrigenCoberturaSeg: seguro.idEstadoOrigenCoberturaSeg,
+      idEstadoDestinoCoberturaSeg: seguro.idEstadoDestinoCoberturaSeg,
+      municipioOrigenCoberturaSeg: seguro.municipioOrigenCoberturaSeg,
+      municipioDestinoCoberturaSeg: seguro.municipioDestinoCoberturaSeg,
+      isRedondoSeg: Boolean(seguro.isRedondoSeg),
+      idPaisDestinoRedondoSeg: Boolean(seguro.isRedondoSeg) ? seguro.idPaisDestinoRedondoSeg : null,
+      idEstadoDestinoRedondoSeg: Boolean(seguro.isRedondoSeg) ? seguro.idEstadoDestinoRedondoSeg : null,
+      municipioDestinoRedondoSeg: Boolean(seguro.isRedondoSeg) ? seguro.municipioDestinoRedondoSeg : null,
+      idUbicacionBienesSeg: seguro.idUbicacionBienesSeg,
+      idPuertoCargaSeg: seguro.idPuertoCargaSeg,
+      idPuertoDescargaSeg: seguro.idPuertoDescargaSeg,
+      rutaViajeSeg: seguro.rutaViajeSeg,
+      mercanciaSeg: seguro.mercanciaSeg,
+      idComoditySeg: seguro.idComoditySeg,
+      isCargaSobredimensionadaSeg: Boolean(seguro.isCargaSobredimensionadaSeg),
+      isContenedorAseguradoSeg: Boolean(seguro.isContenedorAseguradoSeg),
+      idEmpaqueSeg: seguro.idEmpaqueSeg,
+      idMonedaSeg: 1,
+      costoMercanciaSeg: seguro.costoMercanciaSeg,
+      costoMercanciaMxnSeg: seguro.costoMercanciaMxnSeg,
+      incrementalSeg: seguro.incrementalSeg,
+      observacionSeg: seguro.observacionSeg,
+      idClienteSeg: seguro.idClienteSeg,
+      idDomicilioClienteSeg: seguro.idDomicilioClienteSeg,
+      idTipoSolicitudSeg: idOficinaProducto,
+      idUsuarioSeg: seguro.idUsuarioSeg,
+      idEstatusSeg: responseSafeLinkCarga?.data.data.id ? 1 : 0,
+      ivaAsignadoSeg: seguro.ivaAsignadoSeg,
+      cuotaAsignadaClienteSeg: seguro.cuotaAsignadaClienteSeg,
+      idCarreteraSeg:seguro.idCarreteraSeg,
 
-    if(!seguroSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      //SAFELINK
+      tipoCambioMxnSeg: tipoCambioMxnVar,
+      idSeguroSafelinkSeg: responseSafeLinkCarga?.data.data.id || null,
+      numOperacionSafelinkSeg: responseSafeLinkCarga?.data.data.no_operacion || null,
+      numSeguridadSafelinkSeg: responseSafeLinkCarga?.data.data.no_seguridad || null,
+
+      subtotalProveedorSeg: responseSafeLinkCarga?.data.data.totalOperacion.subTotal || null,
+      ivaTotalProveedorSeg: responseSafeLinkCarga?.data.data.totalOperacion.montoIva || null,
+      totalProveedorSeg: responseSafeLinkCarga?.data.data.totalOperacion.importe || null,
     }
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'SEGUROS',idAccionB:1,idRegistroB:seguroSave.idSeguro}
-    
-    await this.registerBitacora(bitacora);
-    
-    const getSeguros= await this.findOne(Number(seguroSave.idSeguro))
+    //SI SE ASEGURA EL CONTENEDOR
+    if (seguro.isContenedorAseguradoSeg) {
 
-    return getSeguros;
+      const addSeguroContenedorUno = {
+        idProveedorSeg: seguro.idProveedorSeg,
+        idClienteBaseSeg: seguro.idClienteBaseSeg,
+        idBeneficiarioSeg: seguro.idBeneficiarioSeg,
+        nomBeneficiarioDosSeg: seguro.nomBeneficiarioDosSeg,
+        numGuiaSeg: seguro.numGuiaSeg,
+        idTipoContenedorUnoSeg: seguro.idTipoContenedorUnoSeg,
+        numContenedorUnoSeg: seguro.numContenedorUnoSeg,
+        idTamanoContenedorUnoSeg: seguro.idTamanoContenedorUnoSeg,
+        idSumaAseguradaContenedorUnoSeg: seguro.idSumaAseguradaContenedorUnoSeg,
+        sumaAseguradaContenedorUnoSeg: seguro.sumaAseguradaContenedorUnoSeg,
+        idMonedaSeg: 2,
+        isGpsSeg: false,
+        isMalEstadoMercanciaSeg: false,
+        isContinuidadTransitoSeg: false,
+        fechaCoberturaSeg: seguro.fechaCoberturaSeg,
+        horaCoberturaSeg: seguro.horaCoberturaSeg,
+        fechaLlegadaSeg: seguro.fechaLlegadaSeg,
+        idCarreteraSeg: seguro.idCarreteraSeg,
+        idPaisOrigenCoberturaSeg: seguro.idPaisOrigenCoberturaSeg,
+        idPaisDestinoCoberturaSeg: seguro.idPaisDestinoCoberturaSeg,
+        idEstadoOrigenCoberturaSeg: seguro.idEstadoOrigenCoberturaSeg,
+        idEstadoDestinoCoberturaSeg: seguro.idEstadoDestinoCoberturaSeg,
+        municipioOrigenCoberturaSeg: seguro.municipioOrigenCoberturaSeg,
+        municipioDestinoCoberturaSeg: seguro.municipioDestinoCoberturaSeg,
+        isRedondoSeg: Boolean(seguro.isRedondoSeg),
+        idPaisDestinoRedondoSeg: seguro.idPaisDestinoRedondoSeg,
+        idEstadoDestinoRedondoSeg: seguro.idEstadoDestinoRedondoSeg,
+        municipioDestinoRedondoSeg: seguro.municipioDestinoRedondoSeg,
+        rutaViajeSeg:seguro.rutaViajeSeg,
+        isCargaSobredimensionadaSeg: false,
+        isContenedorAseguradoSeg: true,
+        isRemolqueFullSeg: false,
+        idTransporteSeg: seguro.idTransporteSeg,
+        idBuqueSeg: seguro.idBuqueSeg,
+        numViajeBuqueSeg: seguro.numViajeBuqueSeg,
+        idUbicacionBienesSeg: seguro.idUbicacionBienesSeg,
+        idPuertoCargaSeg: seguro.idPuertoCargaSeg,
+        idPuertoDescargaSeg: seguro.idPuertoDescargaSeg,
+        observacionSeg: seguro.observacionSeg,
+        idClienteSeg: seguro.idClienteSeg,
+        idDomicilioClienteSeg: seguro.idDomicilioClienteSeg,
+        idTipoSolicitudSeg: 18018,
+        idUsuarioSeg: seguro.idUsuarioSeg,
+        idEstatusSeg: responseSafeLinkContenedorUno?.data.data.id ? 1 : 0,
+
+        //SAFELINK
+        tipoCambioMxnSeg: tipoCambioMxnVar,
+        idSeguroSafelinkSeg: responseSafeLinkContenedorUno?.data.data.id || null,
+        numOperacionSafelinkSeg: responseSafeLinkContenedorUno?.data.data.no_operacion || null,
+        numSeguridadSafelinkSeg: responseSafeLinkContenedorUno?.data.data.no_seguridad || null,
+
+        subtotalProveedorSeg: responseSafeLinkContenedorUno?.data.data.totalOperacion.subTotal || null,
+        ivaTotalProveedorSeg: responseSafeLinkContenedorUno?.data.data.totalOperacion.montoIva || null,
+        totalProveedorSeg: responseSafeLinkContenedorUno?.data.data.totalOperacion.importe || null,
+      };
+
+      //OBTENEMOS LOS DATOS RESTANTES DEL CONTENEDOR
+      const seguroContenedorUno = await this.procesoContenedor(addSeguroContenedorUno, empresaFound)
+
+      //GUARDAMOS LA SOLICITUD DE SEGURO
+      const seguroSaveContenedorUno = await this.createSeguro(seguroContenedorUno, idUsuarioReq)
+
+      if (!seguroSaveContenedorUno) {
+        throw new HttpException('Error al registrar el seguro', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      }
+
+      //SI HAY DOS REMOLQUES
+      if (seguro.isRemolqueFullSeg) {
+
+        const addSeguroContenedorDos = {
+          idProveedorSeg: seguro.idProveedorSeg,
+          idClienteBaseSeg: seguro.idClienteBaseSeg,
+          idBeneficiarioSeg: seguro.idBeneficiarioSeg,
+          nomBeneficiarioDosSeg: seguro.nomBeneficiarioDosSeg,
+          numGuiaSeg: seguro.numGuiaSeg,
+          idTipoContenedorUnoSeg: seguro.idTipoContenedorUnoSeg,
+          numContenedorUnoSeg: seguro.numContenedorUnoSeg,
+          idTamanoContenedorUnoSeg: seguro.idTamanoContenedorUnoSeg,
+          idSumaAseguradaContenedorUnoSeg: seguro.idSumaAseguradaContenedorUnoSeg,
+          sumaAseguradaContenedorUnoSeg: seguro.sumaAseguradaContenedorDosSeg,
+          idMonedaSeg: 2,
+          isGpsSeg: false,
+          isMalEstadoMercanciaSeg: false,
+          isContinuidadTransitoSeg: false,
+          fechaCoberturaSeg: seguro.fechaCoberturaSeg,
+          horaCoberturaSeg: seguro.horaCoberturaSeg,
+          fechaLlegadaSeg: seguro.fechaLlegadaSeg,
+          idCarreteraSeg: seguro.idCarreteraSeg,
+          idPaisOrigenCoberturaSeg: seguro.idPaisOrigenCoberturaSeg,
+          idPaisDestinoCoberturaSeg: seguro.idPaisDestinoCoberturaSeg,
+          idEstadoOrigenCoberturaSeg: seguro.idEstadoOrigenCoberturaSeg,
+          idEstadoDestinoCoberturaSeg: seguro.idEstadoDestinoCoberturaSeg,
+          municipioOrigenCoberturaSeg: seguro.municipioOrigenCoberturaSeg,
+          municipioDestinoCoberturaSeg: seguro.municipioDestinoCoberturaSeg,
+          isRedondoSeg: Boolean(seguro.isRedondoSeg),
+          idPaisDestinoRedondoSeg: seguro.idPaisDestinoRedondoSeg,
+          idEstadoDestinoRedondoSeg: seguro.idEstadoDestinoRedondoSeg,
+          municipioDestinoRedondoSeg: seguro.municipioDestinoRedondoSeg,
+          rutaViajeSeg:seguro.rutaViajeSeg,
+          isCargaSobredimensionadaSeg: false,
+          isContenedorAseguradoSeg: true,
+          isRemolqueFullSeg: false,
+          idTransporteSeg: seguro.idTransporteSeg,
+          idBuqueSeg: seguro.idBuqueSeg,
+          numViajeBuqueSeg: seguro.numViajeBuqueSeg,
+          idUbicacionBienesSeg: seguro.idUbicacionBienesSeg,
+          idPuertoCargaSeg: seguro.idPuertoCargaSeg,
+          idPuertoDescargaSeg: seguro.idPuertoDescargaSeg,
+          observacionSeg: seguro.observacionSeg,
+          idClienteSeg: seguro.idClienteSeg,
+          idDomicilioClienteSeg: seguro.idDomicilioClienteSeg,
+          idTipoSolicitudSeg: 18018,
+          idUsuarioSeg: seguro.idUsuarioSeg,
+          idEstatusSeg: responseSafeLinkContenedorDos?.data.data.id ? 1 : 0,
+
+          //SAFELINK
+          tipoCambioMxnSeg: tipoCambioMxnVar,
+          idSeguroSafelinkSeg: responseSafeLinkContenedorDos?.data.data.id || null,
+          numOperacionSafelinkSeg: responseSafeLinkContenedorDos?.data.data.no_operacion || null,
+          numSeguridadSafelinkSeg: responseSafeLinkContenedorDos?.data.data.no_seguridad || null,
+
+          subtotalProveedorSeg: responseSafeLinkContenedorDos?.data.data.totalOperacion.subTotal || null,
+          ivaTotalProveedorSeg: responseSafeLinkContenedorDos?.data.data.totalOperacion.montoIva || null,
+          totalProveedorSeg: responseSafeLinkContenedorDos?.data.data.totalOperacion.importe || null,
+
+        };
+
+        //OBTENEMOS LOS DATOS RESTANTES DEL CONTENEDOR
+        const seguroContenedorDos = await this.procesoContenedor(addSeguroContenedorDos, empresaFound)
+
+        //GUARDAMOS LA SOLICITUD DE SEGURO
+        const seguroSaveContenedorDos = await this.createSeguro(seguroContenedorDos, idUsuarioReq)
+
+        if (!seguroSaveContenedorDos) {
+          throw new HttpException('Error al registrar el seguro', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+        }
+      }
+    }
+
+    //GUARDAMOS LA SOLICITUD DE SEGURO
+    const idSeguro = await this.createSeguro(seguroSave, idUsuarioReq)
+
+    const seguroSendMail = await this.findOne(idSeguro)
+
+    return seguroSendMail;
+  }
+
+  async createContenedor(seguros: CreateSegurosDto[], idUsuarioReq: number) {
+    let seguroSave: any;
+    let tipoCambioMxnVar: number | null = null
+
+    //OBTENEMOS LA FECHA DE HOY EN FORMATO AAAA/MM/DD
+    const today = this.getFechaHoy()
+
+    //OBTENEMOS LA HORA EN FORMATO HH:MM:SS
+    const hora = this.getHora()
+
+    //OBTENEMOS EL TOTAL DE MILISEGUNDOS
+    const [hoursIni, minutesIni] = hora.split(':').map(Number);
+    const totalMilliseconds = (hoursIni * 3600000) + (minutesIni * 60000);
+
+    for (const seguro of seguros){
+
+      //ASIGNAMOS EL USUARIO QUE CAPTURO LA SOLICITUD
+      seguro.idUsuarioSeg = idUsuarioReq;
+
+      //OBTENEMOS LOS DATOS DEL USUARIO
+      const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuarioReq });
+
+      if (!usuarioFound) {
+        throw new HttpException('Usuario no encontrado', HttpStatus.NOT_FOUND);
+      }
+
+      //OBTENEMOS EL TOKEN DE SAFELINK
+      const tokenSafelink = await this.getTokenSafeLinkService.getTokenSafeLink(usuarioFound);
+
+      let getTipoCambioSafeLink:any
+      try {
+
+        getTipoCambioSafeLink = await axios.get(`${process.env.URL_API_SAFELINK}/getTipoCambio/date/${today}`, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+    
+      } catch (error) {
+
+        this.throwErrorService.throwErrorService(
+          'Obtenemos el tipo de cambio de safelink',
+          error,
+          HttpStatus.UNAUTHORIZED
+        );
+
+      }
+
+      tipoCambioMxnVar = Number(getTipoCambioSafeLink.data.data.tipo_cambio);
+
+      //OBTENEMOS EL ASEGURADO
+      const aseguradoFound = await this.aseguradoMerRepository.findOneBy({ isDefaultA: true });
+
+      if (!aseguradoFound) {
+        throw new HttpException('Asegurado no encontrado', HttpStatus.NOT_FOUND);
+      }
+
+      seguro.idProveedorSeg=aseguradoFound.idAsegurado;
+
+      //VAMOS A VER QUE TIPO DE SEGURO SE LE VA A ASIGNAR DEPENDIENDO DE LOS DATOS CAPTURADOS
+      //OBTENEMOS LOS DATOS DEL CLIENTE
+      const clienteFound = await this.clienteRepository.findOneBy({ idCliente: seguro.idClienteSeg });
+
+      if (!clienteFound) {
+        throw new HttpException('Cliente no encontrado', HttpStatus.NOT_FOUND);
+      }
+
+      //OBTENEMOS LOS DATOS DE LA EMPRESA
+      const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
+
+      if (!empresaFound) {
+        throw new HttpException('Empresa no encontrada', HttpStatus.NOT_FOUND);
+      }
+
+      //ASIGNAMOS EL IVA CON EL QUE SE VA A TRABAJAR
+      seguro.ivaAsignadoSeg = Number(empresaFound.cuotaIvaE)
+
+      //OBTENEMOS LOS DATOS DEL BENEFICIARIO
+      const beneficiarioFound = await this.beneficiarioRepository.findOneBy({ idBeneficiario: seguro.idBeneficiarioSeg });
+
+      if (!beneficiarioFound) {
+        throw new HttpException('Beneficiario no encontrado', HttpStatus.NOT_FOUND);
+      }
+
+      let responseSafeLinkContenedor: any, sumaAseguradaContenedor: number
+
+      //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
+      if (totalMilliseconds >= 0 && totalMilliseconds <= 28800000 && usuarioFound.idPerfilU == 3) {
+
+        //OBTENEMOS LA SUMA ASEGURADA EM MXN
+        sumaAseguradaContenedor = seguro.sumaAseguradaContenedorUnoSeg * tipoCambioMxnVar
+
+        //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
+        const idAtributoMarineContenedor = await this.getAtributoMarineSafeLinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedor, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+
+        const addSeguroSafeLink = {
+          idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
+          idEstadoDestino: seguro.idEstadoDestinoCoberturaSeg,
+          idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+          idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+          idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+          idModalidad: seguro.idTransporteSeg,
+          idAtributoMarine: idAtributoMarineContenedor,
+          idMoneda: 1,
+          idUbicacionesBienes: seguro.idUbicacionBienesSeg,
+          sumaAsegurada: sumaAseguradaContenedor,
+          deducible: false,
+          redondo: Boolean(seguro.isRedondoSeg),
+          ciudadOrigen: seguro.municipioOrigenCoberturaSeg,
+          ciudadDestino: seguro.municipioDestinoCoberturaSeg,
+          fechaInicioCobertura: seguro.fechaCoberturaSeg,
+          fechaFinCobertura: seguro.fechaLlegadaSeg,
+          idTipoContenedor: seguro.idTipoContenedorUnoSeg,
+          idTamanioContenedor: seguro.idTamanoContenedorUnoSeg,
+          numContenedor: seguro.numContenedorUnoSeg,
+          idPuertoAeropuertoOrigen: seguro.idPuertoCargaSeg,
+          idPuertoAeropuertoDestino: seguro.idPuertoDescargaSeg,
+          idBuque: seguro.idBuqueSeg,
+          numViaje: seguro.numViajeBuqueSeg,
+          idEstadoDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.idEstadoDestinoRedondoSeg : null,
+          ciudadDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.municipioDestinoRedondoSeg : null,
+          datosAdicionales: seguro.observacionSeg,
+          ruta: seguro.rutaViajeSeg,
+          referencias: seguro.numGuiaSeg,
+          ventaClienteFinal: null,
+        }
+
+        try {
+
+          //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD
+          responseSafeLinkContenedor = await axios.post(`${process.env.URL_API_SAFELINK}/genDraft`, addSeguroSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_PRUEBAS_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      
+        } catch (error) {
+
+          this.throwErrorService.throwErrorService(
+            'Obtenemos datos de safelink',
+            error,
+            HttpStatus.UNAUTHORIZED
+          );
+
+        }
+
+      }
+
+      //OBTENEMOS LOS DATOS RESTANTES DEL CONTENEDOR
+      const seguroContenedor: CreateSegurosDto = await this.procesoContenedor(seguro, empresaFound)
+
+      seguroSave = {
+        idProveedorSeg: seguroContenedor.idProveedorSeg,
+        idClienteBaseSeg: seguroContenedor.idClienteBaseSeg,
+        idBeneficiarioSeg: seguroContenedor.idBeneficiarioSeg,
+        nomBeneficiarioDosSeg: seguroContenedor.nomBeneficiarioDosSeg,
+        numGuiaSeg: seguroContenedor.numGuiaSeg,
+        idTipoContenedorUnoSeg: seguroContenedor.idTipoContenedorUnoSeg,
+        numContenedorUnoSeg: seguroContenedor.numContenedorUnoSeg,
+        idTamanoContenedorUnoSeg: seguroContenedor.idTamanoContenedorUnoSeg,
+        idSumaAseguradaContenedorUnoSeg: seguroContenedor.idSumaAseguradaContenedorUnoSeg,
+        sumaAseguradaContenedorUnoSeg: seguroContenedor.sumaAseguradaContenedorUnoSeg,
+        idMonedaSeg: 2,
+        isGpsSeg: false,
+        isMalEstadoMercanciaSeg: false,
+        isContinuidadTransitoSeg: false,
+        fechaCoberturaSeg: seguroContenedor.fechaCoberturaSeg,
+        horaCoberturaSeg: seguroContenedor.horaCoberturaSeg,
+        fechaLlegadaSeg: seguroContenedor.fechaLlegadaSeg,
+        idCarreteraSeg: seguroContenedor.idCarreteraSeg,
+        idPaisOrigenCoberturaSeg: seguroContenedor.idPaisOrigenCoberturaSeg,
+        idPaisDestinoCoberturaSeg: seguroContenedor.idPaisDestinoCoberturaSeg,
+        idEstadoOrigenCoberturaSeg: seguroContenedor.idEstadoOrigenCoberturaSeg,
+        idEstadoDestinoCoberturaSeg: seguroContenedor.idEstadoDestinoCoberturaSeg,
+        municipioOrigenCoberturaSeg: seguroContenedor.municipioOrigenCoberturaSeg,
+        municipioDestinoCoberturaSeg: seguroContenedor.municipioDestinoCoberturaSeg,
+        isRedondoSeg: Boolean(seguroContenedor.isRedondoSeg),
+        idPaisDestinoRedondoSeg: seguroContenedor.idPaisDestinoRedondoSeg,
+        idEstadoDestinoRedondoSeg: seguroContenedor.idEstadoDestinoRedondoSeg,
+        municipioDestinoRedondoSeg: seguroContenedor.municipioDestinoRedondoSeg,
+        rutaViajeSeg:seguroContenedor.rutaViajeSeg,
+        isCargaSobredimensionadaSeg: false,
+        isContenedorAseguradoSeg: true,
+        isRemolqueFullSeg: false,
+        idTransporteSeg: seguroContenedor.idTransporteSeg,
+        idBuqueSeg: seguroContenedor.idBuqueSeg,
+        numViajeBuqueSeg: seguroContenedor.numViajeBuqueSeg,
+        idUbicacionBienesSeg: seguroContenedor.idUbicacionBienesSeg,
+        idPuertoCargaSeg: seguroContenedor.idPuertoCargaSeg,
+        idPuertoDescargaSeg: seguroContenedor.idPuertoDescargaSeg,
+        observacionSeg: seguroContenedor.observacionSeg,
+        idClienteSeg: seguroContenedor.idClienteSeg,
+        idDomicilioClienteSeg: seguroContenedor.idDomicilioClienteSeg,
+        idTipoSolicitudSeg: 18018,
+        idUsuarioSeg: seguroContenedor.idUsuarioSeg,
+        idEstatusSeg: responseSafeLinkContenedor?.data.data.id ? 1 : 0,
+        subtotalClienteSeg: seguroContenedor.subtotalClienteSeg,
+
+        //SAFELINK
+        tipoCambioMxnSeg: tipoCambioMxnVar,
+        idSeguroSafelinkSeg: responseSafeLinkContenedor?.data.data.id || null,
+        numOperacionSafelinkSeg: responseSafeLinkContenedor?.data.data.no_operacion || null,
+        numSeguridadSafelinkSeg: responseSafeLinkContenedor?.data.data.no_seguridad || null,
+
+        subtotalProveedorSeg: responseSafeLinkContenedor?.data.data.totalOperacion.subTotal || null,
+        ivaTotalProveedorSeg: responseSafeLinkContenedor?.data.data.totalOperacion.montoIva || null,
+        totalProveedorSeg: responseSafeLinkContenedor?.data.data.totalOperacion.importe || null,
+
+      };
+
+      //GUARDAMOS LA SOLICITUD DE SEGURO
+      const idSeguro = await this.createSeguro(seguroSave, idUsuarioReq)
+
+      const seguroSendMail = await this.findOne(idSeguro);
+      
+      //await this.sendSolicitudMailService.sendSolicitudMail(seguroSendMail);
+
+    }
+
+    return 'ok';
   }
 
   async findAll() {
-    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,idCargaViajaSeg,idCargaViajaDosSeg,remolqueFullSeg,cargaSobredimensionadaSeg,aseguraContenedorSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,numCajaSeg,calcularCajaSeg,numContenedorUnoSeg,idTipoContenedorUnoSeg,idCantidadContenedorUnoSeg,c1.nomContenedor AS nomContenedorUno,calcularContenedorUnoSeg,numContenedorDosSeg,idTipoContenedorDosSeg,idCantidadContenedorDosSeg,c2.nomContenedor AS nomContenedorDos,calcularContenedorDosSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,aceptoModeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,tieneGpsSeg,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,referenciaSeg,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,redondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,ciudadDestinoRedondoSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,rutaViajeSeg,mercanciaSeg,idMercanciaSeg,nomComodity,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,incrementalSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,costoIncrementalMxnSeg,estadoMercanciaSeg,seguroContratadoSeg,cuotaAsignadaProvSeg,gastoExpedicionProvSeg,primaNetaMercanciaProvSeg,cuotaAsignadaContenedorProvSeg,gastoExpedicionContenedorProvSeg,valorMaximoContenedorUnoProvSeg,valorMaximoContenedorDosProvSeg,costoContenedorUnoProvSeg,costoContenedorDosProvSeg,costoPrimaNetaContenedorProvSeg,costoPrimaNetaAgenteProvSeg,ivaAsignadoSeg,ivaPrimaTotalProvSeg,costoPrimaTotalProvSeg,costoContenedorUnoClienteSeg,costoContenedorDosClienteSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,costoPrimaCobradaSinIvaSeg,ivaPrimaCobradaClienteSeg,costoPrimaCobradaClienteSeg,idCarreteraSeg,nomCarretera,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,idCoberturaMercanciaSeg,co1.nomCobertura AS nomCoberturaMercancia,idCoberturaContenedorSeg,co2.nomCobertura AS nomCoberturaContenedor,idDeducibleMercanciaSeg,d1.nomDeducible AS nomDeducibleMercancia,idDeducibleContenedorSeg,d2.nomDeducible AS nomDeducibleContenedor,idCertificadoSeg,certificadoUnoCS,fechaAltaCS,idEstatusCS,idAseguradoSeg,nomAsegurado,idTipoSolicitudSeg,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,idFacturaSeg,idSeguroSafeLinkSeg,numOperacionSafeLinkSeg,numSeguridadSafeLinkSeg,fijarSeg FROM seguros LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN contenedores c1 ON seguros.idTipoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTipoContenedorDosSeg=c2.idContenedor LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idMercanciaSeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN coberturas co1 ON seguros.idCoberturaMercanciaSeg=co1.idCobertura LEFT JOIN coberturas co2 ON seguros.idCoberturaContenedorSeg=co2.idCobertura LEFT JOIN deducibles d1 ON seguros.idDeducibleMercanciaSeg=d1.idDeducible LEFT JOIN deducibles d2 ON seguros.idDeducibleContenedorSeg=d2.idDeducible LEFT JOIN asegurados ON seguros.idAseguradoSeg=asegurados.idAsegurado LEFT JOIN certificado_seguro ON seguros.idCertificadoSeg=certificado_seguro.idCertificadoSeguro LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario ORDER BY fijarSeg DESC, idSeguro DESC`);
+    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario ORDER BY isFijoSeg DESC, idSeguro DESC`);
 
   }
 
-  findAllMisSeguros(idUSuario:number) {
-    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,idCargaViajaSeg,idCargaViajaDosSeg,remolqueFullSeg,cargaSobredimensionadaSeg,aseguraContenedorSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,numCajaSeg,calcularCajaSeg,numContenedorUnoSeg,idTipoContenedorUnoSeg,idCantidadContenedorUnoSeg,c1.nomContenedor AS nomContenedorUno,calcularContenedorUnoSeg,numContenedorDosSeg,idTipoContenedorDosSeg,idCantidadContenedorDosSeg,c2.nomContenedor AS nomContenedorDos,calcularContenedorDosSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,aceptoModeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,tieneGpsSeg,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,referenciaSeg,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,redondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,ciudadDestinoRedondoSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,rutaViajeSeg,mercanciaSeg,idMercanciaSeg,nomComodity,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,incrementalSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,costoIncrementalMxnSeg,estadoMercanciaSeg,seguroContratadoSeg,cuotaAsignadaProvSeg,gastoExpedicionProvSeg,primaNetaMercanciaProvSeg,cuotaAsignadaContenedorProvSeg,gastoExpedicionContenedorProvSeg,valorMaximoContenedorUnoProvSeg,valorMaximoContenedorDosProvSeg,costoContenedorUnoProvSeg,costoContenedorDosProvSeg,costoPrimaNetaContenedorProvSeg,costoPrimaNetaAgenteProvSeg,ivaAsignadoSeg,ivaPrimaTotalProvSeg,costoPrimaTotalProvSeg,costoContenedorUnoClienteSeg,costoContenedorDosClienteSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,costoPrimaCobradaSinIvaSeg,ivaPrimaCobradaClienteSeg,costoPrimaCobradaClienteSeg,idCarreteraSeg,nomCarretera,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,idCoberturaMercanciaSeg,co1.nomCobertura AS nomCoberturaMercancia,idCoberturaContenedorSeg,co2.nomCobertura AS nomCoberturaContenedor,idDeducibleMercanciaSeg,d1.nomDeducible AS nomDeducibleMercancia,idDeducibleContenedorSeg,d2.nomDeducible AS nomDeducibleContenedor,idCertificadoSeg,certificadoUnoCS,fechaAltaCS,idEstatusCS,idAseguradoSeg,nomAsegurado,idTipoSolicitudSeg,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,idFacturaSeg,idSeguroSafeLinkSeg,numOperacionSafeLinkSeg,numSeguridadSafeLinkSeg,fijarSeg FROM seguros LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN contenedores c1 ON seguros.idTipoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTipoContenedorDosSeg=c2.idContenedor LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idMercanciaSeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN coberturas co1 ON seguros.idCoberturaMercanciaSeg=co1.idCobertura LEFT JOIN coberturas co2 ON seguros.idCoberturaContenedorSeg=co2.idCobertura LEFT JOIN deducibles d1 ON seguros.idDeducibleMercanciaSeg=d1.idDeducible LEFT JOIN deducibles d2 ON seguros.idDeducibleContenedorSeg=d2.idDeducible LEFT JOIN asegurados ON seguros.idAseguradoSeg=asegurados.idAsegurado LEFT JOIN certificado_seguro ON seguros.idCertificadoSeg=certificado_seguro.idCertificadoSeguro LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idUsuarioSeg=${idUSuario} ORDER BY fijarSeg DESC, idSeguro DESC`);
+  findAllMisSeguros(idUSuario: number) {
+    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idUsuarioSeg=${idUSuario} ORDER BY isFijoSeg DESC, idSeguro DESC`);
   }
 
   async findOne(id: number) {
-    
-    const seguroOne = await this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,idBeneficiarioSafeLink,nomBeneficiarioDosSeg,numGuiaSeg,idCargaViajaSeg,idCargaViajaDosSeg,remolqueFullSeg,cargaSobredimensionadaSeg,aseguraContenedorSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,numCajaSeg,calcularCajaSeg,numContenedorUnoSeg,idTipoContenedorUnoSeg,idCantidadContenedorUnoSeg,c1.nomContenedor AS nomContenedorUno,calcularContenedorUnoSeg,numContenedorDosSeg,idTipoContenedorDosSeg,idCantidadContenedorDosSeg,c2.nomContenedor AS nomContenedorDos,calcularContenedorDosSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,aceptoModeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,tieneGpsSeg,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,referenciaSeg,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,redondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,ciudadDestinoRedondoSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,rutaViajeSeg,mercanciaSeg,idMercanciaSeg,nomComodity,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,incrementalSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,costoIncrementalMxnSeg,estadoMercanciaSeg,seguroContratadoSeg,cuotaAsignadaProvSeg,gastoExpedicionProvSeg,primaNetaMercanciaProvSeg,cuotaAsignadaContenedorProvSeg,gastoExpedicionContenedorProvSeg,valorMaximoContenedorUnoProvSeg,valorMaximoContenedorDosProvSeg,costoContenedorUnoProvSeg,costoContenedorDosProvSeg,costoPrimaNetaContenedorProvSeg,costoPrimaNetaAgenteProvSeg,ivaAsignadoSeg,ivaPrimaTotalProvSeg,costoPrimaTotalProvSeg,costoContenedorUnoClienteSeg,costoContenedorDosClienteSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,costoPrimaCobradaSinIvaSeg,ivaPrimaCobradaClienteSeg,costoPrimaCobradaClienteSeg,idCarreteraSeg,nomCarretera,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,nomRegimenFiscal,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,idCoberturaMercanciaSeg,co1.nomCobertura AS nomCoberturaMercancia,idCoberturaContenedorSeg,co2.nomCobertura AS nomCoberturaContenedor,idDeducibleMercanciaSeg,d1.nomDeducible AS nomDeducibleMercancia,idDeducibleContenedorSeg,d2.nomDeducible AS nomDeducibleContenedor,idCertificadoSeg,certificadoUnoCS,fechaAltaCS,idEstatusCS,idAseguradoSeg,nomAsegurado,idTipoSolicitudSeg,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,idFacturaSeg,idSeguroSafeLinkSeg,numOperacionSafeLinkSeg,numSeguridadSafeLinkSeg,fijarSeg FROM seguros LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN contenedores c1 ON seguros.idTipoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTipoContenedorDosSeg=c2.idContenedor LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idMercanciaSeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN coberturas co1 ON seguros.idCoberturaMercanciaSeg=co1.idCobertura LEFT JOIN coberturas co2 ON seguros.idCoberturaContenedorSeg=co2.idCobertura LEFT JOIN deducibles d1 ON seguros.idDeducibleMercanciaSeg=d1.idDeducible LEFT JOIN deducibles d2 ON seguros.idDeducibleContenedorSeg=d2.idDeducible LEFT JOIN asegurados ON seguros.idAseguradoSeg=asegurados.idAsegurado LEFT JOIN certificado_seguro ON seguros.idCertificadoSeg=certificado_seguro.idCertificadoSeguro LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idSeguro=${id}`);
+
+    const seguroOne = await this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idSeguro=${id}`);
 
     const seguroFound = seguroOne[0]
     return seguroFound
 
   }
 
-  async findOneContenedor(numContenedor: string) {
+  async verifyGuiaExiste(numGuia:string,idSeguro:number) {
 
-    const existeContenedorUnoCarga = await this.segurosRepository.findOneBy({numContenedorUnoSeg:numContenedor});
+    if(idSeguro===0){
 
-    if(existeContenedorUnoCarga){
-      return existeContenedorUnoCarga.fechaAltaSeg;
+      const existeNumGuia = await this.segurosRepository.findOneBy({ numGuiaSeg: numGuia });
+
+      if (existeNumGuia) {
+        return {fechaAlta:existeNumGuia.fechaAltaSeg}
+      }
+
+      return false;
+
+    }else{
+
+      const existeNumGuia = await this.segurosRepository.findOneBy({ numGuiaSeg: numGuia, idSeguro:Not(idSeguro) });
+
+      if (existeNumGuia) {
+        return {fechaAlta:existeNumGuia.fechaAltaSeg}
+      }
+
+      return false;
+
     }
 
-    const existeContenedorDosCarga = await this.segurosRepository.findOneBy({numContenedorDosSeg:numContenedor});
-
-    if(existeContenedorDosCarga){
-      return existeContenedorDosCarga.fechaAltaSeg;
-    }
-
-    return false;
   }
 
-  async update(id: number, seguro: UpdateSegurosDto,idUsuarioReq:number) {
-    const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:idUsuarioReq});
+  async findOneContenedor(numContenedor: string,idSeguro:number) {
 
-    if(usuarioFound?.idPerfilU===3){
-      seguro.idClienteBaseSeg=usuarioFound?.idEmpresaU || 0;
+    if(idSeguro===0){
+
+      const existeContenedorUnoCarga = await this.segurosRepository.findOneBy({ numContenedorUnoSeg: numContenedor });
+
+      if (existeContenedorUnoCarga) {
+        return {fechaAlta:existeContenedorUnoCarga.fechaAltaSeg};
+      }
+
+      const existeContenedorDosCarga = await this.segurosRepository.findOneBy({ numContenedorDosSeg: numContenedor });
+
+      if (existeContenedorDosCarga) {
+        return {fechaAlta:existeContenedorDosCarga.fechaAltaSeg};
+      }
+
+      return false;
+
+    }else{
+
+      const existeContenedorUnoCarga = await this.segurosRepository.findOneBy({ numContenedorUnoSeg: numContenedor, idSeguro:Not(idSeguro)});
+
+      if (existeContenedorUnoCarga) {
+        return {fechaAlta:existeContenedorUnoCarga.fechaAltaSeg};
+      }
+
+      const existeContenedorDosCarga = await this.segurosRepository.findOneBy({ numContenedorDosSeg: numContenedor, idSeguro:Not(idSeguro) });
+
+      if (existeContenedorDosCarga) {
+        return {fechaAlta:existeContenedorDosCarga.fechaAltaSeg};
+      }
+
+      return false;
+
+    }
+  }
+
+  async update(idSeguro: number, seguro: UpdateSegurosDto, idUsuarioReq: number) {
+
+    let tipoCambioMxnVar: number | null = null
+    let responseSafeLink: any, updateSeguro: any, costoMercanciaMxnVar: number = 0
+
+    //OBTENEMOS LA FECHA DE HOY EN FORMATO AAAA/MM/DD
+    const today = this.getFechaHoy()
+
+    //OBTENEMOS LOS DATOS DE LA EMPRESA
+    const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
+
+    if (!empresaFound) {
+      throw new HttpException('Empresa no encontrada', HttpStatus.NOT_FOUND);
     }
 
-    const seguroFound=await this.segurosRepository.findOneBy({idSeguro:id});
+    const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuarioReq });
 
-    if(!seguroFound){
+    if (!usuarioFound) {
+      throw new HttpException('Usuario no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    //OBTENEMOS LOS DATOS DEL BENEFICIARIO
+    const beneficiarioFound = await this.beneficiarioRepository.findOneBy({ idBeneficiario: seguro.idBeneficiarioSeg });
+
+    if (!beneficiarioFound) {
+      throw new HttpException('Beneficiario no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    const seguroFound = await this.segurosRepository.findOneBy({ idSeguro: idSeguro });
+
+    if (!seguroFound) {
       throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const seguroUpdate=Object.assign(seguroFound,seguro);
-    const seguroSave= await this.segurosRepository.save(seguroUpdate); 
+    //OBTENEMOS EL TOKEN DE SAFELINK
+    const tokenSafelink = await this.getTokenSafeLinkService.getTokenSafeLink(usuarioFound);
 
-    if(!seguroSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    } 
+    let getTipoCambioSafeLink:any;
+    try {
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'SEGUROS',idAccionB:2,idRegistroB:id}
-    return await this.registerBitacora(bitacora);
-  }
+      getTipoCambioSafeLink = await axios.get(`${process.env.URL_API_SAFELINK}/getTipoCambio/date/${today}`, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+  
+    } catch (error) {
 
-  async addSolicitudCertificado(idSeguro: number, seguro: UpdateSegurosDto,idUsuarioReq:number) {
+      this.throwErrorService.throwErrorService(
+        'Obtenemos datos de safelink',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
 
-    const seguroFound=await this.segurosRepository.findOneBy({idSeguro:idSeguro});
+    }    
 
-    if(!seguroFound){
-      throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
+    tipoCambioMxnVar = Number(getTipoCambioSafeLink.data.data.tipo_cambio)
 
-    if(seguro.idCotizacionSeg!=0){
-      const cotizacionFound = await this.cotizacionesRepository.findOneBy({idCotizacion:seguro.idCotizacionSeg})
+    //VERIFICAMOS QUE TIPO DE SOLICITUD VAMOS A EDITAR
+    //CONTENEDOR
+    if (seguroFound.idTipoSolicitudSeg == 18018) {
+
+      //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
+      if (seguroFound.idEstatusSeg == 1) {
+
+        const sumaAseguradaContenedor: number = seguro.sumaAseguradaContenedorUnoSeg * tipoCambioMxnVar
+
+        //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
+        const idAtributoMarineContenedor = await this.getAtributoMarineSafeLinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedor, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+
+        const addSeguroSafeLink = {
+          idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
+          idEstadoDestino: seguro.idEstadoDestinoCoberturaSeg,
+          idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+          idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+          idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+          idModalidad: seguro.idTransporteSeg,
+          idAtributoMarine: idAtributoMarineContenedor,
+          idMoneda: 1,
+          idUbicacionesBienes: seguro.idUbicacionBienesSeg,
+          sumaAsegurada: sumaAseguradaContenedor,
+          deducible: false,
+          redondo: Boolean(seguro.isRedondoSeg),
+          ciudadOrigen: seguro.municipioOrigenCoberturaSeg,
+          ciudadDestino: seguro.municipioDestinoCoberturaSeg,
+          fechaInicioCobertura: seguro.fechaCoberturaSeg,
+          fechaFinCobertura: seguro.fechaLlegadaSeg,
+          idTipoContenedor: seguro.idTipoContenedorUnoSeg,
+          idTamanioContenedor: seguro.idTamanoContenedorUnoSeg,
+          numContenedor: seguro.numContenedorUnoSeg,
+          idPuertoAeropuertoOrigen: seguro.idPuertoCargaSeg,
+          idPuertoAeropuertoDestino: seguro.idPuertoDescargaSeg,
+          idBuque: seguro.idBuqueSeg,
+          numViaje: seguro.numViajeBuqueSeg,
+          idEstadoDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.idEstadoDestinoRedondoSeg : null,
+          ciudadDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.municipioDestinoRedondoSeg : null,
+          datosAdicionales: seguro.observacionSeg,
+          ruta: seguro.rutaViajeSeg,
+          referencias: seguro.numGuiaSeg,
+          ventaClienteFinal: null,
+        }
+
+        try {
+
+          //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD
+          responseSafeLink = await axios.post(`${process.env.URL_API_SAFELINK}/updateOperacion/${seguroFound.idSeguroSafelinkSeg}`, addSeguroSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_PRUEBAS_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      
+        } catch (error) {
+
+          this.throwErrorService.throwErrorService(
+            'Obtenemos datos de safelink',
+            error,
+            HttpStatus.UNAUTHORIZED
+          );
+
+        }
+
+      }
+
+      //OBTENEMOS LOS DATOS RESTANTES DEL CONTENEDOR
+      const seguroContenedor: CreateSegurosDto = await this.procesoContenedor(seguro, empresaFound)
+
+      updateSeguro = {
+        idClienteBaseSeg: seguroContenedor.idClienteBaseSeg,
+        idBeneficiarioSeg: seguroContenedor.idBeneficiarioSeg,
+        nomBeneficiarioDosSeg: seguroContenedor.nomBeneficiarioDosSeg,
+        numGuiaSeg: seguroContenedor.numGuiaSeg,
+        idTipoContenedorUnoSeg: seguroContenedor.idTipoContenedorUnoSeg,
+        numContenedorUnoSeg: seguroContenedor.numContenedorUnoSeg,
+        idTamanoContenedorUnoSeg: seguroContenedor.idTamanoContenedorUnoSeg,
+        idSumaAseguradaContenedorUnoSeg: seguroContenedor.idSumaAseguradaContenedorUnoSeg,
+        sumaAseguradaContenedorUnoSeg: seguroContenedor.sumaAseguradaContenedorUnoSeg,
+        idMonedaSeg: 2,
+        fechaCoberturaSeg: seguroContenedor.fechaCoberturaSeg,
+        horaCoberturaSeg: seguroContenedor.horaCoberturaSeg,
+        fechaLlegadaSeg: seguroContenedor.fechaLlegadaSeg,
+        idCarreteraSeg: seguroContenedor.idCarreteraSeg,
+        idPaisOrigenCoberturaSeg: seguroContenedor.idPaisOrigenCoberturaSeg,
+        idPaisDestinoCoberturaSeg: seguroContenedor.idPaisDestinoCoberturaSeg,
+        idEstadoOrigenCoberturaSeg: seguroContenedor.idEstadoOrigenCoberturaSeg,
+        idEstadoDestinoCoberturaSeg: seguroContenedor.idEstadoDestinoCoberturaSeg,
+        municipioOrigenCoberturaSeg: seguroContenedor.municipioOrigenCoberturaSeg,
+        municipioDestinoCoberturaSeg: seguroContenedor.municipioDestinoCoberturaSeg,
+        isRedondoSeg: Boolean(seguroContenedor.isRedondoSeg),
+        idPaisDestinoRedondoSeg: seguroContenedor.idPaisDestinoRedondoSeg,
+        idEstadoDestinoRedondoSeg: seguroContenedor.idEstadoDestinoRedondoSeg,
+        municipioDestinoRedondoSeg: seguroContenedor.municipioDestinoRedondoSeg,
+        rutaViajeSeg:seguroContenedor.rutaViajeSeg,
+        idTransporteSeg: seguroContenedor.idTransporteSeg,
+        idBuqueSeg: seguroContenedor.idBuqueSeg,
+        numViajeBuqueSeg: seguroContenedor.numViajeBuqueSeg,
+        idUbicacionBienesSeg: seguroContenedor.idUbicacionBienesSeg,
+        idPuertoCargaSeg: seguroContenedor.idPuertoCargaSeg,
+        idPuertoDescargaSeg: seguroContenedor.idPuertoDescargaSeg,
+        observacionSeg: seguroContenedor.observacionSeg,
+        idClienteSeg: seguroContenedor.idClienteSeg,
+        idDomicilioClienteSeg: seguroContenedor.idDomicilioClienteSeg,
+        subtotalClienteSeg: seguroContenedor.subtotalClienteSeg,
+
+        //SAFELINK
+        tipoCambioMxnSeg: tipoCambioMxnVar,
+        idSeguroSafelinkSeg: responseSafeLink?.data.data.id || null,
+        numOperacionSafelinkSeg: responseSafeLink?.data.data.no_operacion || null,
+        numSeguridadSafelinkSeg: responseSafeLink?.data.data.no_seguridad || null,
+
+        subtotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.subTotal || null,
+        ivaTotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.montoIva || null,
+        totalProveedorSeg: responseSafeLink?.data.data.totalOperacion.importe || null,
+
+      };
 
       //CARGA
-      if(cotizacionFound?.idTipoCotizacionCot==1){
+    } else {
 
-        if(cotizacionFound?.cuotaSeguroCot!=seguro.cuotaAsignadaClienteSeg){
-          seguro.idCotizacionSeg=0
-        }else{
+      //SI ES DIFERENTE DE PESO MXN SE OBTIENE EL TIPO DE CAMBIO
+      if (seguro.idMonedaSeg != 1) {
+        costoMercanciaMxnVar = tipoCambioMxnVar * seguro.costoMercanciaSeg
+      } else {
+        costoMercanciaMxnVar = seguro.costoMercanciaSeg
+      }
+
+      //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
+      const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafeLinkCarga(seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, costoMercanciaMxnVar);
+
+      //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
+      if (seguroFound.idEstatusSeg == 1) {
+
+        const addSeguroSafeLinkCarga = {
+          idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
+          idEstadoDestino: seguro.idEstadoDestinoCoberturaSeg,
+          idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+          idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+          idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+          idModalidad: seguro.idTransporteSeg,
+          idAtributoMarine: idAtributoMarineCarga,
+          idMoneda: 1,
+          idTipoBienes: seguro.isMalEstadoMercanciaSeg,
+          idUbicacionesBienes: seguro.idUbicacionBienesSeg,
+          sumaAsegurada: costoMercanciaMxnVar,
+          deducible: false,
+          redondo: Boolean(seguro.isRedondoSeg),
+          ciudadOrigen: seguro.municipioOrigenCoberturaSeg,
+          ciudadDestino: seguro.municipioDestinoCoberturaSeg,
+          fechaInicioCobertura: seguro.fechaCoberturaSeg,
+          fechaFinCobertura: seguro.fechaLlegadaSeg,
+          haveRc: null,
+          idCommodity: seguro.idComoditySeg,
+          descripcionCarga: seguro.mercanciaSeg,
+          idPuertoAeropuertoOrigen: seguro.idPuertoCargaSeg,
+          idPuertoAeropuertoDestino: seguro.idPuertoDescargaSeg,
+          idBuque: seguro.idBuqueSeg,
+          numViaje: seguro.numViajeBuqueSeg,
+          idEstadoDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.idEstadoDestinoRedondoSeg : null,
+          ciudadDestinoRedondo: Boolean(seguro.isRedondoSeg) ? seguro.municipioDestinoRedondoSeg : null,
+          porcentajeIncrementable: seguro.incrementalSeg,
+          mysafelink: process.env.ID_MY_SAFELINK,
+          datosAdicionales: seguro.observacionSeg,
+          ruta: seguro.rutaViajeSeg,
+          referencias: seguro.numGuiaSeg,
+          ventaClienteFinal: null
+        }
+
+        try {
+
+          //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD DE CARGA
+          responseSafeLink = await axios.post(`${process.env.URL_API_SAFELINK}/updateOperacion/${seguroFound.idSeguroSafelinkSeg}`, addSeguroSafeLinkCarga, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_PRUEBAS_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      
+        } catch (error) {
+
+          this.throwErrorService.throwErrorService(
+            'Obtenemos datos de safelink',
+            error,
+            HttpStatus.UNAUTHORIZED
+          );
+
+        }
+
+      }
+
+      updateSeguro = {
+        idTipoSolicitudSeg:idOficinaProducto,
+        idClienteBaseSeg: seguro.idClienteBaseSeg,
+        idBeneficiarioSeg: seguro.idBeneficiarioSeg,
+        nomBeneficiarioDosSeg: seguro.nomBeneficiarioDosSeg,
+        numGuiaSeg: seguro.numGuiaSeg,
+        idTipoContenedorUnoSeg: seguro.idTipoContenedorUnoSeg,
+        idTipoContenedorDosSeg: seguro.idTipoContenedorDosSeg,
+        isRemolqueFullSeg: seguro.isRemolqueFullSeg,
+        fechaCoberturaSeg: seguro.fechaCoberturaSeg,
+        horaCoberturaSeg: seguro.horaCoberturaSeg,
+        fechaLlegadaSeg: seguro.fechaLlegadaSeg,
+        numContenedorUnoSeg: seguro.numContenedorUnoSeg,
+        idTamanoContenedorUnoSeg: seguro.idTamanoContenedorUnoSeg,
+        idSumaAseguradaContenedorUnoSeg: seguro.idSumaAseguradaContenedorUnoSeg,
+        sumaAseguradaContenedorUnoSeg: seguro.sumaAseguradaContenedorUnoSeg,
+        numContenedorDosSeg: seguro.numContenedorDosSeg,
+        idTamanoContenedorDosSeg: seguro.idTamanoContenedorDosSeg,
+        idSumaAseguradaContenedorDosSeg: seguro.idSumaAseguradaContenedorDosSeg,
+        sumaAseguradaContenedorDosSeg: seguro.sumaAseguradaContenedorDosSeg,
+        nomLineaTransporteSeg: seguro.nomLineaTransporteSeg,
+        idLineaTransporteSeg: seguro.idLineaTransporteSeg,
+        idVehiculoSeg: seguro.idVehiculoSeg,
+        placasSeg: seguro.placasSeg,
+        marcaSeg: seguro.marcaSeg,
+        serieSeg: seguro.serieSeg,
+        colorSeg: seguro.colorSeg,
+        modeloSeg: seguro.modeloSeg,
+        motorSeg: seguro.motorSeg,
+        nomChoferSeg: seguro.nomChoferSeg,
+        idTransporteSeg: seguro.idTransporteSeg,
+        idBuqueSeg: seguro.idBuqueSeg,
+        numViajeBuqueSeg: seguro.numViajeBuqueSeg,
+        idEmbarqueSeg: seguro.idEmbarqueSeg,
+        isGpsSeg: Boolean(seguro.isGpsSeg),
+        isMalEstadoMercanciaSeg: Boolean(seguro.isMalEstadoMercanciaSeg),
+        isContinuidadTransitoSeg: Boolean(seguro.isContinuidadTransitoSeg),
+        idTrasladoSeg: seguro.idTrasladoSeg,
+        idPaisOrigenSeg: seguro.idPaisOrigenSeg,
+        idPaisOrigenCoberturaSeg: seguro.idPaisOrigenCoberturaSeg,
+        idPaisDestinoCoberturaSeg: seguro.idPaisDestinoCoberturaSeg,
+        idEstadoOrigenCoberturaSeg: seguro.idEstadoOrigenCoberturaSeg,
+        idEstadoDestinoCoberturaSeg: seguro.idEstadoDestinoCoberturaSeg,
+        municipioOrigenCoberturaSeg: seguro.municipioOrigenCoberturaSeg,
+        municipioDestinoCoberturaSeg: seguro.municipioDestinoCoberturaSeg,
+        isRedondoSeg: Boolean(seguro.isRedondoSeg),
+        idPaisDestinoRedondoSeg: seguro.idPaisDestinoRedondoSeg,
+        idEstadoDestinoRedondoSeg: seguro.idEstadoDestinoRedondoSeg,
+        municipioDestinoRedondoSeg: seguro.municipioDestinoRedondoSeg,
+        idUbicacionBienesSeg: seguro.idUbicacionBienesSeg,
+        idPuertoCargaSeg: seguro.idPuertoCargaSeg,
+        idPuertoDescargaSeg: seguro.idPuertoDescargaSeg,
+        rutaViajeSeg: seguro.rutaViajeSeg,
+        mercanciaSeg: seguro.mercanciaSeg,
+        idComoditySeg: seguro.idComoditySeg,
+        isCargaSobredimensionadaSeg: Boolean(seguro.isCargaSobredimensionadaSeg),
+        isContenedorAseguradoSeg: Boolean(seguro.isContenedorAseguradoSeg),
+        idEmpaqueSeg: seguro.idEmpaqueSeg,
+        idMonedaSeg: 1,
+        costoMercanciaSeg: costoMercanciaMxnVar,
+        costoMercanciaMxnSeg: costoMercanciaMxnVar,
+        incrementalSeg: seguro.incrementalSeg,
+        observacionSeg: seguro.observacionSeg,
+        idClienteSeg: seguro.idClienteSeg,
+        idDomicilioClienteSeg: seguro.idDomicilioClienteSeg,
+
+        //SAFELINK
+        tipoCambioMxnSeg: tipoCambioMxnVar,
+        idSeguroSafelinkSeg: responseSafeLink?.data.data.id || null,
+        numOperacionSafelinkSeg: responseSafeLink?.data.data.no_operacion || null,
+        numSeguridadSafelinkSeg: responseSafeLink?.data.data.no_seguridad || null,
+
+        subtotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.subTotal || null,
+        ivaTotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.montoIva || null,
+        totalProveedorSeg: responseSafeLink?.data.data.totalOperacion.importe || null,
+      }
+
+    }
+
+    const seguroUpdate = Object.assign(seguroFound, updateSeguro);
+    const seguroSave = await this.segurosRepository.save(seguroUpdate);
+
+    if (!seguroSave) {
+      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    }
+
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'SEGUROS', idAccionB: 2, idRegistroB: idSeguro }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return 'ok'
+  }
+
+  async certificarSafeLink(idSeguro: number, seguro: UpdateSegurosDto, idUsuarioReq: number) {
+
+    let tipoCambioMxnVar: number | null = null
+    let updateSeguro: any
+
+    //OBTENEMOS LA FECHA DE HOY EN FORMATO AAAA/MM/DD
+    const today = this.getFechaHoy()
+    const dateTime = this.getFechaHoraHoy()
+
+    const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuarioReq });
+
+    if (!usuarioFound) {
+      throw new HttpException('Usuario no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    //OBTENEMOS LOS DATOS DEL BENEFICIARIO
+    const beneficiarioFound = await this.beneficiarioRepository.findOneBy({ idBeneficiario: seguro.idBeneficiarioSeg });
+
+    if (!beneficiarioFound) {
+      throw new HttpException('Beneficiario no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    const seguroFound = await this.segurosRepository.findOneBy({ idSeguro: idSeguro });
+
+    if (!seguroFound) {
+      throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    //OBTENEMOS EL TOKEN DE SAFELINK
+    const tokenSafelink = await this.getTokenSafeLinkService.getTokenSafeLink(usuarioFound);
+
+    //CORREO AL QUE SE MANDARA CERTIFICADO
+    const emails = [process.env.EMAIL_PERSONAL_SAC];
+
+    try {
+
+      //CERTIFICAMOS LA SOLICUTUD
+      await axios.post(`${process.env.URL_API_SAFELINK}/certificarOperacion/${seguroFound.idSeguroSafelinkSeg}`, emails, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+  
+    } catch (error) {
+
+      this.throwErrorService.throwErrorService(
+        'Certificar draft',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
+
+    }
+
+    //VERIFICAMOS QUE TIPO DE SOLICITUD VAMOS A EDITAR
+    //CONTENEDOR
+    if (seguroFound.idTipoSolicitudSeg == 18018) {
+
+      const sumaAseguradaContenedor: number = seguro.sumaAseguradaContenedorUnoSeg * Number(seguro.tipoCambioMxnSeg)
+
+      updateSeguro = {
+        idEstatusSeg: 2,
+        fechaCertificadoSeg: dateTime,
+        sumaAseguradaContenedorUnoSeg: sumaAseguradaContenedor
+      }
+
+      //CARGA
+    } else {
+
+      let sumaAseguradaContenedorUno: number = 0, sumaAseguradaContenedorDos: number = 0
+
+      if (seguro.isContenedorAseguradoSeg) {
+
+        sumaAseguradaContenedorUno = seguro.sumaAseguradaContenedorUnoSeg * Number(seguro.tipoCambioMxnSeg)
+
+        if (seguro.isRemolqueFullSeg) {
+          sumaAseguradaContenedorDos = seguro.sumaAseguradaContenedorDosSeg * Number(seguro.tipoCambioMxnSeg)
+        }
+      }
+
+      updateSeguro = {
+        idEstatusSeg: 2,
+        fechaCertificadoSeg: dateTime,
+        sumaAseguradaContenedorUnoSeg: sumaAseguradaContenedorUno,
+        sumaAseguradaContenedorDosSeg: sumaAseguradaContenedorDos
+      }
+
+    }
+
+    const seguroUpdate = Object.assign(seguroFound, updateSeguro);
+    const seguroSave = await this.segurosRepository.save(seguroUpdate);
+
+    if (!seguroSave) {
+      throw new HttpException('Error al actualizar el seguro', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    }
+
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'SEGUROS', idAccionB: 7, idRegistroB: idSeguro }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return 'ok'
+  }
+
+  async saveCalculoCostos(idSeguro: number, seguro: SaveCalculoDto, idUsuarioReq: number) {
+
+    const seguroFound = await this.segurosRepository.findOneBy({ idSeguro: idSeguro });
+
+    if (!seguroFound) {
+      throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    if (seguro.idCotizacionSeg != 0) {
+      const cotizacionFound = await this.cotizacionesRepository.findOneBy({ idCotizacion: seguro.idCotizacionSeg })
+
+      if (!cotizacionFound) {
+        throw new HttpException('La cotizacion no existe', HttpStatus.NOT_FOUND);//codigo 404
+      }
+
+      //CARGA
+      if (cotizacionFound.idTipoCotizacionCot == 1) {
+
+        if (cotizacionFound.cuotaSeguroCot != seguro.cuotaAsignadaClienteSeg) {
+          seguro.idCotizacionSeg = 0
+        } else {
           //ACTUALIZAMOS EL ESTADO DE COTIZACION A PROCESADA
           await this.cotizacionesRepository.update(
-            { 
-              idCotizacion:seguro.idCotizacionSeg
+            {
+              idCotizacion: seguro.idCotizacionSeg
             }, // Criterio: donde el ID esté en la lista userIds
-            { idEstatusCot: 3} // Valores a actualizar
+            { idEstatusCot: seguro.idEstatusSeg } // Valores a actualizar es un 3
           )
 
         }
 
-      //CONTENEDOR
-      }else{
+        //CONTENEDOR
+      } else {
 
-        if(cotizacionFound?.costoContenedorSecoCot!=seguro.costoPrimaCobradaSinIvaSeg && cotizacionFound?.costoContenedorRefrigeradoCot!=seguro.costoPrimaCobradaSinIvaSeg && cotizacionFound?.costoContenedorIsotanqueCot!=seguro.costoPrimaCobradaSinIvaSeg){
-          seguro.idCotizacionSeg=0
-        }else{
+        if (cotizacionFound.costoContenedorSecoCot != seguro.subtotalClienteSeg && cotizacionFound.costoContenedorRefrigeradoCot != seguro.subtotalClienteSeg && cotizacionFound.costoContenedorIsotanqueCot != seguro.subtotalClienteSeg) {
+          seguro.idCotizacionSeg = 0
+        } else {
           //ACTUALIZAMOS EL ESTADO DE COTIZACION A PROCESADA
           await this.cotizacionesRepository.update(
-            { 
-              idCotizacion:seguro.idCotizacionSeg
+            {
+              idCotizacion: seguro.idCotizacionSeg
             }, // Criterio: donde el ID esté en la lista userIds
-            { idEstatusCot: 3} // Valores a actualizar
+            { idEstatusCot: seguro.idEstatusSeg } // Valores a actualizar es un 3
           )
 
         }
@@ -676,44 +1314,17 @@ export class SegurosService {
 
     }
 
-    //DEPENDIENTO EL TIPO DE SOLICITUD ES EL ESTADO QUE SE LE PONE AL CERTIFICADO
-    const idEstatusCSVar = Number(seguroFound.idTipoSolicitudSeg)>2 ? 2 : 1
+    const seguroUpdate = Object.assign(seguroFound, seguro);
+    const seguroSave = await this.segurosRepository.save(seguroUpdate);
 
-    const certificado = {
-      idSeguroCS:idSeguro,
-      idUsuarioCS:idUsuarioReq,
-      idEstatusCS: idEstatusCSVar,
-      certificadoUnoCS:seguroFound.numOperacionSafeLinkSeg,
-      fechaSubioCertificadoCS:seguroFound.fechaCertificadoSeg
+    if (!seguroSave) {
+      throw new HttpException('Error al actualizar el seguro', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
-    //GUARDAMOS EL CERTIFICADO DE SEGURO
-    const certificadoNew= this.certificadoRepository.create(certificado);
-    const certificadoSave=await this.certificadoRepository.save(certificadoNew);
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'SEGUROS', idAccionB: 9, idRegistroB:idSeguro }
+    await this.bitacoraService.registerBitacora(bitacora);
 
-    if(!certificadoSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
-
-    seguro.idCertificadoSeg=certificadoSave.idCertificadoSeguro
-
-    const seguroUpdate=Object.assign(seguroFound,seguro);
-    const seguroSave= await this.segurosRepository.save(seguroUpdate);
-
-    if(!seguroSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
-
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'CERTIFICADOS SEGUROS',idAccionB:1,idRegistroB:certificadoSave.idCertificadoSeguro}
-    await this.registerBitacora(bitacora);
-
-    const certificadosFound= await this.certificadoRepository.query(`SELECT *,idTipoSolicitudSeg,cuotaAsignadaClienteSeg,nomUsuario FROM certificado_seguro LEFT JOIN seguros ON certificado_seguro.idSeguroCS=seguros.idSeguro LEFT JOIN usuarios ON certificado_seguro.idUsuarioCS=usuarios.idUsuario WHERE idSeguroCS=${idSeguro}`);
-
-    return certificadosFound
-    /* return certificadosFound.map(certificado => ({
-      ...certificado,
-      urlArchivoUnoCS:`${process.env.HOST_BACKEND}${certificado.urlArchivoUnoCS}`
-    })) */
+    return 'ok'
 
   }
 
@@ -724,14 +1335,14 @@ export class SegurosService {
 
     for (const opcion of filter.opciones) {
 
-      
+
       //COMISIONISTAS
-      if(opcion.idTipo==1){
-        const clientesFound=await this.comisionistaClienteRepository.findBy({idComisionistaCC:opcion.id});
+      if (opcion.idTipo == 1) {
+        const clientesFound = await this.comisionistaClienteRepository.findBy({ idComisionistaCC: opcion.id });
 
-        for (const cliente of clientesFound){
+        for (const cliente of clientesFound) {
 
-          registros = await this.segurosRepository.query(`SELECT idTipoSolicitudSeg,fechaAltaSeg,costoMercanciaMxnSeg,costoIncrementalMxnSeg,cuotaAsignadaClienteSeg,numOperacionSafeLinkSeg,numSeguridadSafeLinkSeg,idCliente,nomCliente,rfcC,idClienteBase,nomClienteBase,nomComisionista AS comisionista 
+          registros = await this.segurosRepository.query(`SELECT idTipoSolicitudSeg,fechaAltaSeg,costoMercanciaMxnSeg,costoIncrementalMxnSeg,cuotaAsignadaClienteSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,idCliente,nomCliente,rfcC,idClienteBase,nomClienteBase,nomComisionista AS comisionista 
             FROM seguros LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN cliente_base ON seguros.idClienteBase=cliente_base.idClienteBase LEFT JOIN comisionista_cliente ON clientes.idCliente=comisionista_cliente.idClienteCC LEFT JOIN comisionistas ON comisionista_cliente.idComisionistaCC=comisionistas.idComisionista
               WHERE idClienteSeg = ?
               AND fechaAltaSeg >= ?
@@ -744,14 +1355,10 @@ export class SegurosService {
 
         }
 
-      //DISTRIBUIDOR
-      }else{
-        const clientesFound=await this.distribuidorClienteRepository.findBy({idDistribuidorDC:opcion.id});
+        //DISTRIBUIDOR
+      } else {
+        const clientesFound = await this.distribuidorClienteRepository.findBy({ idDistribuidorDC: opcion.id });
       }
-
-      
-      
-      
 
       resultados.push(...registros); // Agrega todos los registros al arreglo
     }
@@ -761,50 +1368,414 @@ export class SegurosService {
 
   async fijarSeguro(idSeguro: number) {
 
-    const seguroFound=await this.segurosRepository.findOneBy({idSeguro:idSeguro});
+    const seguroFound = await this.segurosRepository.findOneBy({ idSeguro: idSeguro });
 
-    if(!seguroFound){
+    if (!seguroFound) {
       throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
-    
-    let fijarSeguro
-    if(seguroFound.fijarSeg==0){
-      fijarSeguro=1
-    }else{
-      fijarSeguro=0
-    }    
 
     //ACTUALIZAMOS EL DATO DE FIJAR O NO
     await this.segurosRepository.update(
-      { 
-        idSeguro:idSeguro
+      {
+        idSeguro: idSeguro
       }, // Criterio: donde el ID esté en la lista userIds
-      { fijarSeg: fijarSeguro} // Valores a actualizar
+      { isFijoSeg: !seguroFound.isFijoSeg } // Valores a actualizar
     )
 
-    return fijarSeguro;
+    return !seguroFound.isFijoSeg;
   }
 
-  async remove(id: number,idUsuarioReq:number) {
-    const seguroFound=await this.segurosRepository.findOneBy({idSeguro:id});
+  async sendSolicitudSafeLink(idSeguro: number, idUsuarioReq: number) {
 
-    if(!seguroFound){
+    let tipoCambioMxnVar: number | null = null
+    let sendSeguroSafeLink: any, sumaAseguradaContenedor: number = 0
+    let updateSeguro: any
+
+    //OBTENEMOS LA FECHA DE HOY EN FORMATO AAAA/MM/DD
+    const today = this.getFechaHoy();
+    const dateTime = this.getFechaHoraHoy();
+
+    const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuarioReq });
+
+    if (!usuarioFound) {
+      throw new HttpException('Usuario no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    const seguroFound = await this.segurosRepository.findOneBy({ idSeguro: idSeguro });
+
+    if (!seguroFound) {
       throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const seguroDelete= await this.segurosRepository.query(`DELETE FROM seguros WHERE idSeguro=${id}`);
+    //OBTENEMOS LOS DATOS DEL BENEFICIARIO
+    const beneficiarioFound = await this.beneficiarioRepository.findOneBy({ idBeneficiario: seguroFound.idBeneficiarioSeg });
 
-    if(!seguroDelete){
+    if (!beneficiarioFound) {
+      throw new HttpException('Beneficiario no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    //OBTENEMOS EL TOKEN DE SAFELINK
+    const tokenSafelink = await this.getTokenSafeLinkService.getTokenSafeLink(usuarioFound);
+
+    let getTipoCambioSafeLink:any;
+    try {
+
+      getTipoCambioSafeLink = await axios.get(`${process.env.URL_API_SAFELINK}/getTipoCambio/date/${today}`, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+  
+    } catch (error) {
+
+      this.throwErrorService.throwErrorService(
+        'Obtenemos datos de safelink',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
+
+    }
+
+    tipoCambioMxnVar = Number(getTipoCambioSafeLink.data.data.tipo_cambio);
+
+    //VERIFICAMOS QUE TIPO DE SOLICITUD VAMOS A EDITAR
+    //CONTENEDOR
+    if (seguroFound.idTipoSolicitudSeg == 18018) {
+
+      sumaAseguradaContenedor = Number(seguroFound.sumaAseguradaContenedorUnoSeg) * tipoCambioMxnVar
+
+      //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
+      const idAtributoMarineContenedor = await this.getAtributoMarineSafeLinkContenedor(Number(seguroFound.idTipoContenedorUnoSeg), sumaAseguradaContenedor, seguroFound, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+
+      sendSeguroSafeLink = {
+        idEstadoOrigen: seguroFound.idEstadoOrigenCoberturaSeg,
+        idEstadoDestino: seguroFound.idEstadoDestinoCoberturaSeg,
+        idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+        idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+        idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+        idModalidad: seguroFound.idTransporteSeg,
+        idAtributoMarine: idAtributoMarineContenedor,
+        idMoneda: 1,
+        idUbicacionesBienes: seguroFound.idUbicacionBienesSeg,
+        sumaAsegurada: sumaAseguradaContenedor,
+        deducible: false,
+        redondo: Boolean(seguroFound.isRedondoSeg),
+        ciudadOrigen: seguroFound.municipioOrigenCoberturaSeg,
+        ciudadDestino: seguroFound.municipioDestinoCoberturaSeg,
+        fechaInicioCobertura: seguroFound.fechaCoberturaSeg,
+        fechaFinCobertura: seguroFound.fechaLlegadaSeg,
+        idTipoContenedor: seguroFound.idTipoContenedorUnoSeg,
+        idTamanioContenedor: seguroFound.idTamanoContenedorUnoSeg,
+        numContenedor: seguroFound.numContenedorUnoSeg,
+        idPuertoAeropuertoOrigen: seguroFound.idPuertoCargaSeg,
+        idPuertoAeropuertoDestino: seguroFound.idPuertoDescargaSeg,
+        idBuque: seguroFound.idBuqueSeg,
+        numViaje: seguroFound.numViajeBuqueSeg,
+        idEstadoDestinoRedondo: Boolean(seguroFound.isRedondoSeg)
+          ? seguroFound.idEstadoDestinoRedondoSeg
+          : null,
+        ciudadDestinoRedondo: Boolean(seguroFound.isRedondoSeg)
+          ? seguroFound.municipioDestinoRedondoSeg
+          : null,
+        datosAdicionales: seguroFound.observacionSeg,
+        ruta: seguroFound.rutaViajeSeg,
+        referencias: seguroFound.numGuiaSeg,
+        ventaClienteFinal: null,
+      }
+
+      //CARGA
+    } else {
+
+      //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
+      const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafeLinkCarga(seguroFound, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, Number(seguroFound.costoMercanciaMxnSeg));
+
+      sendSeguroSafeLink = {
+        idEstadoOrigen: seguroFound.idEstadoOrigenCoberturaSeg,
+        idEstadoDestino: seguroFound.idEstadoDestinoCoberturaSeg,
+        idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+        idBeneficiario: beneficiarioFound.idBeneficiarioSafeLink,
+        idTipoCambioFuturo: getTipoCambioSafeLink.data.data.id,
+        idModalidad: seguroFound.idTransporteSeg,
+        idAtributoMarine: idAtributoMarineCarga,
+        idMoneda: 1,
+        idTipoBienes: Boolean(seguroFound.isMalEstadoMercanciaSeg) ? 1 : 2,
+        idUbicacionesBienes: seguroFound.idUbicacionBienesSeg,
+        sumaAsegurada: seguroFound.costoMercanciaMxnSeg,
+        deducible: seguroFound.idTipoSolicitudSeg===18013 ? true : false,
+        redondo: Boolean(seguroFound.isRedondoSeg),
+        ciudadOrigen: seguroFound.municipioOrigenCoberturaSeg,
+        ciudadDestino: seguroFound.municipioDestinoCoberturaSeg,
+        fechaInicioCobertura: seguroFound.fechaCoberturaSeg,
+        fechaFinCobertura: seguroFound.fechaLlegadaSeg,
+        haveRc: null,
+        idCommodity: seguroFound.idComoditySeg,
+        descripcionCarga: seguroFound.mercanciaSeg,
+        idPuertoAeropuertoOrigen: seguroFound.idPuertoCargaSeg,
+        idPuertoAeropuertoDestino: seguroFound.idPuertoDescargaSeg,
+        idBuque: seguroFound.idBuqueSeg,
+        numViaje: seguroFound.numViajeBuqueSeg,
+        idEstadoDestinoRedondo: Boolean(seguroFound.isRedondoSeg)
+          ? seguroFound.idEstadoDestinoRedondoSeg
+          : null,
+        ciudadDestinoRedondo: Boolean(seguroFound.isRedondoSeg)
+          ? seguroFound.municipioDestinoRedondoSeg
+          : null,
+        porcentajeIncrementable: seguroFound.incrementalSeg,
+        mysafelink: process.env.ID_MY_SAFELINK,
+        datosAdicionales: seguroFound.observacionSeg,
+        ruta: seguroFound.rutaViajeSeg,
+        referencias: seguroFound.numGuiaSeg,
+        ventaClienteFinal: null
+      }
+
+    }
+
+    let responseSafeLink:any;
+    try {
+
+      //MANDAMOS DATOS PARA AGREGAR LA SOLICITUD
+      responseSafeLink = await axios.post(`${process.env.URL_API_SAFELINK}/genDraft`, sendSeguroSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+  
+    } catch (error) {
+      this.throwErrorService.throwErrorService(
+        'Obtenemos datos de safelink',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
+
+    }
+
+    updateSeguro = {
+      idMonedaSeg: 1,
+      sumaAseguradaContenedorUnoSeg: sumaAseguradaContenedor,
+      tipoCambioMxnVar:tipoCambioMxnVar,
+      //SAFELINK
+      idEstatusSeg: 2,
+      idSeguroSafelinkSeg: responseSafeLink.data.data.id,
+      numOperacionSafelinkSeg: responseSafeLink.data.data.no_operacion,
+      numSeguridadSafelinkSeg: responseSafeLink.data.data.no_seguridad,
+      fechaCertificadoSeg: dateTime,
+
+      subtotalProveedorSeg: responseSafeLink.data.data.totalOperacion.subTotal,
+      ivaTotalProveedorSeg: responseSafeLink.data.data.totalOperacion.montoIva,
+      totalProveedorSeg: responseSafeLink.data.data.totalOperacion.importe,
+    }
+
+    const seguroUpdate = Object.assign(seguroFound, updateSeguro);
+    const seguroSave = await this.segurosRepository.save(seguroUpdate);
+
+    if (!seguroSave) {
+      throw new HttpException('Error al actualizar el seguro', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    }
+
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'SEGUROS', idAccionB: 7, idRegistroB: idSeguro }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return 'ok'
+  }
+
+  async downloadCertificadoPdf(idSeguroSafeLink: number, idUsuarioReq: number) {
+    const usuarioFound = await this.usuarioRepository.findOneBy({
+      idUsuario: idUsuarioReq,
+    });
+
+    if (!usuarioFound) {
+      throw new HttpException(
+        'Usuario no encontrado',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const tokenSafelink =
+      await this.getTokenSafeLinkService.getTokenSafeLink(usuarioFound);
+
+    try {
+      const responseSafeLink = await axios.get(
+        `${process.env.URL_API_SAFELINK}/getPdf/${Number(idSeguroSafeLink)}`,
+        {
+          responseType: 'arraybuffer',
+          headers: {
+            'x-api-key': process.env.API_KEY_SAFELINK,
+            Authorization: `Bearer ${tokenSafelink}`,
+          },
+        },
+      );
+
+      return responseSafeLink.data;
+    } catch (error) {
+      this.throwErrorService.throwErrorService(
+        'Obtenemos datos de safelink',
+        error,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+  }
+
+  async remove(id: number, idUsuarioReq: number) {
+    const seguroFound = await this.segurosRepository.findOneBy({ idSeguro: id });
+
+    if (!seguroFound) {
+      throw new HttpException('El seguro no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    const seguroDelete = await this.segurosRepository.query(`DELETE FROM seguros WHERE idSeguro=${id}`);
+
+    if (!seguroDelete) {
       throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'seguroES',idAccionB:5,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'SEGUROS', idAccionB: 5, idRegistroB: id }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return 'ok'
   }
 
-  //REGISTRAR EN BITACORA
-  registerBitacora(bitacora:RegisterBitacoraSeguroDto){
-    const newBitacora= this.bitacoraRepository.create(bitacora);
-    return this.bitacoraRepository.save(newBitacora);
+  //COMPLEMENTOS
+  //GUARDAMOS EL SEGURO SOLO LO GUARDA
+  async createSeguro(seguro: CreateSegurosDto, idUsuarioReq: number) {
+    //GUARDAMOS LA SOLICITUD DE SEGURO
+    const newSeguro = this.segurosRepository.create(seguro);
+    const seguroSave = await this.segurosRepository.save(newSeguro);
+
+    if (!seguroSave) {
+      throw new HttpException('Error al registrar el seguro', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    }
+
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'SEGUROS', idAccionB: 1, idRegistroB: seguroSave.idSeguro }
+
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return Number(seguroSave.idSeguro);
+  }
+
+  //HACEMOS EL PROCESO DE UN CONTENEDOR
+  async procesoContenedor(seguro: any, empresaFound: Empresa) {
+
+    //VERIFICAMOS SI EL CONTENEDOR UNO ES SECA O REFRIGERADA
+    //SECA
+    if (seguro.idTipoContenedorUnoSeg == 1) {
+
+      //COSTO CONTENEDOR SECO UNO PARA CLIENTE
+      seguro.costoContenedorUnoClienteSeg = Number(empresaFound.costoContenedorSecoSafeSacE);
+      seguro.subtotalClienteSeg = Number(empresaFound.costoContenedorSecoSafeSacE);
+
+      //REFRIGERADA
+    } else if (seguro.idTipoContenedorUnoSeg == 4) {
+      //COSTO CONTENEDOR REFRIGERADO PARA CLIENTE
+      seguro.costoContenedorUnoClienteSeg = Number(empresaFound.costoContenedorRefrigeradoSafeSacE);
+      seguro.subtotalClienteSeg = Number(empresaFound.costoContenedorRefrigeradoSafeSacE);
+
+      //ISOTANQUE
+    } else if (seguro.idTipoContenedorUnoSeg == 5) {
+
+      //COSTO CONTENEDOR ISOTANQUE PARA CLIENTE
+      seguro.costoContenedorUnoClienteSeg = Number(empresaFound.costoContenedorIsotanqueSafeSacE);
+      seguro.subtotalClienteSeg = Number(empresaFound.costoContenedorIsotanqueSafeSacE);
+
+    }
+
+    return seguro;
+  }
+
+  //OBTENEMOS EL ATRIBUTO MARINE PARA LA CARGA
+  async getPolizaAutomaticaSafeLinkCarga(seguro: any, tokenSafelink: string, idBeneficiarioSafelink: number, costoMercanciaMxnVar: number) {
+
+    const poliza = {
+      idOficinaProducto: 17980,
+      idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+      idBeneficiario: idBeneficiarioSafelink,
+      idMoneda: 1,
+      sumaAsegurada: costoMercanciaMxnVar,
+      idModalidad: seguro.idTransporteSeg,
+      idEstadoDestino: seguro.idEstadoDestinoCoberturaSeg,
+      idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
+      idCommodity: seguro.idComoditySeg
+    }
+
+    try {
+
+      const response = await axios.post(`${process.env.URL_API_SAFELINK}/getPolizaAutomatica`,poliza,{
+        headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` }
+      });
+
+      return {
+        idOficinaProducto:response.data.payload.idOficinaProducto,
+        idAtributoMarineCarga:response.data.payload.atributo.id
+      };
+  
+    } catch (error) {
+
+      this.throwErrorService.throwErrorService(
+        'Obtenemos los datos de findAtributoCarga',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
+
+    }
+
+  }
+
+  //OBTENEMOS EL ATRIBUTO MARINE PARA EL CONTENEDOR
+  async getAtributoMarineSafeLinkContenedor(idTipoContenedorSafeLink: number, sumaAseguradaContenedor: number, seguro: any, tokenSafelink: string, idBeneficiarioSafelink: number) {
+
+    try {
+
+      const response = await axios.get(`${process.env.URL_API_SAFELINK}/findAtributoMarine`, {
+      params: {
+          idOficinaProducto: 18018,
+          idMoneda: 1,
+          idTipoContenedor: idTipoContenedorSafeLink,
+          sumaAsegurada: sumaAseguradaContenedor,
+          idBeneficiario: idBeneficiarioSafelink,
+          idPaisOrigen: seguro.idPaisOrigenCoberturaSeg,
+          idPaisDestino: seguro.idPaisDestinoCoberturaSeg,
+        }, headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` }
+      });
+
+      return response.data.atributo.id;
+  
+    } catch (error) {
+
+      this.throwErrorService.throwErrorService(
+        'Obtenemos el findAtributoContenedor',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
+
+    }
+
+  }
+
+  getFechaHoraHoy(): string {
+    const now = new Date();
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Mexico_City',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+
+    const get = (type: string) =>
+      parts.find(part => part.type === type)?.value ?? '';
+
+    return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`;
+  }
+
+  getFechaHoy() {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Mexico_City',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  }
+
+  getHora() {
+    return new Date().toLocaleTimeString('es-MX', {
+      timeZone: 'America/Mexico_City',
+      hour12: false
+    })
   }
 }
+

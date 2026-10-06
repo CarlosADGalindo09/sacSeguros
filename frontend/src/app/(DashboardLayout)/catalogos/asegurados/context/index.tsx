@@ -3,94 +3,141 @@ import { tipoDataAsegurado } from '../type/type-asegurado';
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type AseguradoStore = {
     asegurados: tipoDataAsegurado[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getAsegurado:() => Promise<void>;
-    addAsegurado: (formAsegurado: Omit<tipoDataAsegurado,'acciones'>) => Promise<void>;
-    updateAsegurado: (idAsegurado:number,formAsegurado: Omit<tipoDataAsegurado,'acciones'>) => Promise<void>;
-    deleteAsegurado:(id:number) => Promise<void>;
-    clearAlert: ()=>void;
+    addAsegurado: (formAsegurado: Omit<tipoDataAsegurado,'acciones'>) => Promise<boolean>;
+    updateAsegurado: (idAsegurado:number,formAsegurado: Omit<tipoDataAsegurado,'acciones'>) => Promise<boolean>;
+    deleteAsegurado:(id:number) => Promise<boolean>;
 };
 
-
 //CREAMOS EL STORE CON ZUSTAND
-export const useAseguradoStore=create<AseguradoStore>((set)=>({
+export const useAseguradoStore=create<AseguradoStore>((set,get)=>({
     asegurados:[],
-    loading:false,
-    error:null,
-    alert:null,
     getAsegurado:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataAsegurado[]>(`${host.secret}/asegurados`,{withCredentials:true});
             set({
                 asegurados:response.data,
-                loading:false
             });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
         }
     },
     addAsegurado: async(formAsegurado)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const addAsegurado={
                 nomAsegurado:formAsegurado.nomAsegurado?.trim(),
-                defaultA:formAsegurado.defaultA,
+                isDefaultA:Boolean(formAsegurado.isDefaultA),
             };
             const response = await axios.post<tipoDataAsegurado>(`${host.secret}/asegurados`,addAsegurado,{withCredentials:true});
-            set((state)=>({
-                //asegurados:[...state.asegurados,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            await get().getAsegurado();
+
+            return false;
+
         } catch (error:any) {
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateAsegurado: async(id,formAsegurado)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const updateAsegurado={
                 nomAsegurado:formAsegurado.nomAsegurado?.trim(),
-                defaultA:formAsegurado.defaultA,
+                isDefaultA:Boolean(formAsegurado.isDefaultA),
             };
             const response = await axios.patch<tipoDataAsegurado>(`${host.secret}/asegurados/${id}`,updateAsegurado,{withCredentials:true});
-            set((state)=>({
-                //asegurados:state.asegurados.map((asegurado)=>(asegurado.idAsegurado===id ? response.data:asegurado)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            await get().getAsegurado();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteAsegurado: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/asegurados/${id}`,{withCredentials:true});
-            set((state)=>({
-                //asegurados:state.asegurados.filter((asegurado)=>(asegurado.idAsegurado!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+            
+            await get().getAsegurado();
+
+            return false;
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
-    clearAlert:()=>set({alert:null}),
 }))

@@ -3,67 +3,84 @@ import { tipoDataCotizacion } from '../type/type-cotizacion';
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { Omit } from 'lodash';
-import { tipoDataEmpresa } from '../../configuracion/empresa/type/type-empresa';
 
-interface Alert {
-    icon:string;
-    type: 'success' | 'failure' | 'info';
-    message:string;
-}
+import { useSessionStore } from '@/app/auth/context';
+import { useHomeStore } from '../../home/context';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type CotizacionStore = {
     cotizaciones: tipoDataCotizacion[];
-    loading: boolean;
-    error:string | null;
-    alert:Alert | null;
     getCotizacion:() => Promise<void>;
     getMisCotizaciones:(idUsuario:number) => Promise<void>;
-    addCotizacion: (formCotizacion: Omit<tipoDataCotizacion,'acciones'>) => Promise<void>;
-    updateCotizacion:(id:number,formCotizacion: Omit<tipoDataCotizacion,'acciones'>) => Promise<void>;
-    deleteCotizacion:(id:number) => Promise<void>;
+    addCotizacion: (formCotizacion: Omit<tipoDataCotizacion,'acciones'>) => Promise<boolean>;
+    updateCotizacion:(id:number,formCotizacion: Omit<tipoDataCotizacion,'acciones'>) => Promise<boolean>;
+    deleteCotizacion:(id:number) => Promise<boolean>;
     sendMailCotizacion:(idCotizacion:number) => Promise<void>;
     downloadPdf:(idCotizacion:number) => Promise<void>;
-    clearAlert: ()=>void;
-    getEmpresa:() => Promise<void>;
-    empresa: tipoDataEmpresa;
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
-export const useCotizacionStore=create<CotizacionStore>((set)=>({
+export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
     cotizaciones:[],
-    loading:false,
-    error:null,
-    alert:null,
     getCotizacion:async()=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataCotizacion[]>(`${host.secret}/cotizaciones`,{withCredentials:true});
+
             set({
                 cotizaciones:response.data,
-                loading:false
             });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     getMisCotizaciones:async(idUsuario)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataCotizacion[]>(`${host.secret}/cotizaciones/${idUsuario}`,{withCredentials:true});
+
             set({
                 cotizaciones:response.data,
-                loading:false
+            });
+
+            useHomeStore.setState({
+                loading:false,
             });
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     addCotizacion: async(formCotizacion)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
 
             let addCotizacion
@@ -86,7 +103,7 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     costoSeguroCot:formCotizacion.costoSeguroCot,
                     ivaSeguroCot:formCotizacion.ivaSeguroCot,
                     costoTotalSeguroCot:formCotizacion.costoTotalSeguroCot,
-                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
+                    isCuotaVisibleCot:Boolean(formCotizacion.isCuotaVisibleCot)
                 };
 
             }else if(formCotizacion.idTipoCotizacionCot==2){
@@ -131,26 +148,46 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     calcularContenedorSecoCot:formCotizacion.calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot:formCotizacion.calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot:formCotizacion.calcularContenedorIsotanqueCot,
-                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
+                    isCuotaVisibleCot:Boolean(formCotizacion.isCuotaVisibleCot)
                 };
 
             }
 
             
             const response = await axios.post<tipoDataCotizacion>(`${host.secret}/cotizaciones`,addCotizacion,{withCredentials:true});
-            set((state)=>({
-                //cotizaciones:[...state.cotizaciones,response.data],
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
-            }));
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getCotizacion()
+                : await get().getMisCotizaciones(currentUser.idUsuario);
+
+            return false;
+
         } catch (error:any) {
-            console.log(error)
-            set({error:'Error al agregar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     updateCotizacion: async(idCotizacion,formCotizacion)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             let updateCotizacion
             if(formCotizacion.idTipoCotizacionCot==1){
@@ -171,7 +208,7 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     costoSeguroCot:formCotizacion.costoSeguroCot,
                     ivaSeguroCot:formCotizacion.ivaSeguroCot,
                     costoTotalSeguroCot:formCotizacion.costoTotalSeguroCot,
-                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
+                    isCuotaVisibleCot:Boolean(formCotizacion.isCuotaVisibleCot)
                 };
 
             }else if(formCotizacion.idTipoCotizacionCot==2){
@@ -210,52 +247,111 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
                     calcularContenedorSecoCot:formCotizacion.calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot:formCotizacion.calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot:formCotizacion.calcularContenedorIsotanqueCot,
-                    cuotaVisibleCot:formCotizacion.cuotaVisibleCot
+                    isCuotaVisibleCot:Boolean(formCotizacion.isCuotaVisibleCot)
                 };
 
             }
             
             const response = await axios.patch<tipoDataCotizacion>(`${host.secret}/cotizaciones/${idCotizacion}`,updateCotizacion,{withCredentials:true});
-            set((state)=>({
-                //cotizaciones:state.cotizaciones.map((cotizacion)=>(cotizacion.idCotizacion===idCotizacion ? response.data:cotizacion)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
-            }));
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getCotizacion()
+                : await get().getMisCotizaciones(currentUser.idUsuario);
+
+            return false;
+
         } catch (error:any) {
-            set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     deleteCotizacion: async(id)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             await axios.delete(`${host.secret}/cotizaciones/${id}`,{withCredentials:true});
-            set((state)=>({
-                //cotizaciones:state.cotizaciones.filter((cotizacion)=>(cotizacion.idCotizacion!==id)),
+            
+            useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
-            }));
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getCotizacion()
+                : await get().getMisCotizaciones(currentUser.idUsuario);
+
+            return false;
+
         } catch (error:any) {
-            set({error:'Error al eliminar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+
+            return true;
         }
     },
     sendMailCotizacion:async(idCotizacion)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const response = await axios.get<tipoDataCotizacion>(`${host.secret}/cotizaciones/send-mail/${idCotizacion}`,{withCredentials:true});
-            set((state)=>({
-                cotizaciones:state.cotizaciones.map((cotizacion)=>(cotizacion.idCotizacion===idCotizacion ? response.data:cotizacion)),
+
+            useHomeStore.setState({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Cotización enviada con exito!'}
-            }));
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Correo enviado con exito!'}
+            });
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getCotizacion()
+                : await get().getMisCotizaciones(currentUser.idUsuario);
+
         } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
     downloadPdf:async(idCotizacion)=>{
-        set({loading:true,error:null});
+        useHomeStore.setState({
+            loading:true,
+        });
+
         try {
             const responseSac = await axios.get(`${host.secret}/cotizaciones/download-pdf/${idCotizacion}`,{withCredentials:true,responseType: 'blob'});
 
@@ -284,59 +380,20 @@ export const useCotizacionStore=create<CotizacionStore>((set)=>({
 
             window.URL.revokeObjectURL(url);
 
-
-            /* // CREAR ARCHIVO
-            const url = window.URL.createObjectURL(
-                new Blob([response.data]),
-            );
-
-            
-            console.log(new Blob([response.data]))
-
-            // CREAR LINK
-            const link = document.createElement('a');
-
-            link.href = url;
-
-
-            // NOMBRE DEL ARCHIVO
-            link.setAttribute(
-                'download',
-                `cotizacion.xlsx`,
-            );
-
-            document.body.appendChild(link);
-
-            // DESCARGAR
-            link.click();
-
-            // LIMPIAR
-            link.remove();
-
-            window.URL.revokeObjectURL(url); */
-
-            set({
+            useHomeStore.setState({
                 loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Archivo descargado con exito!'}
             });
+
         } catch (error:any) {
-            console.log(error)
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
         }
     },
-    clearAlert:()=>set({alert:null}),
-    getEmpresa:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get<tipoDataEmpresa>(`${host.secret}/empresa`,{withCredentials:true});
-            set({
-                empresa:response.data,
-                loading:false
-            });
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    empresa:[],
 }))

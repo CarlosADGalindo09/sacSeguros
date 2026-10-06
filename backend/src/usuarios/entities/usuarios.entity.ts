@@ -25,16 +25,7 @@ export class Usuarios {
     primeraVezU!: number;
 
     @Column({type:'varchar',length:35,nullable: true})
-    contrasenaSafeLinkU!:string | null;
-
-    @Column({type:'int',nullable: true})
-    btnCargaSafeLinkU!:number | null;
-
-    @Column({type:'int',nullable: true})
-    btnCargaDeducibleSafeLinkU!:number | null;
-
-    @Column({type:'int',nullable: true})
-    btnContenedorSafeLinkU!:number | null;
+    contrasenaSafelinkU!:string | null;
 
     @Column({type: 'int', default: 1})
     idEstatusU!: number;

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus, Res, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus, Res, HttpException } from '@nestjs/common';
 import { SegurosService } from './seguros.service';
 import { CreateSegurosDto } from './dto/create-seguros.dto';
 import { UpdateSegurosDto } from './dto/update-seguros.dto';
@@ -7,58 +7,59 @@ import { ExcelSolicitudClienteService } from './utils/generar-excel-cliente.serv
 import { Response } from 'express';
 import { UsuariosService } from 'src/usuarios/usuarios.service';
 import { SendMailService } from './utils/send-certificado-mail.service';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { SendSolicitudMailService } from './utils/send-solicitud-mail.service';
 import { SearchRangoComisiones } from './dto/search-rango-comisiones.dto';
+import { SaveCalculoDto } from './dto/save-calculo.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('seguros')
 export class SegurosController {
-  constructor(private readonly segurosService: SegurosService,private readonly excelClienteService: ExcelSolicitudClienteService,private readonly usuariosService: UsuariosService,private readonly sendMailService: SendMailService,private readonly sendSolicitudMailService: SendSolicitudMailService) {}
+  
+  constructor(
+    private readonly segurosService: SegurosService, 
+    private readonly excelClienteService: ExcelSolicitudClienteService, 
+    private readonly usuariosService: UsuariosService, 
+    private readonly sendMailService: SendMailService, 
+    private readonly sendSolicitudMailService: SendSolicitudMailService
+  ) { }
 
-  @Post()
-  async create(@Body() seguro: CreateSegurosDto,@Req() req) {
-    const { userId }=req.user;
-    
-    const seguroFound = await this.segurosService.create(seguro,userId);
-
-    await this.sendSolicitudMailService.sendSolicitudMail(seguroFound);
-
-    return seguroFound
-  }
-
-  @Get() //TODOS LOS SEGUROS
+  @Get() //OBTENEMOS TODOS LOS SEGUROS
   findAll() {
     return this.segurosService.findAll();
   }
 
-  @Get(':id') //MIS SEGUROS
+  @Get(':id') //OBTENEMOS MIS SEGUROS
   findAllMisSeguros(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idUsuario: number) {
     return this.segurosService.findAllMisSeguros(idUsuario);
   }
 
-  @Get('detalles/:id') //MOSTRAR DETALLES DEL SEGURO
+  @Get('detalles/:id') //OBTENEMOS LOS DATOS DEL SEGURO PARA FACTURAR
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.segurosService.findOne(id);
   }
 
-  @Get('verify-contenedor/:numContenedor') //VERIFICAMOS SI EL NUM CONTENEDOR EXISTE
-  findOneContenedor(@Param('numContenedor') numContenedor: string) {
-    return this.segurosService.findOneContenedor(numContenedor);
+  @Get('verify-guia-existe/:numGuia/:idSeguro') //VERIFICAMOS SI EL NUM CONTENEDOR EXISTE
+  verifyGuiaExiste(@Param('numGuia') numGuia: string,@Param('idSeguro', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
+    return this.segurosService.verifyGuiaExiste(numGuia,idSeguro);
   }
 
-  @Get('excel/:id')
-  async descargar(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Res() res: Response) {
+  @Get('verify-contenedor-existe/:numContenedor/:idSeguro') //VERIFICAMOS SI EL NUM CONTENEDOR EXISTE
+  findOneContenedor(@Param('numContenedor') numContenedor: string,@Param('idSeguro', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
+    return this.segurosService.findOneContenedor(numContenedor,idSeguro);
+  }
+
+  @Get('excel/:id') //DESCARGAMOS EL FORMATO DE EXCEL CON LOS DATOS DE LA SOLICITUD
+  async descargar(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Res() res: Response) {
 
     const seguroExcel = await this.segurosService.findOne(id);
-    
+
     const buffer = await this.excelClienteService.generateClientExcel(seguroExcel);
 
     let nameFile
-    if(!seguroExcel.numOperacionSafeLinkSeg){
-      nameFile='borrador_excel'
-    }else{
-      nameFile=`solicitud_${seguroExcel.numOperacionSafeLinkSeg}`
+    if (!seguroExcel.numOperacionSafelinkSeg) {
+      nameFile = 'borrador_excel'
+    } else {
+      nameFile = `solicitud_${seguroExcel.numOperacionSafelinkSeg}`
     }
 
     res.set({
@@ -71,7 +72,51 @@ export class SegurosController {
     res.end(buffer);
   }
 
-  @Get('send-mail/:id') //PENDIENTE
+  @Get('fijar/:id') //FIJAMOS LA SOLICITUD
+  fijarSeguro(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
+    return this.segurosService.fijarSeguro(idSeguro);
+  }
+
+  @Get('send-safelink/:id') //SE MANDAN LOS DATOS A SAFELINK PARA CERTIFICAR
+  sendSolicitudSafeLink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
+    const { userId } = req.user;
+    return this.segurosService.sendSolicitudSafeLink(id, userId);
+  }
+
+  @Get('download-certificado-pdf/:id')//DESCARGAMOS EL CERTIFICADO EN PDF
+  async downloadCertificadoPdf(
+    @Param('id', new ParseIntPipe({errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE}),) id: number,
+    @Req() req,
+    @Res() res: Response,
+  ) {
+    const { userId } = req.user;
+
+    const seguroFound = await this.segurosService.findOne(id);
+
+    if (!seguroFound) {
+      throw new HttpException(
+        'El seguro no existe',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const pdfBuffer =
+      await this.segurosService.downloadCertificadoPdf(
+        seguroFound.idSeguroSafelinkSeg,
+        userId,
+      );
+
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${seguroFound.numOperacionSafelinkSeg}.pdf"`,
+      'Content-Length': pdfBuffer.length,
+    });
+
+    return res.end(pdfBuffer);
+  }
+
+  //PENDIENTE ES PARA MANDAR EL FORMATO DE EXCEL CON LOS DATOS CAPTURADOS AL CLIENTE
+  /* @Get('send-mail/:id') 
   async sendExcelMail(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
 
     const seguro = await this.segurosService.findOne(idSeguro)
@@ -80,56 +125,90 @@ export class SegurosController {
 
     const emails = correosEmpleados.map(item => item.correoU);
 
-    emails.push(seguro.correoC); 
+    emails.push(seguro.correoC);
 
     const bufferExcel = await this.excelClienteService.generateClientExcel(seguro)
 
-    return await this.sendMailService.sendPdfMail(emails,bufferExcel,seguro.idTipoSolicitudSeg);
+    return await this.sendMailService.sendPdfMail(emails, bufferExcel, seguro.idTipoSolicitudSeg);
+  } */
+
+  @Post('carga') //CREAMOS EL SEGURO DE CARGA
+  async createCarga(@Body() seguro: CreateSegurosDto, @Req() req) {
+    const { userId } = req.user;
+
+    const seguroFound = await this.segurosService.createCarga(seguro, userId);
+
+    //await this.sendSolicitudMailService.sendSolicitudMail(seguroFound);
+
+    return seguroFound
   }
 
-  @Post('send-certificado-email')
-  @UseInterceptors(FileInterceptor('file'))
+  @Post('contenedor') //CREAMOS EL SEGURO DE CONTENEDOR
+  async createContenedor(@Body() seguros: CreateSegurosDto[], @Req() req) {
+    const { userId } = req.user;
+
+    const response = await this.segurosService.createContenedor(seguros, userId);
+
+    return response;
+  }
+
+  @Post('send-certificado-email') //MANDAMOS EL CERTIFICADO POR MAIL AL CLIENTE
   async sendCertificadoEmail(
-    @UploadedFile() file: Express.Multer.File,
-    @Body('emails') emails: string,
+    @Body('emails') emails: string[],
     @Body('idSeguro') idSeguro: string,
+    @Req() req
   ) {
-    const correos: string[] = JSON.parse(emails);
+    const { userId } = req.user;
 
-    correos.push(String(process.env.EMAIL_PERSONAL_SAC)); 
+    const correos = [...emails];
+    correos.push(String(process.env.EMAIL_PERSONAL_SAC));
 
-    const seguro = await this.segurosService.findOne(Number(idSeguro))
+    console.log(correos)
 
-    return await this.sendMailService.sendPdfMail(correos,file,seguro.idTipoSolicitudSeg);
+    const seguroFound = await this.segurosService.findOne(Number(idSeguro))
+
+    const pdfBuffer = await this.segurosService.downloadCertificadoPdf(seguroFound.idSeguroSafelinkSeg, userId)
+
+    const filename = `${seguroFound.numOperacionSafelinkSeg}.pdf`;
+    const content = Buffer.from(pdfBuffer);
+
+    const archivo = {
+      filename,
+      content,
+    };
+
+    return await this.sendMailService.sendPdfMail(correos,pdfBuffer, filename, seguroFound.idTipoSolicitudSeg);
 
   }
 
-  @Post('search-rango-comisiones')
+  @Post('search-rango-comisiones')  //BUSCAR LOS RANGOS DE COMISIONES PARA NO SE HA HECHO
   async searchRangoComisiones(@Body() filter: SearchRangoComisiones) {
     return await this.segurosService.searchRangoComisiones(filter);
   }
 
-  @Get('fijar/:id')
-  fijarSeguro(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
-    return this.segurosService.fijarSeguro(idSeguro);
+  @Patch(':id') //SE EDITA UN SEGURO
+  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto, @Req() req) {
+    const { userId } = req.user;
+
+    return this.segurosService.update(id, seguro, userId);
   }
 
-  @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto,@Req() req) {
-    const { userId }=req.user;
-    return this.segurosService.update(id, seguro,userId);
+  @Patch('certificar/:id') //SE CERTIFICA UNA SOLICITUD YA MANDADA COMO DRAFT A SAFELINK
+  certificarSafeLink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto, @Req() req) {
+    const { userId } = req.user;
+    return this.segurosService.certificarSafeLink(id, seguro, userId);
   }
 
-  @Patch('certificado/:id')
-  addSolicitudCertificado(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto,@Req() req) {
-    const { userId }=req.user;
-    return this.segurosService.addSolicitudCertificado(id, seguro,userId);
+  @Patch('save-calculos/:id')
+  saveCalculoCostos(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: SaveCalculoDto, @Req() req) {
+    const { userId } = req.user;
+    return this.segurosService.saveCalculoCostos(id, seguro, userId);
   }
 
-  @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.segurosService.remove(id,userId);
+  @Delete(':id')//SE ELIMINA LA SOLICITUD DE SEGURO INICIO
+  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
+    const { userId } = req.user;
+    return this.segurosService.remove(id, userId);
   }
 
 }

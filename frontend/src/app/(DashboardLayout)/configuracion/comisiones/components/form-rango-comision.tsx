@@ -1,24 +1,20 @@
 "use client";
 import React, { useState } from "react";
 import {
-  Modal,
-  Button,
   TextInput,
-  Label,
   Select,
   Checkbox,
 } from "flowbite-react";
 import {
     Card,
     CardContent,
-    CardDescription,
-    CardFooter,
     CardHeader,
     CardTitle,
 } from "@/app/components/shadcn-ui/Default-Ui/card"
 import { useComisionStore } from "../context"; 
-import { Icon } from "@iconify/react/dist/iconify.js";
 import { tipoDataRangoComision } from "../type/type-comision";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface TipoCambioFormProp{
   rangoComisionToEdit?:Omit<tipoDataRangoComision,'acciones'> | null;
@@ -31,6 +27,7 @@ interface ErrorMessage {
     vendidoDosRCErr: string;
     comisionRangoRCErr: string;
 }
+
 const errorMessage: ErrorMessage = {
     idTipoSeguroRCErr: "",
     vendidoUnoRCErr: "",
@@ -38,13 +35,14 @@ const errorMessage: ErrorMessage = {
     comisionRangoRCErr: "",
 };
 
-const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdit}) => {
-  const {addRangoComision,updateRangoComision,comisionEditar,addRangoComisionEdit}=useComisionStore();
+const RangoComision:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdit}) => {
+  const {addRangoComision,updateRangoComision,comisionEditar,addRangoComisionEdit,getRangoComision,getRangoComisionAdd}=useComisionStore();
+
   const [idTipoSeguroRC,setIdTipoSeguroRC]=useState(rangoComisionToEdit?.idTipoSeguroRC || -1);
   const [vendidoUnoRC,setVendidoUnoRC]=useState(rangoComisionToEdit?.vendidoUnoRC || '');
   const [vendidoDosRC,setVendidoDosRC]=useState(rangoComisionToEdit?.vendidoDosRC || '');
   const [comisionRangoRC,setComisionRangoRC]=useState(rangoComisionToEdit?.comisionRangoRC || '');
-  const [porcentajeRangoRC,setPorcentajeRangoRC]=useState(rangoComisionToEdit?.porcentajeRangoRC || false);
+  const [isPorcentajeRangoRC,setIsPorcentajeRangoRC]=useState(rangoComisionToEdit?.isPorcentajeRangoRC || false);
   const [errorMessages, setErrorMessages] = useState(errorMessage);
 
   const handleSubmitRangoComision = async (e:React.FormEvent) => {
@@ -76,7 +74,7 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
     } else if (Number(comisionRangoRC)<0){
         error.comisionRangoRCErr = "No puede ser menor de 0";
         setErrorMessages(error);
-    } else if (Number(comisionRangoRC)>100 && porcentajeRangoRC){
+    } else if (Number(comisionRangoRC)>100 && isPorcentajeRangoRC){
         error.comisionRangoRCErr = "No puede ser mayor de 100 en %";
         setErrorMessages(error);
     } else{
@@ -90,20 +88,35 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
 
         setErrorMessages(sinError);
 
-        const formTipoCambio = {idTipoSeguroRC,vendidoUnoRC,vendidoDosRC,comisionRangoRC,porcentajeRangoRC}
+        const rangoComision = {idTipoSeguroRC,vendidoUnoRC,vendidoDosRC,comisionRangoRC,isPorcentajeRangoRC}
+
+        let result = false;
       
         if(rangoComisionToEdit?.idRangoComision){
-            await updateRangoComision(rangoComisionToEdit.idRangoComision,formTipoCambio);
+            result = await updateRangoComision(rangoComisionToEdit.idRangoComision,rangoComision);
             
         }else{
             if(comisionEditar?.idComision){
-                await addRangoComisionEdit(formTipoCambio,comisionEditar.idComision);
+                result = await addRangoComisionEdit(rangoComision,comisionEditar.idComision);
             }else{
-                await addRangoComision(formTipoCambio);
+                result = await addRangoComision(rangoComision);
             }            
         }
         
-        onClose();
+        if(result===false){
+
+            if(rangoComisionToEdit?.idRangoComision){
+                    getRangoComision(rangoComisionToEdit?.idComisionRC);
+            }else{
+                if(comisionEditar?.idComision){
+                    getRangoComision(comisionEditar?.idComision);
+                }else{
+                    getRangoComisionAdd();
+                }            
+            }
+
+            onClose();
+        } 
     
     }
   };
@@ -194,11 +207,11 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
                 <div className="md:col-span-6 col-span-12">
                     <div className="flex items-center space-x-2 pt-9">
                         <Checkbox 
-                            id="porcentajeRangoRC" 
-                            onChange={(e)=>setPorcentajeRangoRC(e.target.checked)}
-                            checked={porcentajeRangoRC}
+                            id="isPorcentajeRangoRC" 
+                            onChange={(e)=>setIsPorcentajeRangoRC(e.target.checked)}
+                            checked={isPorcentajeRangoRC}
                         />
-                        <label htmlFor="porcentajeRangoRC" className="text-ld">
+                        <label htmlFor="isPorcentajeRangoRC" className="text-ld">
                         Valor en porcentaje
                         </label>
                     </div>
@@ -206,21 +219,21 @@ const FormTipoCambio:React.FC<TipoCambioFormProp> = ({onClose,rangoComisionToEdi
 
             </div>
             
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> {rangoComisionToEdit ? 'Actualizar' : 'Agregar'}
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!rangoComisionToEdit}
+            />
         </form>
       </div>
+                                                
+    {/* ALERTAS DE ACCION */}
+    <GlobalAlert />
 
     </>
   );
 };
-export default FormTipoCambio;
+export default RangoComision;

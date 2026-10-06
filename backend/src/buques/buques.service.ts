@@ -14,7 +14,4 @@ export class BuquesService {
     return this.buqueRepository.find();
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} buque`;
-  }
 }

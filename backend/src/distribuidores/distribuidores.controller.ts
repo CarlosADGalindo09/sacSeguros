@@ -20,10 +20,10 @@ export class DistribuidoresController {
     return this.distribuidoresService.findAll();
   }
 
-  @Get(':id')
+  /* @Get(':id')
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.distribuidoresService.findOne(id);
-  }
+  } */
 
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() distribuidor: UpdateDistribuidoresDto,@Req() req) {

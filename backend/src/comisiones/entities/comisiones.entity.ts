@@ -14,20 +14,20 @@ export class Comisiones {
     @Column({ type: "float"})
     comisionContenedorSecoC!:number;
 
-    @Column()
-    porcentajeContenedorSecoC!:boolean;
+    @Column({type:'boolean'})
+    isPorcentajeContenedorSecoC!:boolean;
 
     @Column({ type: "float"})
     comisionContenedorRefrigeradoC!:number;
 
-    @Column()
-    porcentajeContenedorRefrigeradoC!:boolean;
+    @Column({type:'boolean'})
+    isPorcentajeContenedorRefrigeradoC!:boolean;
 
     @Column({ type: "float"})
     comisionContenedorIsotanqueC!:number;
 
-    @Column()
-    porcentajeContenedorIsotanqueC!:boolean;
+    @Column({type:'boolean'})
+    isPorcentajeContenedorIsotanqueC!:boolean;
 
     @Column({type: 'int', default: 1})
     idEstatusC!:number;

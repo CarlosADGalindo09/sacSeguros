@@ -13,14 +13,4 @@ export class CarreterasService {
   findAll() {
     return this.carreterasRepository.find();
   }
-
-  async findOne(id: number) {
-    const carreterrasFound= await this.carreterasRepository.findOneBy({idCarretera:id});
-
-    if(!carreterrasFound){
-      throw new HttpException('La medida de seguridad no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    return carreterrasFound;
-  }
 }

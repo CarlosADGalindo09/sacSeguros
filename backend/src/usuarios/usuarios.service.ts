@@ -4,17 +4,18 @@ import { UpdateUsuariosDto } from './dto/update-usuarios.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Usuarios } from './entities/usuarios.entity';
 import { Repository } from 'typeorm';
-import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
-import { RegisterBitacoraUsuariosDto } from './dto/register-bitacora-usuarios.dto';
 import { generatePassword } from './utils/generate_password';
 import { MailService } from './utils/mail.service';
+import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Injectable()
 export class UsuariosService {
 
-  constructor(@InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
-  @InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>,
-  private readonly mailService: MailService,){}
+  constructor(
+    @InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
+    readonly bitacoraService: BitacoraService,
+    private readonly mailService: MailService,
+  ){}
 
   async create(usuario: CreateUsuariosDto,idUsuarioReq) {
     const emailExist= await this.usuarioRepository.findOneBy({correoU:usuario.correoU});
@@ -29,7 +30,7 @@ export class UsuariosService {
     const usuarioSave=await this.usuarioRepository.save(newUsuario);
 
     if(!usuarioSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar el usuario', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:usuarioSave.idUsuario});
@@ -45,7 +46,7 @@ export class UsuariosService {
     ); 
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'USUARIOS',idAccionB:1,idRegistroB:usuarioSave.idUsuario}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   async forgotPassword(email: any) {
@@ -63,7 +64,7 @@ export class UsuariosService {
     const usuarioSave=await this.usuarioRepository.save(usuarioUpdate);
 
     if(!usuarioSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar el usuario', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     // Enviar correo
@@ -77,28 +78,12 @@ export class UsuariosService {
   }
 
   findAll() {
-    return this.usuarioRepository.query(`SELECT idUsuario,nomUsuario,correoU,idPerfilU,nomPerfil,idEmpresaU,btnCargaSafeLinkU,btnCargaDeducibleSafeLinkU,btnContenedorSafeLinkU,idEstatusU FROM usuarios LEFT JOIN perfiles ON usuarios.idPerfilU=perfiles.idPerfil`);
+    return this.usuarioRepository.query(`SELECT idUsuario,nomUsuario,correoU,idPerfilU,nomPerfil,idEmpresaU,idEstatusU FROM usuarios LEFT JOIN perfiles ON usuarios.idPerfilU=perfiles.idPerfil`);
   }
 
-  findAllEmail() {
+  /* findAllEmail() {
     return this.usuarioRepository.query(`SELECT correoU FROM usuarios WHERE idPerfilU=1`);
-  }
-
-  async findOne(id: number) {
-    const usuarioFound=await this.usuarioRepository.findOne({
-      where:{
-        idUsuario:id
-      } 
-    });
-
-    if(!usuarioFound){
-      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-    
-    const { passwordU, ...usuarioNew } = usuarioFound;
-
-    return usuarioNew;
-  }
+  } */
 
   async update(id: number, usuario: UpdateUsuariosDto,idUsuarioReq:number) {
     const usuarioFound=await this.usuarioRepository.findOneBy({idUsuario:id});
@@ -111,11 +96,11 @@ export class UsuariosService {
     const usuarioSave=await this.usuarioRepository.save(usuarioUpdate);
 
     if(!usuarioSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al actualizar el usuario', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'USUARIOS',idAccionB:2,idRegistroB:id}
-    return this.registerBitacora(bitacora);
+    return this.bitacoraService.registerBitacora(bitacora);
   }
 
   //CONFIRMAR TERMINOS
@@ -132,7 +117,7 @@ export class UsuariosService {
     const usuarioSave=await this.usuarioRepository.save(usuarioUpdate);
 
     if(!usuarioSave){
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al actualizar el usuario', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
     }
     return `confirmado`;
   }
@@ -149,12 +134,12 @@ export class UsuariosService {
       usuarioSave=await this.usuarioRepository.query(`UPDATE usuarios SET idEstatusU=0 WHERE idUsuario=${id}`);
 
       if(!usuarioSave){
-        throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+        throw new HttpException('Error al eliminar el usuario', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
       }
 
       const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'USUARIOS',idAccionB:3,idRegistroB:id}
 
-      return this.registerBitacora(bitacora);
+      return this.bitacoraService.registerBitacora(bitacora);
 
     }else if(usuarioFound.idEstatusU===0){
       usuarioSave=await this.usuarioRepository.query(`UPDATE usuarios SET idEstatusU=1 WHERE idUsuario=${id}`);
@@ -165,14 +150,9 @@ export class UsuariosService {
 
       const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'USUARIOS',idAccionB:4,idRegistroB:id}
 
-      return this.registerBitacora(bitacora);
+      return this.bitacoraService.registerBitacora(bitacora);
     }
     
   }
 
-  //REGISTRAR EN BITACORA
-    registerBitacora(bitacora:RegisterBitacoraUsuariosDto){
-      const newBitacora= this.bitacoraRepository.create(bitacora);
-      return this.bitacoraRepository.save(newBitacora);
-    }
 }

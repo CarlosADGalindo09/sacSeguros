@@ -3,17 +3,19 @@ import React, { useEffect, useState } from "react";
 import {
   Modal,
   Button,
-  TextInput,
-  Label,
   Select,
-  Checkbox,
-  Alert,
 } from "flowbite-react";
 import { useClienteStore } from "../context"; 
-import { tipoDataDomicilioCliente } from "@/app/(DashboardLayout)/types/domicilio-cliente/type-domicilio-cliente";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { usePathname } from "next/navigation";
-import FormComisionista from "./form-comisionista-c";
+import FormComisionista from "../../comisionistas/components/form-comisionista";
+import GlobalAlert from "@/hooks/globalAlert";
+import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
+import { useComisionistaStore } from "../../comisionistas/context";
+import { useComisionStore } from "@/app/(DashboardLayout)/configuracion/comisiones/context";
+import ModalHeader from "@/app/components/modal-header/modal-header";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface DomicilioClienteFormProp{
     onClose:()=>void;
@@ -32,7 +34,15 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
     const pathName = usePathname();
     const idString = pathName.split("/").pop();
     const idClienteCC=Number(idString);
-    const {addComisionistaC,comisionistas,getComisionistas,esquemasComisiones,getEsquemasComisiones,getComisionistaC,alert}=useClienteStore();
+
+    const {addComisionistaC,getComisionistaC}=useClienteStore();
+
+    const {getComisionista,comisionistas} = useComisionistaStore();
+
+    const {getComision,comisiones} = useComisionStore();
+
+    const { loading } = useHomeStore();
+
     const [idComisionistaCC,setIdComisionistaCC]=useState(-1);
     const [idEsquemaComisionCC,setIdEsquemaComisionCC]=useState(-1);
     const [errorMessages, setErrorMessages] = useState(errorMessage);     
@@ -41,7 +51,7 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
     /* CERRAMOS LA VENTANA MODAL DE MONEDA */
     const closeModal=()=>{
         setIsModalOpenComisionistas(false);
-        getComisionistas();
+        //getComisionistas();
     }
     
     /* CERRAMOS LA VENTANA MODAL DE ADD */
@@ -76,19 +86,23 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
 
             const formDistribuidorCliente = {idClienteCC,idComisionistaCC,idEsquemaComisionCC}
 
-            await addComisionistaC(formDistribuidorCliente);
+            let result = false;
 
-            await getComisionistaC(idClienteCC);
+            result = await addComisionistaC(formDistribuidorCliente);
 
-            onClose();
+            if(result===false){
+                //await getComisionistaC(idClienteCC);
+
+                onClose();
+            }            
         }    
     };
 
     useEffect(()=>{
         /* CARGAMOS LA LISTA DE REGISTROS */
-        getComisionistas();
-        getEsquemasComisiones();
-    },[getComisionistas,getEsquemasComisiones]);
+        getComisionista();
+        getComision();
+    },[]);
 
   return (
     <>
@@ -134,7 +148,7 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
                         value={idEsquemaComisionCC}
                     >
                         <option value="-1">-Selecciona una comisión-</option>
-                        {esquemasComisiones.map((item) => [
+                        {comisiones.map((item) => [
                             <option key={item.idComision} value={item.idComision}>{item.nomComisionC}</option>
                         ])}
                     </Select>
@@ -143,45 +157,34 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
 
             </div>
 
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> Agregar
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!false}
+            />
+
         </form>
       </div>
 
         {/* MODAL PARA AGREGAR O EDITAR */}
         <Modal show={isModalOpenComisionistas} size="4xl" onClose={closeModal} >
-            <Modal.Header className="pb-0">{'Agregar un comisionista'}</Modal.Header>
+            <ModalHeader 
+                icon="solar:users-group-rounded-outline"
+                title='Agregar un comisionista'
+                description="Administra la información de los comisionistas." 
+            />
             <Modal.Body>
             <FormComisionista onClose={closeModal} />
             </Modal.Body>
         </Modal>
 
-      {/* ALERTAS DE ACCION */}
-        {alert && (
-            <Alert
-            color={alert.type}
-            rounded
-            className="fixed mx-auto start-0 end-0 top-3 w-fit z-50"
-            icon={() => (
-                <Icon
-                icon={alert.icon}
-                className="text-green"
-                height={25}
-                />
-            )}
-            >
-            <span className="ms-2 font-medium">{alert.message}</span>
-            </Alert>
-        )}
+        {/* ALERTAS DE ACCION */}
+        <GlobalAlert />
+
+        {/* MODAL LOADING */}
+        <LoadingModal loading={loading} />
 
     </>
   );

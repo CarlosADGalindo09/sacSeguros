@@ -4,12 +4,11 @@ import {
   Modal,
   Button,
   TextInput,
-  Label,
-  Select,
 } from "flowbite-react";
 import { useContrasenasStore } from "../context"; 
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useSessionStore } from "@/app/auth/context";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface ContrasenaSafeFormProp{
   onClose:()=>void;
@@ -27,7 +26,6 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
     const {updateContrasenaSafe}=useContrasenasStore();
     const [errorMessages, setErrorMessages] = useState(errorMessage);
     const {user}=useSessionStore();
-    const userNew=JSON.parse(user);
 
     const handleChangeContrasena = (valor:string) => {
         // Reemplaza todos los espacios en blanco (\s) de forma global (g)
@@ -38,6 +36,8 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
+
+    if (!user) return;
 
     const errorMessage: ErrorMessage = {
       contrasenaSafeLinkUErr: "",
@@ -57,11 +57,13 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
 
       setErrorMessages(errorMessage);
 
-    await updateContrasenaSafe(userNew.idUsuario,contrasenaSafeLinkU);
+    await updateContrasenaSafe(user.idUsuario,contrasenaSafeLinkU);
       onClose();
 
     }
   };
+
+  if (!user) return null;
 
   return (
     <>
@@ -86,17 +88,14 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
 
           </div>
             
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> Modificar contraseña
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+          {/* =========================================================
+              NOTA Y FOOTER
+          ========================================================= */}
+          <ModalFooterActions
+              onClose={onClose}
+              isEdit={!!false}
+              createText="Actualizar"
+          />
         </form>
         </div>
     </>

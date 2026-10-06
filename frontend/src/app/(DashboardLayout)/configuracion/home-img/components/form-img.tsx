@@ -10,6 +10,8 @@ import {
 } from "flowbite-react";
 import { useHomeStore } from "../../../home/context"; 
 import { Icon } from "@iconify/react/dist/iconify.js";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface ImagenFormProp{
   onClose:()=>void;
@@ -25,7 +27,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
-  const {addImagen,error}=useHomeStore();
+  const {addImagen}=useHomeStore();
   const [fileImagen,setFileImagen]=useState<File | null>(null);
   const [nomImagen,setNomImagen]=useState('');
   const [errorMessages, setErrorMessages] = useState(errorMessage);
@@ -66,9 +68,11 @@ const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
       setErrorMessages(sinError);
       const formImagen = {fileImagen,nomImagen}
       
-      await addImagen(formImagen);
+      let result = false;
 
-      onClose();  
+      result = await addImagen(formImagen);
+
+      if(result===false) onClose();  
     }    
     
   };
@@ -106,19 +110,19 @@ const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
                 />
                 <span className="text-red-500">{errorMessages.fileImagenErr}</span>
             </div>
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> Agregar
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!false}
+            />
         </form>
       </div>
+                                                
+      {/* ALERTAS DE ACCION */}
+      <GlobalAlert />
     </>
   );
 };

@@ -4,13 +4,12 @@ import {
   Modal,
   Button,
   TextInput,
-  Label,
-  Select,
-  Checkbox,
 } from "flowbite-react";
 import { useClienteBaseStore } from "../context"; 
 import { tipoDataClienteBase } from "../type/type-cliente-base";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
 interface ClienteBaseFormProp{
     clienteBaseToEdit?:Omit<tipoDataClienteBase,'acciones'> | null;
@@ -27,19 +26,18 @@ const errorMessage: ErrorMessage = {
 const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdit}) => {
   const {addClienteBase,updateClienteBase}=useClienteBaseStore();
   const [nomClienteBase,setNomClienteBase]=useState(clienteBaseToEdit?.nomClienteBase || '');
-  const [errorMessages, setErrorMessages] = useState(errorMessage);
-  
+  const [errorMessages, setErrorMessages] = useState(errorMessage);  
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
 
-    const error: ErrorMessage = {
+    const errorForm: ErrorMessage = {
         nomClienteBaseErr: "",
     };
 
     if (!nomClienteBase.trim()) {
-        error.nomClienteBaseErr = "Campo obligatorio";
-        setErrorMessages(error);
+        errorForm.nomClienteBaseErr = "Campo obligatorio";
+        setErrorMessages(errorForm);
     } else{
         const sinError: ErrorMessage = {
             nomClienteBaseErr: "",
@@ -48,13 +46,16 @@ const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdi
         setErrorMessages(sinError);
 
         const formClienteBase = {nomClienteBase}
+
+        let result = false;
     
         if(clienteBaseToEdit?.idClienteBase){
-        await updateClienteBase(clienteBaseToEdit.idClienteBase,formClienteBase);
+           await updateClienteBase(clienteBaseToEdit.idClienteBase,formClienteBase);
         }else{
-        await addClienteBase(formClienteBase);
+           result = await addClienteBase(formClienteBase);
         }
-        onClose();
+        
+        if(result===false) onClose();
     }    
   };
 
@@ -83,19 +84,18 @@ const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdi
 
             </div>
 
-            <div className="md:col-span-6 col-span-12 pt-3">
-            Nota: Los campos señalados con el <span className="text-red-500">*</span> son obligatorios.
-            </div>
-            <Modal.Footer className="p-0 pt-6">
-            <Button color={"primary"} className="bg-primary" type="submit">
-                <Icon icon='ic:baseline-save' className="text-base me-1" width={24} /> {clienteBaseToEdit ? 'Actualizar' : 'Agregar'}
-            </Button>
-            <Button color="error" onClick={onClose}>
-                <Icon icon='ic:baseline-cancel' className="text-base me-1" width={24} /> Cancelar
-            </Button>
-            </Modal.Footer>
+            {/* =========================================================
+                NOTA Y FOOTER
+            ========================================================= */}
+            <ModalFooterActions
+                onClose={onClose}
+                isEdit={!!clienteBaseToEdit}
+            />
         </form>
       </div>
+                                                
+    {/* ALERTAS DE ACCION */}
+    <GlobalAlert />
     </>
   );
 };

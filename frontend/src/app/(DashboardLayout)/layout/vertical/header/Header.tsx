@@ -8,7 +8,7 @@ import AppLinks from "./AppLinks";
 import Messages from "./Messages";
 import Notifications from "./Notifications";
 import Profile from "./Profile";
-
+import TipoCambio from "./TipoCambio";
 
 import { Language } from "./Language";
 import FullLogo from "../../shared/logo/FullLogo";
@@ -17,6 +17,8 @@ import { Drawer } from "flowbite-react";
 import MobileSidebar from "../sidebar/MobileSidebar";
 import HorizontalMenu from "../../horizontal/header/HorizontalMenu";
 import { CustomizerContext } from "@/app/context/CustomizerContext";
+import { useSession } from "@/app/auth/context/SessionProvider";
+import { useSessionStore } from "@/app/auth/context";
 
 interface HeaderPropsType {
   layoutType: string;
@@ -24,6 +26,8 @@ interface HeaderPropsType {
 
 const Header = ({ layoutType }: HeaderPropsType) => {
   const [isSticky, setIsSticky] = useState(false);
+  const { loadingSession } = useSession();
+  const { user } = useSessionStore();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -60,6 +64,17 @@ const Header = ({ layoutType }: HeaderPropsType) => {
   // mobile-sidebar
 
   const handleClose = () => setIsMobileSidebar(false);
+
+  if (!user) return null;
+
+  if (loadingSession) {
+    return (
+      <header className="...">
+        <div className="h-10 w-10 rounded-full bg-gray-200 animate-pulse" />
+      </header>
+    );
+  }
+
   return (
     <>
       <header
@@ -107,7 +122,7 @@ const Header = ({ layoutType }: HeaderPropsType) => {
               {/* App Link Dropwown   */}
               {/* <AppLinks  /> */}
 
-              {/* <Search /> */}
+              <TipoCambio tipoCambio={user.tipoCambio} />
             </div>
           </Navbar.Collapse>
 

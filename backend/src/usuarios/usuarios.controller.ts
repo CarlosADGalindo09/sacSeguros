@@ -15,7 +15,7 @@ export class UsuariosController {
     return this.usuariosService.create(usuario,userId);
   }
 
-  @Post('forgotPassword')
+  @Post('forgotPassword') //CORREO DE OLVIDO DE CONTRASEÑA
   forgotPassword(@Body() email: any) {
     return this.usuariosService.forgotPassword(email);
   }
@@ -26,28 +26,21 @@ export class UsuariosController {
     return this.usuariosService.findAll();
   }
 
-  @UseGuards(JwtAuthGuard)
-  @Get('emails')
+  /* @UseGuards(JwtAuthGuard)
+  @Get('emails')  //OBTENEMOS TODOS LOS CORREOS DE LOS QUE SON ADMINISTRADORES
   findAllEmail() {
     return this.usuariosService.findAllEmail();
-  }
+  } */
 
-  //OBTENER DATOS PARA INICIO SE SESION EN SAFELINK
-  @UseGuards(JwtAuthGuard)
-  @Get('verifyConfirm/:id')
-  findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.usuariosService.findOne(id);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Patch(':id')
+  @UseGuards(JwtAuthGuard) 
+  @Patch(':id') //EDITAR USUARIO
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() usuario: UpdateUsuariosDto,@Req() req) {
     const { userId }=req.user;
     return this.usuariosService.update(id, usuario,userId);
   }
 
   @UseGuards(JwtAuthGuard)
-  @Patch('confirm/:id')
+  @Patch('confirm/:id') //CONFIRMAMOS TERMINOS Y CONDICIONES
   confirmTerminos(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() usuario: UpdateUsuariosDto) {
     return this.usuariosService.confirmTerminos(id, usuario);
   }
