@@ -49,10 +49,12 @@ const colorMap: Record<string, string> = {
   2: 'bg-blue-500 text-blue-500',
   3: 'bg-green-500 text-green-500',
   4: 'bg-purple-500 text-purple-500',
+  5: 'bg-purple-500 text-purple-500',
 };
 
 const facturaMap: Record<string, string> = {
   4: 'bg-purple-200',
+  5: 'bg-purple-200',
 };
 
 const tipoSeguro: { [key: number]: string } = {
@@ -102,25 +104,25 @@ function page() {
   const [emails, setEmails] = useState<string[]>([]);
 
   const toggleSelected = (id: number) => {
-    setSelectedIds((prev) => {
+    setSelectedIds((prev) =>{
 
       let nuevosIds: number[];
-      const seguroFind: any = seguros?.find(p => p.idSeguro === id)
+      const seguroFind:any= seguros.find(p => p.idSeguro === id) ||null
 
-      if (idClienteFactura === Number(seguroFind.idClienteSeg) || !idClienteFactura) {
+      if(idClienteFactura===Number(seguroFind.idClienteSeg) || !idClienteFactura){
         nuevosIds = prev.includes(id)
           ? prev.filter((item) => item !== id)
           : [...prev, id];
 
         if (!nuevosIds.length) {
-          setIdClienteFactura(null)
-        } else {
-          setIdClienteFactura(Number(seguroFind.idClienteSeg))
+          setIdClienteFactura(null);
+        }else{
+          setIdClienteFactura(Number(seguroFind.idClienteSeg));
         }
 
         return nuevosIds;
-      } else {
-        return prev
+      }else{
+        return prev;
       }
 
     });
@@ -136,7 +138,7 @@ function page() {
 
           {/* Indicador de estatus */}
           <div
-            className={`h-11 w-1 rounded-full shrink-0 ${colorMap[info.row.original.idEstatusSeg || 0] || 'bg-gray-400'
+            className={`h-11 w-1 rounded-full shrink-0 ${colorMap[Number(info.row.original.idEstatusSeg)] || 'bg-gray-400'
               }`}
           />
 
@@ -429,16 +431,19 @@ function page() {
                     {/* BOTON AGREGAR SOLICITUD PARA FACTURAR */}
                     <button
                       onClick={() => {
-                        toggleSelected(info.row.original.idSeguro);
+                        toggleSelected(info.getValue());
                       }}
-                      className={`transition-colors p-1 ${selectedIds.includes(info.row.original.idSeguro)
+                      className={`transition-colors p-1 ${
+                        info.row.original.idFacturaSeg === 0
+                        ? selectedIds.includes(info.getValue())
                           ? "text-primary"
-                          : "text-gray-500 hover:text-primary"
+                          : "hover:text-primary"
+                        : "text-emerald-500"
                         }`}
                       title="Agregar solicitud para facturar"
                       disabled={
                         info.row.original.idEstatusSeg === 3
-                          ? info.row.original.idEstatusCS > 2
+                          ? info.row.original.idFacturaSeg > 0
                             ? true
                             : false
                           : true
@@ -454,7 +459,7 @@ function page() {
                     <button
                       onClick={() => {
                         descargarFormatoExcelCliente(
-                          info.row.original.idSeguro
+                          info.getValue()
                         )
                       }}
                       className="text-gray-500 hover:text-primary transition-colors p-1"
@@ -606,7 +611,7 @@ function page() {
                         openModalDetalles(info.getValue());
                       }}
                       className="text-gray-500 hover:text-amber-500 transition-colors p-1"
-                      title="Certificado"
+                      title="Detalles"
                       disabled={
                         info.row.original.idEstatusSeg > 1
                           ? false
@@ -737,7 +742,7 @@ function page() {
       ),
     }),
 
-  ], [user,seguros]);
+  ], [user,seguros, selectedIds, idClienteFactura]);
 
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {
@@ -994,8 +999,8 @@ function page() {
   const confirmSolicitudFacturar = async () => {
     if (selectedIds.length > 0) {
       await enviarSolicitudFactura(selectedIds);
-      setSelectedIds([])
-      setIdClienteFactura(null)
+      setSelectedIds([]);
+      setIdClienteFactura(null);
       closeDeleteModal();
     }
   };

@@ -28,8 +28,6 @@ import { RegimenFiscalModule } from './regimen-fiscal/regimen-fiscal.module';
 import { BeneficiariosModule } from './beneficiarios/beneficiarios.module';
 import { DomicilioClienteModule } from './domicilio-cliente/domicilio-cliente.module';
 import { SegurosModule } from './seguros/seguros.module';
-import { ComisionesModule } from './comisiones/comisiones.module';
-import { RangoComisionModule } from './rango-comision/rango-comision.module';
 import { DistribuidorClienteModule } from './distribuidor-cliente/distribuidor-cliente.module';
 import { ComisionistaClienteModule } from './comisionista-cliente/comisionista-cliente.module';
 import { AseguradosModule } from './asegurados/asegurados.module';
@@ -47,6 +45,7 @@ import { MotivoCancelacionModule } from './motivo-cancelacion/motivo-cancelacion
 import { FacturasPagosModule } from './facturas-pagos/facturas-pagos.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { SumasAseguradasContenedorModule } from './sumas-aseguradas-contenedor/sumas-aseguradas-contenedor.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -93,8 +92,6 @@ import { SumasAseguradasContenedorModule } from './sumas-aseguradas-contenedor/s
     BeneficiariosModule,
     DomicilioClienteModule,
     SegurosModule,
-    ComisionesModule,
-    RangoComisionModule,
     DistribuidorClienteModule,
     ComisionistaClienteModule,
     AseguradosModule,
@@ -110,7 +107,8 @@ import { SumasAseguradasContenedorModule } from './sumas-aseguradas-contenedor/s
     UsoCfdiModule,
     MotivoCancelacionModule,
     FacturasPagosModule,
-    SumasAseguradasContenedorModule,],
+    SumasAseguradasContenedorModule,
+    DashboardModule,],
   controllers: [],
   providers: [],
 })

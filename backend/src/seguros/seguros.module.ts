@@ -8,7 +8,6 @@ import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { Asegurados } from 'src/asegurados/entities/asegurados.entity';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { Clientes } from 'src/clientes/entities/clientes.entity';
-import { Contenedores } from 'src/contenedores/entities/contenedores.entity';
 import { Paises } from 'src/paises/entities/paises.entity';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
 import { Cotizaciones } from 'src/cotizaciones/entities/cotizaciones.entity';
@@ -25,8 +24,9 @@ import { GetTokenSafeLinkService } from 'src/utils/get-token-safelink.service';
 import { ThrowErrorService } from 'src/utils/throw-error.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Seguros, Bitacora, Usuarios, Asegurados, Clientes, Beneficiarios, ComisionistaCliente, DistribuidorCliente, Contenedores, Paises, Empresa, Cotizaciones, Contenedores])],
+  imports: [TypeOrmModule.forFeature([Seguros, Bitacora, Usuarios, Asegurados, Clientes, Beneficiarios, ComisionistaCliente, DistribuidorCliente, Paises, Empresa, Cotizaciones])],
   controllers: [SegurosController],
   providers: [SegurosService, JwtStrategy, ExcelSolicitudClienteService, UsuariosService, SendMailService, MailService, SendSolicitudMailService,BitacoraService,GetTokenSafeLinkService,ThrowErrorService],
+  exports:[SegurosService]
 })
 export class SegurosModule { }

@@ -8,7 +8,6 @@ import { Seguros } from './entities/seguros.entity';
 import { Asegurados } from 'src/asegurados/entities/asegurados.entity';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { Clientes } from 'src/clientes/entities/clientes.entity';
-import { Contenedores } from 'src/contenedores/entities/contenedores.entity';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
 import { Cotizaciones } from 'src/cotizaciones/entities/cotizaciones.entity';
 import { SearchRangoComisiones } from './dto/search-rango-comisiones.dto';
@@ -26,7 +25,6 @@ export class SegurosService {
 
   constructor(
     @InjectRepository(Seguros) private segurosRepository: Repository<Seguros>,
-    @InjectRepository(Contenedores) private contenedorRepository: Repository<Contenedores>,
     @InjectRepository(Asegurados) private aseguradoMerRepository: Repository<Asegurados>,
     @InjectRepository(Usuarios) private usuarioRepository: Repository<Usuarios>,
     @InjectRepository(Clientes) private clienteRepository: Repository<Clientes>,
@@ -136,7 +134,10 @@ export class SegurosService {
     seguro.costoMercanciaMxnSeg = costoMercanciaMxnVar
 
     //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
-    const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafeLinkCarga(seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, costoMercanciaMxnVar);
+    const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafelinkCarga(seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, costoMercanciaMxnVar);
+
+    //OBTENEMOS LAS CONDICIONES DE LA POLIZA
+    const {condicionObligatoriaSafelinkSeg, transporteBuqueSafelinkSeg, rutasProgramadasSafelinkSeg, caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg, sellosCandadosSafelinkSeg, revisionExhaustivaSafelinkSeg, dimensionesCapacidadSafelinkSeg, estadiaSafelinkSeg, sistemasMonitoreoSafelinkSeg, monitoreoGpsSafelinkSeg, textoDefaultSafelinkSeg} = await this.getCondicionesPolizaSafelink(idAtributoMarineCarga,seguro.idEstadoOrigenCoberturaSeg,seguro.idEstadoDestinoCoberturaSeg,seguro.idComoditySeg,tokenSafelink,seguro.idTipoSolicitudSeg);
 
     //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
     if (totalMilliseconds >= 0 && totalMilliseconds <= 28800000 && usuarioFound.idPerfilU == 3) {
@@ -197,7 +198,7 @@ export class SegurosService {
         sumaAseguradaContenedorUno = Number(seguro.sumaAseguradaContenedorUnoSeg) * Number(tipoCambioMxnVar)
 
         //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CONTENEDOR UNO
-        const idAtributoMarineContenedorUno: number = await this.getAtributoMarineSafeLinkContenedor(Number(seguro.idTipoContenedorUnoSeg), sumaAseguradaContenedorUno, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+        const idAtributoMarineContenedorUno: number = await this.getAtributoMarineSafelinkContenedor(Number(seguro.idTipoContenedorUnoSeg), sumaAseguradaContenedorUno, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
 
         const addSeguroSafeLinkContenedorUno = {
           idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
@@ -252,7 +253,7 @@ export class SegurosService {
           sumaAseguradaContenedorDos = Number(seguro.sumaAseguradaContenedorDosSeg) * Number(tipoCambioMxnVar)
 
           //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CONTENEDOR DOS
-          const idAtributoMarineContenedorDos: number = await this.getAtributoMarineSafeLinkContenedor(Number(seguro.idTipoContenedorDosSeg), sumaAseguradaContenedorDos, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+          const idAtributoMarineContenedorDos: number = await this.getAtributoMarineSafelinkContenedor(Number(seguro.idTipoContenedorDosSeg), sumaAseguradaContenedorDos, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
 
           const addSeguroSafeLinkContenedorDos = {
             idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
@@ -385,6 +386,20 @@ export class SegurosService {
       numOperacionSafelinkSeg: responseSafeLinkCarga?.data.data.no_operacion || null,
       numSeguridadSafelinkSeg: responseSafeLinkCarga?.data.data.no_seguridad || null,
 
+      //CONDICIONES DE POLIZA
+      condicionObligatoriaSafelinkSeg: condicionObligatoriaSafelinkSeg,
+      transporteBuqueSafelinkSeg: transporteBuqueSafelinkSeg,
+      rutasProgramadasSafelinkSeg: rutasProgramadasSafelinkSeg,
+      caminosCuotaSafelinkSeg: caminosCuotaSafelinkSeg,
+      telefonosCelularesSafelinkSeg: telefonosCelularesSafelinkSeg,
+      sellosCandadosSafelinkSeg: sellosCandadosSafelinkSeg,
+      revisionExhaustivaSafelinkSeg: revisionExhaustivaSafelinkSeg,
+      dimensionesCapacidadSafelinkSeg: dimensionesCapacidadSafelinkSeg,
+      estadiaSafelinkSeg: estadiaSafelinkSeg,
+      sistemasMonitoreoSafelinkSeg: sistemasMonitoreoSafelinkSeg,
+      monitoreoGpsSafelinkSeg: monitoreoGpsSafelinkSeg,
+      textoDefaultSafelinkSeg: textoDefaultSafelinkSeg,
+
       subtotalProveedorSeg: responseSafeLinkCarga?.data.data.totalOperacion.subTotal || null,
       ivaTotalProveedorSeg: responseSafeLinkCarga?.data.data.totalOperacion.montoIva || null,
       totalProveedorSeg: responseSafeLinkCarga?.data.data.totalOperacion.importe || null,
@@ -392,6 +407,14 @@ export class SegurosService {
 
     //SI SE ASEGURA EL CONTENEDOR
     if (seguro.isContenedorAseguradoSeg) {
+
+      const sumaAseguradaContenedorUnoAtributoMarine = seguro.sumaAseguradaContenedorUnoSeg*tipoCambioMxnVar;
+
+      //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
+      const idAtributoMarineContenedor = await this.getAtributoMarineSafelinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedorUnoAtributoMarine, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink);
+
+      //OBTENEMOS LAS CONDICIONES DE LA POLIZA
+      const {condicionObligatoriaSafelinkSeg, transporteBuqueSafelinkSeg, rutasProgramadasSafelinkSeg, caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg, sellosCandadosSafelinkSeg, revisionExhaustivaSafelinkSeg, dimensionesCapacidadSafelinkSeg, estadiaSafelinkSeg, sistemasMonitoreoSafelinkSeg, monitoreoGpsSafelinkSeg, textoDefaultSafelinkSeg} = await this.getCondicionesPolizaSafelink(idAtributoMarineContenedor,seguro.idEstadoOrigenCoberturaSeg,seguro.idEstadoDestinoCoberturaSeg,seguro.idComoditySeg,tokenSafelink,18018);
 
       const addSeguroContenedorUno = {
         idProveedorSeg: seguro.idProveedorSeg,
@@ -438,12 +461,27 @@ export class SegurosService {
         idTipoSolicitudSeg: 18018,
         idUsuarioSeg: seguro.idUsuarioSeg,
         idEstatusSeg: responseSafeLinkContenedorUno?.data.data.id ? 1 : 0,
+        ivaAsignadoSeg: Number(empresaFound.cuotaIvaE),
 
         //SAFELINK
         tipoCambioMxnSeg: tipoCambioMxnVar,
         idSeguroSafelinkSeg: responseSafeLinkContenedorUno?.data.data.id || null,
         numOperacionSafelinkSeg: responseSafeLinkContenedorUno?.data.data.no_operacion || null,
         numSeguridadSafelinkSeg: responseSafeLinkContenedorUno?.data.data.no_seguridad || null,
+
+        //CONDICIONES DE POLIZA
+        condicionObligatoriaSafelinkSeg: condicionObligatoriaSafelinkSeg,
+        transporteBuqueSafelinkSeg: transporteBuqueSafelinkSeg,
+        rutasProgramadasSafelinkSeg: rutasProgramadasSafelinkSeg,
+        caminosCuotaSafelinkSeg: caminosCuotaSafelinkSeg,
+        telefonosCelularesSafelinkSeg: telefonosCelularesSafelinkSeg,
+        sellosCandadosSafelinkSeg: sellosCandadosSafelinkSeg,
+        revisionExhaustivaSafelinkSeg: revisionExhaustivaSafelinkSeg,
+        dimensionesCapacidadSafelinkSeg: dimensionesCapacidadSafelinkSeg,
+        estadiaSafelinkSeg: estadiaSafelinkSeg,
+        sistemasMonitoreoSafelinkSeg: sistemasMonitoreoSafelinkSeg,
+        monitoreoGpsSafelinkSeg: monitoreoGpsSafelinkSeg,
+        textoDefaultSafelinkSeg: textoDefaultSafelinkSeg,
 
         subtotalProveedorSeg: responseSafeLinkContenedorUno?.data.data.totalOperacion.subTotal || null,
         ivaTotalProveedorSeg: responseSafeLinkContenedorUno?.data.data.totalOperacion.montoIva || null,
@@ -462,6 +500,14 @@ export class SegurosService {
 
       //SI HAY DOS REMOLQUES
       if (seguro.isRemolqueFullSeg) {
+
+        const sumaAseguradaContenedorDosAtributoMarine = seguro.sumaAseguradaContenedorUnoSeg*tipoCambioMxnVar;
+
+        //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
+        const idAtributoMarineContenedor = await this.getAtributoMarineSafelinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedorDosAtributoMarine, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink);
+
+        //OBTENEMOS LAS CONDICIONES DE LA POLIZA
+        const {condicionObligatoriaSafelinkSeg, transporteBuqueSafelinkSeg, rutasProgramadasSafelinkSeg, caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg, sellosCandadosSafelinkSeg, revisionExhaustivaSafelinkSeg, dimensionesCapacidadSafelinkSeg, estadiaSafelinkSeg, sistemasMonitoreoSafelinkSeg, monitoreoGpsSafelinkSeg, textoDefaultSafelinkSeg} = await this.getCondicionesPolizaSafelink(idAtributoMarineContenedor,seguro.idEstadoOrigenCoberturaSeg,seguro.idEstadoDestinoCoberturaSeg,seguro.idComoditySeg,tokenSafelink,18018);
 
         const addSeguroContenedorDos = {
           idProveedorSeg: seguro.idProveedorSeg,
@@ -508,12 +554,27 @@ export class SegurosService {
           idTipoSolicitudSeg: 18018,
           idUsuarioSeg: seguro.idUsuarioSeg,
           idEstatusSeg: responseSafeLinkContenedorDos?.data.data.id ? 1 : 0,
+          ivaAsignadoSeg: Number(empresaFound.cuotaIvaE),
 
           //SAFELINK
           tipoCambioMxnSeg: tipoCambioMxnVar,
           idSeguroSafelinkSeg: responseSafeLinkContenedorDos?.data.data.id || null,
           numOperacionSafelinkSeg: responseSafeLinkContenedorDos?.data.data.no_operacion || null,
           numSeguridadSafelinkSeg: responseSafeLinkContenedorDos?.data.data.no_seguridad || null,
+
+          //CONDICIONES DE POLIZA
+          condicionObligatoriaSafelinkSeg: condicionObligatoriaSafelinkSeg,
+          transporteBuqueSafelinkSeg: transporteBuqueSafelinkSeg,
+          rutasProgramadasSafelinkSeg: rutasProgramadasSafelinkSeg,
+          caminosCuotaSafelinkSeg: caminosCuotaSafelinkSeg,
+          telefonosCelularesSafelinkSeg: telefonosCelularesSafelinkSeg,
+          sellosCandadosSafelinkSeg: sellosCandadosSafelinkSeg,
+          revisionExhaustivaSafelinkSeg: revisionExhaustivaSafelinkSeg,
+          dimensionesCapacidadSafelinkSeg: dimensionesCapacidadSafelinkSeg,
+          estadiaSafelinkSeg: estadiaSafelinkSeg,
+          sistemasMonitoreoSafelinkSeg: sistemasMonitoreoSafelinkSeg,
+          monitoreoGpsSafelinkSeg: monitoreoGpsSafelinkSeg,
+          textoDefaultSafelinkSeg: textoDefaultSafelinkSeg,
 
           subtotalProveedorSeg: responseSafeLinkContenedorDos?.data.data.totalOperacion.subTotal || null,
           ivaTotalProveedorSeg: responseSafeLinkContenedorDos?.data.data.totalOperacion.montoIva || null,
@@ -623,14 +684,17 @@ export class SegurosService {
 
       let responseSafeLinkContenedor: any, sumaAseguradaContenedor: number
 
+      //OBTENEMOS LA SUMA ASEGURADA EM MXN
+      sumaAseguradaContenedor = seguro.sumaAseguradaContenedorUnoSeg * tipoCambioMxnVar
+
+      //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
+      const idAtributoMarineContenedor = await this.getAtributoMarineSafelinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedor, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+
+      //OBTENEMOS LAS CONDICIONES DE LA POLIZA
+      const {condicionObligatoriaSafelinkSeg, transporteBuqueSafelinkSeg, rutasProgramadasSafelinkSeg, caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg, sellosCandadosSafelinkSeg, revisionExhaustivaSafelinkSeg, dimensionesCapacidadSafelinkSeg, estadiaSafelinkSeg, sistemasMonitoreoSafelinkSeg, monitoreoGpsSafelinkSeg, textoDefaultSafelinkSeg} = await this.getCondicionesPolizaSafelink(idAtributoMarineContenedor,seguro.idEstadoOrigenCoberturaSeg,seguro.idEstadoDestinoCoberturaSeg,seguro.idComoditySeg,tokenSafelink,seguro.idTipoSolicitudSeg);
+
       //SI ESTA DENTRO DEL TIEMPO NO LABORAL DE SAC
       if (totalMilliseconds >= 0 && totalMilliseconds <= 28800000 && usuarioFound.idPerfilU == 3) {
-
-        //OBTENEMOS LA SUMA ASEGURADA EM MXN
-        sumaAseguradaContenedor = seguro.sumaAseguradaContenedorUnoSeg * tipoCambioMxnVar
-
-        //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
-        const idAtributoMarineContenedor = await this.getAtributoMarineSafeLinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedor, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
 
         const addSeguroSafeLink = {
           idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
@@ -730,12 +794,27 @@ export class SegurosService {
         idUsuarioSeg: seguroContenedor.idUsuarioSeg,
         idEstatusSeg: responseSafeLinkContenedor?.data.data.id ? 1 : 0,
         subtotalClienteSeg: seguroContenedor.subtotalClienteSeg,
+        ivaAsignadoSeg: seguroContenedor.ivaAsignadoSeg,
 
         //SAFELINK
         tipoCambioMxnSeg: tipoCambioMxnVar,
         idSeguroSafelinkSeg: responseSafeLinkContenedor?.data.data.id || null,
         numOperacionSafelinkSeg: responseSafeLinkContenedor?.data.data.no_operacion || null,
         numSeguridadSafelinkSeg: responseSafeLinkContenedor?.data.data.no_seguridad || null,
+
+        //CONDICIONES DE POLIZA
+        condicionObligatoriaSafelinkSeg: condicionObligatoriaSafelinkSeg,
+        transporteBuqueSafelinkSeg: transporteBuqueSafelinkSeg,
+        rutasProgramadasSafelinkSeg: rutasProgramadasSafelinkSeg,
+        caminosCuotaSafelinkSeg: caminosCuotaSafelinkSeg,
+        telefonosCelularesSafelinkSeg: telefonosCelularesSafelinkSeg,
+        sellosCandadosSafelinkSeg: sellosCandadosSafelinkSeg,
+        revisionExhaustivaSafelinkSeg: revisionExhaustivaSafelinkSeg,
+        dimensionesCapacidadSafelinkSeg: dimensionesCapacidadSafelinkSeg,
+        estadiaSafelinkSeg: estadiaSafelinkSeg,
+        sistemasMonitoreoSafelinkSeg: sistemasMonitoreoSafelinkSeg,
+        monitoreoGpsSafelinkSeg: monitoreoGpsSafelinkSeg,
+        textoDefaultSafelinkSeg: textoDefaultSafelinkSeg,
 
         subtotalProveedorSeg: responseSafeLinkContenedor?.data.data.totalOperacion.subTotal || null,
         ivaTotalProveedorSeg: responseSafeLinkContenedor?.data.data.totalOperacion.montoIva || null,
@@ -756,19 +835,24 @@ export class SegurosService {
   }
 
   async findAll() {
-    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,condicionObligatoriaSafelinkSeg,transporteBuqueSafelinkSeg,rutasProgramadasSafelinkSeg,caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg,sellosCandadosSafelinkSeg,revisionExhaustivaSafelinkSeg,dimensionesCapacidadSafelinkSeg,estadiaSafelinkSeg,sistemasMonitoreoSafelinkSeg,monitoreoGpsSafelinkSeg,textoDefaultSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
     LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario ORDER BY isFijoSeg DESC, idSeguro DESC`);
 
   }
 
-  findAllMisSeguros(idUSuario: number) {
-    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
-    LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idUsuarioSeg=${idUSuario} ORDER BY isFijoSeg DESC, idSeguro DESC`);
+  findAllMisSeguros(idUsuario: number) {
+    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,condicionObligatoriaSafelinkSeg,transporteBuqueSafelinkSeg,rutasProgramadasSafelinkSeg,caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg,sellosCandadosSafelinkSeg,revisionExhaustivaSafelinkSeg,dimensionesCapacidadSafelinkSeg,estadiaSafelinkSeg,sistemasMonitoreoSafelinkSeg,monitoreoGpsSafelinkSeg,textoDefaultSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,sSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idUsuarioSeg=${idUsuario} ORDER BY isFijoSeg DESC, idSeguro DESC`);
+  }
+
+  findAllForFacturas(idFactura: number) {
+    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,condicionObligatoriaSafelinkSeg,transporteBuqueSafelinkSeg,rutasProgramadasSafelinkSeg,caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg,sellosCandadosSafelinkSeg,revisionExhaustivaSafelinkSeg,dimensionesCapacidadSafelinkSeg,estadiaSafelinkSeg,sistemasMonitoreoSafelinkSeg,monitoreoGpsSafelinkSeg,textoDefaultSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idFacturaSeg=${idFactura}`);
   }
 
   async findOne(id: number) {
 
-    const seguroOne = await this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    const seguroOne = await this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,condicionObligatoriaSafelinkSeg,transporteBuqueSafelinkSeg,rutasProgramadasSafelinkSeg,caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg,sellosCandadosSafelinkSeg,revisionExhaustivaSafelinkSeg,dimensionesCapacidadSafelinkSeg,estadiaSafelinkSeg,sistemasMonitoreoSafelinkSeg,monitoreoGpsSafelinkSeg,textoDefaultSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
     LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idSeguro=${id}`);
 
     const seguroFound = seguroOne[0]
@@ -897,13 +981,16 @@ export class SegurosService {
     //CONTENEDOR
     if (seguroFound.idTipoSolicitudSeg == 18018) {
 
-      //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
-      if (seguroFound.idEstatusSeg == 1) {
-
         const sumaAseguradaContenedor: number = seguro.sumaAseguradaContenedorUnoSeg * tipoCambioMxnVar
 
         //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
-        const idAtributoMarineContenedor = await this.getAtributoMarineSafeLinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedor, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+        const idAtributoMarineContenedor = await this.getAtributoMarineSafelinkContenedor(seguro.idTipoContenedorUnoSeg, sumaAseguradaContenedor, seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink);        
+
+        //OBTENEMOS LAS CONDICIONES DE LA POLIZA
+        const {condicionObligatoriaSafelinkSeg, transporteBuqueSafelinkSeg, rutasProgramadasSafelinkSeg, caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg, sellosCandadosSafelinkSeg, revisionExhaustivaSafelinkSeg, dimensionesCapacidadSafelinkSeg, estadiaSafelinkSeg, sistemasMonitoreoSafelinkSeg, monitoreoGpsSafelinkSeg, textoDefaultSafelinkSeg} = await this.getCondicionesPolizaSafelink(idAtributoMarineContenedor,seguro.idEstadoOrigenCoberturaSeg,seguro.idEstadoDestinoCoberturaSeg,seguro.idComoditySeg,tokenSafelink,seguroFound.idTipoSolicitudSeg);
+
+      //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
+      if (seguroFound.idEstatusSeg == 1) {
 
         const addSeguroSafeLink = {
           idEstadoOrigen: seguro.idEstadoOrigenCoberturaSeg,
@@ -1000,6 +1087,20 @@ export class SegurosService {
         numOperacionSafelinkSeg: responseSafeLink?.data.data.no_operacion || null,
         numSeguridadSafelinkSeg: responseSafeLink?.data.data.no_seguridad || null,
 
+        //CONDICIONES DE POLIZA
+        condicionObligatoriaSafelinkSeg: condicionObligatoriaSafelinkSeg,
+        transporteBuqueSafelinkSeg: transporteBuqueSafelinkSeg,
+        rutasProgramadasSafelinkSeg: rutasProgramadasSafelinkSeg,
+        caminosCuotaSafelinkSeg: caminosCuotaSafelinkSeg,
+        telefonosCelularesSafelinkSeg: telefonosCelularesSafelinkSeg,
+        sellosCandadosSafelinkSeg: sellosCandadosSafelinkSeg,
+        revisionExhaustivaSafelinkSeg: revisionExhaustivaSafelinkSeg,
+        dimensionesCapacidadSafelinkSeg: dimensionesCapacidadSafelinkSeg,
+        estadiaSafelinkSeg: estadiaSafelinkSeg,
+        sistemasMonitoreoSafelinkSeg: sistemasMonitoreoSafelinkSeg,
+        monitoreoGpsSafelinkSeg: monitoreoGpsSafelinkSeg,
+        textoDefaultSafelinkSeg: textoDefaultSafelinkSeg,
+
         subtotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.subTotal || null,
         ivaTotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.montoIva || null,
         totalProveedorSeg: responseSafeLink?.data.data.totalOperacion.importe || null,
@@ -1017,7 +1118,10 @@ export class SegurosService {
       }
 
       //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
-      const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafeLinkCarga(seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, costoMercanciaMxnVar);
+      const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafelinkCarga(seguro, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, costoMercanciaMxnVar);
+
+      //OBTENEMOS LAS CONDICIONES DE LA POLIZA
+      const {condicionObligatoriaSafelinkSeg, transporteBuqueSafelinkSeg, rutasProgramadasSafelinkSeg, caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg, sellosCandadosSafelinkSeg, revisionExhaustivaSafelinkSeg, dimensionesCapacidadSafelinkSeg, estadiaSafelinkSeg, sistemasMonitoreoSafelinkSeg, monitoreoGpsSafelinkSeg, textoDefaultSafelinkSeg} = await this.getCondicionesPolizaSafelink(idAtributoMarineCarga,seguro.idEstadoOrigenCoberturaSeg,seguro.idEstadoDestinoCoberturaSeg,seguro.idComoditySeg,tokenSafelink,seguroFound.idTipoSolicitudSeg);
 
       //VERIFICAMOS SI LA SOLICITUD NO ESTA CERTIFICADA, SI NO ESTA SE MANDAN LOS DATOS A SAFELINK
       if (seguroFound.idEstatusSeg == 1) {
@@ -1146,6 +1250,20 @@ export class SegurosService {
         numOperacionSafelinkSeg: responseSafeLink?.data.data.no_operacion || null,
         numSeguridadSafelinkSeg: responseSafeLink?.data.data.no_seguridad || null,
 
+        //CONDICIONES DE POLIZA
+        condicionObligatoriaSafelinkSeg: condicionObligatoriaSafelinkSeg,
+        transporteBuqueSafelinkSeg: transporteBuqueSafelinkSeg,
+        rutasProgramadasSafelinkSeg: rutasProgramadasSafelinkSeg,
+        caminosCuotaSafelinkSeg: caminosCuotaSafelinkSeg,
+        telefonosCelularesSafelinkSeg: telefonosCelularesSafelinkSeg,
+        sellosCandadosSafelinkSeg: sellosCandadosSafelinkSeg,
+        revisionExhaustivaSafelinkSeg: revisionExhaustivaSafelinkSeg,
+        dimensionesCapacidadSafelinkSeg: dimensionesCapacidadSafelinkSeg,
+        estadiaSafelinkSeg: estadiaSafelinkSeg,
+        sistemasMonitoreoSafelinkSeg: sistemasMonitoreoSafelinkSeg,
+        monitoreoGpsSafelinkSeg: monitoreoGpsSafelinkSeg,
+        textoDefaultSafelinkSeg: textoDefaultSafelinkSeg,
+
         subtotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.subTotal || null,
         ivaTotalProveedorSeg: responseSafeLink?.data.data.totalOperacion.montoIva || null,
         totalProveedorSeg: responseSafeLink?.data.data.totalOperacion.importe || null,
@@ -1168,7 +1286,6 @@ export class SegurosService {
 
   async certificarSafeLink(idSeguro: number, seguro: UpdateSegurosDto, idUsuarioReq: number) {
 
-    let tipoCambioMxnVar: number | null = null
     let updateSeguro: any
 
     //OBTENEMOS LA FECHA DE HOY EN FORMATO AAAA/MM/DD
@@ -1441,7 +1558,7 @@ export class SegurosService {
       sumaAseguradaContenedor = Number(seguroFound.sumaAseguradaContenedorUnoSeg) * tipoCambioMxnVar
 
       //OBTENEMOS EL ATRIBUTO MARINE DEL CONTENEDOR DE SAFELINK
-      const idAtributoMarineContenedor = await this.getAtributoMarineSafeLinkContenedor(Number(seguroFound.idTipoContenedorUnoSeg), sumaAseguradaContenedor, seguroFound, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink)
+      const idAtributoMarineContenedor = await this.getAtributoMarineSafelinkContenedor(Number(seguroFound.idTipoContenedorUnoSeg), sumaAseguradaContenedor, seguroFound, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink);
 
       sendSeguroSafeLink = {
         idEstadoOrigen: seguroFound.idEstadoOrigenCoberturaSeg,
@@ -1483,7 +1600,7 @@ export class SegurosService {
     } else {
 
       //OBTENEMOS EL ATRIBUTO MARINE DE SAFELINK DE CARGA
-      const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafeLinkCarga(seguroFound, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, Number(seguroFound.costoMercanciaMxnSeg));
+      const {idAtributoMarineCarga,idOficinaProducto} = await this.getPolizaAutomaticaSafelinkCarga(seguroFound, tokenSafelink, beneficiarioFound.idBeneficiarioSafeLink, Number(seguroFound.costoMercanciaMxnSeg));
 
       sendSeguroSafeLink = {
         idEstadoOrigen: seguroFound.idEstadoOrigenCoberturaSeg,
@@ -1674,7 +1791,7 @@ export class SegurosService {
   }
 
   //OBTENEMOS EL ATRIBUTO MARINE PARA LA CARGA
-  async getPolizaAutomaticaSafeLinkCarga(seguro: any, tokenSafelink: string, idBeneficiarioSafelink: number, costoMercanciaMxnVar: number) {
+  async getPolizaAutomaticaSafelinkCarga(seguro: any, tokenSafelink: string, idBeneficiarioSafelink: number, costoMercanciaMxnVar: number) {
 
     const poliza = {
       idOficinaProducto: 17980,
@@ -1695,7 +1812,7 @@ export class SegurosService {
       });
 
       return {
-        idOficinaProducto:response.data.payload.idOficinaProducto,
+        idOficinaProducto:Boolean(response.data.payload.atributo.is_deducible) ? 18013 : 17980,
         idAtributoMarineCarga:response.data.payload.atributo.id
       };
   
@@ -1712,7 +1829,7 @@ export class SegurosService {
   }
 
   //OBTENEMOS EL ATRIBUTO MARINE PARA EL CONTENEDOR
-  async getAtributoMarineSafeLinkContenedor(idTipoContenedorSafeLink: number, sumaAseguradaContenedor: number, seguro: any, tokenSafelink: string, idBeneficiarioSafelink: number) {
+  async getAtributoMarineSafelinkContenedor(idTipoContenedorSafeLink: number, sumaAseguradaContenedor: number, seguro: any, tokenSafelink: string, idBeneficiarioSafelink: number) {
 
     try {
 
@@ -1734,6 +1851,67 @@ export class SegurosService {
 
       this.throwErrorService.throwErrorService(
         'Obtenemos el findAtributoContenedor',
+        error,
+        HttpStatus.UNAUTHORIZED
+      );
+
+    }
+
+  }
+
+  //OBTENEMOS LAS CODICIONES DE LA POLIZA PARA LA CARGA
+  async getCondicionesPolizaSafelink(idAtributoMarine:number,idEstadoOrigen:number,idEstadoDestino:number,idCommodity:number,tokenSafelink:string,idTipoSolicitud:number){
+
+    let body:any
+    if(idTipoSolicitud===18018){
+      body={
+        idAtributoMarine: idAtributoMarine,
+        idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+        idEstadoOrigen: idEstadoOrigen,
+        idEstadoDestino: idEstadoDestino
+      }
+    }else{
+      body={
+        idAtributoMarine: idAtributoMarine,
+        idRazonSocial: process.env.ID_RAZON_SOCIAL_SAFELINK,
+        idEstadoOrigen: idEstadoOrigen,
+        idEstadoDestino: idEstadoDestino,
+        idCommodity: idCommodity
+      }
+    }
+    
+
+    try {
+
+      const response = await axios.post(`${process.env.URL_API_SAFELINK}/getCondicionesPoliza`, 
+        body,
+        {
+          headers: { 
+            'Content-Type': 'application/json', 
+            'x-api-key': `${process.env.API_KEY_SAFELINK}`, 
+            'Authorization': `Bearer ${tokenSafelink}` }
+        }
+      );
+
+      return {
+        condicionObligatoriaSafelinkSeg: response.data.condicionesGenerales.condicion_obligatoria,
+        transporteBuqueSafelinkSeg: response.data.condicionesGenerales.transporte_buque,
+        rutasProgramadasSafelinkSeg: response.data.condicionesGenerales.rutas_programadas,
+        caminosCuotaSafelinkSeg: response.data.condicionesGenerales.caminos_cuota,
+        telefonosCelularesSafelinkSeg:response.data.condicionesGenerales.telefonos_celulares,
+        sellosCandadosSafelinkSeg: response.data.condicionesGenerales.sellos_candados,
+        revisionExhaustivaSafelinkSeg: response.data.condicionesGenerales.revision_exhaustiva,
+        dimensionesCapacidadSafelinkSeg: response.data.condicionesGenerales.dimensiones_capacidad,
+        estadiaSafelinkSeg: response.data.condicionesGenerales.estadia,
+        sistemasMonitoreoSafelinkSeg: response.data.condicionesGenerales.sistemas_monitoreo,
+        monitoreoGpsSafelinkSeg: response.data.condicionesGenerales.monitoreo_gps,
+        textoDefaultSafelinkSeg: response.data.textoDefault,
+      };
+  
+    } catch (error) {
+
+      this.throwErrorService.throwErrorService(
+        'Obtenemos las condiciones de las polizas',
         error,
         HttpStatus.UNAUTHORIZED
       );
@@ -1778,4 +1956,3 @@ export class SegurosService {
     })
   }
 }
-

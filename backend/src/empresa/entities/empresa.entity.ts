@@ -33,21 +33,6 @@ export class Empresa {
     numeroIntE?:string
 
     @Column({ type:"float"})
-    cuotaMinimaBasicaSacE!:number;
-
-    @Column({ type:"float"})
-    cuotaMinimaTodoRiesgoSacE!:number;
-
-    @Column({ type:"float"})
-    cuotaContenedorSecoUnoSacE!:number;
-
-    @Column({ type:"float"})
-    cuotaContenedorSecoDosSacE!:number;
-
-    @Column({ type:"float"})
-    cuotaContenedorRefrigeradoSacE!:number;
-
-    @Column({ type:"float"})
     costoContenedorSecoSafeSacE!:number;
 
     @Column({ type:"float"})
@@ -64,4 +49,7 @@ export class Empresa {
 
     @Column({type:"varchar", length:15})
     serieE!:string
+
+    @Column({ type:"float"})
+    porcentajeComisionComisionistaE!:number;
 }

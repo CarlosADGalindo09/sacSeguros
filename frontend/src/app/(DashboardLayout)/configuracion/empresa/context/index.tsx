@@ -62,17 +62,13 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
                 calleE:formEmpresa.calleE?.trim(),
                 numeroExtE:formEmpresa.numeroExtE?.trim(),
                 numeroIntE:formEmpresa.numeroIntE?.trim(),
-                cuotaMinimaBasicaSacE:formEmpresa.cuotaMinimaBasicaSacE,
-                cuotaMinimaTodoRiesgoSacE:formEmpresa.cuotaMinimaTodoRiesgoSacE,
-                cuotaContenedorSecoUnoSacE:formEmpresa.cuotaContenedorSecoUnoSacE,
-                cuotaContenedorSecoDosSacE:formEmpresa.cuotaContenedorSecoDosSacE,
-                cuotaContenedorRefrigeradoSacE:formEmpresa.cuotaContenedorRefrigeradoSacE,
                 costoContenedorSecoSafeSacE:formEmpresa.costoContenedorSecoSafeSacE,
                 costoContenedorRefrigeradoSafeSacE:formEmpresa.costoContenedorRefrigeradoSafeSacE,
                 costoContenedorIsotanqueSafeSacE:formEmpresa.costoContenedorIsotanqueSafeSacE,
                 costoMinimoCargaSafeSacE:formEmpresa.costoMinimoCargaSafeSacE,
                 cuotaIvaE:formEmpresa.cuotaIvaE,
                 serieE:formEmpresa.serieE,
+                porcentajeComisionComisionistaE:formEmpresa.porcentajeComisionComisionistaE,
             };
 
             const response = await axios.patch<tipoDataEmpresa>(`${host.secret}/empresa/${id}`,updateEmpresa,{withCredentials:true});

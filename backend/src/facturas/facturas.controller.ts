@@ -49,11 +49,13 @@ export class FacturasController {
   }
 
   @Get('procesar-facturas-pue') //PONEMOS COMO PAGADAS LAS FACTURAS PUE
-  procesarFacturasPue(@Query('ids') ids: string | string[]) {
+  procesarFacturasPue(@Query('ids') ids: string | string[],@Req() req) {
     const idsArray = Array.isArray(ids) ? ids : [ids];
     const idsNumber = idsArray.map(Number);
 
-    return this.facturasService.procesarFacturasPue(idsNumber);
+    const { userId }=req.user;
+
+    return this.facturasService.procesarFacturasPue(idsNumber,userId);
   }
 
   @Get('facturas-complementos-pago')  //OBTENEMOS LAS FACTURAS QUE SE LES DARA PAGO EN ESE COMPLEMENTO
@@ -72,6 +74,11 @@ export class FacturasController {
   @Get(':id') //OBTENEMOS LAS FACTURAS PARA ESE USUARIO
   findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idUsuario: number,) {
     return this.facturasService.findAllId(idUsuario);
+  }
+
+  @Get('detalles/:id') //FIJAMOS LA FACTURA
+  facturaDetalles(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
+    return this.facturasService.facturaDetalles(idFactura);
   }
 
   @Get('download-pdf/:id')  //DESCARGAMOS FACTURA EN PDF
@@ -142,9 +149,9 @@ export class FacturasController {
     return this.facturasService.facturasSolicitudes(idFactura);
   }
 
-  @Get('data-cliente/:id')  //OBTENEMOS LOS DATOS DEL CLIENTE PARA MOSTRAR EN PANTALLA DE FACTURAR
-  getDataCliente(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
-    return this.facturasService.getDataCliente(idFactura);
+  @Get('listar-pagos-facturas/:id') //LISTAMOS LAS FACTURAS
+  pagosFacturas(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
+    return this.facturasService.pagosFacturas(idFactura);
   }
 
   @Delete('eliminar/:id') //ELIMINAMOS UNA SOLICITUD DE FACTURA

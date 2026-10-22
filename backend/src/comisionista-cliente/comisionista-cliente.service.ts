@@ -40,7 +40,7 @@ export class ComisionistaClienteService {
   }
 
   findAll(idClienteCC:number) {
-    return this.comisionistaClienteRepository.query(`SELECT *,nomComisionista,nomComisionC FROM comisionista_cliente LEFT JOIN comisionistas ON comisionista_cliente.idComisionistaCC=comisionistas.idComisionista LEFT JOIN comisiones ON comisionista_cliente.idEsquemaComisionCC=comisiones.idComision WHERE idClienteCC=${idClienteCC}`);
+    return this.comisionistaClienteRepository.query(`SELECT idComisionistaCliente,idClienteCC,idComisionistaCC,nomComisionista FROM comisionista_cliente LEFT JOIN comisionistas ON comisionista_cliente.idComisionistaCC=comisionistas.idComisionista WHERE idClienteCC=${idClienteCC}`);
   }
 
   async remove(id: number,idUsuarioReq:number) {

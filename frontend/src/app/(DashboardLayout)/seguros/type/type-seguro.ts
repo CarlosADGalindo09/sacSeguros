@@ -124,6 +124,18 @@ export interface tipoDataSeguro {
     idSeguroSafelinkSeg?:number
     numOperacionSafelinkSeg?:string
     numSeguridadSafelinkSeg?:string
+    condicionObligatoriaSafelinkSeg?:string
+    transporteBuqueSafelinkSeg?:string
+    rutasProgramadasSafelinkSeg?:string
+    caminosCuotaSafelinkSeg?:string
+    telefonosCelularesSafelinkSeg?:string
+    sellosCandadosSafelinkSeg?:string
+    revisionExhaustivaSafelinkSeg?:string
+    dimensionesCapacidadSafelinkSeg?:string
+    estadiaSafelinkSeg?:string
+    sistemasMonitoreoSafelinkSeg?:string
+    monitoreoGpsSafelinkSeg?:string
+    textoDefaultSafelinkSeg?:string
     fechaCertificadoSeg?:string
     idCotizacionSeg?:number
     idFacturaSeg?:number

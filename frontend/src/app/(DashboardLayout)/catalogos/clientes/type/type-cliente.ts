@@ -48,7 +48,5 @@ export interface tipoDataComisionistaCliente{
   idClienteCC?:number;
   idComisionistaCC?:number;
   nomComisionista?: string;
-  idEsquemaComisionCC?:number;
-  nomComisionC?:string;  
   acciones?: any;
 }

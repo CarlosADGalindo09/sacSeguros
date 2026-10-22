@@ -1,14 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import {
-    Modal,
-    Button,
     TextInput,
-    Label,
-    Select,
-    Alert,
-    Checkbox,
-    Radio,
 } from "flowbite-react";
 import {
     Combobox,
@@ -16,7 +9,6 @@ import {
     ComboboxInput,
     ComboboxOption,
     ComboboxOptions,
-    RadioGroup
 } from "@headlessui/react";
 import { useEmpresaStore } from "../context";
 import { tipoDataEmpresa } from "../type/type-empresa";
@@ -41,18 +33,14 @@ interface ErrorMessage {
     numeroExtEErr: string;
     numeroIntEErr: string;
     imgLogoEErr: string;
-    cuotaMinimaBasicaSacEErr: string;
-    cuotaMinimaTodoRiesgoSacEErr: string;
-    cuotaContenedorSecoUnoSacEErr: string;
-    cuotaContenedorSecoDosSacEErr: string;
-    cuotaContenedorRefrigeradoSacEErr: string;
     costoContenedorSecoSafeSacEErr: string;
     costoContenedorRefrigeradoSafeSacEErr: string;
     costoContenedorIsotanqueSafeSacEErr: string;
     costoMinimoCargaSafeSacEErr: string;
     cuotaIvaEErr: string;
     serieEErr: string;
-    folioEErr: string;
+    folioEErr: string
+    porcentajeComisionComisionistaEErr: string;
 }
 
 const errorMessage: ErrorMessage = {
@@ -66,11 +54,6 @@ const errorMessage: ErrorMessage = {
     numeroExtEErr: "",
     numeroIntEErr: "",
     imgLogoEErr: "",
-    cuotaMinimaBasicaSacEErr: "",
-    cuotaMinimaTodoRiesgoSacEErr: "",
-    cuotaContenedorSecoUnoSacEErr: "",
-    cuotaContenedorSecoDosSacEErr: "",
-    cuotaContenedorRefrigeradoSacEErr: "",
     costoContenedorSecoSafeSacEErr: "",
     costoContenedorRefrigeradoSafeSacEErr: "",
     costoContenedorIsotanqueSafeSacEErr: "",
@@ -78,6 +61,7 @@ const errorMessage: ErrorMessage = {
     cuotaIvaEErr: "",
     serieEErr: "",
     folioEErr: "",
+    porcentajeComisionComisionistaEErr: ""
 };
 
 const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
@@ -89,11 +73,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
     const [calleE, setCalleE] = useState(empresas?.calleE || '');
     const [numeroExtE, setNumeroExtE] = useState(empresas?.numeroExtE || '');
     const [numeroIntE, setNumeroIntE] = useState(empresas?.numeroIntE || '');
-    const [cuotaMinimaBasicaSacE, setCuotaMinimaBasicaSacE] = useState(empresas?.cuotaMinimaBasicaSacE || 0);
-    const [cuotaMinimaTodoRiesgoSacE, setCuotaMinimaTodoRiesgoSacE] = useState(empresas?.cuotaMinimaTodoRiesgoSacE || 0);
-    const [cuotaContenedorSecoUnoSacE, setCuotaContenedorSecoUnoSacE] = useState(empresas?.cuotaContenedorSecoUnoSacE || 0);
-    const [cuotaContenedorSecoDosSacE, setCuotaContenedorSecoDosSacE] = useState(empresas?.cuotaContenedorSecoDosSacE || 0);
-    const [cuotaContenedorRefrigeradoSacE, setCuotaContenedorRefrigeradoSacE] = useState(empresas?.cuotaContenedorRefrigeradoSacE || 0);
     const [costoContenedorSecoSafeSacE, setCostoContenedorSecoSafeSacE] = useState(empresas?.costoContenedorSecoSafeSacE || 0);
     const [costoContenedorRefrigeradoSafeSacE, setCostoContenedorRefrigeradoSafeSacE] = useState(empresas?.costoContenedorRefrigeradoSafeSacE || 0);
     const [costoContenedorIsotanqueSafeSacE, setCostoContenedorIsotanqueSafeSacE] = useState(empresas?.costoContenedorIsotanqueSafeSacE || 0);
@@ -104,6 +83,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
     const [estadoE, setEstadoE] = useState(empresas?.estadoE || '');
     const [municipioE, setMunicipioE] = useState(empresas?.municipioE || '');
     const [serieE, setSerieE] = useState(empresas?.serieE || '');
+    const [porcentajeComisionComisionistaE, setPorcentajeComisionComisionistaE] = useState(empresas?.porcentajeComisionComisionistaE || 0);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
     const filterCodigoPostalE =
@@ -149,11 +129,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
             numeroExtEErr: "",
             numeroIntEErr: "",
             imgLogoEErr: "",
-            cuotaMinimaBasicaSacEErr: "",
-            cuotaMinimaTodoRiesgoSacEErr: "",
-            cuotaContenedorSecoUnoSacEErr: "",
-            cuotaContenedorSecoDosSacEErr: "",
-            cuotaContenedorRefrigeradoSacEErr: "",
             costoContenedorSecoSafeSacEErr: "",
             costoContenedorRefrigeradoSafeSacEErr: "",
             costoContenedorIsotanqueSafeSacEErr: "",
@@ -161,6 +136,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
             cuotaIvaEErr: "",
             serieEErr: "",
             folioEErr: "",
+            porcentajeComisionComisionistaEErr: ""
         };
 
         if (!razonSocialE.trim()) {
@@ -192,36 +168,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
             setErrorMessages(error);
         } else if (!numeroExtE.trim()) {
             error.numeroExtEErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (String(cuotaMinimaBasicaSacE).length < 1) {
-            error.cuotaMinimaBasicaSacEErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaMinimaBasicaSacE) < 0) {
-            error.cuotaMinimaBasicaSacEErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaMinimaTodoRiesgoSacE).length < 1) {
-            error.cuotaMinimaTodoRiesgoSacEErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaMinimaTodoRiesgoSacE) < 0) {
-            error.cuotaMinimaTodoRiesgoSacEErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaContenedorSecoUnoSacE).length < 1) {
-            error.cuotaContenedorSecoUnoSacEErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaContenedorSecoUnoSacE) < 0) {
-            error.cuotaContenedorSecoUnoSacEErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaContenedorSecoDosSacE).length < 1) {
-            error.cuotaContenedorSecoDosSacEErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaContenedorSecoDosSacE) < 0) {
-            error.cuotaContenedorSecoDosSacEErr = "No puede ser menor a 0";
-            setErrorMessages(error);
-        } else if (String(cuotaContenedorRefrigeradoSacE).length < 1) {
-            error.cuotaContenedorRefrigeradoSacEErr = "Campo obligatorio";
-            setErrorMessages(error);
-        } else if (Number(cuotaContenedorRefrigeradoSacE) < 0) {
-            error.cuotaContenedorRefrigeradoSacEErr = "No puede ser menor a 0";
             setErrorMessages(error);
         } else if (String(costoContenedorSecoSafeSacE).length < 1) {
             error.costoContenedorSecoSafeSacEErr = "Campo obligatorio";
@@ -256,6 +202,12 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
         } else if (!serieE.trim()) {
             error.serieEErr = "Campo obligatorio";
             setErrorMessages(error);
+        } else if (!String(porcentajeComisionComisionistaE).trim()){
+            error.porcentajeComisionComisionistaEErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (Number(porcentajeComisionComisionistaE)<1 || Number(porcentajeComisionComisionistaE)>100 ){
+            error.porcentajeComisionComisionistaEErr = "El monto no puede ser menor de 1 ni mayor de 100";
+            setErrorMessages(error);
         } else {
 
             const sinError: ErrorMessage = {
@@ -269,11 +221,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                 numeroExtEErr: "",
                 numeroIntEErr: "",
                 imgLogoEErr: "",
-                cuotaMinimaBasicaSacEErr: "",
-                cuotaMinimaTodoRiesgoSacEErr: "",
-                cuotaContenedorSecoUnoSacEErr: "",
-                cuotaContenedorSecoDosSacEErr: "",
-                cuotaContenedorRefrigeradoSacEErr: "",
                 costoContenedorSecoSafeSacEErr: "",
                 costoContenedorRefrigeradoSafeSacEErr: "",
                 costoContenedorIsotanqueSafeSacEErr: "",
@@ -281,11 +228,12 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                 cuotaIvaEErr: "",
                 serieEErr: "",
                 folioEErr: "",
+                porcentajeComisionComisionistaEErr: ""
             };
 
             setErrorMessages(sinError);
 
-            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, cuotaMinimaBasicaSacE, cuotaMinimaTodoRiesgoSacE, cuotaContenedorSecoUnoSacE, cuotaContenedorSecoDosSacE, cuotaContenedorRefrigeradoSacE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE }
+            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE }
 
             let result = false;
             result = await updateEmpresa(Number(empresas.idEmpresa), formEmpresa);
@@ -312,11 +260,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
             { error: errorMessages.coloniaEErr, field: 'coloniaE' },
             { error: errorMessages.calleEErr, field: 'calleE' },
             { error: errorMessages.numeroExtEErr, field: 'numeroExtE' },
-            { error: errorMessages.cuotaMinimaBasicaSacEErr, field: 'cuotaMinimaBasicaSacE' },
-            { error: errorMessages.cuotaMinimaTodoRiesgoSacEErr, field: 'cuotaMinimaTodoRiesgoSacE' },
-            { error: errorMessages.cuotaContenedorSecoUnoSacEErr, field: 'cuotaContenedorSecoUnoSacE' },
-            { error: errorMessages.cuotaContenedorSecoDosSacEErr, field: 'cuotaContenedorSecoDosSacE' },
-            { error: errorMessages.cuotaContenedorRefrigeradoSacEErr, field: 'cuotaContenedorRefrigeradoSacE' },
             { error: errorMessages.costoContenedorSecoSafeSacEErr, field: 'costoContenedorSecoSafeSacE' },
             { error: errorMessages.costoContenedorRefrigeradoSafeSacEErr, field: 'costoContenedorRefrigeradoSafeSacE' },
             { error: errorMessages.costoContenedorIsotanqueSafeSacEErr, field: 'costoContenedorIsotanqueSafeSacE' },
@@ -753,141 +696,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
                             <div className="grid grid-cols-12 gap-5 p-5">
 
-                                {/* Cuota mínima básica */}
-                                <div className="md:col-span-4 col-span-12">
-
-                                    <label className="mb-2 block text-sm font-medium text-gray-700">
-                                        Cuota mínima básica
-                                    </label>
-
-                                    <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                                            $
-                                        </span>
-
-                                        <TextInput
-                                            name="cuotaMinimaBasicaSacE"
-                                            className="form-control pl-7"
-                                            onChange={(e) => setCuotaMinimaBasicaSacE(Number(e.target.value))}
-                                            value={cuotaMinimaBasicaSacE}
-                                        />
-                                    </div>
-
-                                    <span className="mt-1 block text-xs text-red-500">
-                                        {errorMessages.cuotaMinimaBasicaSacEErr}
-                                    </span>
-
-                                </div>
-
-
-                                {/* Cuota mínima todo riesgo */}
-                                <div className="md:col-span-4 col-span-12">
-
-                                    <label className="mb-2 block text-sm font-medium text-gray-700">
-                                        Cuota mínima todo riesgo
-                                    </label>
-
-                                    <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                                            $
-                                        </span>
-
-                                        <TextInput
-                                            name="cuotaMinimaTodoRiesgoSacE"
-                                            className="form-control pl-7"
-                                            onChange={(e) => setCuotaMinimaTodoRiesgoSacE(Number(e.target.value))}
-                                            value={cuotaMinimaTodoRiesgoSacE}
-                                        />
-                                    </div>
-
-                                    <span className="mt-1 block text-xs text-red-500">
-                                        {errorMessages.cuotaMinimaTodoRiesgoSacEErr}
-                                    </span>
-
-                                </div>
-
-
-                                {/* Contenedor seco uno */}
-                                <div className="md:col-span-4 col-span-12">
-
-                                    <label className="mb-2 block text-sm font-medium text-gray-700">
-                                        Contenedor seco 1
-                                    </label>
-
-                                    <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                                            $
-                                        </span>
-
-                                        <TextInput
-                                            name="cuotaContenedorSecoUnoSacE"
-                                            className="form-control pl-7"
-                                            onChange={(e) => setCuotaContenedorSecoUnoSacE(Number(e.target.value))}
-                                            value={cuotaContenedorSecoUnoSacE}
-                                        />
-                                    </div>
-
-                                    <span className="mt-1 block text-xs text-red-500">
-                                        {errorMessages.cuotaContenedorSecoUnoSacEErr}
-                                    </span>
-
-                                </div>
-
-
-                                {/* Contenedor seco dos */}
-                                <div className="md:col-span-4 col-span-12">
-
-                                    <label className="mb-2 block text-sm font-medium text-gray-700">
-                                        Contenedor seco 2
-                                    </label>
-
-                                    <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                                            $
-                                        </span>
-
-                                        <TextInput
-                                            name="cuotaContenedorSecoDosSacE"
-                                            className="form-control pl-7"
-                                            onChange={(e) => setCuotaContenedorSecoDosSacE(Number(e.target.value))}
-                                            value={cuotaContenedorSecoDosSacE}
-                                        />
-                                    </div>
-
-                                    <span className="mt-1 block text-xs text-red-500">
-                                        {errorMessages.cuotaContenedorSecoDosSacEErr}
-                                    </span>
-
-                                </div>
-
-
-                                {/* Refrigerado */}
-                                <div className="md:col-span-4 col-span-12">
-
-                                    <label className="mb-2 block text-sm font-medium text-gray-700">
-                                        Contenedor refrigerado
-                                    </label>
-
-                                    <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                                            $
-                                        </span>
-
-                                        <TextInput
-                                            name="cuotaContenedorRefrigeradoSacE"
-                                            className="form-control pl-7"
-                                            onChange={(e) => setCuotaContenedorRefrigeradoSacE(Number(e.target.value))}
-                                            value={cuotaContenedorRefrigeradoSacE}
-                                        />
-                                    </div>
-
-                                    <span className="mt-1 block text-xs text-red-500">
-                                        {errorMessages.cuotaContenedorRefrigeradoSacEErr}
-                                    </span>
-
-                                </div>
-
-
                                 {/* SafeLink seco */}
                                 <div className="md:col-span-4 col-span-12">
 
@@ -984,6 +792,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         <TextInput
                                             name="costoMinimoCargaSafeSacE"
                                             className="form-control pl-7"
+                                            type="number"
                                             onChange={(e) => setCostoMinimoCargaSafeSacE(Number(e.target.value))}
                                             value={costoMinimoCargaSafeSacE}
                                         />
@@ -1041,6 +850,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         <TextInput
                                             name="cuotaIvaE"
                                             className="form-control pr-10"
+                                            type="number"
                                             onChange={(e) => setCuotaIvaE(Number(e.target.value))}
                                             value={cuotaIvaE}
                                         />
@@ -1059,7 +869,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
 
                                 {/* Serie */}
-                                <div className="md:col-span-8 col-span-12">
+                                <div className="md:col-span-4 col-span-12">
 
                                     <label
                                         htmlFor="serieE"
@@ -1074,12 +884,37 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         type="text"
                                         onChange={(e) => setSerieE(e.target.value.toUpperCase())}
                                         value={serieE}
-                                        maxLength={80}
+                                        maxLength={5}
                                         required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
                                         {errorMessages.serieEErr}
+                                    </span>
+
+                                </div>
+
+
+                                {/* comision */}
+                                <div className="md:col-span-4 col-span-12">
+
+                                    <label
+                                        htmlFor="porcentajeComisionComisionistaE"
+                                        className="mb-2 block text-sm font-medium text-gray-700"
+                                    >
+                                        <span className="text-red-500">*</span> Comisión para comisionistas
+                                    </label>
+
+                                    <TextInput
+                                        name="porcentajeComisionComisionistaE"
+                                        className="form-control"
+                                        type="number"
+                                        onChange={(e) => setPorcentajeComisionComisionistaE(e.target.value.toUpperCase())}
+                                        value={porcentajeComisionComisionistaE}
+                                    />
+
+                                    <span className="mt-1 block text-xs text-red-500">
+                                        {errorMessages.porcentajeComisionComisionistaEErr}
                                     </span>
 
                                 </div>

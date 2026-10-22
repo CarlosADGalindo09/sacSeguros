@@ -14,7 +14,7 @@ export class FacturasPagosService {
     readonly bitacoraService: BitacoraService,
   ){}
 
-  async create(facturasPagos: CreateFacturasPagoDto,idUsuarioReq) {
+  async create(facturasPagos: CreateFacturasPagoDto,idUsuarioReq:number) {
     const newFacturasPagos= this.facturasPagosRepository.create(facturasPagos);
     const facturasPagosSave=await this.facturasPagosRepository.save(newFacturasPagos);
 

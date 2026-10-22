@@ -66,7 +66,7 @@ export class ThrowErrorService {
         const mensaje = this.getErrorMessage(error);
 
         throw new HttpException(
-            `Error en: ${mensaje}`,
+            `Error: ${mensaje}`,
             status
         );
     }

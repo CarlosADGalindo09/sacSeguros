@@ -7,6 +7,7 @@ import { host } from '@/app/(DashboardLayout)/host.constants';
 import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '../../home/context';
 import { tipoDataCliente } from '../../catalogos/clientes/type/type-cliente';
+import { tipoDataFacturaPagos } from '../../types/factura-pagos/type-factura-pagos';
 
 interface Factura {
     idFactura:number;
@@ -26,23 +27,27 @@ interface Factura {
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type FacturaStore = {
     facturas: tipoDataFactura[];
-    getFactura:() => Promise<void>;
-    getMisFactura:(idUsuario:number) => Promise<void>;
-    deleteSolicitudFactura:(idFactura:number) => Promise<boolean>; 
-    cancelFactura:(formFactura:any) => Promise<boolean>; 
-    descargarFacturaPdf:(idFactura:number)=> Promise<void>;
-    descargarFacturaXml:(idFactura:number)=> Promise<void>;
+    facturaDetalles: tipoDataFactura | null;
+    getFactura:() => Promise<void>;//ya
+    getMisFactura:(idUsuario:number) => Promise<void>;//ya
+    getFacturaDetalles:(idFactura: number) => Promise<void>;//ya
+    deleteSolicitudFactura:(idFactura:number) => Promise<boolean>;//ya
+    cancelFactura:(formFactura:any) => Promise<boolean>;//ya
+    descargarFacturaPdf:(idFactura:number)=> Promise<void>;//ya
+    descargarFacturaXml:(idFactura:number)=> Promise<void>;//ya
     facturarSeguro:(formFactura:any) => Promise<boolean>;
-    sendFacturasProcesar:(selectedIds:number[]) => Promise<void>;
+    sendFacturasProcesar:(selectedIds:number[]) => Promise<void>;//ya
     procesarComplementoPago:(facturas:Factura[]) => Promise<boolean>;
-    listaFacturasSolicitudes:(idFactura:number) => Promise<void>;
+    listaFacturasSolicitudes:(idFactura:number) => Promise<void>;//ya
     facturasSolicitudes:any[];
     getFacturasParaComplementosPago:(selectedIds:number[]) => Promise<void>;
     facturasParaComplementosPago:Factura[];
+    listarFacturaPagos:(idFactura:number) => Promise<void>;//ya
+    facturaPagos:tipoDataFacturaPagos[];
 
-    fijarFactura:(idFactura:number) => Promise<void>;
+    fijarFactura:(idFactura:number) => Promise<void>;//ya
     
-    getClienteParaFacturar:(idFactura:number) => Promise<void>;
+    getClienteParaFacturar:(idCliente:number) => Promise<void>;
     dataCliente:tipoDataCliente | null;
 };
 
@@ -50,9 +55,7 @@ export type FacturaStore = {
 //CREAMOS EL STORE CON ZUSTAND
 export const useFacturaStore=create<FacturaStore>((set,get)=>({
     facturas:[],
-    loading:false,
-    error:null,
-    alert:null,
+    facturaDetalles:null,
     getFactura:async()=>{
         useHomeStore.setState({
             loading:true,
@@ -90,6 +93,33 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
 
             set({
                 facturas:response.data,
+            });
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+        }
+    },
+    getFacturaDetalles:async(idFactura)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.get<tipoDataFactura>(`${host.secret}/facturas/detalles/${idFactura}`,{withCredentials:true});
+
+            set({
+                facturaDetalles:response.data,
             });
 
             useHomeStore.setState({
@@ -473,6 +503,34 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
         }
     },
     facturasParaComplementosPago:[],
+    listarFacturaPagos:async(idFactura)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.get<any[]>(`${host.secret}/facturas/listar-pagos-facturas/${idFactura}`,{withCredentials:true});
+
+            set({
+                facturaPagos:response.data,
+            });
+            
+            useHomeStore.setState({
+                loading:false,
+            });
+
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:error.response.data.message
+                }
+            });
+        }
+    },
+    facturaPagos:[],
 
     //FIJAR FACTURA
     fijarFactura: async(idFactura)=>{
@@ -517,13 +575,13 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
         }
     },
 
-    getClienteParaFacturar:async(idFactura)=>{
+    getClienteParaFacturar:async(idCliente)=>{
         useHomeStore.setState({
             loading:true,
         });
 
         try {
-            const response = await axios.get<tipoDataCliente>(`${host.secret}/facturas/data-cliente/${idFactura}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente>(`${host.secret}/clientes/detalles/${idCliente}`,{withCredentials:true});
 
             set({
                 dataCliente:response.data,

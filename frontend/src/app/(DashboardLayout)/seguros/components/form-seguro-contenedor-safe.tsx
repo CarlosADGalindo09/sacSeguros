@@ -1679,68 +1679,6 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
 
     }, []);
 
-    //DATOS A BUSCAR SI ES EN EDITAR
-    /* useEffect(() => {
-
-        //TRANSPORTE
-        if (Number(seguroConToEdit?.idTransporteSeg) > 0) {
-
-            //MARITIMO
-            if (Number(seguroConToEdit?.idTransporteSeg) == 1) {
-
-                setIsVisibleDatosBuque(true)
-                setIsVisiblePuertos(true)
-
-                //CLIENTE BASE
-                if (seguroConToEdit?.idBuqueSeg) {
-                    const buqueNew = buques?.find((buque) => (buque.idBuque == seguroConToEdit?.idBuqueSeg));
-
-                    setBuqueSeg(buqueNew || null);
-                }
-
-                //PUERTOS AEROPUERTOS CARGA
-                if (seguroConToEdit?.idPuertoCargaSeg) {
-                    const puertoCargaNew = puertos?.find((puerto) => (puerto.idPuertoAeropuerto == seguroConToEdit?.idPuertoCargaSeg));
-
-                    setPuertoCargaSeg(puertoCargaNew || null);
-                }
-
-                //PUERTOS AEROPUERTOS DESCARGA
-                if (seguroConToEdit?.idPuertoDescargaSeg) {
-                    const puertoDescargaNew = puertos?.find((puerto) => (puerto.idPuertoAeropuerto == seguroConToEdit?.idPuertoDescargaSeg));
-
-                    setPuertoDescargaSeg(puertoDescargaNew || null);
-                }
-
-
-                //AEREO
-            } else if (Number(seguroConToEdit?.idTransporteSeg) == 3) {
-
-                setIsVisibleDatosBuque(false)
-                setIsVisiblePuertos(true)
-
-                //PUERTOS AEROPUERTOS CARGA
-                if (seguroConToEdit?.idPuertoCargaSeg) {
-                    const puertoCargaNew = puertos?.find((puerto) => (puerto.idPuertoAeropuerto == seguroConToEdit?.idPuertoCargaSeg));
-
-                    setPuertoCargaSeg(puertoCargaNew || null);
-                }
-
-                //PUERTOS AEROPUERTOS DESCARGA
-                if (seguroConToEdit?.idPuertoDescargaSeg) {
-                    const puertoDescargaNew = puertos?.find((puerto) => (puerto.idPuertoAeropuerto == seguroConToEdit?.idPuertoDescargaSeg));
-
-                    setPuertoDescargaSeg(puertoDescargaNew || null);
-                }
-
-            }
-
-            getUbicacionesBienes(Number(seguroConToEdit?.idTransporteSeg))
-
-        }
-
-    }, [buques, puertos]); */
-
     const datosEditInicializados = useRef(false);
     
     useEffect(() => {
@@ -1819,7 +1757,9 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
             }
         }
 
-        getUbicacionesBienes(idTransporte);
+        if(idTransporte){  
+            getUbicacionesBienes(idTransporte);
+        }
 
         // IMPORTANTE:
         // Marcamos como inicializado DESPUÉS de cargar los datos

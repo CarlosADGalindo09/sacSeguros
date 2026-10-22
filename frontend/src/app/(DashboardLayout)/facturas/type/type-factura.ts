@@ -19,9 +19,11 @@ export interface tipoDataFactura {
     abonadoF:number
     restaF:number
     uuidF?:string
-    idComplementoPagoF?:number
     fechaAltaF:string    
     idEstatusF:number
+    idMotivoCancelacionF?:number
+    codigoMC?:string
+    motivoCancelacion?:string
     isFijoF:boolean
     acciones?: any
 }

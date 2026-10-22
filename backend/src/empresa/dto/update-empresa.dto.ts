@@ -53,21 +53,6 @@ export class UpdateEmpresaDto {
     numeroIntE?:string
 
     @IsNotEmpty()
-    cuotaMinimaBasicaSacE!:number
-
-    @IsNotEmpty()
-    cuotaMinimaTodoRiesgoSacE!:number
-
-    @IsNotEmpty()
-    cuotaContenedorSecoUnoSacE!:number
-
-    @IsNotEmpty()
-    cuotaContenedorSecoDosSacE!:number
-
-    @IsNotEmpty()
-    cuotaContenedorRefrigeradoSacE!:number
-
-    @IsNotEmpty()
     costoContenedorSecoSafeSacE!:number
 
     @IsNotEmpty()
@@ -84,4 +69,7 @@ export class UpdateEmpresaDto {
 
     @IsNotEmpty()
     serieE!:number
+
+    @IsNotEmpty()
+    porcentajeComisionComisionistaE!:number
 }

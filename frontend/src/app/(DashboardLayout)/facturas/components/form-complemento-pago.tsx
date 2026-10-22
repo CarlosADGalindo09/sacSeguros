@@ -7,6 +7,7 @@ import { useFacturaStore } from "../context";
 import GlobalAlert from "@/hooks/globalAlert";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { Icon } from "@iconify/react/dist/iconify.js";
 
 interface FacturaFormProp {
     idFacturas: number[];
@@ -14,7 +15,7 @@ interface FacturaFormProp {
 }
 
 interface Factura {
-    idFactura:number;
+    idFactura: number;
     folioLocalF: string;
     fechaAltaF: number;
     totalF: number;
@@ -37,7 +38,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseComplementoPago }) => {
-    const { getFacturasParaComplementosPago,facturasParaComplementosPago,procesarComplementoPago } = useFacturaStore();
+    const { getFacturasParaComplementosPago, facturasParaComplementosPago, procesarComplementoPago, facturarSeguro, getClienteParaFacturar, dataCliente } = useFacturaStore();
 
     const [arrayFacturas, setArrayFacturas] = useState<Factura[] | null>([]);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
@@ -64,15 +65,15 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
     };
 
     const handleSumatoria = () => {
-        if(arrayFacturas){
+        if (arrayFacturas) {
 
-            let suma:number=0;
+            let suma: number = 0;
             for (const factura of arrayFacturas) {
 
-                if (factura.abonoNew && Number(factura.abonoNew)<Number(factura.restaF) && Number(factura.abonoNew)<0) {
-                    suma+=Number(factura.abonoNew);
+                if (factura.abonoNew && Number(factura.abonoNew) < Number(factura.restaF) && Number(factura.abonoNew) > 0) {
+                    suma += Number(factura.abonoNew);
                     document.getElementById(`spamAbonoNew-${factura.idFactura}`)?.classList.add('hidden');
-                }else{
+                } else {
                     document.getElementById(`spamAbonoNew-${factura.idFactura}`)?.classList.remove('hidden');
                 }
             }
@@ -88,7 +89,7 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
 
         for (const factura of facturas) {
 
-            if (!factura.abonoNew && Number(factura.abonoNew)<Number(factura.restaF) && Number(factura.abonoNew)<0) {
+            if (!factura.abonoNew && Number(factura.abonoNew) < Number(factura.restaF) && Number(factura.abonoNew) < 0) {
                 document.getElementById(`spamAbonoNew-${factura.idFactura}`)?.classList.remove('hidden');
                 return true
             } else {
@@ -103,7 +104,7 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
         e.stopPropagation();
         e.preventDefault();
 
-        if(arrayFacturas===null) return;
+        if (arrayFacturas === null) return;
 
         const error: ErrorMessage = {
             abonoFErr: "",
@@ -117,7 +118,7 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
 
             result = await procesarComplementoPago(arrayFacturas);
 
-            if(result===false) onCloseComplementoPago();
+            if (result === false) onCloseComplementoPago();
 
         }
     };
@@ -130,20 +131,57 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
         setArrayFacturas(facturasParaComplementosPago)
     }, [facturasParaComplementosPago]);
 
+    useEffect(() => {
+        getClienteParaFacturar(idFacturas[0])
+    }, []);
+
+    if (!dataCliente) return;
+
     return (
         <>
             <div>
                 <form onSubmit={handleSubmit}>
 
-                    {arrayFacturas?.map((item) => (
-                        <div
-                            key={`factura-${item.idFactura}`}
-                            className="mb-5 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
-                        >
+                    {/* <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+
+                        <div className="border-b border-amber-400 bg-amber-100 px-5 py-4">
+
+                            <div className="grid grid-cols-12 gap-6">
+                                <div className="md:col-span-6 col-span-12">
+                                    <p className="text-sm text-gray-700">
+                                        Cliente
+                                    </p>
+                                    <h1 className="text-md font-semibold text-gray-900">
+                                        {dataCliente.nomCliente}
+                                    </h1> 
+                                </div>
+                                
+                                <div className="md:col-span-3 col-span-12">
+                                    <p className="text-sm text-gray-700">
+                                        RFC
+                                    </p>
+                                    <h1 className="text-md font-semibold text-gray-900">
+                                        {dataCliente.rfcC}
+                                    </h1> 
+                                </div>
+
+                                <div className="text-center md:col-span-3 col-span-12">
+                                    <p className="text-sm text-gray-700">
+                                        Suma total
+                                    </p>
+                                    <h1 className="text-md font-semibold text-gray-900">
+                                        {formatearComoPesos(sumaTotal)}
+                                    </h1> 
+                                </div>
+                            </div>
+
+
+                        </div>
+
+                        {arrayFacturas?.map((item) => (
                             <div className="p-5">
-                                {/* Fecha y Folio */}
-                                <div className="grid grid-cols-12 gap-5">
-                                    <div className="col-span-12 md:col-span-3">
+                                <div className="grid grid-cols-12 gap-2">
+                                    <div className="col-span-12 md:col-span-1">
                                         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
                                             Folio
                                         </p>
@@ -152,7 +190,7 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
                                         </p>
                                     </div>
 
-                                    <div className="col-span-12 md:col-span-3">
+                                    <div className="col-span-12 md:col-span-2">
                                         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
                                             Fecha
                                         </p>
@@ -161,142 +199,278 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
                                         </p>
                                     </div>
 
-                                    <div className="col-span-12 md:col-span-3">
+                                    <div className="col-span-12 md:col-span-2">
                                         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                            Núm. Operación
+                                            Total
                                         </p>
                                         <p className="text-sm font-medium text-gray-800">
-                                            {item.numOperacionSafeLinkSeg}
+                                            {formatearComoPesos(item.totalF)}
+                                        </p>
+                                    </div>
+
+                                    <div className="col-span-12 md:col-span-2">
+                                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                            Abonado
+                                        </p>
+                                        <p className="text-sm font-medium text-gray-800">
+                                            {formatearComoPesos(item.abonadoF)}
+                                        </p>
+                                    </div>
+
+                                    <div className="col-span-12 md:col-span-2">
+                                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                            Resta
+                                        </p>
+                                        <p className="text-sm font-medium text-gray-800">
+                                            {formatearComoPesos(item.restaF)}
                                         </p>
                                     </div>
 
                                     <div className="col-span-12 md:col-span-3">
-                                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                            Núm. Seguridad
-                                        </p>
-                                        <p className="text-sm font-medium text-gray-800">
-                                            {item.numSeguridadSafeLinkSeg}
-                                        </p>
+                                        <label
+                                            htmlFor={`abonoNew-${item.idFactura}`}
+                                            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700"
+                                        >
+                                            <span className="mr-1 text-red-500">*</span>
+                                            Nuevo abono
+                                        </label>
+
+                                        <TextInput
+                                            id={`abonoNew-${item.idFactura}`}
+                                            name="abonoNew"
+                                            className="form-control"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            onChange={(e) => handleChangeForm(item.idFactura, e)
+                                            }
+                                            onBlur={(e) => handleSumatoria()}
+                                            value={item.abonoNew}
+                                            required
+                                        />
+
+                                        <span
+                                            id={`spamAbonoNew-${item.idFactura}`}
+                                            className="hidden text-sm text-red-500"
+                                        >
+                                            Campo mal capturado
+                                        </span>
                                     </div>
+
                                 </div>
+                            </div>
+                        ))}
+
+
+                    </div> */}
+
+
+                    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800">
+
+                        {/* Cabecera */}
+                        <div className="border-b border-amber-400 bg-amber-100 px-5 py-5 sm:px-6">
+
+                            <div className="grid grid-cols-12 items-center gap-x-6 gap-y-4">
 
                                 {/* Cliente */}
-                                <div className="my-5 border-t border-gray-100 pt-5">
-                                    <h4 className="mb-4 text-sm font-semibold text-gray-700">
-                                        Información del cliente
-                                    </h4>
+                                <div className="col-span-12 md:col-span-6">
+                                    <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-600">
+                                        Cliente
+                                    </p>
 
-                                    <div className="grid grid-cols-12 gap-5">
-                                        <div className="col-span-12 md:col-span-5">
-                                            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Cliente base
-                                            </p>
-                                            <p className="text-sm font-medium text-gray-800">
-                                                {item.nomClienteBase}
-                                            </p>
-                                        </div>
+                                    <h2 className="text-lg font-bold leading-snug text-gray-900">
+                                        {dataCliente.nomCliente}
+                                    </h2>
+                                </div>
 
-                                        <div className="col-span-12 md:col-span-5">
-                                            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Cliente
-                                            </p>
-                                            <p className="text-sm font-medium text-gray-800">
-                                                {item.nomCliente}
-                                            </p>
-                                        </div>
+                                {/* RFC */}
+                                <div className="col-span-12 sm:col-span-3">
+                                    <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-600">
+                                        RFC
+                                    </p>
 
-                                        <div className="col-span-12 md:col-span-2">
-                                            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                RFC
-                                            </p>
-                                            <p className="text-sm font-medium text-gray-800">
-                                                {item.rfcC}
-                                            </p>
-                                        </div>
+                                    <p className="break-words text-sm font-semibold text-gray-900">
+                                        {dataCliente.rfcC}
+                                    </p>
+                                </div>
+
+                                {/* Suma total */}
+                                <div className="col-span-12 sm:col-span-3">
+                                    <div className="rounded-xl border border-amber-300 bg-white/70 px-4 py-3 md:text-right">
+                                        <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-600">
+                                            Suma total
+                                        </p>
+
+                                        <p className="text-xl font-bold tabular-nums text-gray-900">
+                                            {formatearComoPesos(sumaTotal)}
+                                        </p>
                                     </div>
                                 </div>
 
-                                {/* Importes */}
-                                <div className="my-5 border-t border-gray-100 pt-5">
-                                    <h4 className="mb-4 text-sm font-semibold text-gray-700">
-                                        Información de pago
-                                    </h4>
+                            </div>
 
-                                    <div className="grid grid-cols-12 gap-5">
-                                        <div className="col-span-12 md:col-span-3">
-                                            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Total
+                        </div>
+
+                        {/* Contenido de facturas */}
+                        <div className="divide-y divide-gray-200 dark:divide-gray-700">
+
+                            {/* Contenedor de facturas con scroll */}
+                            <div className="max-h-[55vh] overflow-auto ">
+
+                                {/* Encabezado de columnas */}
+                                <div className="sticky top-0 z-10 grid min-w-[1050px] grid-cols-[1.25fr_1fr_1fr_1fr_1fr_1.3fr] items-center gap-4 border-b border-gray-200 bg-gray-50 px-5 py-3 dark:border-gray-700 dark:bg-gray-800">
+
+                                    <span className="text-xs font-bold uppercase tracking-wide text-gray-500">
+                                        Factura
+                                    </span>
+
+                                    <span className="text-xs font-bold uppercase tracking-wide text-gray-500">
+                                        Fecha
+                                    </span>
+
+                                    <span className="text-xs font-bold uppercase tracking-wide text-gray-500">
+                                        Total factura
+                                    </span>
+
+                                    <span className="text-xs font-bold uppercase tracking-wide text-green-700 dark:text-green-400">
+                                        Abonado
+                                    </span>
+
+                                    <span className="text-xs font-bold uppercase tracking-wide text-orange-700 dark:text-orange-400">
+                                        Saldo pendiente
+                                    </span>
+
+                                    <span className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                                        Nuevo abono
+                                    </span>
+
+                                </div>
+
+                                {/* Facturas */}
+                                {arrayFacturas?.map((item) => (
+                                    <div
+                                        key={item.idFactura}
+                                        className="grid min-w-[1050px] grid-cols-[1.25fr_1fr_1fr_1fr_1fr_1.3fr] items-center gap-4 border-b border-gray-100 px-5 py-4 transition-colors duration-200 last:border-b-0 hover:bg-amber-50/40 dark:border-gray-700 dark:hover:bg-gray-700/40"
+                                    >
+
+                                        {/* Folio de factura */}
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-[rgb(244,114,36)]">
+                                                <Icon
+                                                    icon="solar:document-text-bold"
+                                                    width={20}
+                                                />
+                                            </div>
+
+                                            <div className="min-w-0">
+                                                <p className="text-[10px] font-medium uppercase tracking-wide text-gray-500">
+                                                    Folio
+                                                </p>
+
+                                                <h3 className="truncate text-sm font-bold text-gray-900 dark:text-gray-100">
+                                                    {item.folioLocalF}
+                                                </h3>
+                                            </div>
+                                        </div>
+
+                                        {/* Fecha */}
+                                        <div>
+                                            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                {formatToDate(item.fechaAltaF)}
                                             </p>
-                                            <p className="text-base font-semibold text-gray-800">
+                                        </div>
+
+                                        {/* Total factura */}
+                                        <div>
+                                            <p className="text-sm font-bold tabular-nums text-gray-900 dark:text-gray-100">
                                                 {formatearComoPesos(item.totalF)}
                                             </p>
                                         </div>
 
-                                        <div className="col-span-12 md:col-span-3">
-                                            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Abonado
-                                            </p>
-                                            <p className="text-base font-semibold text-gray-800">
+                                        {/* Abonado */}
+                                        <div>
+                                            <p className="text-sm font-bold tabular-nums text-green-700 dark:text-green-400">
                                                 {formatearComoPesos(item.abonadoF)}
                                             </p>
                                         </div>
 
-                                        <div className="col-span-12 md:col-span-3">
-                                            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Resta
-                                            </p>
-                                            <p className="text-base font-semibold text-red-600">
+                                        {/* Saldo pendiente */}
+                                        <div>
+                                            <p className="text-sm font-bold tabular-nums text-orange-700 dark:text-orange-400">
                                                 {formatearComoPesos(item.restaF)}
                                             </p>
                                         </div>
 
                                         {/* Nuevo abono */}
-                                        <div className="col-span-12 md:col-span-3">
-                                            <label
-                                                htmlFor={`abonoNew-${item.idFactura}`}
-                                                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700"
-                                            >
-                                                <span className="mr-1 text-red-500">*</span>
-                                                Nuevo abono
-                                            </label>
+                                        <div className="min-w-0">
+                                            <div className="mb-1 flex items-center gap-1.5">
+                                                <Icon
+                                                    icon="solar:card-recive-linear"
+                                                    width={17}
+                                                    className="shrink-0 text-amber-700"
+                                                />
+
+                                                <label
+                                                    htmlFor={`abonoNew-${item.idFactura}`}
+                                                    className="text-xs font-bold text-gray-700 dark:text-gray-200"
+                                                >
+                                                    Nuevo abono
+                                                    <span className="ml-1 text-red-500">*</span>
+                                                </label>
+                                            </div>
 
                                             <TextInput
                                                 id={`abonoNew-${item.idFactura}`}
                                                 name="abonoNew"
-                                                className="form-control"
+                                                className="form-control w-full"
                                                 type="number"
                                                 min="0"
                                                 step="0.01"
-                                                onChange={(e) => handleChangeForm(item.idFactura, e)
+                                                onChange={(e) =>
+                                                    handleChangeForm(item.idFactura, e)
                                                 }
-                                                onBlur={(e) => handleSumatoria()}
-                                                value={item.abonoNew}
+                                                onBlur={() => handleSumatoria()}
+                                                value={item.abonoNew ?? ''}
                                                 required
                                             />
 
                                             <span
                                                 id={`spamAbonoNew-${item.idFactura}`}
-                                                className="hidden text-sm text-red-500"
+                                                className="mt-1 hidden text-xs text-red-500"
                                             >
                                                 Campo mal capturado
                                             </span>
                                         </div>
+
                                     </div>
-                                </div>
+                                ))}
+
                             </div>
-                        </div>
-                    ))}
 
-                    <div className="grid grid-cols-12 gap-6 pt-3">
+                            {/* Sin facturas */}
+                            {(!arrayFacturas || arrayFacturas.length === 0) && (
+                                <div className="px-5 py-12 text-center">
+                                    <Icon
+                                        icon="solar:bill-list-linear"
+                                        width={42}
+                                        className="mx-auto mb-3 text-gray-400"
+                                    />
 
-                        <div className="md:col-span-6 col-span-12">
-                        </div>
-                        <div className="md:col-span-6 col-span-12">
-                            SUMA TOTAL: {formatearComoPesos(sumaTotal)}
+                                    <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                        No hay facturas disponibles
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        No se encontraron facturas para este cliente.
+                                    </p>
+                                </div>
+                            )}
+
                         </div>
 
                     </div>
-                    
+
+
                     {/* =========================================================
                         NOTA Y FOOTER
                     ========================================================= */}
@@ -305,10 +479,10 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
                         isEdit={!!false}
                         createText="Generar"
                     />
-                    
+
                 </form>
             </div>
-                                          
+
             {/* ALERTAS DE ACCION */}
             <GlobalAlert />
 

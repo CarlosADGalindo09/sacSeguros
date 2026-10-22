@@ -366,7 +366,6 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
             const addComisionista={
                 idClienteCC:formComisionista.idClienteCC,
                 idComisionistaCC:formComisionista.idComisionistaCC,
-                idEsquemaComisionCC:formComisionista.idEsquemaComisionCC
             };
             const response = await axios.post<tipoDataComisionistaCliente>(`${host.secret}/comisionista-cliente`,addComisionista,{withCredentials:true});
 

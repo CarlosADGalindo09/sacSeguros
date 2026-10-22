@@ -13,7 +13,6 @@ import GlobalAlert from "@/hooks/globalAlert";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 import { useComisionistaStore } from "../../comisionistas/context";
-import { useComisionStore } from "@/app/(DashboardLayout)/configuracion/comisiones/context";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 
@@ -38,8 +37,6 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
     const {addComisionistaC,getComisionistaC}=useClienteStore();
 
     const {getComisionista,comisionistas} = useComisionistaStore();
-
-    const {getComision,comisiones} = useComisionStore();
 
     const { loading } = useHomeStore();
 
@@ -101,7 +98,6 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
     useEffect(()=>{
         /* CARGAMOS LA LISTA DE REGISTROS */
         getComisionista();
-        getComision();
     },[]);
 
   return (
@@ -135,25 +131,6 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
                     <Icon icon='ic:baseline-add-circle' className="text-base me-1" width={30} />
                     </button>
                 </div>
-
-                <div className="md:col-span-12 col-span-12">
-                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                        <span className="text-red-500">*</span>Esquema de comisión:
-                    </label>
-                    <Select
-                        id="idEsquemaComisionCC"
-                        className="select-md"
-                        name="idEsquemaComisionCC"
-                        onChange={(e)=>setIdEsquemaComisionCC(Number(e.target.value))}
-                        value={idEsquemaComisionCC}
-                    >
-                        <option value="-1">-Selecciona una comisión-</option>
-                        {comisiones.map((item) => [
-                            <option key={item.idComision} value={item.idComision}>{item.nomComisionC}</option>
-                        ])}
-                    </Select>
-                    <span className="text-red-500">{errorMessages.idEsquemaComisionCCErr}</span>
-                </div> 
 
             </div>
 

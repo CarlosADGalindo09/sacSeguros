@@ -1,31 +1,12 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
-import {
-    createColumnHelper,
-    flexRender,
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable,
-} from "@tanstack/react-table";
-import { Badge, Button, Modal, Textarea } from "flowbite-react";
-import {
-    IconChevronLeft,
-    IconChevronRight,
-    IconChevronsLeft,
-    IconChevronsRight,
-    IconInfoCircle,
-    IconPlus,
-} from "@tabler/icons-react";
+import React, { useEffect, useState } from "react";
+import { Button, Modal } from "flowbite-react";
 import { useSeguroStore } from "../../context";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { redirect, usePathname } from "next/navigation";
-import { tipoDataSeguro } from "../../type/type-seguro";
-import { formatearComoPesos, formatToDate, formatToTime } from "@/app/api/globalFetcher";
+import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 import FormCertificadoMercanciaSafe from "../../components/form-certificado-mercancia-safe";
 import FormCertificadoContenedorSafe from "../../components/form-certificado-contenedor-safe";
-import DialogoModal from '../../../../components/modal-information/modal-information';
 import FormFactura from "../../components/form-factura";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
@@ -38,6 +19,7 @@ const statusOptions: { [key: number]: string } = {
     2: "CERTIFICADO",
     3: "FACTURA PENDIENTE",
     4: "FACTURADO",
+    5: "PAGADO",
 };
 
 const statusColorMapping: { [key: number]: string } = {
@@ -46,14 +28,7 @@ const statusColorMapping: { [key: number]: string } = {
     2: "primary",
     3: "primary",
     4: "success",
-};
-
-interface ErrorMessage {
-    motivoCSErr: string;
-}
-
-const errorMessage: ErrorMessage = {
-    motivoCSErr: "",
+    5: "success",
 };
 
 function page() {
@@ -65,21 +40,12 @@ function page() {
 
     const { loading } = useHomeStore();
 
-    //const [seguroDetalle,setSeguroDetalle]=useState<tipoDataSeguro | null>(null);
-    const [tipoPregunta, setTipoPregunta] = useState(0);
-    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-    const [isMotivoDeleteModalOpen, setIsMotivoDeleteModalOpen] = useState(false);
-    const [motivoVar, setMotivoVar] = useState('');
-    const [certificadoSeguroToDelete, setCertificadoSeguroToDelete] = useState<number | null>(null);
     const [isModalOpenCertificadoMercancia, setIsModalOpenCertificadoMercancia] = useState(false);
     const [isModalOpenCertificadoContenedor, setIsModalOpenCertificadoContenedor] = useState(false);
-    const [errorMessages, setErrorMessages] = useState(errorMessage);
     const [isFacturarModalOpen, setIsFacturarModalOpen] = useState(false);
-    const [idSeguroCertificado, setIdSeguroCertificado] = useState(0);
-    const [motivoCS, setMotivoCS] = useState('');
 
     /* ABRIMOS LA VENTANA MODAL DE UPDATE */
-    const returnCliente = () => {
+    const returnSeguro = () => {
         redirect(`/seguros`);
     };
 
@@ -103,21 +69,6 @@ function page() {
         setIsModalOpenCertificadoContenedor(false);
     }
 
-
-    /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
-    const openDeleteModal = (id: number, tipoPregunta: number) => {
-        setCertificadoSeguroToDelete(id);
-        setTipoPregunta(tipoPregunta)
-        setIsDeleteModalOpen(true);
-    };
-
-    /* CERRAMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
-    const closeDeleteModal = () => {
-        setIsDeleteModalOpen(false);
-        setCertificadoSeguroToDelete(null);
-        setTipoPregunta(0)
-    };
-
     /* ABRIMOS LA VENTANA MODAL DE FACTURAR */
     const openModalFacturar = async () => {
         setIsFacturarModalOpen(true);
@@ -129,9 +80,7 @@ function page() {
     };
 
     useEffect(() => {
-
         getSeguroDetalle(idSeguroDet)
-
     }, []);
 
     useEffect(() => {
@@ -140,6 +89,9 @@ function page() {
         getClienteDetalle(Number(seguroDetalle.idClienteSeg));
 
     }, [seguroDetalle]);
+
+    
+    if (!seguroDetalle) return;
 
     return (
         <>
@@ -152,7 +104,7 @@ function page() {
                         <Button
                             className="flex h-10 w-10 items-center justify-center rounded-lg"
                             color="primary"
-                            onClick={returnCliente}
+                            onClick={returnSeguro}
                             title="Regresar"
                         >
                             <Icon
@@ -180,9 +132,11 @@ function page() {
                             color="primary"
                             className="flex items-center gap-2 rounded-lg"
                             onClick={
-                                seguroDetalle?.idTipoSolicitudSeg === 18018
+                                (Number(seguroDetalle?.idEstatusSeg) === 2 || Number(seguroDetalle?.idEstatusSeg) === 3) && Number(seguroDetalle?.idFacturaSeg) === 0
+                                ? seguroDetalle?.idTipoSolicitudSeg === 18018
                                     ? openAddModalCertificadoContenedor
                                     : openAddModalCertificadoMercancia
+                                : undefined
                             }
                             title="Calcular"
                         >
@@ -199,7 +153,11 @@ function page() {
                         <Button
                             color="success"
                             className="flex items-center gap-2 rounded-lg"
-                            onClick={openModalFacturar} 
+                            onClick={
+                                Number(seguroDetalle?.idEstatusSeg) === 3 && Number(seguroDetalle?.idFacturaSeg) === 0
+                                    ? () => openModalFacturar()
+                                    : undefined
+                            }
                             title="Facturar"
                         >
                             <Icon
@@ -216,10 +174,10 @@ function page() {
                             color="warning"
                             className="flex items-center gap-2 rounded-lg"
                             onClick={
-                                seguroDetalle?.idEstatusSeg==4
-                                ? descargarFacturaXml(Number(seguroDetalle?.idFacturaSeg))
-                                : descargarFacturaPdf(Number(seguroDetalle?.idFacturaSeg))
-                            } 
+                                Number(seguroDetalle?.idEstatusSeg) > 3
+                                    ? () => descargarFacturaXml(Number(seguroDetalle?.idFacturaSeg))
+                                    : undefined
+                            }
                             title="Descargar XML"
                         >
                             <Icon
@@ -235,7 +193,11 @@ function page() {
                         <Button
                             color="error"
                             className="flex items-center gap-2 rounded-lg"
-                            /* onClick={handleDescargarPDF} */
+                            onClick={
+                                Number(seguroDetalle?.idEstatusSeg) > 3
+                                    ? () => descargarFacturaPdf(Number(seguroDetalle?.idFacturaSeg))
+                                    : undefined
+                            }
                             title="Descargar PDF"
                         >
                             <Icon
@@ -321,9 +283,13 @@ function page() {
                                 </label>
 
                                 <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
-                                    {seguroDetalle?.idFacturaSeg === 0
+                                    {
+                                        seguroDetalle?.idFacturaSeg === 0
                                         ? 'PENDIENTE'
-                                        : seguroDetalle?.serieLocalF + '-' + seguroDetalle?.folioLocalF}
+                                        : seguroDetalle?.serieLocalF
+                                            ? seguroDetalle?.serieLocalF + '-' + seguroDetalle?.folioLocalF
+                                            : 'PENDIENTE'
+                                    }
                                 </div>
                             </div>
 
@@ -551,7 +517,7 @@ function page() {
                     description="Genera los costos del seguro."
                 />
                 <Modal.Body>
-                    <FormCertificadoContenedorSafe seguroDetalles={seguroDetalle} onClose={closeModalCertificadoContenedor} />
+                    <FormCertificadoContenedorSafe onClose={closeModalCertificadoContenedor} />
                 </Modal.Body>
             </Modal>
 
@@ -564,60 +530,6 @@ function page() {
                 />
                 <Modal.Body>
                     <FormFactura onCloseFactura={closeModalFacturar} />
-                </Modal.Body>
-            </Modal>
-
-            {/* MODAL PARA CONFIRMACION DE ELIMINAR REGISTRO */}
-            <Modal
-                show={isDeleteModalOpen}
-                size="md"
-                onClose={closeDeleteModal}
-                popup
-                className="rounded-t-md"
-            >
-                <Modal.Header />
-                <Modal.Body>
-                    <div className="text-center">
-                        <IconInfoCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
-                        <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
-                            {
-                                tipoPregunta == 1
-                                    ? '¿Estás seguro que deseas eliminar el registro?'
-                                    : '¿Estás seguro que deseas enviar la solicitud para facturar?'
-                            }
-
-                        </h3>
-                        <form >
-                            {
-                                tipoPregunta == 1
-                                    ? <div className="md:col-span-6 col-span-12">
-                                        <label htmlFor="" className="mb-2 block capitalize text-black">
-                                            <span className="text-red-500">*</span>Motivo de cancelación:
-                                        </label>
-                                        <Textarea
-                                            placeholder="Motivo de cancelación"
-                                            className="resize-none w-full h-[150px]"
-                                            onChange={(e) => setMotivoCS(e.target.value.toUpperCase())}
-                                            value={motivoCS}
-                                            maxLength={250}
-                                        />
-                                        <span className="text-red-500">{errorMessage.motivoCSErr}</span>
-                                    </div>
-                                    : null
-                            }
-
-
-                            <div className="flex justify-center gap-4 pt-3">
-                                <Button color="success" /* onClick={confirmSendSolicitud} */>
-                                    Si, enviar
-                                </Button>
-
-                                <Button color="gray" onClick={closeDeleteModal}>
-                                    No, cancelar
-                                </Button>
-                            </div>
-                        </form>
-                    </div>
                 </Modal.Body>
             </Modal>
 

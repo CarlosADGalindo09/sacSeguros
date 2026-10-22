@@ -39,7 +39,6 @@ function page() {
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
           nomComisionista: '',
-          nomComisionC:''
       }); 
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
@@ -51,14 +50,6 @@ function page() {
         </p>
       ),
       header: () => <span>Comisionista</span>,
-    }),
-    columnasComisionistaClientes.accessor("nomComisionC", {
-      cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
-      ),
-      header: () => <span>Esquema de comisión</span>,
     }),
     columnasComisionistaClientes.accessor("idComisionistaCliente", {
       cell: (info:any) => (
@@ -154,18 +145,6 @@ function page() {
                             placeholder="Buscar por el comisionista"
                             value={filters.nomComisionista}
                             onChange={(e) => setFilters(prev => ({ ...prev, nomComisionista: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="nomComisionC"
-                            type="text"
-                            name="nomComisionC"
-                            placeholder="Buscar por la comisión"
-                            value={filters.nomComisionC}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomComisionC: e.target.value }))}
                             className="form-control-input"
 
                         />

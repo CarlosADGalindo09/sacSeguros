@@ -2344,7 +2344,9 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             }
         }
 
-        getUbicacionesBienes(idTransporte);
+        if(idTransporte){  
+            getUbicacionesBienes(idTransporte);
+        }
 
         // IMPORTANTE:
         // Marcamos como inicializado DESPUÉS de cargar los datos

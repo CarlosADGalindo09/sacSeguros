@@ -172,12 +172,12 @@ export class SegurosController {
     const filename = `${seguroFound.numOperacionSafelinkSeg}.pdf`;
     const content = Buffer.from(pdfBuffer);
 
-    const archivo = {
+    /* const archivo = {
       filename,
       content,
-    };
+    }; */
 
-    return await this.sendMailService.sendPdfMail(correos,pdfBuffer, filename, seguroFound.idTipoSolicitudSeg);
+    return await this.sendMailService.sendPdfMail(correos,pdfBuffer, filename, seguroFound);
 
   }
 

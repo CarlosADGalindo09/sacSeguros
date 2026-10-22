@@ -18,7 +18,6 @@ import {
 import clsx from "clsx";
 import { useSeguroStore } from "../context"; 
 import { Icon } from '@iconify/react/dist/iconify.js';
-import { tipoDataSeguro } from "../type/type-seguro";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import VistaPreviaContenedor from "./vista-previa-contenedor";
 import { tipoDataCotizacion } from "../../cotizaciones/type/type-cotizacion";
@@ -26,7 +25,6 @@ import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 
 interface CertificadoContenedorFormProp{
-    seguroDetalles?:Omit<tipoDataSeguro,'acciones'> | null;
     onClose:()=>void;
 }
 
@@ -39,8 +37,8 @@ const errorMessage: ErrorMessage = {
     costoContenedorSacFormErr: "",
 };
 
-const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguroDetalles}) => {
-    const {addCertificadoSeguro,getCotizacionesContenedor,cotizacionesContenedor,contenedoresSafe,getContenedores,clienteDetalle}=useSeguroStore();
+const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose}) => {
+    const {addCertificadoSeguro,getCotizacionesContenedor,cotizacionesContenedor,arrayContenedores,getContenedores,clienteDetalle,seguroDetalle,getSeguroDetalle}=useSeguroStore();
 
     const { loading, empresa, monedas,  } = useHomeStore();
 
@@ -48,11 +46,11 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
     const [costoContenedorSacForm,setCostoContenedorSacForm]=useState(0);
     
     //VARIABLES A MANDAR AL ENDPOINT
-    const idSeguroCS=Number(seguroDetalles?.idSeguro)
+    const idSeguroCS=Number(seguroDetalle?.idSeguro)
     const [idMonedaCS,setIdMonedaCS]=useState(1);
-    const [primaNetaContenedorSacCS,setPrimaNetaContenedorSacCS]=useState(0);
-    const [ivaPagarSacCS,setIvaPagarSacCS]=useState(0);
-    const [primaTotalSacCS,setPrimaTotalSacCS]=useState(0);
+    const [subtotalClienteCalculo,setSubtotalClienteCalculo]=useState(0);
+    const [ivaTotalClienteCalculo,setIvaTotalClienteCalculo]=useState(0);
+    const [totalClienteCalculo,setTotalClienteCalculo]=useState(0);
     const [cotizacionCS,setCotizacionCS]=useState(0);    
 
     const [cotizacionIniCS,setCotizacionIniCS]=useState<tipoDataCotizacion | null>(null);  
@@ -73,16 +71,14 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             setCotizacionIniCS(valor);
             setCotizacionCS(valor.idCotizacion)
 
-            const idTipoContenedor:any=contenedoresSafe.find((cont)=>(cont.idContenedor==seguroDetalles?.idTipoContenedorUnoSeg));
-
             //SECO
-            if(Number(idTipoContenedor.idTipoContenedorC)===1){
+            if(Number(seguroDetalle?.idTipoContenedorUnoSeg)===1){
                 setCostoContenedorSacForm(valor.costoContenedorSecoCot)
             //REFRIGERADO
-            }else if(Number(idTipoContenedor.idTipoContenedorC)===2){
+            }else if(Number(seguroDetalle?.idTipoContenedorUnoSeg)===4){
                 setCostoContenedorSacForm(valor.costoContenedorRefrigeradoCot)
             //ISOTANQUE
-            }else if(Number(idTipoContenedor.idTipoContenedorC)===3){
+            }else if(Number(seguroDetalle?.idTipoContenedorUnoSeg)===5){
                 setCostoContenedorSacForm(valor.costoContenedorIsotanqueCot)
             }
             
@@ -99,21 +95,21 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             //PESO MEXICANO
             if(idMonedaCS===1){
                 importeContenedorSac=Number(costoContenedorSacForm)
-                setPrimaNetaContenedorSacCS(importeContenedorSac)
+                setSubtotalClienteCalculo(importeContenedorSac)
             }else{
                 //OBTENEMOS EL TIPO DE CAMBIO
-                importeContenedorSac=(Number(costoContenedorSacForm)*Number(seguroDetalles?.tipoCambioMxnSeg))
+                importeContenedorSac=(Number(costoContenedorSacForm)*Number(seguroDetalle?.tipoCambioMxnSeg))
 
-                setPrimaNetaContenedorSacCS(importeContenedorSac)
+                setSubtotalClienteCalculo(importeContenedorSac)
             }
 
-            const ivaPrimaTotalSacVar = Number(importeContenedorSac)*(Number(seguroDetalles?.ivaAsignadoSeg)/100)
+            const ivaTotalClienteVar = Number(importeContenedorSac)*(Number(seguroDetalle?.ivaAsignadoSeg)/100)
 
-            setIvaPagarSacCS(ivaPrimaTotalSacVar)
+            setIvaTotalClienteCalculo(ivaTotalClienteVar)
 
-            const primaTotalPagarVar = ivaPrimaTotalSacVar+importeContenedorSac
+            const totalClienteVar = ivaTotalClienteVar+importeContenedorSac
 
-            setPrimaTotalSacCS(primaTotalPagarVar)
+            setTotalClienteCalculo(totalClienteVar)
 
             tabsRef.current?.setActiveTab(2);
 
@@ -134,32 +130,25 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
         e.preventDefault();
         e.stopPropagation();
 
-        const formCertificado = {idSeguroCS,ivaPagarSacCS,primaTotalSacCS,primaNetaContenedorSacCS,cotizacionCS}
+        const formCertificado = {idSeguroCS,ivaTotalClienteCalculo,totalClienteCalculo,subtotalClienteCalculo,cotizacionCS}
             
-        await addCertificadoSeguro(formCertificado,4);
+        await addCertificadoSeguro(formCertificado,2);
+
+        await getSeguroDetalle(idSeguroCS);
         
         onClose();
     };
 
     useEffect(()=>{
         //CARGAMOS LA LISTA DE REGISTROS
-        getContenedores(1);
+        getContenedores();
         getCotizacionesContenedor();
 
     },[]);
 
     useEffect(() => {
 
-        const contenedor = contenedoresSafe.find(
-            cont => cont.idContenedor == seguroDetalles?.idTipoContenedorUnoSeg
-        );
-
-        if (!contenedor) {
-            setCostoContenedorSacForm(0);
-            return;
-        }
-
-        switch (Number(contenedor.idTipoContenedorC)) {
+        switch (Number(seguroDetalle?.idTipoContenedorUnoSeg)) {
             case 1:
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorSecoSafeC) === 0
@@ -168,7 +157,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                 );
                 break;
 
-            case 2:
+            case 4:
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorRefrigeradoSafeC) === 0
                         ? Number(empresa?.costoContenedorRefrigeradoSafeSacE)
@@ -176,7 +165,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                 );
                 break;
 
-            case 3:
+            case 5:
                 setCostoContenedorSacForm(
                     Number(clienteDetalle.costoContenedorIsotanqueSafeC) === 0
                         ? Number(empresa?.costoContenedorIsotanqueSafeSacE)
@@ -187,7 +176,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
             default:
                 setCostoContenedorSacForm(0);
         }
-    }, [contenedoresSafe, seguroDetalles, clienteDetalle, empresa]);
+    }, [arrayContenedores, seguroDetalle, clienteDetalle, empresa]);
 
     const Fila = ({ label, value }:any) => (
         <div className="flex justify-between items-center">
@@ -227,7 +216,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                 icon={() => <Icon icon="ic:baseline-text-snippet" height={20} />}
                 >
 
-                    <VistaPreviaContenedor seguroDetalle={seguroDetalles} />
+                    <VistaPreviaContenedor seguroDetalle={seguroDetalle} />
                     
                 </Tabs.Item> 
 
@@ -253,8 +242,8 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                     <div className="relative">
                                         <ComboboxInput
                                         className={clsx(
-                                            "w-full ui-form-control rounded-md p-2 text-black",
-                                            "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                                            "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                            "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                                         )}
                                         displayValue={(cotizacionIniCS: any) => cotizacionIniCS?.nomClienteCot}
                                         onChange={(event) => setQueryCotizacionCS(event.target.value)}
@@ -268,7 +257,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                         anchor="bottom"
                                         transition
                                         className={clsx(
-                                        "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                                        "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
                                         "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                         )}
                                     >
@@ -276,11 +265,14 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                         <ComboboxOption
                                             key={cotizacionIniCS.idCotizacion}
                                             value={cotizacionIniCS}
-                                            className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                            className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
                                         >
-                                            <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                            {cotizacionIniCS.folioCot + ' - ' + cotizacionIniCS.nomClienteCot}
-                                            </div>
+                                            <b>
+                                                {cotizacionIniCS.folioCot}
+                                            </b>
+                                            <span>
+                                                {cotizacionIniCS.nomClienteCot}
+                                            </span>
                                         </ComboboxOption>
                                         ))}
                                     </ComboboxOptions>
@@ -305,30 +297,71 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                 <span className="text-red-500">{errorMessages.idMonedaCSErr}</span>
                             </div>   
 
-                            <div className="md:col-span-12 col-span-12 text-black bg-amber-500 pt-3 pb-2">
-                                <div className="flex justify-center">
-                                    <p>El cliente asociado a la solicitud fue configurado con los costos de contenedor: </p>
+                            <div className="md:col-span-12 col-span-12 rounded-xl border border-[rgb(244,114,36)] bg-amber-100 p-4 shadow-sm">
+                                {/* Encabezado */}
+                                <div className="mb-4 flex items-center gap-2 border-b border-[rgb(244,114,36)] pb-3">
+
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[rgb(244,114,36)] bg-amber-100">
+                                        <Icon className="text-[rgb(244,114,36)] " icon={'tabler:alert-triangle-filled'} width={24} />
+                                    </div>
+
+                                    <div>
+                                        <h3 className="text-base font-bold">
+                                            El cliente asociado a la solicitud fue configurado con los costos de contenedor
+                                        </h3>
+                                        <p className="text-xs text-grey-700">
+                                            Verifique la información antes de continuar
+                                        </p>
+                                    </div>
                                 </div>
-                                <div className="flex justify-center">
-                                    <p>Costo contenedor seco: </p>
-                                    <label htmlFor="" className="block capitalize pl-2 ">
-                                        <b>{formatearComoPesos(Number(clienteDetalle?.costoContenedorSecoSafeC))}</b>
-                                    </label>
+
+                                {/* Información */}
+                                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                    {/* Cuota */}
+                                    <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
+                                        <p className="pr-3 text-sm font-medium text-gray-700">
+                                            COSTO CONTENEDOR SECO
+                                        </p>
+
+                                        <p className="mt-1 text-lg font-bold text-gray-800">
+                                            {formatearComoPesos(Number(clienteDetalle?.costoContenedorSecoSafeC))}
+                                        </p> 
+                                    </div>
+
+                                    {/* Continuidad tránsito */}
+                                    <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
+                                        <p className="pr-3 text-sm font-medium text-gray-700">
+                                            COSTO CONTENEDOR REFRIGERADO
+                                        </p>
+
+                                        <p className="mt-1 text-lg font-bold text-gray-800">
+                                            {formatearComoPesos(Number(clienteDetalle?.costoContenedorRefrigeradoSafeC))}
+                                        </p>
+                                    </div>
+
+                                    {/* Carga sobredimensionada */}
+                                    <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
+                                        <p className="pr-3 text-sm font-medium text-gray-700">
+                                            COSTO CONTENEDOR ISOTANQUE
+                                        </p>
+
+                                        <p className="mt-1 text-lg font-bold text-gray-800">
+                                            {formatearComoPesos(Number(clienteDetalle?.costoContenedorIsotanqueSafeC))}
+                                        </p>
+                                    </div>
+
+                                    {/* Mercancía usada */}
+                                    <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
+                                        <p className="pr-3 text-sm font-medium text-gray-700">
+                                            COSTO MINIMO CONTENEDOR
+                                        </p>
+
+                                        <p className="mt-1 text-lg font-bold text-gray-800">
+                                            {formatearComoPesos(Number(clienteDetalle?.costoMinimoSafelinkC))}
+                                        </p>
+                                    </div>
                                 </div>
-                                <div className="flex justify-center">
-                                    <p>Costo contenedor refrigerado: </p>
-                                    <label htmlFor="" className="block capitalize pl-2 ">
-                                        <b>{formatearComoPesos(Number(clienteDetalle?.costoContenedorRefrigeradoSafeC))}</b>
-                                    </label>
-                                </div>
-                                
-                                <div className="flex justify-center">
-                                    <p>Costo contenedor isotanque: </p>
-                                    <label htmlFor="" className="block capitalize pl-2 ">
-                                        <b>{formatearComoPesos(Number(clienteDetalle?.costoContenedorIsotanqueSafeC))}</b>
-                                    </label>
-                                </div>
-                            </div> 
+                            </div>
 
                             <div className="md:col-span-3 col-span-12">
                                 <label htmlFor="" className="mb-2 block capitalize text-black">
@@ -386,14 +419,14 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
 
                                         <Fila
                                             label="Moneda"
-                                            value={seguroDetalles?.nomMoneda}
+                                            value={seguroDetalle?.nomMoneda}
                                         />
 
                                         {
-                                        seguroDetalles?.idMonedaSeg!==1
+                                        seguroDetalle?.idMonedaSeg!==1
                                             ? <Fila
                                                 label="Tipo de cambio"
-                                                value={formatearComoPesos(Number(seguroDetalles?.tipoCambioMxnSeg))}
+                                                value={formatearComoPesos(Number(seguroDetalle?.tipoCambioMxnSeg))}
                                             />
                                             : null
                                         }
@@ -401,14 +434,14 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                         <Fila
                                             label="Costo contenedor"
                                             value={formatearComoPesos(
-                                                Number(seguroDetalles?.subtotalProveedorSeg)
+                                                Number(seguroDetalle?.subtotalProveedorSeg)
                                             )}
                                         />
 
                                         <Fila
-                                            label={`IVA (${seguroDetalles?.ivaAsignadoSeg}%)`}
+                                            label={`IVA (16%)`}
                                             value={formatearComoPesos(
-                                                Number(seguroDetalles?.ivaTotalProveedorSeg)
+                                                Number(seguroDetalle?.ivaTotalProveedorSeg)
                                             )}
                                         />
 
@@ -416,7 +449,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                             <FilaTotal
                                                 label="Prima total a pagar"
                                                 value={formatearComoPesos(
-                                                    Number(seguroDetalles?.totalProveedorSeg)
+                                                    Number(seguroDetalle?.totalProveedorSeg)
                                                 )}
                                             />
                                         </div>
@@ -438,15 +471,15 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                         <Fila
                                             label="Prima neta cobrada"
                                             value={
-                                                formatearComoPesos(Number(primaNetaContenedorSacCS))
+                                                formatearComoPesos(Number(subtotalClienteCalculo))
                                             }
                                         />
 
                                         <Fila
-                                            label={`IVA (${seguroDetalles?.ivaAsignadoSeg}%)`}
+                                            label={`IVA (16%)`}
                                             value={
                                                 formatearComoPesos(
-                                                    Number(ivaPagarSacCS)
+                                                    Number(ivaTotalClienteCalculo)
                                                 )
                                             }
                                         />
@@ -456,7 +489,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose,seguro
                                                 label="Prima total cobrado"
                                                 value={
                                                     formatearComoPesos(
-                                                        Number(primaTotalSacCS)
+                                                        Number(totalClienteCalculo)
                                                     )
                                                 }
                                             />

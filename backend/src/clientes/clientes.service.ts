@@ -62,7 +62,7 @@ export class ClientesService {
   }
 
   findAll() {
-    return this.clientesRepository.query('SELECT *,nomClienteBase,nomRegimenFiscal,nomFormaPago,nomPais,nomEstado,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0');
+    return this.clientesRepository.query('SELECT idCliente,idClienteBaseC,nomClienteBase,nomCliente,rfcC,idRegimenFiscalC,nomRegimenFiscal,idFormaPagoC,nomFormaPago,correoC,codigoPostalC,idPaisC,nomPais,idEstadoC,nomEstado,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaAsignadaC,cuotaContenedorUnoC,cuotaContenedorDosC,isDefaultC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC,costoMinimoSafelinkC,idEstatusC,idUsuarioC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0');
   }
 
   async findAllId(idUsuario: number) {
@@ -72,15 +72,18 @@ export class ClientesService {
       throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    return this.clientesRepository.query(`SELECT *,nomClienteBase,nomRegimenFiscal,nomFormaPago,nomPais,nomEstado,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0 AND idClienteBaseC=${usuarioFound.idEmpresaU}`);
+    return this.clientesRepository.query(`SELECT idCliente,idClienteBaseC,nomClienteBase,nomCliente,rfcC,idRegimenFiscalC,nomRegimenFiscal,idFormaPagoC,nomFormaPago,correoC,codigoPostalC,idPaisC,nomPais,idEstadoC,nomEstado,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaAsignadaC,cuotaContenedorUnoC,cuotaContenedorDosC,isDefaultC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC,costoMinimoSafelinkC,idEstatusC,idUsuarioC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0 AND idClienteBaseC=${usuarioFound.idEmpresaU}`);
   }
 
   async findAllIdSeguros(idClienteBase: number) {
-    return this.clientesRepository.query(`SELECT *,nomClienteBase,nomRegimenFiscal,nomFormaPago,nomPais,nomEstado,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0 AND idClienteBaseC=${idClienteBase}`);
+    return this.clientesRepository.query(`SELECT idCliente,idClienteBaseC,nomClienteBase,nomCliente,rfcC,idRegimenFiscalC,nomRegimenFiscal,idFormaPagoC,nomFormaPago,correoC,codigoPostalC,idPaisC,nomPais,idEstadoC,nomEstado,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaAsignadaC,cuotaContenedorUnoC,cuotaContenedorDosC,isDefaultC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC,costoMinimoSafelinkC,idEstatusC,idUsuarioC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idEstatusC!=0 AND idClienteBaseC=${idClienteBase}`);
   } 
 
   async findOne(idCliente: number) {
-    return this.clientesRepository.findOneBy({idCliente:idCliente});
+    
+    const clienteFound = await this.clientesRepository.query(`SELECT idCliente,idClienteBaseC,nomClienteBase,nomCliente,rfcC,idRegimenFiscalC,nomRegimenFiscal,idFormaPagoC,nomFormaPago,correoC,codigoPostalC,idPaisC,nomPais,idEstadoC,nomEstado,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaAsignadaC,cuotaContenedorUnoC,cuotaContenedorDosC,isDefaultC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC,costoMinimoSafelinkC,idEstatusC,idUsuarioC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idCliente=${idCliente}`);
+
+    return clienteFound[0];
   }
   
   async update(id: number, clientes: UpdateClientesDto,idUsuarioReq:number) {

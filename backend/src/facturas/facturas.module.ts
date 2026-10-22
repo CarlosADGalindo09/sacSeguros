@@ -20,9 +20,10 @@ import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { ClienteBase } from 'src/cliente-base/entities/cliente-base.entity';
 import { FacturasPagosService } from 'src/facturas-pagos/facturas-pagos.service';
 import { FacturasPagos } from 'src/facturas-pagos/entities/facturas-pagos.entity';
+import { SegurosModule } from 'src/seguros/seguros.module';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Facturas,Empresa,ClienteBase,Clientes,DomicilioCliente,FormaPago,ClaveProductoSat,UsoCfdi,Seguros,Proceso,Bitacora,MotivoCancelacion,Usuarios,FacturasPagos])],
+  imports:[TypeOrmModule.forFeature([Facturas,Empresa,ClienteBase,Clientes,DomicilioCliente,FormaPago,ClaveProductoSat,UsoCfdi,Seguros,Proceso,Bitacora,MotivoCancelacion,Usuarios,FacturasPagos,]),SegurosModule],
   controllers: [FacturasController],
   providers: [FacturasService,JwtStrategy,BitacoraService,ThrowErrorService,FacturasPagosService],
 })

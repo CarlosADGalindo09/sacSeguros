@@ -39,12 +39,12 @@ const rol:{ [key: number]: any } = {
           icon: "ic:baseline-home",
           url: "/",
         },
-        /* {
+        {
           name: "Dashboard",
           id: uniqueId(),
           icon: "solar:chart-bold",
           url: "/dashboards",
-        }, */
+        },
         {
           name: "Seguros",
           id: uniqueId(),
@@ -63,7 +63,7 @@ const rol:{ [key: number]: any } = {
           icon: "solar:clipboard-list-bold",
           url: "/cotizaciones",
         },
-        /* {
+        {
           name: "Reportes",
           id: uniqueId(),
           icon: "solar:file-text-bold",
@@ -74,7 +74,7 @@ const rol:{ [key: number]: any } = {
               icon: "solar:home-angle-linear",
               url: "/reportes/rep-cuentas-cobrar",
             },
-            {
+            /* {
               name: "Cuentas por pagar",
               id: uniqueId(),
               icon: "solar:home-angle-linear",
@@ -91,9 +91,9 @@ const rol:{ [key: number]: any } = {
               id: uniqueId(),
               icon: "solar:home-angle-linear",
               url: "/reportes/rep-facturas",
-            },
+            }, */
           ],
-        }, */
+        },
         {
           name: "Catálogos",
           id: uniqueId(),
@@ -111,12 +111,6 @@ const rol:{ [key: number]: any } = {
               icon: "solar:home-angle-linear",
               url: "/catalogos/clientes",
             },
-            /* {  NO SE USA
-              name: "Proveedores",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/catalogos/proveedores",
-            }, */
             {
               name: "Distribuidores",
               id: uniqueId(),
@@ -148,24 +142,6 @@ const rol:{ [key: number]: any } = {
           id: uniqueId(),
           icon: "solar:settings-bold",
           children: [
-            /* {  NO SE USA
-              name: "Tipo de cambio",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/tipo-cambio",
-            },
-            {  NO SE USA
-              name: "Monedas",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/monedas",
-            },
-            {  NO SE USA
-              name: "Contenedores",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/contenedores",
-            }, */
             {
               name: "Linea de transporte",
               id: uniqueId(),
@@ -190,24 +166,6 @@ const rol:{ [key: number]: any } = {
               icon: "solar:home-angle-linear",
               url: "/configuracion/empaques",
             },
-            /* {  NO SE USA
-              name: "Mercancias",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/mercancias",
-            }, */
-            {
-              name: "Esquema de comisiones",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/comisiones",
-            },
-            /* {  NO SE USA
-              name: "Cuotas de proveedores",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/cuotas-proveedor",
-            }, */
             {
               name: "Home imagenes",
               id: uniqueId(),
@@ -325,12 +283,6 @@ const rol:{ [key: number]: any } = {
               icon: "solar:home-angle-linear",
               url: "/catalogos/clientes",
             },
-            /* {  NO SE USA
-              name: "Proveedores",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/catalogos/proveedores",
-            }, */
             {
               name: "Beneficiarios",
               id: uniqueId(),
@@ -350,24 +302,6 @@ const rol:{ [key: number]: any } = {
           id: uniqueId(),
           icon: "solar:settings-bold",
           children: [
-            /* {  NO SE USA
-              name: "Tipo de cambio",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/tipo-cambio",
-            },
-            {  NO SE USA
-              name: "Monedas",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/monedas",
-            },
-            {  NO SE USA
-              name: "Contenedores",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/contenedores",
-            }, */
             {
               name: "Linea de transporte",
               id: uniqueId(),
@@ -392,18 +326,6 @@ const rol:{ [key: number]: any } = {
               icon: "solar:home-angle-linear",
               url: "/configuracion/empaques",
             },
-            /* {  NO SE USA
-              name: "Mercancias",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/mercancias",
-            }, */
-            /* {  NO SE USA
-              name: "Cuotas de proveedores",
-              id: uniqueId(),
-              icon: "solar:home-angle-linear",
-              url: "/configuracion/cuotas-proveedor",
-            }, */
             {
               name: "Usuarios",
               id: uniqueId(),

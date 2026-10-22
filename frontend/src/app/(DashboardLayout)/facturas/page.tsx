@@ -9,7 +9,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Button, Modal } from "flowbite-react";
+import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -32,6 +32,7 @@ import GlobalAlert from "@/hooks/globalAlert";
 import FormMotivoCancelacion from "./components/form-motivo-cancelacion";
 import FormComplementoPago from "./components/form-complemento-pago";
 import ModalHeader from "@/app/components/modal-header/modal-header";
+import { redirect } from "next/navigation";
 const columnasFacturas = createColumnHelper<tipoDataFactura>();
 
 const colorMap: Record<string, string> = {
@@ -77,6 +78,7 @@ function page() {
   const [isListaFacturaModalOpen,setIsListaFacturaModalOpen]=useState(false);
   const [tipoListaFactura,setTipoListaFactura]=useState(0);
   const [idFactura,setIdFactura]=useState(0);
+  const [idCliente,setIdCliente]=useState(0);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState<{ [key: string]: string }>({
           folioLocalF: '',
@@ -85,6 +87,9 @@ function page() {
           nomCliente:'',
           fechaAltaF:'',
       }); 
+  
+  const [isOpenMotivoCancelacion,setIsOpenMotivoCancelacion]=useState(false);
+  const [motivoCancelacion,setMotivoCancelacion]=useState<string | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [idClienteFactura,setIdClienteFactura]=useState<number | null>(null);
@@ -132,7 +137,7 @@ function page() {
           <div className="w-full">
             {
               info.row.original.idEstatusF==1
-                ? ''
+                ? <h6 className="mt-3"></h6>
                 : <h6 className="text-[11px]">{info.row.original.serieLocalF+'- '+info.row.original.folioLocalF}</h6>
             }
             
@@ -141,17 +146,53 @@ function page() {
                 
                 info.row.original.idTipoF==1
                 ? info.row.original.idEstatusF==0
-                    ? 'CANCELADA'
+                    ? <Badge
+                        color={`lighterror`}
+                        className="capitalize"
+                      >
+                        CANCELADA
+                      </Badge>
+
                     : info.row.original.idEstatusF==1
-                        ? 'PENDIENTE DE FACTURAR'
+                        ? <Badge
+                            color={`lightwarning`}
+                            className="capitalize"
+                          >
+                            PENDIENTE DE FACTURAR
+                          </Badge>
                         : info.row.original.idEstatusF==2
                           ? info.row.original.metodoPagoF=='PUE'
-                            ? 'PENDIENTE DE PAGO'
+                            ? <Badge
+                                color={`lightwarning`}
+                                className="capitalize"
+                              >
+                                PENDIENTE DE PAGO
+                              </Badge>
                             : diasTranscurridos(formatToDateMysql(info.row.original.fechaAltaF),info.row.original.diasVencimientoC)<0
-                              ? 'VENCIDA'
-                              : `${diasTranscurridos(formatToDateMysql(info.row.original.fechaAltaF),info.row.original.diasVencimientoC)} DIAS PARA VENCER`
-                          : 'PAGADA'
-                : 'COMPLEMENTO DE PAGO'
+                              ? <Badge
+                                  color={`lighterror`}
+                                  className="capitalize"
+                                >
+                                  VENCIDA
+                                </Badge>
+                              : <Badge
+                                  color={`lightprimary`}
+                                  className="capitalize"
+                                >
+                                  `${diasTranscurridos(formatToDateMysql(info.row.original.fechaAltaF),info.row.original.diasVencimientoC)} DIAS PARA VENCER`
+                                </Badge>
+                          : <Badge
+                            color={`lightsuccess`}
+                            className="capitalize"
+                          >
+                            PAGADA
+                          </Badge>
+                : <Badge
+                    color={`lightprimary`}
+                    className="capitalize"
+                  >
+                    COMPLEMENTO DE PAGO
+                  </Badge>
                }
             </p> 
           </div>
@@ -183,16 +224,20 @@ function page() {
             
         </div>
       ),
-      header: () => <div className="min-w-[100px] text-[11px]">Total</div>,
+      header: () => <div className="min-w-[100px] text-[11px]">Resta / Abonado</div>,
     }),
     columnasFacturas.accessor("nomClienteBase", {
       cell: (info) => (
         <div className={` min-w-[150px]`}>
             <h6 className="text-[11px]">{info.getValue()}</h6>
-            <p className="text-[11px]">{formatToDateTime(info.row.original.fechaFacturaF)}</p>
+            {
+              info.row.original.fechaFacturaF
+              ? <p className="text-[11px]">{formatToDateTime(info.row.original.fechaFacturaF)}</p>
+              : <p className="text-[11px]">PENDIENTE</p>
+            }
         </div>
       ),
-      header: () => <div className="min-w-[150px] text-[11px]">Cliente base</div>,
+      header: () => <div className="min-w-[150px] text-[11px]">Cliente base / Fecha factura</div>,
     }),
     columnasFacturas.accessor("nomCliente", {
       cell: (info) => (
@@ -203,36 +248,10 @@ function page() {
       ),
       header: () => <div className="min-w-[250px] text-[11px]">Cliente</div>,
     }),
-    columnasFacturas.accessor("numOperacionSafeLinkSeg", {
-      cell: (info) => (
-        <div className={`text-center min-w-[120px]`}>
-          {
-            info.getValue()
-              ? <>
-                <h6 className="text-[11px]">
-                  {info.getValue()}
-                </h6>
-                <p className="text-[11px]">
-                  {info.row.original.numSeguridadSafeLinkSeg}
-                </p>
-              </>
-              : <button
-                  onClick={() =>{openModalListaFactura(info.row.original.idFactura)}}
-                  className={"hover:text-primary"} 
-                  title="Ver certificados"
-                  disabled={info.row.original.idEstatusF==0 ? true : false}
-                >
-                  <Icon icon='ic:baseline-article' className="text-base me-1" width={26} />
-                </button>
-          }
-        </div>
-      ),
-      header: () => <div className="min-w-[120px] text-[11px]">Certificado</div>,
-    }),
     columnasFacturas.accessor("idFactura", {
       cell: (info:any) => (
         <>
-            <div className={'flex flex-wrap items-center justify-center gap-1 w-[230px]'}>
+            <div className={'flex flex-wrap items-center justify-center gap-1 w-[260px]'}>
                 {/* BOTON FIJAR SOLICITUD */}
                 <button
                     onClick={() =>{fijarFactura(info.getValue())}}
@@ -240,6 +259,20 @@ function page() {
                     title="Fijar factura"
                 >
                     <Icon icon='ic:sharp-push-pin' className="text-base me-1" width={22} />
+                </button>
+
+                {/* BOTON PARA DETALLES FACTURAS */}
+                <button
+                  onClick={() =>{
+                    info.row.original.idEstatusF===0
+                    ? openMotivoCancelacion(info.getValue())
+                    : openModalDetalles(info.getValue())
+                  }}
+                  className={"hover:text-primary mr-2"} 
+                  title="Detalles"
+                  disabled={info.row.original.idEstatusF===1 ? true : false}
+                >
+                  <Icon icon='mdi:decagram' className="text-base me-1" width={22} />
                 </button>
 
                 {
@@ -334,9 +367,9 @@ function page() {
             </div>          
         </>
       ),
-      header: () => <div className={'w-[230px] text-[11px] text-center'}>Acciones</div>,
+      header: () => <div className={'w-[260px] text-[11px] text-center'}>Acciones</div>,
     }),
-  ], [user]);
+  ], [user,facturas, selectedIds, idClienteFactura]);
 
     //FILTROS PARA BUSCAR DATOS EN TABLA
     const filteredData = useMemo(() => {
@@ -391,9 +424,19 @@ function page() {
         debugColumns: false, */
     });
 
+    /* ABRIMOS LA VENTANA DE DETALLES */
+    const openModalDetalles = (id: any) => {
+      redirect(`/facturas/detalles/${id}`);
+    };
+
     /* ABRIMOS LA VENTANA MODAL DE FACTURAR */
     const openModalFacturar = async (idFactura: number) => {
-      setIdFactura(idFactura)
+      const facturaFound:tipoDataFactura | undefined=facturas.find((factura)=>(factura.idFactura===idFactura));
+
+      if(!facturaFound) return;
+
+      setIdFactura(idFactura);
+      setIdCliente(facturaFound.idClienteF)
       setIsFacturarModalOpen(true);
     };
 
@@ -447,6 +490,24 @@ function page() {
         setFacturaToDelete(null);
     }; 
 
+    /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
+    const openMotivoCancelacion = (id: number) => {
+      const facturaFound:tipoDataFactura | undefined=facturas.find((factura)=>(factura.idFactura===id));
+
+      if(!facturaFound) return;
+
+      const motivo = facturaFound.codigoMC+' - '+facturaFound.motivoCancelacion
+      
+      setIsOpenMotivoCancelacion(true);
+      setMotivoCancelacion(facturaFound.motivoCancelacion ? motivo : null);
+    };
+
+    /* CERRAMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
+    const onCloseMotivoCancelacion = () => {
+      setIsOpenMotivoCancelacion(false);
+      setMotivoCancelacion(null);
+    };
+
     /* ABRIMOS LA VENTANA MODAL MOTIVO DE CANCELACION */
     const openComplementoPagoModal = () => {
         setIsComplementoPagoModalOpen(true);
@@ -455,22 +516,10 @@ function page() {
     /* CERRAMOS LA VENTANA MODAL MOTIVO DE CANCELACION */
     const closeComplementoPagoModal = () => {
         setIsComplementoPagoModalOpen(false);
-        setSelectedIds([])
+        setSelectedIds([]);
+        setIdClienteFactura(null);
+        setMetodoPagoFac(null);
     }; 
-
-    /* ABRIMOS LA VENTANA MODAL DE FACTURAR */
-    const openModalListaFactura = async (idFactura: number) => {
-      const facturaFound:any=facturas.find((factura)=>(factura.idFactura===idFactura));
-      
-      await listaFacturasSolicitudes(idFactura)
-      setTipoListaFactura(facturaFound.idTipoF)
-      setIsListaFacturaModalOpen(true);
-    };
-
-    /* CERRAMOS LA VENTANA MODAL DE LISTA DE FACTURAR */
-    const closeModalListaFactura = () => {
-      setIsListaFacturaModalOpen(false);
-    };
 
     useEffect(() => {
       if (!user) return;
@@ -719,22 +768,6 @@ function page() {
           )}
       </button>
 
-      {/* MODAL VISTA DE LISTA DE FACTURAS O SOLICITUDES*/}
-      <Modal show={isListaFacturaModalOpen} size={'5xl'} onClose={closeModalListaFactura} >
-        <ModalHeader 
-          icon="solar:clipboard-list-linear"
-          title={tipoListaFactura==1 ? 'Lista de solicitudes' : 'Lista de facturas'}
-          description={tipoListaFactura==1 ? 'Visualizacion de la lista de certificados.' : 'Visualización de la lista de facturas.'}
-        />
-        <Modal.Body>
-          {
-            tipoListaFactura==1
-              ? <TableSolicitudes  />
-              : <TableFactura  />
-          }
-        </Modal.Body>
-      </Modal>
-
       {/* MODAL PARA GENERAR FACTURA*/}
       <Modal show={isFacturarModalOpen} size={'4xl'} onClose={closeModalFacturar} >
         <ModalHeader 
@@ -743,7 +776,7 @@ function page() {
           description="Genera la factura para la solicitud." 
         />
         <Modal.Body>
-          <FormFactura idFactura={idFactura} onCloseFactura={closeModalFacturar} />
+          <FormFactura idFactura={idFactura} idCliente={idCliente} onCloseFactura={closeModalFacturar} />
         </Modal.Body>
       </Modal>
 
@@ -760,7 +793,7 @@ function page() {
       </Modal>
 
       {/* MODAL PARA  GENERAR COMPLEMENTO DE PAGO*/}
-      <Modal show={isComplementoPagoModalOpen} size={'5xl'} onClose={closeComplementoPagoModal} >
+      <Modal show={isComplementoPagoModalOpen} size={'7xl'} onClose={closeComplementoPagoModal} >
         <ModalHeader 
           icon="solar:documents-outline"
           title='Complemento de pago'
@@ -836,6 +869,44 @@ function page() {
             </div> 
             </div>
         </Modal.Body>   
+      </Modal>
+
+      <Modal
+          show={isOpenMotivoCancelacion}
+          size="lg"
+          onClose={onCloseMotivoCancelacion}
+          popup
+          className="rounded-t-md"
+      >
+          <Modal.Header />
+
+          <Modal.Body>
+              <div className="p-2 text-center">
+                  <IconInfoCircle
+                      className="mx-auto mb-4 h-14 w-14 text-amber-500"
+                      stroke={1.5}
+                  />
+
+                  <h3 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+                      Motivo de cancelación
+                  </h3>
+
+                  <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-left dark:border-amber-800 dark:bg-amber-950">
+                      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700 dark:text-gray-200">
+                          {motivoCancelacion || "No se especificó el motivo de cancelación."}
+                      </p>
+                  </div>
+
+                  <div className="flex justify-center">
+                      <Button
+                          color="gray"
+                          onClick={onCloseMotivoCancelacion}
+                      >
+                          Cerrar
+                      </Button>
+                  </div>
+              </div>
+          </Modal.Body>
       </Modal>
                               
       {/* ALERTAS DE ACCION */}

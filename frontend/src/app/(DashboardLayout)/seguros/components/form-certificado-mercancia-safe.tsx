@@ -250,8 +250,8 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                         <div className="relative">
                                             <ComboboxInput
                                                 className={clsx(
-                                                    "w-full ui-form-control rounded-md p-2 text-black",
-                                                    "focus:outline-none focus:dark:ring-2 focus:dark:ring-white/25"
+                                                    "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                    "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                                                 )}
                                                 displayValue={(cotizacionIniCS: any) => cotizacionIniCS?.nomClienteCot}
                                                 onChange={(event) => setQueryCotizacionCS(event.target.value)}
@@ -265,7 +265,7 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                             anchor="bottom"
                                             transition
                                             className={clsx(
-                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-md bg-white dark:bg-dark py-1 text-base shadow-md dark:shadow-dark-md ring-1 ring-border ring-opacity-5 focus:outline-none sm:text-sm",
+                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
                                                 "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
                                             )}
                                         >
@@ -273,11 +273,14 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                                 <ComboboxOption
                                                     key={cotizacionIniCS.idCotizacion}
                                                     value={cotizacionIniCS}
-                                                    className="group flex cursor-pointer ui-dropdown-item bg-hover dark:bg-hover hover:text-primary text-primary dark:text-primary data-[focus]:bg-hover data-[focus]:text-primary"
+                                                    className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
                                                 >
-                                                    <div className="text-sm text-ld hover:text-primary data-[focus]:text-primary">
-                                                        {cotizacionIniCS.folioCot + ' - ' + cotizacionIniCS.nomClienteCot + ' - ' + cotizacionIniCS.cuotaSeguroCot}
-                                                    </div>
+                                                    <b>
+                                                        {cotizacionIniCS.folioCot}
+                                                    </b>
+                                                    <span>
+                                                        {cotizacionIniCS.nomClienteCot + ' - ' + cotizacionIniCS.cuotaSeguroCot}
+                                                    </span>
                                                 </ComboboxOption>
                                             ))}
                                         </ComboboxOptions>
@@ -294,7 +297,7 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
 
                                         <div>
                                             <h3 className="text-base font-bold">
-                                                Información de la solicitud
+                                                El cliente asociado a la solicitud fue configurado con los siguientes datos
                                             </h3>
                                             <p className="text-xs text-grey-700">
                                                 Verifique la información antes de continuar
@@ -305,12 +308,12 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                     {/* Información */}
                                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                         {/* Cuota */}
-                                        <div className="rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
-                                            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                                Cuota configurada
+                                        <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
+                                            <p className="pr-3 text-sm font-medium text-gray-700">
+                                                CUOTA CONFIGURADA
                                             </p>
 
-                                            <p className="mt-1 text-lg font-bold text-gray-800">
+                                            <p className="mt-1 text-lg font-bold text-gray-700">
                                                 {clienteDetalle?.cuotaAsignadaC ?? "N/A"}
                                             </p>
                                         </div>
@@ -318,7 +321,8 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                         {/* Continuidad tránsito */}
                                         <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
                                             <p className="pr-3 text-sm font-medium text-gray-700">
-                                                ¿El embarque aún no inicia recorrido?
+                                                ¿EL EMBARQUE YA INICIO RECORRIDO?
+                                                
                                             </p>
 
                                             <span
@@ -327,7 +331,7 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                                         : "bg-red-100 text-red-700"
                                                     }`}
                                             >
-                                                {Boolean(seguroDetalles?.isContinuidadTransitoSeg)
+                                                {!Boolean(seguroDetalles?.isContinuidadTransitoSeg)
                                                     ? "SÍ"
                                                     : "NO"}
                                             </span>
@@ -336,11 +340,11 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                         {/* Carga sobredimensionada */}
                                         <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
                                             <p className="pr-3 text-sm font-medium text-gray-700">
-                                                ¿La mercancía es carga sobredimensionada?
+                                                ¿LA MERCANCIA ES CARGA SOBREDIMENSIONADA?
                                             </p>
 
                                             <span
-                                                className={`rounded-full px-3 py-1 text-xs font-bold ${Boolean(seguroDetalles?.isCargaSobredimensionadaSeg)
+                                                className={`rounded-full px-3 py-1 text-xs font-bold ${!Boolean(seguroDetalles?.isCargaSobredimensionadaSeg)
                                                         ? "bg-green-100 text-green-700"
                                                         : "bg-red-100 text-red-700"
                                                     }`}
@@ -354,11 +358,11 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                         {/* Mercancía usada */}
                                         <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
                                             <p className="pr-3 text-sm font-medium text-gray-700">
-                                                ¿Se trata de embarques usados, reconstruidos y/o de desperdicio?
+                                                ¿SE TRATA DE EMBARQUES USADOS, RECONSTRUIDOS Y/O DE DESPERDICION?
                                             </p>
 
                                             <span
-                                                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${Boolean(seguroDetalles?.isMalEstadoMercanciaSeg)
+                                                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${!Boolean(seguroDetalles?.isMalEstadoMercanciaSeg)
                                                         ? "bg-green-100 text-green-700"
                                                         : "bg-red-100 text-red-700"
                                                     }`}

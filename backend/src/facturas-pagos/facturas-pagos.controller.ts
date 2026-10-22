@@ -9,7 +9,7 @@ import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 export class FacturasPagosController {
   constructor(private readonly facturasPagosService: FacturasPagosService) {}
 
-  @Get('facturas/:id')  //OBTENEMOS TODOS LOS PAGOS HECHOS A LA FACTURA
+  /* @Get('facturas/:id')  //OBTENEMOS TODOS LOS PAGOS HECHOS A LA FACTURA
   findAllIdFacturas(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
     return this.facturasPagosService.findAllIdFacturas(idFactura);
   }
@@ -17,6 +17,6 @@ export class FacturasPagosController {
   @Get('complemento-pago/:id')  //OBTENEMOS TODOS LOS PAGOS QUE SE HICIERON CON EL COMPLEMENTO DE PAGO
   findAllIdComplementoPago(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idComplementoPago: number) {
     return this.facturasPagosService.findAllIdComplementoPago(idComplementoPago);
-  }
+  } */
 
 }

@@ -19,7 +19,7 @@ import {
 import { useFacturaStore } from "../context";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { tipoDataSeguro } from "../../seguros/type/type-seguro";
-import { formatToDate, formatToTime } from "@/app/api/globalFetcher";
+import { formatearComoPesos, formatToDate, formatToTime } from "@/app/api/globalFetcher";
 const columnasFacturas = createColumnHelper<tipoDataSeguro>();
 
 const tipoSeguro:{ [key: number]: string } = {
@@ -36,7 +36,7 @@ function page() {
   const columns = [
     columnasFacturas.accessor("nomBeneficiario", {
       cell: (info) => (
-        <div className={`text-center min-w-[80px]`}>
+        <div className={`min-w-[80px]`}>
             <h6 className="text-[11px]">{info.row.original.nomBeneficiario}</h6>
             <p className="text-[11px] card-subtitle mb-0 mt-1 flex items-center">
                 {
@@ -52,11 +52,11 @@ function page() {
       ),
       header: () => <div className="min-w-[80px] text-[11px]">Beneficiario</div>,
     }),
-    columnasFacturas.accessor("idSeguroSafeLinkSeg", {
+    columnasFacturas.accessor("idSeguroSafelinkSeg", {
       cell: (info) => (
         <div className={`text-center min-w-[150px]`}>
-            <h6 className="text-[11px]">{info.row.original.numOperacionSafeLinkSeg}</h6>
-            <p className="text-[11px]">{info.row.original.numSeguridadSafeLinkSeg}</p>
+            <h6 className="text-[11px]">{info.row.original.numOperacionSafelinkSeg}</h6>
+            <p className="text-[11px]">{info.row.original.numSeguridadSafelinkSeg}</p>
         </div>
       ),
       header: () => <div className="min-w-[150px] text-[11px]">Certificado</div>,
@@ -99,6 +99,14 @@ function page() {
       ),
       header: () => <div className="min-w-[120px] text-[11px]">Fecha creación</div>,
     }),
+    columnasFacturas.accessor("totalClienteSeg", {
+      cell: (info) => (
+        <div className={`text-center min-w-[80px]`}>
+            <h6 className="text-[11px]">{formatearComoPesos(Number(info.getValue()))}</h6>
+        </div>
+      ),
+      header: () => <div className="min-w-[80px] text-[11px]">Total</div>,
+    }),
   ]; 
 
   /* DEFINIMOS DATOS DE LA TABLA */
@@ -125,69 +133,8 @@ function page() {
       {/* <TitleIconCard title="Seguros" onDownload={handleDownload} > */}
         <div className="border rounded-xl border-ld overflow-hidden bg-white shadow-sm">
           <div className="flex justify-between items-center border-b border-ld px-6 py-4">
-            <h5 className="text-xl font-semibold">Facturas</h5>
+            <h5 className="text-xl font-semibold">Certificados</h5>
           </div>
-          
-          {/* <div className="p-5 bg-gray-100 border-b">
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
-                    <div className="w-full">
-                      <Input
-                          id="folioLocalF"
-                          type="text"
-                          name="folioLocalF"
-                          placeholder="Folio"
-                          value={filters.folioLocalF}
-                          onChange={(e) => setFilters(prev => ({ ...prev, folioLocalF: e.target.value }))}
-                          className="form-control-input"
-
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="fechaAltaF"
-                          type="date"
-                          name="fechaAltaF"
-                          placeholder="Fecha"
-                          value={filters.fechaAltaF}
-                          onChange={(e) => setFilters(prev => ({ ...prev, fechaAltaF: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="nomClienteBase"
-                          type="text"
-                          name="nomClienteBase"
-                          placeholder="Cliente base"
-                          value={filters.nomClienteBase}
-                          onChange={(e) => setFilters(prev => ({ ...prev, nomClienteBase: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="nomCliente"
-                          type="text"
-                          name="nomCliente"
-                          placeholder="Cliente"
-                          value={filters.nomCliente}
-                          onChange={(e) => setFilters(prev => ({ ...prev, nomCliente: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="numOperacionSafeLinkSeg"
-                          type="text"
-                          name="numOperacionSafeLinkSeg"
-                          placeholder="Certificado"
-                          value={filters.numOperacionSafeLinkSeg}
-                          onChange={(e) => setFilters(prev => ({ ...prev, numOperacionSafeLinkSeg: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-              </div>
-          </div> */}
           <div className="overflow-x-auto relative max-w-full">
             <table className="w-max table-auto">
               <thead>

@@ -20,10 +20,8 @@ import { tipoDataContenedor } from '../../types/contenedor/type-contenedor';
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type SeguroStore = {
     seguros: tipoDataSeguro[];//ya
-    //seguroEditar: tipoDataSeguro | null;
     seguroDetalle: tipoDataSeguro | null;
-    getSeguroDetalle: (idSeguro: number) => Promise<void>;
-    //getSeguroEditar: (formSeguro: Omit<tipoDataSeguro, 'acciones'>) => Promise<void>;
+    getSeguroDetalle: (idSeguro: number) => Promise<void>;//ya
     getSeguro: () => Promise<void>;//ya
     getMisSeguro: (id: number) => Promise<void>;//ya
     addSeguroCarga: (formSeguro: Omit<tipoDataSeguro, 'acciones'>) => Promise<boolean>;//ya
@@ -46,10 +44,10 @@ export type SeguroStore = {
     //sendMailExcelCliente: (idSeguro: number) => Promise<void>;
 
     //FACTURA
-    facturarSeguro: (formFactura: any) => Promise<boolean>;
-    enviarSolicitudFactura: (selectedIds: number[]) => Promise<void>;
-    descargarFacturaPdf: (idFactura: number) => Promise<void>;
-    descargarFacturaXml: (idFactura: number) => Promise<void>;
+    facturarSeguro: (formFactura: any) => Promise<boolean>;//ya
+    enviarSolicitudFactura: (selectedIds: number[]) => Promise<void>;//ya
+    descargarFacturaPdf: (idFactura: number) => Promise<void>;//ya
+    descargarFacturaXml: (idFactura: number) => Promise<void>;//ya
 
     //EXTRAS
     //FIJAR SEGURO
@@ -111,7 +109,6 @@ export type SeguroStore = {
 //CREAMOS EL STORE CON ZUSTAND
 export const useSeguroStore = create<SeguroStore>((set, get) => ({
     seguros: [],
-    //seguroEditar: null,
     seguroDetalle: null,
     getSeguroDetalle: async (idSeguro) => {
         useHomeStore.setState({
@@ -139,11 +136,6 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
             });
         }
     },
-    /* getSeguroEditar: async (formSeguro) => {
-        set({
-            seguroEditar: formSeguro
-        });
-    }, */
     getSeguro: async () => {
 
         useHomeStore.setState({
@@ -868,9 +860,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
             } else if (tipoSolicitud == 2) {
 
                 addCertificadoSeguro = {
-                    subtotalClienteSeg: formCertificadoSeguro.primaNetaContenedorSacCS,
-                    ivaTotalClienteSeg: formCertificadoSeguro.ivaPagarSacCS,
-                    totalClienteSeg: formCertificadoSeguro.primaTotalSacCS,
+                    subtotalClienteSeg: formCertificadoSeguro.subtotalClienteCalculo,
+                    ivaTotalClienteSeg: formCertificadoSeguro.ivaTotalClienteCalculo,
+                    totalClienteSeg: formCertificadoSeguro.totalClienteCalculo,
                     idCotizacionSeg: formCertificadoSeguro.cotizacionCS,
                     isCuotaMinimaSeg: false,
                     idEstatusSeg: 3

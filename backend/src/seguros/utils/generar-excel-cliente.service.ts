@@ -2,13 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as ExcelJS from 'exceljs';
 import * as path from 'path';
-import { Contenedores } from 'src/contenedores/entities/contenedores.entity';
 import { Repository } from 'typeorm';
 
 @Injectable()
 export class ExcelSolicitudClienteService {
 
-  constructor(@InjectRepository(Contenedores) private contenedorRepository: Repository<Contenedores>){}
+  constructor(){}
 
   async generateClientExcel(seguro: any): Promise<Buffer> {
 

@@ -207,61 +207,6 @@ function page() {
                 </section>
 
 
-                {/* ================= CUOTAS ================= */}
-                <section>
-                    <div className="mb-4 flex items-center gap-2">
-                        <Icon
-                            icon="solar:wallet-money-outline"
-                            className="text-primary"
-                            width={20}
-                        />
-
-                        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-                            Cuotas y tarifas
-                        </h3>
-                    </div>
-
-                    <div className="grid grid-cols-12 gap-4">
-
-                        {[
-                            {
-                                label: 'Cuota mínima básica',
-                                value: empresas.cuotaMinimaBasicaSacE
-                            },
-                            {
-                                label: 'Cuota mínima todo riesgo',
-                                value: empresas.cuotaMinimaTodoRiesgoSacE
-                            },
-                            {
-                                label: 'Cuota contenedor seco uno',
-                                value: empresas.cuotaContenedorSecoUnoSacE
-                            },
-                            {
-                                label: 'Cuota contenedor seco dos',
-                                value: empresas.cuotaContenedorSecoDosSacE
-                            },
-                            {
-                                label: 'Cuota contenedor refrigerado',
-                                value: empresas.cuotaContenedorRefrigeradoSacE
-                            }
-                        ].map((item) => (
-                            <div
-                                key={item.label}
-                                className="col-span-12 sm:col-span-6 lg:col-span-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
-                            >
-                                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
-                                    {item.label}
-                                </p>
-
-                                <p className="text-lg font-semibold text-gray-800">
-                                    {formatearComoPesos(Number(item.value))}
-                                </p>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-
                 {/* ================= SAFELINK ================= */}
                 <section>
                     <div className="mb-4 flex items-center gap-2">
@@ -330,7 +275,7 @@ function page() {
                     <div className="grid grid-cols-12 gap-4">
 
                         {/* IVA */}
-                        <div className="col-span-12 sm:col-span-6 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                        <div className="col-span-12 sm:col-span-4 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
                             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
                                 IVA
                             </p>
@@ -341,13 +286,24 @@ function page() {
                         </div>
 
                         {/* Serie */}
-                        <div className="col-span-12 sm:col-span-6 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                        <div className="col-span-12 sm:col-span-4 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
                             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
                                 Serie
                             </p>
 
                             <p className="text-lg font-semibold text-gray-800">
                                 {empresas.serieE || '—'}
+                            </p>
+                        </div>
+
+                        {/* COMISION */}
+                        <div className="col-span-12 sm:col-span-4 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Comisión para comisionistas
+                            </p>
+
+                            <p className="text-lg font-semibold text-gray-800">
+                                {String(empresas.porcentajeComisionComisionistaE)}%
                             </p>
                         </div>
 

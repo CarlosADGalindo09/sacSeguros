@@ -147,7 +147,6 @@ export default function VistaPreviaMercancia({
 
                 </div>
 
-
                 {/* ================= INFORMACIÓN GENERAL ================= */}
 
                 <Seccion
@@ -194,7 +193,6 @@ export default function VistaPreviaMercancia({
                     </div>
 
                 </Seccion>
-
 
                 {/* ================= ASEGURADO ================= */}
 
@@ -274,7 +272,6 @@ export default function VistaPreviaMercancia({
 
                 </Seccion>
 
-
                 {/* ================= TRANSPORTISTA ================= */}
 
                 <Seccion
@@ -348,7 +345,6 @@ export default function VistaPreviaMercancia({
 
                 </Seccion>
 
-
                 {/* ================= EMBARQUE ================= */}
 
                 <Seccion
@@ -415,7 +411,6 @@ export default function VistaPreviaMercancia({
                     </div>
 
                 </Seccion> 
-
 
                 {/* ================= UBICACIONES DEL VIAJE ================= */}
 
@@ -738,7 +733,6 @@ export default function VistaPreviaMercancia({
 
                 </Seccion>
 
-
                 {/* ================= FACTURACIÓN ================= */}
 
                 <Seccion
@@ -821,6 +815,147 @@ export default function VistaPreviaMercancia({
 
                 </Seccion>
 
+                {/* ================= TERMINOS Y CONDICIONES ================= */}
+
+                {
+                    seguroDetalle?.textoDefaultSafelinkSeg && (
+
+                        <Seccion
+                            icon="solar:documents-minimalistic-linear"
+                            title="Términos y condiciones de la poliza"
+                        >
+
+                            <div className="grid grid-cols-12 gap-6">
+
+                                {
+                                    seguroDetalle?.condicionObligatoriaSafelinkSeg && (
+                                      <Campo
+                                            label="Condición obligatoria"
+                                            value={seguroDetalle?.condicionObligatoriaSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />  
+                                    )
+                                }
+
+                                {
+                                    seguroDetalle?.transporteBuqueSafelinkSeg && (
+                                        <Campo
+                                            label="Transporte en buque"
+                                            value={seguroDetalle?.transporteBuqueSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+                                
+                                {
+                                    seguroDetalle?.rutasProgramadasSafelinkSeg && (
+                                        <Campo
+                                            label="Rutas programadas"
+                                            value={seguroDetalle?.rutasProgramadasSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+                                
+                                {
+                                    seguroDetalle?.caminosCuotaSafelinkSeg && (
+                                        <Campo
+                                            label="Caminos cuota"
+                                            value={seguroDetalle?.caminosCuotaSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+
+                                {
+                                    seguroDetalle?.telefonosCelularesSafelinkSeg && (
+                                        <Campo
+                                            label="Teléfonos / celulares"
+                                            value={seguroDetalle?.telefonosCelularesSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+                                
+                                {
+                                    seguroDetalle?.sellosCandadosSafelinkSeg && (
+                                        <Campo
+                                            label="Sellos / Candados"
+                                            value={seguroDetalle?.sellosCandadosSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+                                
+                                {
+                                    seguroDetalle?.revisionExhaustivaSafelinkSeg && (
+
+                                        <Campo
+                                            label="Revición exhaustiva"
+                                            value={seguroDetalle?.revisionExhaustivaSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+
+                                    )
+                                }
+
+                                {
+                                    seguroDetalle?.dimensionesCapacidadSafelinkSeg && (
+                                        <Campo
+                                            label="Dimensiones"
+                                            value={seguroDetalle?.dimensionesCapacidadSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+
+                                {
+                                    seguroDetalle?.estadiaSafelinkSeg && (
+                                        <Campo
+                                            label="Estadia"
+                                            value={seguroDetalle?.estadiaSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+                                
+                                {
+                                    seguroDetalle?.sistemasMonitoreoSafelinkSeg && (
+                                        <Campo
+                                            label="Sistema de monitoreo"
+                                            value={seguroDetalle?.sistemasMonitoreoSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }
+
+                                {
+                                    seguroDetalle?.monitoreoGpsSafelinkSeg && (
+                                        <Campo
+                                            label="Monitoreo GPS"
+                                            value={seguroDetalle?.monitoreoGpsSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }                                
+
+                                {
+                                    seguroDetalle?.textoDefaultSafelinkSeg && (
+                                        <Campo
+                                            label="NOTA:"
+                                            value={seguroDetalle?.textoDefaultSafelinkSeg}
+                                            className="md:col-span-12"
+                                        />
+                                    )
+                                }                                
+
+                            </div>
+
+
+                        </Seccion>
+
+                    )
+                }
 
                 {/* ================= PIE ================= */}
 

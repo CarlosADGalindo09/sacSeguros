@@ -242,6 +242,42 @@ export class Seguros {
     @Column({type: 'varchar',length:105,nullable: true})
     numSeguridadSafelinkSeg!: string | null
 
+    @Column({type: 'longtext',nullable: true})
+    condicionObligatoriaSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    transporteBuqueSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    rutasProgramadasSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    caminosCuotaSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    telefonosCelularesSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    sellosCandadosSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    revisionExhaustivaSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    dimensionesCapacidadSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    estadiaSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    sistemasMonitoreoSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    monitoreoGpsSafelinkSeg!: string | null
+
+    @Column({type: 'longtext',nullable: true})
+    textoDefaultSafelinkSeg!: string | null
+
     @Column({ type: "datetime",nullable: true})
     fechaCertificadoSeg!:string | null
 

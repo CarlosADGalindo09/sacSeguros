@@ -6,10 +6,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
+import { Asegurados } from 'src/asegurados/entities/asegurados.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([FacturasPagos,Bitacora])],
+  imports:[TypeOrmModule.forFeature([FacturasPagos,Bitacora,Asegurados])],
   controllers: [FacturasPagosController],
-  providers: [FacturasPagosService,JwtStrategy,BitacoraService],
+  providers: [FacturasPagosService,JwtStrategy,BitacoraService,],
 })
 export class FacturasPagosModule {}

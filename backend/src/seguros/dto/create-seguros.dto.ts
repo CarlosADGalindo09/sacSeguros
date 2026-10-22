@@ -248,6 +248,42 @@ export class CreateSegurosDto {
     @IsOptional() 
     numSeguridadSafelinkSeg!:string;
 
+    @IsOptional() 
+    condicionObligatoriaSafelinkSeg!:string;
+
+    @IsOptional() 
+    transporteBuqueSafelinkSeg!:string;
+
+    @IsOptional() 
+    rutasProgramadasSafelinkSeg!:string;
+
+    @IsOptional() 
+    caminosCuotaSafelinkSeg!:string;
+
+    @IsOptional() 
+    sellosCandadosSafelinkSeg!:string;
+
+    @IsOptional() 
+    telefonosCelularesSafelinkSeg!:string;
+
+    @IsOptional() 
+    revisionExhaustivaSafelinkSeg!:string;
+
+    @IsOptional() 
+    dimensionesCapacidadSafelinkSeg!:string;
+
+    @IsOptional() 
+    estadiaSafelinkSeg!:string;
+
+    @IsOptional() 
+    sistemasMonitoreoSafelinkSeg!:string;
+
+    @IsOptional() 
+    monitoreoGpsSafelinkSeg!:string;
+
+    @IsOptional() 
+    textoDefaultSafelinkSeg!:string;
+
     @IsNotEmpty()
     @IsNumber()
     idUsuarioSeg!:number;

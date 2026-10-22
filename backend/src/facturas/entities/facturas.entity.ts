@@ -79,9 +79,6 @@ export class Facturas {
     xmlF!: string | null
 
     @Column({type:'int',nullable: true, default: 0})
-    idComplementoPagoF!:number | null
-
-    @Column({type:'int',nullable: true, default: 0})
     numParcialidadF!:number | null
 
     @Column({ type: 'datetime', default: () => '(CURRENT_TIMESTAMP)' })
@@ -89,6 +86,9 @@ export class Facturas {
 
     @Column({type:'int'})
     idEstatusF!:number
+
+    @Column({type:'int', default: 0})
+    idMotivoCancelacionF!:number
 
     @Column({type: 'boolean', default: false})
     isFijoF!:boolean

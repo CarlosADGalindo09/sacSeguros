@@ -220,9 +220,6 @@ export class UpdateSegurosDto {
     @IsOptional()  
     cuotaAsignadaClienteSeg!:number; 
 
-    @IsBoolean()  
-    isCuotaMinimaSeg!:boolean 
-
     @IsOptional() 
     ivaAsignadoSeg!:number; 
     
@@ -243,6 +240,42 @@ export class UpdateSegurosDto {
 
     @IsOptional() 
     numSeguridadSafelinkSeg!:string;
+
+    @IsOptional() 
+    condicionObligatoriaSafelinkSeg!:string;
+
+    @IsOptional() 
+    transporteBuqueSafelinkSeg!:string;
+
+    @IsOptional() 
+    rutasProgramadasSafelinkSeg!:string;
+
+    @IsOptional() 
+    caminosCuotaSafelinkSeg!:string;
+
+    @IsOptional() 
+    telefonosCelularesSafelinkSeg!:string;
+
+    @IsOptional() 
+    sellosCandadosSafelinkSeg!:string;
+
+    @IsOptional() 
+    revisionExhaustivaSafelinkSeg!:string;
+
+    @IsOptional() 
+    dimensionesCapacidadSafelinkSeg!:string;
+
+    @IsOptional() 
+    estadiaSafelinkSeg!:string;
+
+    @IsOptional() 
+    sistemasMonitoreoSafelinkSeg!:string;
+
+    @IsOptional() 
+    monitoreoGpsSafelinkSeg!:string;
+
+    @IsOptional() 
+    textoDefaultSafelinkSeg!:string;
 
     @IsOptional() 
     fechaCertificadoSeg!:string

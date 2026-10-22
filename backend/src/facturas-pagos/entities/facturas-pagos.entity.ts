@@ -15,4 +15,7 @@ export class FacturasPagos {
     @Column({ type:'decimal',precision: 15,scale: 2})
     pagoFP!:number
 
+    @Column({ type: 'datetime', default: () => '(CURRENT_TIMESTAMP)' })
+    fechaAltaFP!:string
+
 }
