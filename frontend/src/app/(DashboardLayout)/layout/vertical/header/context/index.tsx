@@ -1,6 +1,7 @@
 import  { create } from 'zustand';
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
+import { getErrorMessage } from '@/lib/http';
 
 interface Alert {
     icon:string;
@@ -15,7 +16,6 @@ export type ContrasenasStore = {
     alert:Alert | null;
     updateContrasenaSac:(id:number,password: string) => Promise<void>;
     updateContrasenaSafe:(id:number,password: string) => Promise<void>;
-    logoutUser:() => Promise<void>;
     clearAlert: ()=>void
 };
 
@@ -36,7 +36,7 @@ export const useContrasenasStore=create<ContrasenasStore>((set)=>({
             }));
         } catch (error:any) {
             set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:getErrorMessage(error)}});
         }
     },
     updateContrasenaSafe: async(id,contrasenaSafeLinkU)=>{
@@ -50,22 +50,7 @@ export const useContrasenasStore=create<ContrasenasStore>((set)=>({
             }));
         } catch (error:any) {
             set({error:'Error al actualizar el registro',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
-        }
-    },
-    logoutUser:async()=>{
-        set({loading:true,error:null});
-        try {
-            const response = await axios.get(`${host.secret}/auth/logout`,{withCredentials:true});
-            if(response.data.message==='sesion_cerrada'){
-                set({
-                    loading:false
-                });
-            }
-            
-        } catch (error:any) {
-            set({error:'Error al obtener registros',loading:false,
-                alert:{icon:'ic:baseline-cancel',type:'failure',message:error.response.data.message}});
+                alert:{icon:'ic:baseline-cancel',type:'failure',message:getErrorMessage(error)}});
         }
     },
     clearAlert:()=>set({alert:null})

@@ -6,16 +6,23 @@ import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from './jwt.constants';
 import { JwtStrategy } from './jwt.strategy';
-import { ThrowErrorService } from 'src/utils/throw-error.service';
+import { TipoCambioService } from 'src/utils/tipo-cambio.service';
+import { PerfilesModule } from 'src/perfiles/perfiles.module';
+import { BitacoraModule } from 'src/bitacora/bitacora.module';
 
 @Module({
   imports:[TypeOrmModule.forFeature([Usuarios]),
-    JwtModule.register({
-      secret: jwtConstants.secret,
-      signOptions:{expiresIn:'1d'}
+    PerfilesModule,
+    BitacoraModule,
+    //SE USA registerAsync PARA QUE EL SECRETO SE LEA DESPUES DE QUE ConfigModule CARGUE EL .env
+    JwtModule.registerAsync({
+      useFactory: () => ({
+        secret: jwtConstants.secret,
+        signOptions:{expiresIn:'1d'}
+      })
     })
   ],
   controllers: [AuthController],
-  providers: [AuthService,JwtStrategy,ThrowErrorService],
+  providers: [AuthService,JwtStrategy,TipoCambioService],
 })
 export class AuthModule {}

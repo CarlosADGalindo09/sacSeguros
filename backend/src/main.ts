@@ -3,7 +3,7 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
-import * as cookieParser from 'cookie-parser'
+import * as cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 
 async function bootstrap() {
@@ -41,6 +41,9 @@ async function bootstrap() {
 
   // Agregar el prefijo global a la API
   app.setGlobalPrefix('api');
+
+  //CIERRA LAS CONEXIONES DE LA BD Y LOS CRON AL DETENER EL PROCESO (PM2, DOCKER, ETC.)
+  app.enableShutdownHooks();
 
   await app.listen(process.env.PORT ?? 4000);//await app.listen(3000,'ipServidor'); para quitar el localhost
 }

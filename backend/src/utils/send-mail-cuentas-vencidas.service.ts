@@ -1,6 +1,25 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { Resend } from 'resend';
 
+//RENGLON DEL ESTADO DE CUENTA (UNA FACTURA PENDIENTE DE PAGO)
+export interface FacturaEstadoCuenta {
+  factura: string;
+  fechaFactura: string;
+  nomCliente: string;
+  //VENCIDA O POR VENCER
+  observacion: string;
+  fechaLimite: string;
+  restaF: number | string;
+}
+
+//EVITA QUE UN DATO DE LA BD ROMPA O INYECTE HTML EN EL CORREO
+const escaparHtml = (valor: unknown): string =>
+  String(valor ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
 @Injectable()
 export class SendMailCuentasVencidad {
   private resend: Resend;
@@ -9,7 +28,8 @@ export class SendMailCuentasVencidad {
     this.resend = new Resend(process.env.RESEND_API_KEY)
   }
 
-  async sendMailCuentasVencidas(facturas:any) {
+  //ENVIA EL ESTADO DE CUENTA (FACTURAS PENDIENTES DE PAGO) A LOS CORREOS INDICADOS
+  async sendMailCuentasVencidas(facturas: FacturaEstadoCuenta[], destinatarios: string[]) {
 
     const imageLogoSac = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/logoSac.png';
 
@@ -159,14 +179,14 @@ export class SendMailCuentasVencidad {
                                         ${
                                             facturas.map((factura) => `
                                                 <tr>
-                                                    <td>${factura.factura}</td>
-                                                    <td>${factura.fechaFactura}</td>
-                                                    <td>${factura.nomCliente}</td>
-                                                    <td>VENCIDA</td>
-                                                    <td>${factura.fechaLimite}</td>
-                                                    <td>${formatoPesos(Number(factura.restaF)/1.16)}</td>
-                                                    <td>${formatoPesos(Number(factura.restaF)-(Number(factura.restaF)/1.16))}</td>
-                                                    <td>${formatoPesos(factura.restaF)}</td>
+                                                    <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.factura)}</td>
+                                                    <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.fechaFactura)}</td>
+                                                    <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.nomCliente)}</td>
+                                                    <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; font-weight:bold; color:${factura.observacion === 'VENCIDA' ? '#dc2626' : '#005897'};">${escaparHtml(factura.observacion)}</td>
+                                                    <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.fechaLimite)}</td>
+                                                    <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(Number(factura.restaF)/1.16)}</td>
+                                                    <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(Number(factura.restaF)-(Number(factura.restaF)/1.16))}</td>
+                                                    <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(factura.restaF)}</td>
                                                 </tr>
                                             `).join('')
                                         }
@@ -257,7 +277,7 @@ export class SendMailCuentasVencidad {
                                 <td style="background-color:#005897; padding:18px 30px;">
 
                                     <p style="margin:0; text-align:center; font-size:12px; line-height:18px; color:#ffffff;">
-                                        Este correo fue enviado de manera automática.
+                                        Este correo fue enviado desde el sistema SAC Seguros.
                                     </p>
 
                                 </td>
@@ -273,22 +293,14 @@ export class SendMailCuentasVencidad {
         </html>
     `
 
+    let response: Awaited<ReturnType<Resend['emails']['send']>>;
     try {
-      const response = await this.resend.emails.send({
+      response = await this.resend.emails.send({
         from: 'Sac - Seguros <no-reply@sacseguros.cloud>',
-        to: facturas[0].correoC,
+        to: destinatarios,
         subject: 'ESTADO DE CUENTA',
         html: htmlTemplate,
-        /* attachments: [
-        {
-          filename: pdfBuffer.originalname,
-          content: pdfBuffer.buffer,
-          contentType: 'application/pdf',
-        },
-      ], */
       });
-
-      return response;
     } catch (error) {
       console.error(error);
 
@@ -296,6 +308,14 @@ export class SendMailCuentasVencidad {
         'Error enviando correo',
       );
     }
+
+    //RESEND NO LANZA EXCEPCION CUANDO RECHAZA EL CORREO, REGRESA EL ERROR EN LA RESPUESTA
+    if (response.error) {
+      console.error(response.error);
+      throw new InternalServerErrorException(`Error enviando correo: ${response.error.message}`);
+    }
+
+    return response.data;
   }
 
 }

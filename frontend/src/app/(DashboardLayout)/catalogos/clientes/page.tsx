@@ -2,7 +2,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
@@ -11,10 +10,6 @@ import {
 } from "@tanstack/react-table";
 import { Badge, Button, Modal } from "flowbite-react";
 import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
   IconInfoCircle,
   IconPlus,
 } from "@tabler/icons-react";
@@ -24,12 +19,15 @@ import FormCliente from "./components/form-cliente";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
 import { redirect } from "next/navigation";
-import { useSessionStore } from "@/app/auth/context";
+import { PERFIL_CLIENTE, useSessionStore } from "@/app/auth/context";
 const columnasClientes = createColumnHelper<tipoDataCliente>();
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalHeader from "@/app/components/modal-header/modal-header";
+import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import SectionCard from "@/app/components/section-card-page/section-card";
+import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, SelectFiltroSac, coincideBusqueda } from "@/app/components/tabla-sac/filtro-sac";
 
 const statusOptions:{ [key: number]: string } = {
    1: "Activo",
@@ -56,11 +54,10 @@ function page() {
   const [tipoPregunta,setTipoPregunta]=useState<number>(0);
   const [isModalOpenCliente,setIsModalOpenCliente]=useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
-  const [filters, setFilters] = useState<{ [key: string]: string }>({
-          nomClienteBase: '',
-          nomCliente: '',
-          rfcC: '',
-          correoC: '',
+  const [filters, setFilters] = useState({
+          busquedaRapida: '',
+          //-1 TODOS, 1 ACTIVOS, 2 BLOQUEADOS (SOLO LO VE EL PERSONAL INTERNO)
+          idEstatusC: '-1',
       }); 
   
   const {user}=useSessionStore();
@@ -175,26 +172,17 @@ function page() {
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {
       return clientes.filter(item => {
-          return Object.keys(filters).every(key => {
-              const filterValue = filters[key].toLowerCase();
+          //BUSQUEDA RAPIDA EN CLIENTE BASE, CLIENTE, RFC Y CORREO
+          const coincideTexto = coincideBusqueda(filters.busquedaRapida, [
+              item.nomClienteBase,
+              item.nomCliente,
+              item.rfcC,
+              item.correoC,
+          ]);
 
-              if (!filterValue) return true;
+          const coincideEstatus = filters.idEstatusC === '-1' || Number(item.idEstatusC) === Number(filters.idEstatusC);
 
-              if(key === "nomClienteBase"){
-                  return (
-                  item.nomClienteBase?.toLowerCase().includes(filterValue)
-                  );
-              }else if(key === "nomCliente"){
-                  return (
-                  item.nomCliente?.toLowerCase().includes(filterValue) ||
-                  item.rfcC?.toLowerCase().includes(filterValue)
-                  );
-              }else if(key === "correoC"){
-                  return (
-                  item.correoC?.toLowerCase().includes(filterValue)
-                  );
-              }
-          });
+          return coincideTexto && coincideEstatus;
       });
   }, [clientes, filters]); 
 
@@ -287,193 +275,36 @@ function page() {
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      {/* <TitleIconCard title="Clientes" onDownload={handleDownload}> */}
-        <div className="border rounded-xl border-ld overflow-hidden bg-white shadow-sm">
-          <div className="flex justify-between items-center border-b border-ld px-6 py-4">
-            <h5 className="text-xl font-semibold">Clientes</h5>
-          </div>
-          
-          <div className="p-5 bg-gray-100 border-b">
-              {/* Filtering Inputs */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <div className="w-full">
-                      <input
-                          id="nomClienteBase"
-                          type="text"
-                          name="nomClienteBase"
-                          placeholder="Cliente base"
-                          value={filters.nomClienteBase}
-                          onChange={(e) => setFilters(prev => ({ ...prev, nomClienteBase: e.target.value }))}
-                          className="form-control-input"
-
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="nomCliente"
-                          type="text"
-                          name="nomCliente"
-                          placeholder="Cliente/RFC"
-                          value={filters.nomCliente}
-                          onChange={(e) => setFilters(prev => ({ ...prev, nomCliente: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="correoC"
-                          type="text"
-                          name="correoC"
-                          placeholder="Correo electrónico"
-                          value={filters.correoC}
-                          onChange={(e) => setFilters(prev => ({ ...prev, correoC: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-              </div>
-          </div>
-          <div className="overflow-x-auto relative max-w-full">
-            <table className="w-max table-auto">
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th
-                        key={header.id}
-                        className={`text-base text-ld font-semibold text-center border-b border-ld px-2 py-3 
-                          ${
-                            header.column.id === "idCliente"
-                              ? "sticky right-0 bg-white z-0 border-l"
-                              : ""
-                          }`
-                        }
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-border dark:divide-darkborder">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className={`
-                        whitespace-nowrap px-2
-                        ${
-                          cell.column.id === "idCliente"
-                            ? "sticky right-0 bg-white z-0 border-l"
-                            : ""
-                        }
-                      `}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="sm:flex  gap-2 p-3 items-center justify-between">
-            <div className="flex items-center gap-2">
-              {/* <Button color="primary" onClick={() => rerender()}>
-                Force Rerender
-              </Button> */}
-              <h1 className="text-gray-700">
-                {table.getPrePaginationRowModel().rows.length} Filas
-              </h1>
-            </div>
-            <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-              
-              <div className="sm:flex items-center gap-2">
-                <div className="flex ">
-                  <h2 className="text-gray-700 pe-1">Pagina</h2>
-                  <h2 className="font-semibold text-gray-900">
-                    {table.getState().pagination.pageIndex + 1} de{" "}
-                    {table.getPageCount()}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 ">
-                  | ir a la pagina:
-                  <input
-                    type="number"
-                    min="1"
-                    max={table.getPageCount()}
-                    defaultValue={table.getState().pagination.pageIndex + 1}
-                    onChange={(e) => {
-                      const page = e.target.value
-                        ? Number(e.target.value) - 1
-                        : 0;
-                      table.setPageIndex(page);
-                    }}
-                    className="w-16  form-control-input"
-                  />
-                </div>
-                <div className="select-md sm:mt-0 mt-3">
-                  <select
-                    value={table.getState().pagination.pageSize}
-                    onChange={(e) => {
-                      table.setPageSize(Number(e.target.value));
-                    }}
-                    className="border  w-20"
-                  >
-                    {[10, 15, 20, 25].map((pageSize) => (
-                      <option key={pageSize} value={pageSize}>
-                        {pageSize}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 sm:mt-0 mt-3">
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(0)}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronRight className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsRight className="text-ld" size={20} />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      {/* </TitleIconCard> */}
+        <SectionCard
+          title="Clientes"
+          description="Administra la información de los clientes."
+          icon="solar:buildings-2-outline"
+        >
+          <FiltrosSac>
+            <ColumnaFiltro>
+              <BusquedaRapidaSac value={filters.busquedaRapida} onChange={(valor) => setFilters(prev => ({ ...prev, busquedaRapida: valor }))} />
+            </ColumnaFiltro>
+            {user.idPerfilU !== PERFIL_CLIENTE && (
+              <ColumnaFiltro>
+                <SelectFiltroSac
+                  id="idEstatusC"
+                  value={filters.idEstatusC}
+                  onChange={(valor) => setFilters(prev => ({ ...prev, idEstatusC: valor }))}
+                  opciones={[
+                    { valor: '-1', texto: 'CLIENTES: TODOS' },
+                    { valor: '1', texto: 'CLIENTES: ACTIVOS' },
+                    { valor: '2', texto: 'CLIENTES: BLOQUEADOS' },
+                  ]}
+                />
+              </ColumnaFiltro>
+            )}
+          </FiltrosSac>
+          <TablaSac table={table} columnaAcciones="idCliente" />
+          <PaginacionSac table={table} />
+        </SectionCard>
 
       {/* BOTON AGREGAR REGISTRO */}
-      <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
+      <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
         <IconPlus />
       </Button>
 

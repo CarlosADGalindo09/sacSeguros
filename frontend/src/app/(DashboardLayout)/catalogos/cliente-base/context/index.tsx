@@ -4,6 +4,7 @@ import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
+import { getErrorMessage } from '@/lib/http';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type ClienteBaseStore = {
@@ -40,7 +41,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -72,7 +73,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -106,7 +107,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -135,7 +136,7 @@ export const useClienteBaseStore=create<ClienteBaseStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 

@@ -1,5 +1,4 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { MailerService } from '@nestjs-modules/mailer';
 import { Resend } from 'resend';
 
 @Injectable()
@@ -10,7 +9,8 @@ export class MailService {
     this.resend = new Resend(process.env.RESEND_API_KEY)
   }
 
-  async sendNewPassword(email: string, password: string) {
+  //MANDA EL ENLACE PARA QUE EL USUARIO CAPTURE UNA NUEVA CONTRASEÑA (YA NO SE MANDA LA CONTRASEÑA POR CORREO)
+  async sendEnlaceRecuperacion(email: string, enlace: string, minutosVigencia: number) {
     const imgLogoSac = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/logoSac.png'
 
     try {
@@ -180,14 +180,13 @@ export class MailService {
                           margin:0 0 25px;
                         "
                       >
-                        Hemos generado una nueva contraseña temporal para tu cuenta.
-                        Utilízala para iniciar sesión y posteriormente actualízala
-                        por una contraseña de tu preferencia.
+                        Recibimos una solicitud para restablecer la contraseña de tu cuenta.
+                        Da clic en el siguiente botón para crear una nueva contraseña.
                       </p>
 
 
                       <!-- ========================= -->
-                      <!-- PASSWORD BOX -->
+                      <!-- BOTON DEL ENLACE -->
                       <!-- ========================= -->
                       <table
                         width="100%"
@@ -197,41 +196,23 @@ export class MailService {
                         style="margin:30px 0;"
                       >
                         <tr>
-                          <td
-                            align="center"
-                            style="
-                              background:#fff4ec;
-                              border:1px solid #f8c9a9;
-                              border-radius:12px;
-                              padding:25px 15px;
-                            "
-                          >
-
-                            <p
+                          <td align="center">
+                            <a
+                              href="${enlace}"
+                              target="_blank"
                               style="
-                                margin:0 0 10px;
-                                color:#0b5fa5;
-                                font-size:13px;
+                                display:inline-block;
+                                background:#f47724;
+                                color:#ffffff;
+                                font-size:16px;
                                 font-weight:bold;
-                                text-transform:uppercase;
-                                letter-spacing:1px;
+                                text-decoration:none;
+                                padding:15px 34px;
+                                border-radius:10px;
                               "
                             >
-                              Contraseña temporal
-                            </p>
-
-                            <p
-                              style="
-                                margin:0;
-                                color:#f47724;
-                                font-size:30px;
-                                font-weight:bold;
-                                letter-spacing:4px;
-                              "
-                            >
-                              ${password}
-                            </p>
-
+                              Restablecer contraseña
+                            </a>
                           </td>
                         </tr>
                       </table>
@@ -242,11 +223,24 @@ export class MailService {
                           color:#555555;
                           font-size:15px;
                           line-height:24px;
-                          margin:0;
+                          margin:0 0 15px;
                         "
                       >
-                        Por seguridad, te recomendamos cambiar esta contraseña
-                        después de iniciar sesión.
+                        El enlace es válido por ${minutosVigencia} minutos y solo se puede usar una vez.
+                        Si no solicitaste este cambio, ignora este correo: tu contraseña no cambiará.
+                      </p>
+
+                      <p
+                        style="
+                          color:#888888;
+                          font-size:12px;
+                          line-height:20px;
+                          margin:0;
+                          word-break:break-all;
+                        "
+                      >
+                        Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
+                        <a href="${enlace}" style="color:#0b5fa5;">${enlace}</a>
                       </p>
 
 
@@ -350,6 +344,11 @@ export class MailService {
         </html>
         ` 
         });
+
+      //RESEND NO LANZA EXCEPCION CUANDO RECHAZA EL CORREO, REGRESA EL ERROR EN LA RESPUESTA
+      if (response.error) {
+        throw new Error(response.error.message);
+      }
 
       return response;
     } catch (error) {

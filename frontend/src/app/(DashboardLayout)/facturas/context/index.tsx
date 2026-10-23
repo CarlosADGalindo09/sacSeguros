@@ -8,6 +8,7 @@ import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '../../home/context';
 import { tipoDataCliente } from '../../catalogos/clientes/type/type-cliente';
 import { tipoDataFacturaPagos } from '../../types/factura-pagos/type-factura-pagos';
+import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
 
 interface Factura {
     idFactura:number;
@@ -33,8 +34,7 @@ export type FacturaStore = {
     getFacturaDetalles:(idFactura: number) => Promise<void>;//ya
     deleteSolicitudFactura:(idFactura:number) => Promise<boolean>;//ya
     cancelFactura:(formFactura:any) => Promise<boolean>;//ya
-    descargarFacturaPdf:(idFactura:number)=> Promise<void>;//ya
-    descargarFacturaXml:(idFactura:number)=> Promise<void>;//ya
+    descargarFacturaZip:(idFactura:number)=> Promise<void>;
     facturarSeguro:(formFactura:any) => Promise<boolean>;
     sendFacturasProcesar:(selectedIds:number[]) => Promise<void>;//ya
     procesarComplementoPago:(facturas:Factura[]) => Promise<boolean>;
@@ -78,7 +78,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -105,7 +105,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -132,7 +132,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -164,7 +164,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -203,107 +203,36 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
             return true;
         }
     },
-    descargarFacturaPdf: async(idFactura)=>{
+    descargarFacturaZip: async (idFactura) => {
         useHomeStore.setState({
             loading:true,
         });
 
         try {
+            //UN SOLO ARCHIVO COMPRIMIDO CON EL XML Y EL PDF DE LA FACTURA
+            const responseSac = await axios.get(`${host.secret}/facturas/download-zip/${idFactura}`, { withCredentials: true, responseType: 'blob' });
 
-            const responseSac = await axios.get(`${host.secret}/facturas/download-pdf/${idFactura}`,{withCredentials:true,responseType: 'blob'});
-
-            const disposition = responseSac.headers['content-disposition'];
-
-            let filename = 'facturaPdf.pdf';
-
-            if (disposition) {
-                const match = disposition.match(/filename="?([^"]+)"?/);
-
-                if (match?.[1]) {
-                    filename = match[1];
-                }
-            }
-
-            const url = window.URL.createObjectURL(
-            new Blob([responseSac.data], {
-                type: 'application/pdf',
-            })
-            );
-
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.click();
-
-            window.URL.revokeObjectURL(url);
+            descargarArchivo(responseSac, `factura-${idFactura}.zip`, 'application/zip');
 
             useHomeStore.setState({
                 loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura descargada con exito!'}
             });
 
-        } catch (error:any) {
+        } catch (error: unknown) {
             useHomeStore.setState({
                 loading:false,
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
-                }
-            });
-        }
-    },
-    descargarFacturaXml: async(idFactura)=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-
-            const responseSac = await axios.get(`${host.secret}/facturas/download-xml/${idFactura}`,{withCredentials:true,responseType: "blob"});
-
-            const disposition = responseSac.headers['content-disposition'];
-
-            let filename = 'facturaXml.xml';
-
-            if (disposition) {
-                const match = disposition.match(/filename="?([^"]+)"?/);
-
-                if (match?.[1]) {
-                    filename = match[1];
-                }
-            }
-
-            const url = window.URL.createObjectURL(
-            new Blob([responseSac.data], {
-                type: 'application/xml',
-            })
-            );
-
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.click();
-
-            window.URL.revokeObjectURL(url);
-
-            useHomeStore.setState({
-                loading:false,
-            });
-
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:error.response.data.message
+                    message: await getBlobErrorMessage(error)
                 }
             });
         }
@@ -349,7 +278,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -391,7 +320,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -429,7 +358,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -458,7 +387,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -497,7 +426,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -525,7 +454,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -569,7 +498,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -597,7 +526,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }

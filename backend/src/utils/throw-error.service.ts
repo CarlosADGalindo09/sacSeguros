@@ -2,11 +2,14 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import axios from 'axios';
 
 @Injectable()
 export class ThrowErrorService {
+
+    private readonly logger = new Logger(ThrowErrorService.name);
 
     getErrorMessage(error: unknown): string {
 
@@ -63,11 +66,22 @@ export class ThrowErrorService {
         status: HttpStatus = HttpStatus.INTERNAL_SERVER_ERROR
     ): never {
 
+        //SI YA ES UN HttpException NUESTRO (EJ. VALIDACIONES) SE PROPAGA TAL CUAL
+        if (error instanceof HttpException) {
+            throw error;
+        }
+
         const mensaje = this.getErrorMessage(error);
 
+        this.logger.error(`Error (${proceso}): ${mensaje}`, error instanceof Error ? error.stack : undefined);
+
+        //UN 401 SIGNIFICA "SESION INVALIDA" PARA EL FRONTEND Y LO MANDA AL LOGIN.
+        //LOS ERRORES DE SERVICIOS EXTERNOS (SAFELINK, SICOFI) SE REPORTAN COMO 502 PARA NO CERRAR LA SESION
+        const statusFinal = status === HttpStatus.UNAUTHORIZED ? HttpStatus.BAD_GATEWAY : status;
+
         throw new HttpException(
-            `Error: ${mensaje}`,
-            status
+            `Error (${proceso}): ${mensaje}`,
+            statusFinal
         );
     }
     

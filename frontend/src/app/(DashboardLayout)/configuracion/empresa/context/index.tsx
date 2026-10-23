@@ -4,6 +4,7 @@ import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { tipoDataCodigoPostal } from '@/app/(DashboardLayout)/types/codigo-postal/type-codigo-postal';
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
+import { getErrorMessage } from '@/lib/http';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type EmpresaStore = {
@@ -41,7 +42,7 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -69,6 +70,7 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
                 cuotaIvaE:formEmpresa.cuotaIvaE,
                 serieE:formEmpresa.serieE,
                 porcentajeComisionComisionistaE:formEmpresa.porcentajeComisionComisionistaE,
+                diasSinAsegurarE:formEmpresa.diasSinAsegurarE,
             };
 
             const response = await axios.patch<tipoDataEmpresa>(`${host.secret}/empresa/${id}`,updateEmpresa,{withCredentials:true});
@@ -80,6 +82,9 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
 
             await get().getEmpresa();
 
+            //LOS COSTOS DE LA EMPRESA SE USAN EN SEGUROS DESDE EL CATALOGO EN CACHE; SE ACTUALIZA SIN ESPERAR LA VIGENCIA
+            await useHomeStore.getState().getEmpresa();
+
             return false;
         } catch (error:any) {
             useHomeStore.setState({
@@ -87,7 +92,7 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -117,7 +122,7 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }

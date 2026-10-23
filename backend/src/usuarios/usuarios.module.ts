@@ -7,10 +7,11 @@ import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { MailService } from './utils/mail.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
+import { RecuperarPasswordService } from './recuperar-password.service';
 
 @Module({
   imports:[TypeOrmModule.forFeature([Usuarios,Bitacora])],
   controllers: [UsuariosController],
-  providers: [UsuariosService,JwtStrategy,MailService,BitacoraService],
+  providers: [UsuariosService,JwtStrategy,MailService,BitacoraService,RecuperarPasswordService],
 })
 export class UsuariosModule {}

@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect } from "react";
 import { Button, Tabs } from "flowbite-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
+import SectionCard from "@/app/components/section-card-page/section-card";
 import { useClienteStore } from "../../context";
 import FormDomicilioCliente from "../../components/table-domicilio-c";
 import FormComisionistaCliente from "../../components/table-comisionista-c";
@@ -34,7 +34,12 @@ function page() {
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      <TitleIconCard title="Detalles del cliente" >
+      <SectionCard
+        title="Detalles del cliente"
+        description="Comisionistas, distribuidores y domicilios del cliente."
+        icon="solar:buildings-2-outline"
+      >
+        <div className="px-5 pb-5">
         <div className="grid grid-cols-12 gap-6">
 
           <div className="sm:col-span-1 col-span-12">
@@ -84,8 +89,8 @@ function page() {
               <FormDomicilioCliente />
           </Tabs.Item>
       </Tabs>
-        
-      </TitleIconCard>
+        </div>
+      </SectionCard>
       
       {/* ALERTAS DE ACCION */}
       <GlobalAlert />

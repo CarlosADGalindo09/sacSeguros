@@ -7,14 +7,49 @@ import { tipoDataCodigoPostal } from '@/app/(DashboardLayout)/types/codigo-posta
 
 import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
+import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
+
+//DATOS QUE EL BACKEND OBTIENE DE LA CONSTANCIA DE SITUACION FISCAL
+export interface tipoDatosConstanciaFiscal {
+    nomBeneficiario: string;
+    rfcB: string;
+    codigoPostalB: string;
+    pais: string;
+    estado: string;
+    municipioB: string;
+    coloniaB: string;
+    calleB: string;
+    numExteriorB: string;
+    numInteriorB: string;
+}
+
+//SUBE LA CONSTANCIA DESPUES DE GUARDAR EL BENEFICIARIO. REGRESA EL MENSAJE DE ERROR O null
+const subirConstancia = async (idBeneficiario: number, constancia: File): Promise<string | null> => {
+    try {
+        const formData = new FormData();
+        formData.append('constancia', constancia);
+        await axios.post(`${host.secret}/beneficiarios/${idBeneficiario}/constancia`, formData, { withCredentials: true });
+        return null;
+    } catch (error) {
+        return getErrorMessage(error);
+    }
+};
+
+//MENSAJE DE EXITO, O AVISO SI EL BENEFICIARIO SE GUARDO PERO LA CONSTANCIA NO
+const alertaGuardado = (mensajeExito: string, errorConstancia: string | null) =>
+    errorConstancia
+        ? { icon: 'solar:danger-triangle-bold', type: 'failure' as const, message: `${mensajeExito} Pero no se pudo guardar la constancia: ${errorConstancia}` }
+        : { icon: 'solar:verified-check-bold', type: 'success' as const, message: mensajeExito };
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type BeneficiarioStore = {
     beneficiarios: tipoDataBeneficiario[];
     getBeneficiario:() => Promise<void>;
     getMisBeneficiario:(id:number) => Promise<void>;
-    addBeneficiario: (formBeneficiario: Omit<tipoDataBeneficiario,'acciones'>) => Promise<boolean>;
-    updateBeneficiario:(id:number,formBeneficiario: Omit<tipoDataBeneficiario,'acciones'>) => Promise<boolean>;
+    addBeneficiario: (formBeneficiario: Omit<tipoDataBeneficiario,'acciones'>, constancia?: File | null) => Promise<boolean>;
+    updateBeneficiario:(id:number,formBeneficiario: Omit<tipoDataBeneficiario,'acciones'>, constancia?: File | null) => Promise<boolean>;
+    leerConstancia:(constancia: File) => Promise<tipoDatosConstanciaFiscal | null>;
+    descargarConstancia:(id:number) => Promise<void>;
     deleteBeneficiario:(id:number) => Promise<boolean>;
     deducibleBeneficiarioSafelink:(id:number) => Promise<boolean>;
     //EXTRAS
@@ -50,7 +85,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -77,12 +112,12 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
     },
-    addBeneficiario: async(formBeneficiario)=>{
+    addBeneficiario: async(formBeneficiario, constancia)=>{
         useHomeStore.setState({
             loading:true,
         });
@@ -120,11 +155,14 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 costoMinimoSafelinkC:formBeneficiario.costoMinimoSafelinkC
             };
 
-            const response = await axios.post<tipoDataBeneficiario>(`${host.secret}/beneficiarios`,addBeneficiario,{withCredentials:true});
+            //EL BACKEND REGRESA EL REGISTRO DE LA BITACORA: idRegistroB ES EL ID DEL BENEFICIARIO NUEVO
+            const response = await axios.post<{idRegistroB:number}>(`${host.secret}/beneficiarios`,addBeneficiario,{withCredentials:true});
+
+            const errorConstancia = constancia ? await subirConstancia(response.data.idRegistroB, constancia) : null;
 
             useHomeStore.setState({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
+                alert:alertaGuardado('Registro agregado con exito!', errorConstancia)
             });
 
             // obtenemos los datos del sessionStore
@@ -142,14 +180,14 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
             return true;
         }
     },
-    updateBeneficiario: async(id,formBeneficiario)=>{
+    updateBeneficiario: async(id,formBeneficiario,constancia)=>{
         useHomeStore.setState({
             loading:true,
         });
@@ -171,9 +209,11 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
 
             await axios.patch<tipoDataBeneficiario>(`${host.secret}/beneficiarios/${id}`,updateBeneficiario,{withCredentials:true});
 
+            const errorConstancia = constancia ? await subirConstancia(id, constancia) : null;
+
             useHomeStore.setState({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
+                alert:alertaGuardado('Registro actualizado con exito!', errorConstancia)
             });
 
             // obtenemos los datos del sessionStore
@@ -191,7 +231,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -227,7 +267,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -270,11 +310,68 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
             return true;
+        }
+    },
+
+    //LEE LA CONSTANCIA (SIN GUARDARLA) PARA LLENAR LA CAPTURA
+    leerConstancia: async(constancia)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const formData = new FormData();
+            formData.append('constancia', constancia);
+            const response = await axios.post<tipoDatosConstanciaFiscal>(`${host.secret}/beneficiarios/constancia/leer`, formData, { withCredentials: true });
+
+            useHomeStore.setState({
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Datos de la constancia cargados, revisa que sean correctos'}
+            });
+
+            return response.data;
+
+        } catch (error) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
+
+            return null;
+        }
+    },
+    descargarConstancia: async(id)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.get<Blob>(`${host.secret}/beneficiarios/${id}/constancia`, { withCredentials: true, responseType: 'blob' });
+
+            descargarArchivo(response, `constancia-${id}.pdf`);
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
+        } catch (error) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:await getBlobErrorMessage(error)
+                }
+            });
         }
     },
 
@@ -301,7 +398,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -329,7 +426,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }

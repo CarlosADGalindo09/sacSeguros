@@ -1,8 +1,20 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Req, ParseIntPipe, HttpStatus, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Req, ParseIntPipe, HttpStatus, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, HttpCode, Res } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Response } from 'express';
 import { BeneficiariosService } from './beneficiarios.service';
 import { CreateBeneficiariosDto } from './dto/create-beneficiarios.dto';
 import { UpdateBeneficiariosDto } from './dto/update-beneficiarios.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { leerConstanciaFiscal, validarArchivoPdf } from './utils/constancia-fiscal';
+
+const TAMANO_MAXIMO_CONSTANCIA = 5 * 1024 * 1024;
+
+//EL ARCHIVO SE RECIBE EN MEMORIA: SE VALIDA ANTES DE ESCRIBIRLO EN DISCO
+const recibirConstancia = () => FileInterceptor('constancia', { limits: { fileSize: TAMANO_MAXIMO_CONSTANCIA * 2 } });
+const validarConstancia = () => new ParseFilePipe({
+  fileIsRequired: false,
+  validators: [new MaxFileSizeValidator({ maxSize: TAMANO_MAXIMO_CONSTANCIA, message: 'La constancia debe pesar máximo 5 MB' })],
+});
 
 @UseGuards(JwtAuthGuard)
 @Controller('beneficiarios')
@@ -14,6 +26,34 @@ export class BeneficiariosController {
     const { userId }=req.user;
     beneficiario.idUsuarioB=userId;
     return this.beneficiariosService.create(beneficiario,userId);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('constancia/leer') //LEE LA CONSTANCIA DE SITUACION FISCAL PARA LLENAR LA CAPTURA (NO LA GUARDA)
+  @UseInterceptors(recibirConstancia())
+  leerConstancia(@UploadedFile(validarConstancia()) archivo: Express.Multer.File) {
+    return leerConstanciaFiscal(validarArchivoPdf(archivo).buffer);
+  }
+
+  @Post(':id/constancia') //GUARDA LA CONSTANCIA DE SITUACION FISCAL DEL BENEFICIARIO
+  @UseInterceptors(recibirConstancia())
+  guardarConstancia(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @UploadedFile(validarConstancia()) archivo: Express.Multer.File, @Req() req) {
+    const { userId }=req.user;
+    return this.beneficiariosService.guardarConstancia(id, validarArchivoPdf(archivo).buffer, userId);
+  }
+
+  @Get(':id/constancia') //DESCARGA LA CONSTANCIA DE SITUACION FISCAL DEL BENEFICIARIO
+  async descargarConstancia(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req, @Res() res: Response) {
+    const { userId }=req.user;
+    const archivo = await this.beneficiariosService.getConstancia(id, userId);
+
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${archivo.nombre}"`,
+      'Content-Length': archivo.buffer.length,
+    });
+
+    res.end(archivo.buffer);
   }
 
   @Get()  //OBTENEMOS TODOS LOS BENEFICIARIOS

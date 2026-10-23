@@ -841,7 +841,7 @@ export class SegurosService {
   }
 
   findAllMisSeguros(idUsuario: number) {
-    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,condicionObligatoriaSafelinkSeg,transporteBuqueSafelinkSeg,rutasProgramadasSafelinkSeg,caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg,sellosCandadosSafelinkSeg,revisionExhaustivaSafelinkSeg,dimensionesCapacidadSafelinkSeg,estadiaSafelinkSeg,sistemasMonitoreoSafelinkSeg,monitoreoGpsSafelinkSeg,textoDefaultSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,sSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
+    return this.segurosRepository.query(`SELECT idSeguro,idProveedorSeg,nomAsegurado,idTipoSolicitudSeg,idClienteBaseSeg,nomClienteBase,idBeneficiarioSeg,nomBeneficiario,rfcB,codigoPostalB,e4.nomEstado AS estadoB,municipioB,coloniaB,calleB,numExteriorB,numInteriorB,nomBeneficiarioDosSeg,numGuiaSeg,fechaCoberturaSeg,horaCoberturaSeg,fechaLlegadaSeg,nomLineaTransporteSeg,idLineaTransporteSeg,nomLineaTransporte,idVehiculoSeg,nomVehiculo,placasSeg,marcaSeg,serieSeg,colorSeg,modeloSeg,motorSeg,nomChoferSeg,idTransporteSeg,nomTransporte,idBuqueSeg,nomBuque,numViajeBuqueSeg,idEmbarqueSeg,nomEmbarque,isGpsSeg,isMalEstadoMercanciaSeg,isContinuidadTransitoSeg,idCarreteraSeg,nomCarretera,idTrasladoSeg,nomTraslado,idPaisOrigenSeg,p1.nomPais AS nomPaisOrigen,idPaisOrigenCoberturaSeg,p2.nomPais AS nomPaisOrigenCobertura,idPaisDestinoCoberturaSeg,p3.nomPais AS nomPaisDestinoCobertura,idEstadoOrigenCoberturaSeg,e1.nomEstado AS nomEstadoOrigenCobertura,idEstadoDestinoCoberturaSeg,e2.nomEstado AS nomEstadoDestinoCobertura,municipioOrigenCoberturaSeg,municipioDestinoCoberturaSeg,isRedondoSeg,idPaisDestinoRedondoSeg,p4.nomPais AS nomPaisDestinoRedondo,idEstadoDestinoRedondoSeg,e3.nomEstado AS nomEstadoDestinoRedondo,municipioDestinoRedondoSeg,rutaViajeSeg,idUbicacionBienesSeg,nomUbicacionBien,idPuertoCargaSeg,pa1.nomPuertoAeropuerto AS nomPuertoCarga,idPuertoDescargaSeg,pa2.nomPuertoAeropuerto AS nomPuertoDescarga,mercanciaSeg,idComoditySeg,nomComodity,isCargaSobredimensionadaSeg,idEmpaqueSeg,nomEmpaque,idMonedaSeg,nomMoneda,costoMercanciaSeg,tipoCambioMxnSeg,costoMercanciaMxnSeg,incrementalSeg,isContenedorAseguradoSeg,isRemolqueFullSeg,idTipoContenedorUnoSeg,numContenedorUnoSeg,idTamanoContenedorUnoSeg,c1.nomContenedor AS nomTamanoContenedorUno,idSumaAseguradaContenedorUnoSeg,sumaAseguradaContenedorUnoSeg,idTipoContenedorDosSeg,numContenedorDosSeg,idTamanoContenedorDosSeg,c2.nomContenedor AS nomTamanoContenedorDos,idSumaAseguradaContenedorDosSeg,sumaAseguradaContenedorDosSeg,observacionSeg,idClienteSeg,nomCliente,rfcC,correoC,nomFormaPago,idDomicilioClienteSeg,codigoPostalDC,e5.nomEstado AS estadoDC,municipioDC,coloniaDC,calleDC,numExteriorDC,numInteriorDC,subtotalProveedorSeg,ivaTotalProveedorSeg,totalProveedorSeg,cuotaAsignadaClienteSeg,isCuotaMinimaSeg,ivaAsignadoSeg,subtotalClienteSeg,ivaTotalClienteSeg,totalClienteSeg,idSeguroSafelinkSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,condicionObligatoriaSafelinkSeg,transporteBuqueSafelinkSeg,rutasProgramadasSafelinkSeg,caminosCuotaSafelinkSeg,telefonosCelularesSafelinkSeg,sellosCandadosSafelinkSeg,revisionExhaustivaSafelinkSeg,dimensionesCapacidadSafelinkSeg,estadiaSafelinkSeg,sistemasMonitoreoSafelinkSeg,monitoreoGpsSafelinkSeg,textoDefaultSafelinkSeg,fechaCertificadoSeg,idCotizacionSeg,idFacturaSeg,serieLocalF,folioLocalF,idUsuarioSeg,nomUsuario,fechaAltaSeg,idEstatusSeg,isFijoSeg FROM seguros
     LEFT JOIN asegurados ON seguros.idProveedorSeg=asegurados.idAsegurado LEFT JOIN cliente_base ON seguros.idClienteBaseSeg=cliente_base.idClienteBase LEFT JOIN beneficiarios ON seguros.idBeneficiarioSeg=beneficiarios.idBeneficiario LEFT JOIN estados e4 ON beneficiarios.idEstadoB=e4.idEstado LEFT JOIN linea_transporte ON seguros.idLineaTransporteSeg=linea_transporte.idLineaTransporte LEFT JOIN vehiculos ON seguros.idVehiculoSeg=vehiculos.idVehiculo LEFT JOIN transportes ON seguros.idTransporteSeg=transportes.idTransporte LEFT JOIN buques ON seguros.idBuqueSeg=buques.idBuque LEFT JOIN embarques ON seguros.idEmbarqueSeg=embarques.idEmbarque LEFT JOIN carreteras ON seguros.idCarreteraSeg=carreteras.idCarretera LEFT JOIN traslados ON seguros.idTrasladoSeg=traslados.idTraslado LEFT JOIN paises p1 ON seguros.idPaisOrigenSeg=p1.idPais LEFT JOIN paises p2 ON seguros.idPaisOrigenCoberturaSeg=p2.idPais LEFT JOIN paises p3 ON seguros.idPaisDestinoCoberturaSeg=p3.idPais LEFT JOIN estados e1 ON seguros.idEstadoOrigenCoberturaSeg=e1.idEstado LEFT JOIN estados e2 ON seguros.idEstadoDestinoCoberturaSeg=e2.idEstado LEFT JOIN paises p4 ON seguros.idPaisDestinoRedondoSeg=p4.idPais LEFT JOIN estados e3 ON seguros.idEstadoDestinoRedondoSeg=e3.idEstado LEFT JOIN ubicaciones_bienes ON seguros.idUbicacionBienesSeg=ubicaciones_bienes.idUbicacionBien LEFT JOIN puerto_aeropuerto pa1 ON seguros.idPuertoCargaSeg=pa1.idPuertoAeropuerto LEFT JOIN puerto_aeropuerto pa2 ON seguros.idPuertoDescargaSeg=pa2.idPuertoAeropuerto LEFT JOIN comodities ON seguros.idComoditySeg=comodities.idComodity LEFT JOIN empaques ON seguros.idEmpaqueSeg=empaques.idEmpaque LEFT JOIN monedas ON seguros.idMonedaSeg=monedas.idMoneda LEFT JOIN contenedores c1 ON seguros.idTamanoContenedorUnoSeg=c1.idContenedor LEFT JOIN contenedores c2 ON seguros.idTamanoContenedorDosSeg=c2.idContenedor LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN estados e5 ON domicilio_cliente.idEstadoDC=e5.idEstado LEFT JOIN facturas ON seguros.idFacturaSeg=facturas.idFactura LEFT JOIN usuarios ON seguros.idUsuarioSeg=usuarios.idUsuario WHERE idUsuarioSeg=${idUsuario} ORDER BY isFijoSeg DESC, idSeguro DESC`);
   }
 
@@ -1443,44 +1443,6 @@ export class SegurosService {
 
     return 'ok'
 
-  }
-
-  async searchRangoComisiones(filter: SearchRangoComisiones) {
-
-    const resultados: any[] = [];
-    let registros
-
-    for (const opcion of filter.opciones) {
-
-
-      //COMISIONISTAS
-      if (opcion.idTipo == 1) {
-        const clientesFound = await this.comisionistaClienteRepository.findBy({ idComisionistaCC: opcion.id });
-
-        for (const cliente of clientesFound) {
-
-          registros = await this.segurosRepository.query(`SELECT idTipoSolicitudSeg,fechaAltaSeg,costoMercanciaMxnSeg,costoIncrementalMxnSeg,cuotaAsignadaClienteSeg,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,idCliente,nomCliente,rfcC,idClienteBase,nomClienteBase,nomComisionista AS comisionista 
-            FROM seguros LEFT JOIN clientes ON seguros.idClienteSeg=clientes.idCliente LEFT JOIN cliente_base ON seguros.idClienteBase=cliente_base.idClienteBase LEFT JOIN comisionista_cliente ON clientes.idCliente=comisionista_cliente.idClienteCC LEFT JOIN comisionistas ON comisionista_cliente.idComisionistaCC=comisionistas.idComisionista
-              WHERE idClienteSeg = ?
-              AND fechaAltaSeg >= ?
-              AND fechaAltaSeg < DATE_ADD(?, INTERVAL 1 DAY)
-          `, [
-            cliente.idClienteCC,
-            `${filter.fechaInicio} 00:00:00`,
-            filter.fechaFin,
-          ])
-
-        }
-
-        //DISTRIBUIDOR
-      } else {
-        const clientesFound = await this.distribuidorClienteRepository.findBy({ idDistribuidorDC: opcion.id });
-      }
-
-      resultados.push(...registros); // Agrega todos los registros al arreglo
-    }
-
-    return resultados;
   }
 
   async fijarSeguro(idSeguro: number) {

@@ -3794,7 +3794,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             </Button>
                         </div>
 
-                        <div className={user.idPerfilU!=3 ? "md:col-span-9 col-span-12" :'hidden'}>
+                        <div className={"md:col-span-9 col-span-12"}>
                             <label htmlFor="" className="mb-2 block capitalize text-black">
                                 <span className="text-red-500">*</span>
                                 {' '} Clasificación de la mercancia:

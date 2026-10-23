@@ -2,36 +2,27 @@ import { Icon } from "@iconify/react";
 import { Alert, Button, Dropdown, Modal } from "flowbite-react";
 import React, { useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { IconInfoCircle } from "@tabler/icons-react";
-import { useSessionStore } from "@/app/auth/context";
-import { useSession } from "@/app/auth/context/SessionProvider";
+import { PERFIL_CLIENTE, useSessionStore } from "@/app/auth/context";
+import { cerrarSesion, useSession } from "@/app/auth/context/SessionProvider";
 import FormContrasenaSac from "./components/form-contrasena-sac";
 import FormContrasenaSafe from "./components/form-contrasena-safe";
-import { useContrasenasStore } from "./context";
 import ModalHeader from "@/app/components/modal-header/modal-header";
-
-const nomPerfil: { [key: number]: string } = {
-  1: "ADMINISTRADOR",
-  2: "PERSONAL SAC",
-  3: "PERSONAL DEL CLIENTE",
-  4: "SUPER ADMINISTRADOR",
-};
 
 const Profile = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isUpdateContrasenaModalOpen, setIsUpdateContrasenaModalOpen] = useState(false);
   const [isUpdateContrasenaSafeModalOpen, setIsUpdateContrasenaSafeModalOpen] = useState(false);
-  const router = useRouter();
+  const [cerrandoSesion, setCerrandoSesion] = useState(false);
   const { loadingSession } = useSession();
   const { user } = useSessionStore();
-  const { logoutUser, loading } = useContrasenasStore();
 
   const openDeleteModal = () => {
     setIsDeleteModalOpen(true);
   };
 
   const closeDeleteModal = () => {
+    if (cerrandoSesion) return;
     setIsDeleteModalOpen(false);
   };
 
@@ -55,16 +46,12 @@ const Profile = () => {
   };
   //CONTRASEÑA SAFE LINK
 
-  const handleSubmit = async (e: { preventDefault: () => void }) => {
-    e.preventDefault();
-    //const response = await getAxios(`http://localhost:4000/api/auth/logout`);
-    logoutUser()
-    if (!loading) {
-      localStorage.removeItem('user');
-      router.push('/auth/login');
-    }
-
-  }
+  const handleLogout = async () => {
+    if (cerrandoSesion) return;
+    setCerrandoSesion(true);
+    //cerrarSesion SIEMPRE LIMPIA LA SESION LOCAL Y REDIRIGE, AUNQUE EL SERVIDOR NO RESPONDA
+    await cerrarSesion();
+  };
 
   if (!user) return null;
 
@@ -123,7 +110,7 @@ const Profile = () => {
                 />
 
                 <span className="truncate">
-                  {nomPerfil[user.idPerfilU]}
+                  {user.nomPerfil}
                 </span>
               </div>
 
@@ -190,7 +177,7 @@ const Profile = () => {
               />
             </Button>
 
-            {user.idPerfilU != 3 && (
+            {user.idPerfilU !== PERFIL_CLIENTE && (
               <Button
                 color="inherit"
                 onClick={openModalUpdateContrasenaSafe}
@@ -270,10 +257,10 @@ const Profile = () => {
               ¿Estás seguro que deseas cerrar la sesión?
             </h3>
             <div className="flex justify-center gap-4">
-              <Button color="failure" onClick={handleSubmit} disabled={loading} >
-                Si, confirmar
+              <Button color="failure" onClick={handleLogout} disabled={cerrandoSesion} isProcessing={cerrandoSesion}>
+                {cerrandoSesion ? "Cerrando sesión..." : "Si, confirmar"}
               </Button>
-              <Button color="gray" onClick={closeDeleteModal}>
+              <Button color="gray" onClick={closeDeleteModal} disabled={cerrandoSesion}>
                 No, cancelar
               </Button>
             </div>

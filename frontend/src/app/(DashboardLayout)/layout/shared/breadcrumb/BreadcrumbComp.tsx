@@ -7,7 +7,7 @@ interface BreadCrumbType {
   subtitle?: string;
   items?: any[];
   title: string;
-  children?: JSX.Element;
+  children?: React.JSX.Element;
 }
 
 const BreadcrumbComp = ({ items, title }: BreadCrumbType) => {

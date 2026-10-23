@@ -1,8 +1,7 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Query } from '@nestjs/common';
+import { Controller, Get, UseGuards, Query } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
-import { CreateDashboardDto } from './dto/create-dashboard.dto';
-import { UpdateDashboardDto } from './dto/update-dashboard.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { RangoFechasDto } from './dto/rango-fechas.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('dashboard')
@@ -20,22 +19,32 @@ export class DashboardController {
   }
 
   @Get('cliente-mayor') //CLIENTE MAS CONSUMEN
-  clienteMayor(@Query('fechaIni') fechaIni: string,@Query('fechaFin') fechaFin: string) {
+  clienteMayor(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
     return this.dashboardService.clienteMayor(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
   }
 
-  @Get('cliente-no-asegura') //CLIENTE MENOS CONSUMEN
-  clienteNoAsegura(@Query('fechaIni') fechaIni: string,@Query('fechaFin') fechaFin: string) {
+  @Get('cliente-no-asegura') //CLIENTES QUE NO HAN ASEGURADO EN LOS ULTIMOS N DIAS
+  clienteNoAsegura() {
     return this.dashboardService.clienteNoAsegura();
   }
 
+  @Get('clientes-sin-asegurar') //AVISO AL INICIAR SESION: CLIENTES QUE YA ASEGURARON Y LLEVAN N DIAS SIN ASEGURAR
+  clientesSinAsegurar() {
+    return this.dashboardService.clientesSinAsegurar();
+  }
+
+  @Get('clientes-bloqueados') //LISTA DE CLIENTES BLOQUEADOS CON SU ADEUDO
+  clientesBloqueados() {
+    return this.dashboardService.clientesBloqueados();
+  }
+
   @Get('mercancia-mayor') //MERCANCIA MAS CONSUMEN
-  mercanciaMayor(@Query('fechaIni') fechaIni: string,@Query('fechaFin') fechaFin: string) {
+  mercanciaMayor(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
     return this.dashboardService.mercanciaMayor(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
   }
 
   @Get('mercancia-menor') //MERCANCIA MENOS CONSUMEN
-  mercanciaMenor(@Query('fechaIni') fechaIni: string,@Query('fechaFin') fechaFin: string) {
+  mercanciaMenor(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
     return this.dashboardService.mercanciaMenor(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
   }
 
@@ -49,9 +58,9 @@ export class DashboardController {
     return this.dashboardService.solicitudesPendientes();
   }
 
-  @Get('categorias') //MERCANCIA MENOS CONSUMEN
-  getCategorias(@Query('fechaIni') fechaIni: string,@Query('fechaFin') fechaFin: string) {
+  @Get('categorias') //MONTOS POR CATEGORIA (SECO, REFRIGERADO, ISOTANQUE, CARGA, DEDUCIBLE)
+  getCategorias(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
     return this.dashboardService.getCategorias(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
   }
-  
+
 }

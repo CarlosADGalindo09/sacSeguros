@@ -17,6 +17,7 @@ import {
   Search,
   Filter,
   File,
+  Lock,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -37,9 +38,10 @@ import { tipoDataIndicadorDashboard } from "./type/type-indicador";
 import TablaClienteNoAsegura from "./components/tabla-cliente-no-asegura";
 import TablaFacturaVencida from "./components/tabla-facturas-vencidas";
 import TablaSolicitudesPendientes from "./components/tabla-solicitudes-pendientes";
+import TablaClientesBloqueados from "./components/tabla-clientes-bloqueados";
 
 export default function Dashboard() {
-  const {getDatosMensualesPagosReales,datosMensualesPagosReales,getDatosMensualesFacturado,datosMensualesFacturado,getClienteMayor,clientesMayor,getClienteNoAsegura,clientesNoAsegura,getMercanciaMayor,mercanciasMayor,getMercanciaMenor,mercanciasMenor,getCategorias,categorias,getFacturasVencidas,facturasVencidas,getSolicitudesPendientes,solicitudesPendientes} = useDashboardStore();
+  const {getDatosMensualesPagosReales,datosMensualesPagosReales,getDatosMensualesFacturado,datosMensualesFacturado,getClienteMayor,clientesMayor,getClienteNoAsegura,clientesNoAsegura,getMercanciaMayor,mercanciasMayor,getMercanciaMenor,mercanciasMenor,getCategorias,categorias,getFacturasVencidas,facturasVencidas,getSolicitudesPendientes,solicitudesPendientes,getClientesBloqueados,clientesBloqueados} = useDashboardStore();
 
   const fechaActual = new Date();
   const mes = fechaActual.getMonth();
@@ -69,9 +71,9 @@ export default function Dashboard() {
   const { totalGeneral, totalNeto, totalCantidad } = useMemo(() => {
     const totales = categorias.reduce(
       (total, item) => ({
-        totalGeneral: item.titulo==='Carga' || item.titulo==='Deducible' ? total.totalGeneral + (Number(item.monto) ?? 0) : total.totalGeneral,
-        totalNeto: item.titulo==='Carga' || item.titulo==='Deducible' ? total.totalNeto + (Number(item.neto) ?? 0) : total.totalGeneral,
-        totalCantidad: item.titulo==='Carga' || item.titulo==='Deducible' ? total.totalCantidad + (Number(item.cantidad) ?? 0) : total.totalGeneral,
+        totalGeneral: item.titulo==='Carga' || item.titulo==='Deducible' ? total.totalGeneral + (Number(item.monto) || 0) : total.totalGeneral,
+        totalNeto: item.titulo==='Carga' || item.titulo==='Deducible' ? total.totalNeto + (Number(item.neto) || 0) : total.totalNeto,
+        totalCantidad: item.titulo==='Carga' || item.titulo==='Deducible' ? total.totalCantidad + (Number(item.cantidad) || 0) : total.totalCantidad,
       }),
       {
         totalGeneral: 0,
@@ -146,6 +148,7 @@ export default function Dashboard() {
     getClienteNoAsegura();
     getFacturasVencidas();
     getSolicitudesPendientes();
+    getClientesBloqueados();
 
     getClienteMayor(fechaDesde,fechaHasta);
     getMercanciaMayor(fechaDesde,fechaHasta);
@@ -584,7 +587,7 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <TablaFacturaVencida
               titulo="Listado de facturas vencidas"
               subtitulo="Facturas por fecha y monto"
@@ -597,6 +600,16 @@ export default function Dashboard() {
               subtitulo="Analisis de todas las solicitudes pendientes"
               registros={solicitudesPendientes}
               icono={Users}
+            />
+          </div>
+
+          {/* CLIENTES BLOQUEADOS EN SU PROPIA FILA */}
+          <div className="mt-5">
+            <TablaClientesBloqueados
+              titulo="Lista de clientes bloqueados"
+              subtitulo="Facturas pendientes y adeudo de cada cliente"
+              registros={clientesBloqueados}
+              icono={Lock}
             />
           </div>
         </section>

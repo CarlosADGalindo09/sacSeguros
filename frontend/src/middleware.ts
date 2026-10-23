@@ -2,20 +2,28 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-export async function middleware(req:NextRequest){
-    //const cookieToken = await getToken({req,secret:'!n@th4L1A/5Of1a).<4rL05>-P3rL4!'});
-    const cookieToken = req.cookies.get('tokenCookieUser')?.value;
+const NOMBRE_COOKIE = "tokenCookieUser";
 
-    if (cookieToken===undefined) {
-      return NextResponse.redirect(new URL('/auth/login', req.url));
-    } 
+const redirigirLogin = (req: NextRequest) => {
+  const response = NextResponse.redirect(new URL("/auth/login", req.url));
+  //SE BORRA LA COOKIE INVALIDA O EXPIRADA PARA QUE NO SE REUTILICE UNA SESION ANTERIOR
+  response.cookies.delete(NOMBRE_COOKIE);
+  return response;
+};
 
-    try {
-      const {payload} = await jwtVerify(cookieToken,new TextEncoder().encode(process.env.SECRET_JWT))
-      return NextResponse.next();
-    } catch (error) {
-      return NextResponse.redirect(new URL('/auth/login', req.url));
-    }
+export async function middleware(req: NextRequest) {
+  const cookieToken = req.cookies.get(NOMBRE_COOKIE)?.value;
+
+  if (!cookieToken) {
+    return redirigirLogin(req);
+  }
+
+  try {
+    await jwtVerify(cookieToken, new TextEncoder().encode(process.env.SECRET_JWT));
+    return NextResponse.next();
+  } catch {
+    return redirigirLogin(req);
+  }
 }
 
 export const config = {

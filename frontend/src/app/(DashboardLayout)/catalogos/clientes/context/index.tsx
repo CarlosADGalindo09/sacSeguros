@@ -8,6 +8,7 @@ import { tipoDataDomicilioCliente } from '@/app/(DashboardLayout)/types/domicili
 
 import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
+import { getErrorMessage } from '@/lib/http';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type ClienteStore = {
@@ -70,7 +71,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -98,7 +99,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -125,7 +126,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -185,7 +186,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -245,7 +246,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -280,7 +281,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -323,7 +324,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -352,7 +353,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -384,7 +385,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -414,7 +415,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -445,7 +446,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -477,7 +478,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -507,7 +508,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -550,7 +551,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                     alert:{
                         icon:'ic:baseline-cancel',
                         type:'failure',
-                        message:error.response.data.message
+                        message:getErrorMessage(error)
                     }
                 });
             }
@@ -594,7 +595,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -638,7 +639,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -668,7 +669,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -699,7 +700,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -727,7 +728,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }

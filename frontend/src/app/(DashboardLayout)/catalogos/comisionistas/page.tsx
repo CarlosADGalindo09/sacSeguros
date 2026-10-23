@@ -2,7 +2,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
@@ -11,14 +10,9 @@ import {
 } from "@tanstack/react-table";
 import { Alert, Badge, Button, Modal } from "flowbite-react";
 import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
   IconInfoCircle,
   IconPlus,
 } from "@tabler/icons-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useComisionistaStore } from "./context";
 import {tipoDataComisionista} from './type/type-comisionista'
 import FormComisionista from "./components/form-comisionista";
@@ -27,6 +21,9 @@ import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalHeader from "@/app/components/modal-header/modal-header";
+import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import SectionCard from "@/app/components/section-card-page/section-card";
+import { ColumnaFiltro, FiltroSac, FiltrosSac } from "@/app/components/tabla-sac/filtro-sac";
 const columnasComisionista = createColumnHelper<tipoDataComisionista>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -131,29 +128,6 @@ function page() {
     debugColumns: false, */
   });
 
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  const handleDownload = () => {
-    const headers = ["Comisionista"];
-    const rows = comisionistas.map((item) => [
-      item.nomComisionista,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-comisionistas.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   /* CERRAMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
     setEditingComisionista(null);
@@ -200,154 +174,22 @@ function page() {
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      <TitleIconCard title="Comisionistas" onDownload={handleDownload}>
-        <div className="border rounded-md border-ld overflow-hidden">
-            <div className="p-4">
-                {/* Filtering Inputs */}
-                <div className="flex sm:flex-row flex-col gap-6   mb-4">
-                    <div className="w-full">
-                        <input
-                            id="nomComisionista"
-                            type="text"
-                            name="nomComisionista"
-                            placeholder="Buscar por el nombre"
-                            value={filters.nomComisionista}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomComisionista: e.target.value }))}
-                            className="form-control-input"
-
-                        />
-                    </div>
-                </div>
-            </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th
-                        key={header.id}
-                        className="text-base text-ld font-semibold py-3 text-left border-b border-ld px-4 py-3"
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-border dark:divide-darkborder">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="whitespace-nowrap py-3 px-4">
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="sm:flex  gap-2 p-3 items-center justify-between">
-            <div className="flex items-center gap-2">
-              {/* <Button color="primary" onClick={() => rerender()}>
-                Force Rerender
-              </Button> */}
-              <h1 className="text-gray-700">
-                {table.getPrePaginationRowModel().rows.length} Filas
-              </h1>
-            </div>
-            <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-             
-              <div className="sm:flex items-center gap-2">
-                <div className="flex ">
-                  <h2 className="text-gray-700 pe-1">Pagina</h2>
-                  <h2 className="font-semibold text-gray-900">
-                    {table.getState().pagination.pageIndex + 1} de{" "}
-                    {table.getPageCount()}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 ">
-                  | ir a la pagina:
-                  <input
-                    type="number"
-                    min="1"
-                    max={table.getPageCount()}
-                    defaultValue={table.getState().pagination.pageIndex + 1}
-                    onChange={(e) => {
-                      const page = e.target.value
-                        ? Number(e.target.value) - 1
-                        : 0;
-                      table.setPageIndex(page);
-                    }}
-                    className="w-16  form-control-input"
-                  />
-                </div>
-                <div className="select-md sm:mt-0 mt-3">
-                  <select
-                    value={table.getState().pagination.pageSize}
-                    onChange={(e) => {
-                      table.setPageSize(Number(e.target.value));
-                    }}
-                    className="border  w-20"
-                  >
-                    {[10, 15, 20, 25].map((pageSize) => (
-                      <option key={pageSize} value={pageSize}>
-                        {pageSize}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 sm:mt-0 mt-3">
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(0)}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronRight className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsRight className="text-ld" size={20} />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </TitleIconCard>
+      <SectionCard
+        title="Comisionistas"
+        description="Administra la información de los comisionistas."
+        icon="solar:users-group-rounded-outline"
+      >
+        <FiltrosSac>
+          <ColumnaFiltro>
+            <FiltroSac id="nomComisionista" placeholder="Buscar por el nombre" value={filters.nomComisionista} onChange={(valor) => setFilters(prev => ({ ...prev, nomComisionista: valor }))} />
+          </ColumnaFiltro>
+        </FiltrosSac>
+        <TablaSac table={table} />
+        <PaginacionSac table={table} />
+      </SectionCard>
 
       {/* BOTON AGREGAR REGISTRO */}
-      <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
+      <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
         <IconPlus />
       </Button>
 

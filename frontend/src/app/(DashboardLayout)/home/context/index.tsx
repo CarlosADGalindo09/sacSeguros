@@ -18,12 +18,19 @@ import { tipoDataEmbarque } from '../../types/embarque/type-embarque';
 import { tipoDataClavesServicios } from '../../types/claves-servicios/type-claves-servicios';
 import { tipoDataUsoCfdi } from '../../types/uso-cfdi/type-uso-cfdi';
 import { tipoDataMotivoCancelacion } from '../../types/motivo-cancelacion/type-motivo-cancelacion';
+import { getErrorMessage } from '@/lib/http';
 
 interface Alert {
     icon: string;
     type: 'success' | 'failure' | 'info';
     message: string;
 }
+
+//TIEMPO QUE SE CONSIDERAN VIGENTES LOS CATALOGOS ANTES DE VOLVER A PEDIRLOS AL SERVIDOR
+const VIGENCIA_CATALOGOS_MS = 30 * 60 * 1000;
+
+//EVITA QUE DOS COMPONENTES QUE LLAMAN A cargarCatalogos AL MISMO TIEMPO DUPLIQUEN LAS PETICIONES
+let cargaCatalogosEnCurso: Promise<void> | null = null;
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type HomeStore = {
@@ -41,6 +48,10 @@ export type HomeStore = {
     clearAlert: () => void;
 
     // CATALOGOS
+    //CARGA LOS CATALOGOS GENERALES SOLO SI NO ESTAN VIGENTES (O SI forzar=true)
+    cargarCatalogos: (forzar?: boolean) => Promise<void>;
+    catalogosCargadosEn: number | null;
+
     getEmpresa: () => Promise<void>;
     empresa: tipoDataEmpresa | null;
 
@@ -88,6 +99,48 @@ export const useHomeStore = create<HomeStore>()(
             loading: false,
             alert: null,
 
+            catalogosCargadosEn: null,
+
+            cargarCatalogos: async (forzar = false) => {
+                const { catalogosCargadosEn, empresa } = get();
+                const vigentes = !!catalogosCargadosEn && !!empresa && Date.now() - catalogosCargadosEn < VIGENCIA_CATALOGOS_MS;
+
+                if (vigentes && !forzar) return;
+
+                if (!cargaCatalogosEnCurso) {
+                    cargaCatalogosEnCurso = (async () => {
+                        const alertaAntes = get().alert;
+                        const st = get();
+
+                        await Promise.all([
+                            st.getEmpresa(),
+                            st.getPaises(),
+                            st.getRegimenesFiscal(),
+                            st.getFormasPago(),
+                            st.getCarreteras(),
+                            st.getContenedores(),
+                            st.getMonedas(),
+                            st.getTransportes(),
+                            st.getEmbarques(),
+                            st.getUsoCfdi(),
+                            st.getClavesServicios(),
+                            st.getMotivosCancelacion(),
+                        ]);
+
+                        //LOS get* NO LANZAN ERROR, LO REPORTAN COMO ALERTA; SI ALGUNO FALLO NO SE MARCA COMO VIGENTE
+                        //PARA QUE SE VUELVA A INTENTAR EN LA SIGUIENTE NAVEGACION
+                        const alertaDespues = get().alert;
+                        const huboError = alertaDespues !== alertaAntes && alertaDespues?.type === 'failure';
+
+                        set({ catalogosCargadosEn: huboError ? null : Date.now() });
+                    })().finally(() => {
+                        cargaCatalogosEnCurso = null;
+                    });
+                }
+
+                return cargaCatalogosEnCurso;
+            },
+
             getImagen: async () => {
                 set({ loading: true });
 
@@ -111,7 +164,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -143,7 +196,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
                 }
@@ -186,7 +239,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -232,7 +285,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -269,7 +322,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -306,7 +359,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -356,7 +409,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
                 }
@@ -391,7 +444,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -424,7 +477,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
                 }
@@ -454,7 +507,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -488,7 +541,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -522,7 +575,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -556,7 +609,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -590,7 +643,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -624,7 +677,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -658,7 +711,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -692,7 +745,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -726,7 +779,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -760,7 +813,7 @@ export const useHomeStore = create<HomeStore>()(
                         alert: {
                             icon: 'ic:baseline-cancel',
                             type: 'failure',
-                            message: error.response.data.message
+                            message: getErrorMessage(error)
                         }
                     });
 
@@ -775,6 +828,7 @@ export const useHomeStore = create<HomeStore>()(
             name: 'home-store',
 
             partialize: (state) => ({
+                catalogosCargadosEn: state.catalogosCargadosEn,
                 empresa: state.empresa,
                 paises: state.paises,
                 regimenesFiscal: state.regimenesFiscal,

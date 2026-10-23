@@ -46,6 +46,7 @@ import { FacturasPagosModule } from './facturas-pagos/facturas-pagos.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { SumasAseguradasContenedorModule } from './sumas-aseguradas-contenedor/sumas-aseguradas-contenedor.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { ReportesModule } from './reportes/reportes.module';
 
 @Module({
   imports: [
@@ -108,7 +109,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
     MotivoCancelacionModule,
     FacturasPagosModule,
     SumasAseguradasContenedorModule,
-    DashboardModule,],
+    DashboardModule,
+    ReportesModule,],
   controllers: [],
   providers: [],
 })

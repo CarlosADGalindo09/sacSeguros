@@ -23,6 +23,8 @@ export interface tipoDataBeneficiario {
   idUsuarioB?:number;
   idBeneficiarioSafeLink?:number;
   isDeducibleSafelink?:boolean;
+  //NOMBRE DEL PDF DE LA CONSTANCIA DE SITUACION FISCAL (null SI NO TIENE)
+  constanciaFiscalB?:string | null;
   acciones?: any;
 
   //CLIENTE

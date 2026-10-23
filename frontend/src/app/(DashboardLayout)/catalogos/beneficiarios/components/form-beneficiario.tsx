@@ -12,7 +12,7 @@ import {
     ComboboxOption,
     ComboboxOptions,
 } from "@headlessui/react";
-import { useBeneficiarioStore } from "../context";
+import { tipoDatosConstanciaFiscal, useBeneficiarioStore } from "../context";
 import { tipoDataBeneficiario } from "../type/type-beneficiario";
 import { Icon } from '@iconify/react/dist/iconify.js';
 import { useSessionStore } from "@/app/auth/context";
@@ -77,6 +77,25 @@ const errorMessage: ErrorMessage = {
     cuotaContenedorDosCErr: "",
 };
 
+const TAMANO_MAXIMO_CONSTANCIA = 5 * 1024 * 1024;
+
+//PARA COMPARAR NOMBRES DE LA CONSTANCIA CONTRA LOS CATALOGOS (SIN ACENTOS NI MAYUSCULAS)
+const normalizar = (valor: string | undefined | null) =>
+    (valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+
+//LA CSF USA EL NOMBRE OFICIAL DEL ESTADO; EL CATALOGO PUEDE TENER EL NOMBRE CORTO O EL LARGO
+//(EJ. "COAHUILA DE ZARAGOZA" / "COAHUILA", "MEXICO" / "ESTADO DE MEXICO")
+const buscarEstado = (lista: tipoDataEstado[], nombre: string) => {
+    const buscado = normalizar(nombre);
+    if (!buscado) return undefined;
+    const candidatos = [buscado, `ESTADO DE ${buscado}`];
+    return lista.find((estado) => candidatos.includes(normalizar(estado.nomEstado)))
+        ?? lista.find((estado) => {
+            const nombreEstado = normalizar(estado.nomEstado);
+            return nombreEstado.startsWith(`${buscado} `) || buscado.startsWith(`${nombreEstado} `);
+        });
+};
+
 const sinEstado: tipoDataEstado[] = [{
     idEstado: -1,
     idPaisE: -1,
@@ -85,7 +104,7 @@ const sinEstado: tipoDataEstado[] = [{
 }];
 
 const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiarioToEdit }) => {
-    const { beneficiarios, addBeneficiario, updateBeneficiario, estados, codigosPostal, getEstados, getCodigosPostal } = useBeneficiarioStore();
+    const { beneficiarios, addBeneficiario, updateBeneficiario, estados, codigosPostal, getEstados, getCodigosPostal, leerConstancia } = useBeneficiarioStore();
 
     const {getClienteBase,clientesBase} = useClienteBaseStore();
 
@@ -117,6 +136,8 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
     const [isCopyCliente, setIsCopyCliente] = useState(false);
     const [isModalOpenClienteBase, setIsModalOpenClienteBase] = useState(false);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //PDF DE LA CONSTANCIA DE SITUACION FISCAL: SE SUBE AL BACKEND AL DAR CLIC EN GUARDAR
+    const [constancia, setConstancia] = useState<File | null>(null);
 
     //CLIENTE
     const [correoC, setCorreoC] = useState('');
@@ -267,6 +288,77 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
             setMunicipioB(valor.municipioCP);
             setColoniaB(valor.coloniaCP);
         }
+    };
+
+    const mostrarAviso = (message: string) => {
+        useHomeStore.setState({ alert: { icon: 'ic:baseline-cancel', type: 'failure', message } });
+    };
+
+    //LLENA LA CAPTURA CON LOS DATOS DE LA CONSTANCIA
+    const llenarConConstancia = async (datos: tipoDatosConstanciaFiscal) => {
+        //AL EDITAR, LA RAZON SOCIAL Y EL RFC NO SE PUEDEN CAMBIAR
+        if (!beneficiarioToEdit?.idBeneficiario) {
+            setNomBeneficiario(datos.nomBeneficiario.toUpperCase());
+            setRfcB(datos.rfcB.toUpperCase());
+        }
+
+        setCodigoPostalB(datos.codigoPostalB);
+        setQueryCodigoPostalB(datos.codigoPostalB);
+        setMunicipioB(datos.municipioB);
+        setColoniaB(datos.coloniaB);
+        setCalleB(datos.calleB);
+        setNumExteriorB(datos.numExteriorB);
+        setNumInteriorB(datos.numInteriorB);
+
+        const pais = paises.find((item) => normalizar(item.nomPais) === normalizar(datos.pais))
+            ?? paises.find((item) => normalizar(item.clavePais) === 'MEX');
+
+        const idPais = pais?.idPais;
+        if (!pais || !idPais) return;
+
+        //AL EDITAR EL PAIS ESTA BLOQUEADO: SOLO SE LLENA EL ESTADO SI ES EL MISMO PAIS
+        if (isDisabledIdPaisB && idPaisB !== idPais) return;
+
+        let listaEstados = estados;
+        if (idPaisB !== idPais || estados.length === 0) {
+            setPaisInfo(pais);
+            setIdPaisB(idPais);
+            await getEstados(idPais);
+            listaEstados = useBeneficiarioStore.getState().estados;
+        }
+
+        const estado = buscarEstado(listaEstados, datos.estado);
+        setEstadoInfo(estado ?? null);
+        setIdEstadoB(estado?.idEstado ?? null);
+    };
+
+    const seleccionarConstancia = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const archivo = e.target.files?.[0];
+        //SE LIMPIA PARA PODER VOLVER A ELEGIR EL MISMO ARCHIVO
+        e.target.value = '';
+
+        if (!archivo) return;
+
+        if (archivo.type !== 'application/pdf' && !archivo.name.toLowerCase().endsWith('.pdf')) {
+            mostrarAviso('La constancia debe ser un archivo PDF');
+            return;
+        }
+
+        if (archivo.size > TAMANO_MAXIMO_CONSTANCIA) {
+            mostrarAviso('La constancia debe pesar máximo 5 MB');
+            return;
+        }
+
+        const datos = await leerConstancia(archivo);
+        if (!datos) return;
+
+        if (beneficiarioToEdit?.rfcB && normalizar(datos.rfcB) !== normalizar(beneficiarioToEdit.rfcB)) {
+            mostrarAviso(`La constancia es del RFC ${datos.rfcB} y el beneficiario tiene el RFC ${beneficiarioToEdit.rfcB}`);
+            return;
+        }
+
+        setConstancia(archivo);
+        await llenarConConstancia(datos);
     };
 
     //VERIFICAMOS SI EL RFC DEL BENEFICIARIO YA SE AGREGO
@@ -430,9 +522,9 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
             let result = false;
 
             if (beneficiarioToEdit?.idBeneficiario) {
-                result = await updateBeneficiario(beneficiarioToEdit.idBeneficiario, formBeneficiario);
+                result = await updateBeneficiario(beneficiarioToEdit.idBeneficiario, formBeneficiario, constancia);
             } else {
-                result = await addBeneficiario(formBeneficiario);
+                result = await addBeneficiario(formBeneficiario, constancia);
             }
 
             if(result===false) onClose();
@@ -683,10 +775,65 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
 
                     <div className="grid grid-cols-12 gap-6 p-6">
 
+                        {/* Constancia de situación fiscal */}
+                        <div className="col-span-12">
+                            <div className="flex flex-col gap-3 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 md:flex-row md:items-center md:justify-between">
+
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <Icon
+                                        icon="solar:document-text-outline"
+                                        className="shrink-0 text-primary"
+                                        width={28}
+                                    />
+
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium text-gray-800">
+                                            Constancia de situación fiscal (PDF)
+                                        </p>
+                                        <p className="truncate text-xs text-gray-500">
+                                            {constancia
+                                                ? constancia.name
+                                                : beneficiarioToEdit?.constanciaFiscalB
+                                                    ? 'Ya tiene una constancia guardada. Sube otra para reemplazarla.'
+                                                    : 'Súbela para llenar los datos automáticamente. Se guarda al dar clic en Guardar.'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-2">
+                                    {constancia && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setConstancia(null)}
+                                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                        >
+                                            Quitar
+                                        </button>
+                                    )}
+
+                                    <label
+                                        htmlFor="constanciaFiscal"
+                                        className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primaryemphasis"
+                                    >
+                                        {constancia ? 'Cambiar PDF' : 'Subir PDF'}
+                                    </label>
+
+                                    <input
+                                        id="constanciaFiscal"
+                                        type="file"
+                                        accept="application/pdf,.pdf"
+                                        className="hidden"
+                                        onChange={seleccionarConstancia}
+                                    />
+                                </div>
+
+                            </div>
+                        </div>
+
                         {/* Razón social */}
                         <div
                             className={
-                                beneficiarioToEdit?.idBeneficiario
+                                user.idPerfilU === 3 || beneficiarioToEdit?.idBeneficiario
                                     ? "md:col-span-12 col-span-12"
                                     : "md:col-span-9 col-span-12"
                             }

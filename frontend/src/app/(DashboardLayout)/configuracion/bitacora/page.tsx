@@ -2,313 +2,215 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
-  flexRender,
   getCoreRowModel,
-  getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Button } from "flowbite-react";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
-  IconEye,
-  IconTrash,
-} from "@tabler/icons-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
+import { Badge, Modal } from "flowbite-react";
+import { Icon } from "@iconify/react/dist/iconify.js";
 import { useBitacoraStore } from "./context";
 import {tipoDataBitacora} from './type/type-bitacora'
 import { formatToDate } from "@/app/api/globalFetcher";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import GlobalAlert from "@/hooks/globalAlert";
+import ModalHeader from "@/app/components/modal-header/modal-header";
 import { useHomeStore } from "../../home/context";
-import DataTable from "@/app/components/data-table/data-table";
+import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import SectionCard from "@/app/components/section-card-page/section-card";
+import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, SelectFiltroSac, coincideBusqueda } from "@/app/components/tabla-sac/filtro-sac";
+import { RangoFechasSac } from "@/app/components/tabla-sac/rango-fechas-sac";
+import DetalleBitacora from "./components/detalle-bitacora";
 const columnasBitacoras = createColumnHelper<tipoDataBitacora>();
+
+const DIAS_POR_DEFECTO = 30;
+
+//FECHA LOCAL EN AAAA-MM-DD (toISOString LA PASARIA A UTC Y PODRIA CAMBIAR EL DIA)
+const aTextoFecha = (fecha: Date) =>
+  `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+
+const rangoInicial = () => {
+  const hasta = new Date();
+  const desde = new Date();
+  desde.setDate(desde.getDate() - DIAS_POR_DEFECTO);
+  return { desde, hasta };
+};
 
 function page() {
   const {bitacoras,getBitacora}=useBitacoraStore();
 
   const { loading } = useHomeStore();
 
-  const [columnFilters, setColumnFilters] = React.useState([]);
-  const [filters, setFilters] = useState<{ [key: string]: string }>({
-          nomUsuario: '',
-          nomTablaB: '',
-          fechaB: '',
-      }); 
+  const [registroDetalle, setRegistroDetalle] = useState<tipoDataBitacora | null>(null);
+  const [filters, setFilters] = useState(() => {
+    const { desde, hasta } = rangoInicial();
+    return {
+      busquedaRapida: '',
+      accion: '-1',
+      resultado: '-1',
+      fechaDesde: desde as Date | null,
+      fechaHasta: hasta as Date | null,
+    };
+  });
+
+  //EL RANGO SE CONSULTA EN EL BACKEND (LA BITACORA CRECE MUCHO); SOLO CON EL RANGO COMPLETO O SIN RANGO
+  const rangoCompleto = (!filters.fechaDesde && !filters.fechaHasta) || (!!filters.fechaDesde && !!filters.fechaHasta);
+
+  const consultar = () => {
+    getBitacora(
+      filters.fechaDesde ? aTextoFecha(filters.fechaDesde) : undefined,
+      filters.fechaHasta ? aTextoFecha(filters.fechaHasta) : undefined,
+    );
+  };
+
+  useEffect(()=>{
+    if (rangoCompleto) consultar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[filters.fechaDesde, filters.fechaHasta]);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
-  const columns = [
+  const columns = useMemo(() => [
+    columnasBitacoras.accessor("idBitacora", {
+      cell: (info) => (
+        <div className="min-w-[95px] text-[12px]">
+          <p className="font-medium">{formatToDate(info.row.original.fechaB)}</p>
+          <p className="text-gray-500">{info.row.original.horaB}</p>
+        </div>
+      ),
+      header: () => <div className="min-w-[95px] text-[13px]">Fecha / hora</div>,
+    }),
     columnasBitacoras.accessor("nomUsuario", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className="min-w-[150px] text-[12px]">
+          <p className="font-semibold">{info.getValue() || "No identificado"}</p>
+          <p className="text-gray-500">{info.row.original.correoU}</p>
+        </div>
       ),
-      header: () => <span>Usuario</span>,
-    }),
-    columnasBitacoras.accessor("nomTablaB", {
-      cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
-      ),
-      header: () => <span>Tabla</span>,
+      header: () => <div className="min-w-[150px] text-[13px]">Usuario</div>,
     }),
     columnasBitacoras.accessor("nomConceptoBitacora", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className="min-w-[160px] text-[12px]">
+          <Badge color={info.row.original.resultadoB === "ERROR" ? "lighterror" : "lightprimary"} className="w-fit">
+            {info.getValue()}
+          </Badge>
+          <p className="mt-1 text-gray-500">{info.row.original.nomTablaB}</p>
+        </div>
       ),
-      header: () => <span>Accion</span>,
+      header: () => <div className="min-w-[160px] text-[13px]">Acción / módulo</div>,
     }),
-    columnasBitacoras.accessor("fechaB", {
+    columnasBitacoras.accessor("descripcionB", {
+      cell: (info) => <p className="min-w-[260px] max-w-[420px] text-[12px]">{info.getValue() || "—"}</p>,
+      header: () => <div className="min-w-[260px] text-[13px]">Descripción</div>,
+    }),
+    columnasBitacoras.accessor("ipB", {
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {formatToDate(info.getValue())}
-        </p>
+        <div className="min-w-[140px] text-[12px]">
+          <p>{info.getValue() || "—"}</p>
+          <p className="text-gray-500">{info.row.original.navegadorB}</p>
+        </div>
       ),
-      header: () => <span>Fecha</span>,
+      header: () => <div className="min-w-[140px] text-[13px]">IP / navegador</div>,
     }),
-    columnasBitacoras.accessor("horaB", {
+    columnasBitacoras.display({
+      id: "acciones",
       cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-          {info.getValue()}
-        </p>
+        <div className="flex w-[80px] justify-center">
+          <button onClick={() => setRegistroDetalle(info.row.original)} className="hover:text-primary" title="Ver detalle">
+            <Icon icon="solar:eye-bold" className="text-base" width={24} />
+          </button>
+        </div>
       ),
-      header: () => <span>Hora</span>,
+      header: () => <div className="w-[80px] text-center text-[13px]">Acciones</div>,
     }),
-  ]; 
+  ], []);
+
+  //ACCIONES QUE APARECEN EN EL RANGO CONSULTADO (INCLUYE LAS NUEVAS: INICIO DE SESION, DESCARGAS...)
+  const opcionesAccion = useMemo(() => {
+    const acciones = [...new Set(bitacoras.map((item) => item.nomConceptoBitacora).filter(Boolean) as string[])].sort();
+    return [{ valor: '-1', texto: 'Todas las acciones' }, ...acciones.map((accion) => ({ valor: accion, texto: accion }))];
+  }, [bitacoras]);
 
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {
-      return bitacoras.filter(item => {
-          return Object.keys(filters).every(key => {
-              const filterValue = filters[key].toLowerCase();
-              return (item[key as keyof tipoDataBitacora]?.toLowerCase().includes(filterValue)) || false;
-          });
-      });
-  }, [bitacoras, filters]); 
+      return bitacoras.filter(item =>
+          //BUSQUEDA RAPIDA EN USUARIO, CORREO, TABLA, DESCRIPCION E IP
+          coincideBusqueda(filters.busquedaRapida, [item.nomUsuario, item.correoU, item.nomTablaB, item.descripcionB, item.ipB]) &&
+          (filters.accion === '-1' || item.nomConceptoBitacora === filters.accion) &&
+          (filters.resultado === '-1' || (item.resultadoB ?? 'EXITO') === filters.resultado)
+      );
+  }, [bitacoras, filters]);
 
   /* DEFINIMOS DATOS DE LA TABLA */
   const table = useReactTable({
     data:filteredData,
     columns,
-    filterFns: {},
-    state: {
-      columnFilters,
-    },
-    onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
     getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    /* debugTable: true,
-    debugHeaders: true,
-    debugColumns: false, */
   });
-
-  /* DESCARGAMOS LOS DATOS A EXCEL */
-  const handleDownload = () => {
-    const headers = ["Usuario","Tabla","Accion","Fecha","Hora"];
-    const rows = bitacoras.map((item) => [
-      item.nomUsuario,
-      item.nomTablaB,
-      item.nomConceptoBitacora,
-      item.fechaB,
-      item.horaB,
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((e) => e.join(",")),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "data-bitacoras.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
-    getBitacora();
-
-  },[]);
 
   return (
     <>
-      <TitleIconCard title="Bitacora" onDownload={handleDownload}>
-        <div className="border rounded-md border-ld overflow-hidden">
-            <div className="p-4">
-                <div className="flex sm:flex-row flex-col gap-6   mb-4">
-                    <div className="w-full">
-                        <input
-                            id="nomUsuario"
-                            type="text"
-                            name="nomUsuario"
-                            placeholder="Buscar por el usuario"
-                            value={filters.nomUsuario}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomUsuario: e.target.value }))}
-                            className="form-control-input"
+      <SectionCard
+        title="Bitacora"
+        description="Consulta el historial de acciones realizadas por los usuarios, desde que inician sesión."
+        icon="solar:document-text-linear"
+      >
+        <FiltrosSac>
+          <ColumnaFiltro>
+            <BusquedaRapidaSac
+              value={filters.busquedaRapida}
+              onChange={(valor) => setFilters(prev => ({ ...prev, busquedaRapida: valor }))}
+              placeholder="Buscar por usuario, módulo, descripción o IP"
+            />
+          </ColumnaFiltro>
+          <ColumnaFiltro>
+            <RangoFechasSac
+              desde={filters.fechaDesde}
+              hasta={filters.fechaHasta}
+              onChange={(desde, hasta) => setFilters(prev => ({ ...prev, fechaDesde: desde, fechaHasta: hasta }))}
+            />
+          </ColumnaFiltro>
+          <ColumnaFiltro>
+            <SelectFiltroSac
+              id="accion"
+              value={filters.accion}
+              onChange={(valor) => setFilters(prev => ({ ...prev, accion: valor }))}
+              opciones={opcionesAccion}
+            />
+          </ColumnaFiltro>
+          <ColumnaFiltro>
+            <SelectFiltroSac
+              id="resultado"
+              value={filters.resultado}
+              onChange={(valor) => setFilters(prev => ({ ...prev, resultado: valor }))}
+              opciones={[
+                { valor: '-1', texto: 'Éxitos y errores' },
+                { valor: 'EXITO', texto: 'Solo éxitos' },
+                { valor: 'ERROR', texto: 'Solo errores' },
+              ]}
+              icon="solar:shield-warning-outline"
+            />
+          </ColumnaFiltro>
+        </FiltrosSac>
+        <TablaSac table={table} columnaAcciones="acciones" />
+        <PaginacionSac table={table} onRefresh={() => rangoCompleto && consultar()} />
+      </SectionCard>
 
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="nomTablaB"
-                            type="text"
-                            name="nomTablaB"
-                            placeholder="Buscar por la tabla"
-                            value={filters.nomTablaB}
-                            onChange={(e) => setFilters(prev => ({ ...prev, nomTablaB: e.target.value }))}
-                            className="form-control-input"
-                        />
-                    </div>
-                    <div className="w-full">
-                        <input
-                            id="fechaB"
-                            type="date"
-                            name="fechaB"
-                            placeholder="Buscar por la fecha"
-                            value={filters.fechaB}
-                            onChange={(e) => setFilters(prev => ({ ...prev, fechaB: e.target.value }))}
-                            className="form-control-input"
-                        />
-                    </div>
-                </div>
-            </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th
-                        key={header.id}
-                        className="text-base text-ld font-semibold py-3 text-left border-b border-ld px-4 py-3"
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-border dark:divide-darkborder">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="whitespace-nowrap py-3 px-4">
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="sm:flex  gap-2 p-3 items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h1 className="text-gray-700">
-                {table.getPrePaginationRowModel().rows.length} Filas
-              </h1>
-            </div>
-            <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-             
-              <div className="sm:flex items-center gap-2">
-                <div className="flex ">
-                  <h2 className="text-gray-700 pe-1">Pagina</h2>
-                  <h2 className="font-semibold text-gray-900">
-                    {table.getState().pagination.pageIndex + 1} de{" "}
-                    {table.getPageCount()}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 ">
-                  | ir a la pagina:
-                  <input
-                    type="number"
-                    min="1"
-                    max={table.getPageCount()}
-                    defaultValue={table.getState().pagination.pageIndex + 1}
-                    onChange={(e) => {
-                      const page = e.target.value
-                        ? Number(e.target.value) - 1
-                        : 0;
-                      table.setPageIndex(page);
-                    }}
-                    className="w-16  form-control-input"
-                  />
-                </div>
-                <div className="select-md sm:mt-0 mt-3">
-                  <select
-                    value={table.getState().pagination.pageSize}
-                    onChange={(e) => {
-                      table.setPageSize(Number(e.target.value));
-                    }}
-                    className="border  w-20"
-                  >
-                    {[10, 15, 20, 25].map((pageSize) => (
-                      <option key={pageSize} value={pageSize}>
-                        {pageSize}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 sm:mt-0 mt-3">
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(0)}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronRight className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsRight className="text-ld" size={20} />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </TitleIconCard>
+      {/* MODAL CON EL DETALLE DEL MOVIMIENTO */}
+      <Modal show={!!registroDetalle} size="3xl" onClose={() => setRegistroDetalle(null)}>
+        <ModalHeader
+          icon="solar:document-text-linear"
+          title="Detalle del movimiento"
+          description="Quién, cuándo, desde dónde y con qué datos se realizó."
+        />
+        <Modal.Body>
+          {registroDetalle && <DetalleBitacora registro={registroDetalle} />}
+        </Modal.Body>
+      </Modal>
+
+      <GlobalAlert />
 
       {/* MODAL LOADING */}
       <LoadingModal loading={loading} />

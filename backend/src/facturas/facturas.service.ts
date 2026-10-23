@@ -4,6 +4,7 @@ import { UpdateFacturasDto } from './dto/update-facturas.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { XMLParser } from 'fast-xml-parser';
+import * as JSZip from 'jszip';
 import { Facturas } from './entities/facturas.entity';
 import { Seguros } from 'src/seguros/entities/seguros.entity';
 import axios from 'axios';
@@ -929,6 +930,85 @@ export class FacturasService {
 
   async findOneId(idFactura: number) {
     return await this.facturaRepository.findOneBy({ idFactura: idFactura })
+  }
+
+  //FACTURA TIMBRADA (CON UUID), SE USA PARA LAS DESCARGAS
+  private async findFacturaTimbrada(idFactura: number) {
+    const facturaFound = await this.findOneId(idFactura);
+
+    if (!facturaFound) {
+      throw new HttpException('La factura no existe', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    if (!facturaFound.uuidF) {
+      throw new HttpException('La factura aún no está timbrada', HttpStatus.CONFLICT);//codigo 409
+    }
+
+    return facturaFound;
+  }
+
+  //OBTENEMOS EL PDF DE LA FACTURA DESDE SICOFI
+  async getPdfFactura(idFactura: number): Promise<{ nombre: string; buffer: Buffer }> {
+    return this.descargarPdfSicofi(await this.findFacturaTimbrada(idFactura));
+  }
+
+  //EL XML SE GUARDA AL TIMBRAR, NO SE CONSULTA A SICOFI
+  async getXmlFactura(idFactura: number): Promise<{ nombre: string; buffer: Buffer }> {
+    return this.obtenerXml(await this.findFacturaTimbrada(idFactura));
+  }
+
+  //ARCHIVO COMPRIMIDO CON EL XML Y EL PDF DE LA FACTURA
+  async getZipFactura(idFactura: number): Promise<{ nombre: string; buffer: Buffer }> {
+    const facturaFound = await this.findFacturaTimbrada(idFactura);
+
+    const xml = this.obtenerXml(facturaFound);
+    const pdf = await this.descargarPdfSicofi(facturaFound);
+
+    const zip = new JSZip();
+    zip.file(xml.nombre, xml.buffer);
+    zip.file(pdf.nombre, pdf.buffer);
+
+    const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    const nombreBase = [facturaFound.serieLocalF, facturaFound.folioLocalF].filter(Boolean).join('-') || facturaFound.uuidF;
+
+    return { nombre: `Factura-${nombreBase}.zip`, buffer };
+  }
+
+  private obtenerXml(factura: Facturas): { nombre: string; buffer: Buffer } {
+    if (!factura.xmlF) {
+      throw new HttpException('La factura no tiene XML guardado', HttpStatus.NOT_FOUND);//codigo 404
+    }
+
+    return { nombre: `${factura.uuidF}.xml`, buffer: Buffer.from(factura.xmlF, 'utf8') };
+  }
+
+  private async descargarPdfSicofi(factura: Facturas): Promise<{ nombre: string; buffer: Buffer }> {
+    const tokenSicofi = await this.loginSicofi();
+
+    try {
+      const responseSicofi = await axios.post(
+        `${process.env.URL_SICOFI}/Comprobante33/PDF`,
+        {
+          usuario: process.env.CORREO_SICOFI!,
+          contrasena: process.env.PASSWORD_SICOFI!,
+          UUID: factura.uuidF,
+          Version: "4.0"
+        },
+        {
+          headers: { 'Authorization': `Bearer ${tokenSicofi}` },
+          responseType: 'json',
+        },
+      );
+
+      if (!responseSicofi.data?.pdfB64) {
+        throw new Error('SICOFI no regresó el PDF de la factura');
+      }
+
+      return { nombre: `${factura.uuidF}.pdf`, buffer: Buffer.from(responseSicofi.data.pdfB64, 'base64') };
+
+    } catch (error) {
+      this.throwErrorService.throwErrorService('Obtener PDF de la factura en SICOFI', error, HttpStatus.BAD_GATEWAY);
+    }
   }
 
   async fijarFactura(idFactura: number) {

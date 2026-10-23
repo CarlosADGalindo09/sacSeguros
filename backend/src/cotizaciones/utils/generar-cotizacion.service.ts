@@ -261,35 +261,11 @@ export class PdfCotizacionService {
             </html>
         `;
 
-        const browser = await puppeteer.launch({
-            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',//nuevo
-            headless: true,
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',//NUEVO
-            ]
-        });
-
-        const page = await browser.newPage();
-        await page.setContent(htmlTemplate, { 
-            //waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
-            waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
-        });
-
-        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
-
-        const pdfUint8Array = await page.pdf({
+        return this.renderizarPdf(htmlTemplate, {
             format: 'letter',
             printBackground: true,
             margin: { top: 0, right: 0, bottom: 0, left: 0 }
         });
-
-        const pdfBuffer = Buffer.from(pdfUint8Array);
-
-        await browser.close();
-
-        return pdfBuffer;
 
     }
 
@@ -412,36 +388,12 @@ export class PdfCotizacionService {
             </html>
         `;
 
-        const browser = await puppeteer.launch({
-            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',//nuevo
-            headless: true,
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',//NUEVO
-            ]
-        });
-
-        const page = await browser.newPage();
-        await page.setContent(htmlTemplate, { 
-            //waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
-            waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
-        });
-
-        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
-
-        const pdfUint8Array = await page.pdf({
+        return this.renderizarPdf(htmlTemplate, {
             format: 'letter',
             landscape: true,
             printBackground: true,
             margin: { top: 0, right: 0, bottom: 0, left: 0 }
         });
-
-        const pdfBuffer = Buffer.from(pdfUint8Array);
-
-        await browser.close();
-
-        return pdfBuffer;
 
     }
 
@@ -686,36 +638,41 @@ export class PdfCotizacionService {
             </html>
         `;
 
-        const browser = await puppeteer.launch({
-            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',//nuevo
-            headless: true,
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',//NUEVO
-            ]
-        });
-
-        const page = await browser.newPage();
-        await page.setContent(htmlTemplate, { 
-            //waitUntil: ['load', 'domcontentloaded', 'networkidle0'] as any
-            waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
-        });
-
-        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
-
-        const pdfUint8Array = await page.pdf({
+        return this.renderizarPdf(htmlTemplate, {
             format: 'letter',
             printBackground: true,
             margin: { top: 0, right: 0, bottom: 0, left: 0 }
         });
 
-        const pdfBuffer = Buffer.from(pdfUint8Array);
+    }
 
-        await browser.close();
+    //GENERA EL PDF CON PUPPETEER. EL NAVEGADOR SIEMPRE SE CIERRA (finally), AUNQUE FALLE EL RENDER;
+    //ANTES UN ERROR DEJABA PROCESOS DE CHROMIUM ABIERTOS CONSUMIENDO MEMORIA EN EL SERVIDOR
+    private async renderizarPdf(htmlTemplate: string, opcionesPdf: puppeteer.PDFOptions): Promise<Buffer> {
+        const browser = await puppeteer.launch({
+            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
+            headless: true,
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+            ]
+        });
 
-        return pdfBuffer;
+        try {
+            const page = await browser.newPage();
+            await page.setContent(htmlTemplate, {
+                waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
+            });
 
+            await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
+
+            const pdfUint8Array = await page.pdf(opcionesPdf);
+            return Buffer.from(pdfUint8Array);
+
+        } finally {
+            await browser.close();
+        }
     }
 
     private imageToBase64 = async (filePath: string): Promise<string> => {

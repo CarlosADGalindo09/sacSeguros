@@ -69,7 +69,8 @@ function page() {
         icon="solar:book-2-outline"
       >
 
-        <div className="grid grid-cols-12 gap-5">
+        {/* PADDING PARA QUE LAS TARJETAS NO QUEDEN PEGADAS AL CONTENEDOR (Y EL BOTON DE ELIMINAR NO SE CORTE) */}
+        <div className="grid grid-cols-12 gap-6 px-5 pb-6 pt-3">
           {pdfs.length > 0
             ? pdfs.map((boton) => (
               <div

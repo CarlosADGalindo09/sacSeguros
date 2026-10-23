@@ -3,6 +3,7 @@ import {tipoDataTipoVehiculo} from '../type/type-vehiculo'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
+import { getErrorMessage } from '@/lib/http';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type VehiculoStore = {
@@ -38,7 +39,7 @@ export const useVehiculoStore=create<VehiculoStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -67,7 +68,7 @@ export const useVehiculoStore=create<VehiculoStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -99,7 +100,7 @@ export const useVehiculoStore=create<VehiculoStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -128,7 +129,7 @@ export const useVehiculoStore=create<VehiculoStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 

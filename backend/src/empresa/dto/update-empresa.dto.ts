@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Max, MaxLength, Min, MinLength } from "class-validator"
 
 export class UpdateEmpresaDto {
     @IsNotEmpty()
@@ -72,4 +72,10 @@ export class UpdateEmpresaDto {
 
     @IsNotEmpty()
     porcentajeComisionComisionistaE!:number
+
+    @IsOptional()
+    @IsInt({message: 'Los días sin asegurar deben ser un número entero'})
+    @Min(1,{message: 'Los días sin asegurar deben ser minimo 1'})
+    @Max(365,{message: 'Los días sin asegurar deben ser maximo 365'})
+    diasSinAsegurarE?:number
 }

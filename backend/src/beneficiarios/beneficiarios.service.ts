@@ -13,6 +13,11 @@ import { ClienteBaseService } from 'src/cliente-base/cliente-base.service';
 import { GetTokenSafeLinkService } from 'src/utils/get-token-safelink.service';
 import { ThrowErrorService } from 'src/utils/throw-error.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
+import { mkdir, readFile, unlink, writeFile } from 'fs/promises';
+import { basename, join } from 'path';
+
+//FUERA DE /uploads (QUE ES PUBLICA): LAS CONSTANCIAS SOLO SE DESCARGAN CON SESION Y VALIDANDO EL CLIENTE
+const DIRECTORIO_CONSTANCIAS = join(process.cwd(), 'storage', 'constancias-fiscales');
 
 @Injectable()
 export class BeneficiariosService {
@@ -324,6 +329,66 @@ export class BeneficiariosService {
 
     const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'BENEFICIARIOS', idAccionB: 5, idRegistroB: id }
     return this.bitacoraService.registerBitacora(bitacora);
+  }
+
+  //EL PERSONAL DEL CLIENTE (PERFIL 3) SOLO PUEDE USAR LOS BENEFICIARIOS DE SU CLIENTE BASE
+  private async getBeneficiarioPermitido(idBeneficiario: number, idUsuarioReq: number) {
+    const [usuarioFound, beneficiarioFound] = await Promise.all([
+      this.usuarioRepository.findOneBy({ idUsuario: idUsuarioReq }),
+      this.beneficiariosRepository.findOneBy({ idBeneficiario, idEstatusB: 1 }),
+    ]);
+
+    if (!usuarioFound) {
+      throw new HttpException('Usuario no encontrado', HttpStatus.NOT_FOUND);
+    }
+
+    if (!beneficiarioFound) {
+      throw new HttpException('El beneficiario no existe', HttpStatus.NOT_FOUND);
+    }
+
+    if (usuarioFound.idPerfilU === 3 && beneficiarioFound.idClienteBaseB !== usuarioFound.idEmpresaU) {
+      throw new HttpException('No tienes acceso a este beneficiario', HttpStatus.FORBIDDEN);
+    }
+
+    return beneficiarioFound;
+  }
+
+  //GUARDA (O REEMPLAZA) EL PDF DE LA CONSTANCIA DE SITUACION FISCAL DEL BENEFICIARIO
+  async guardarConstancia(idBeneficiario: number, archivo: Buffer, idUsuarioReq: number) {
+    const beneficiarioFound = await this.getBeneficiarioPermitido(idBeneficiario, idUsuarioReq);
+
+    const nombreArchivo = `csf-${idBeneficiario}-${Date.now()}.pdf`;
+    await mkdir(DIRECTORIO_CONSTANCIAS, { recursive: true });
+    await writeFile(join(DIRECTORIO_CONSTANCIAS, nombreArchivo), archivo);
+
+    const constanciaAnterior = beneficiarioFound.constanciaFiscalB;
+
+    await this.beneficiariosRepository.update({ idBeneficiario }, { constanciaFiscalB: nombreArchivo });
+
+    //LA CONSTANCIA ANTERIOR YA NO SE NECESITA
+    if (constanciaAnterior) {
+      await unlink(join(DIRECTORIO_CONSTANCIAS, basename(constanciaAnterior))).catch(() => undefined);
+    }
+
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'BENEFICIARIOS', idAccionB: 2, idRegistroB: idBeneficiario }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return { constanciaFiscalB: nombreArchivo };
+  }
+
+  async getConstancia(idBeneficiario: number, idUsuarioReq: number) {
+    const beneficiarioFound = await this.getBeneficiarioPermitido(idBeneficiario, idUsuarioReq);
+
+    if (!beneficiarioFound.constanciaFiscalB) {
+      throw new HttpException('El beneficiario no tiene constancia de situación fiscal', HttpStatus.NOT_FOUND);
+    }
+
+    try {
+      const buffer = await readFile(join(DIRECTORIO_CONSTANCIAS, basename(beneficiarioFound.constanciaFiscalB)));
+      return { nombre: `CSF-${beneficiarioFound.rfcB}.pdf`, buffer };
+    } catch {
+      throw new HttpException('No se encontró el archivo de la constancia, vuelve a subirla', HttpStatus.NOT_FOUND);
+    }
   }
 
   async sendDeducibleSafelink(idBeneficiarioSafelink:number,deducible:boolean,tokenSafelink:string) {

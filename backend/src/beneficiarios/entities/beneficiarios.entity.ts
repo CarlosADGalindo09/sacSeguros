@@ -52,4 +52,8 @@ export class Beneficiarios {
 
     @Column({type:'boolean', default: true})
     isDeducibleSafelink!:boolean;
+
+    //NOMBRE DEL ARCHIVO PDF DE LA CONSTANCIA DE SITUACION FISCAL (SE GUARDA EN storage/constancias-fiscales)
+    @Column({type:'varchar',length:120,nullable:true})
+    constanciaFiscalB!:string | null;
 }

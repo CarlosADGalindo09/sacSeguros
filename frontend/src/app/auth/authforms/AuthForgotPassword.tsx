@@ -1,10 +1,8 @@
 "use client";
 import { Alert, Button, Label, TextInput } from "flowbite-react";
-import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { useForgotPassStore } from "../context/forgotPassIndex";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { redirect } from "next/navigation";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 
 interface ErrorMessage {
@@ -51,7 +49,7 @@ const AuthForgotPassword = () => {
     if(alert){
       const timer=setTimeout(() => {
       clearAlert();
-    }, 3000);
+    }, 6000);
     return ()=> clearTimeout(timer);
     }
   },[alert,clearAlert]);
@@ -75,7 +73,7 @@ const AuthForgotPassword = () => {
           <span className="text-red-500">{errorMessages.emailPassErr}</span>
         </div>
         <Button color={"primary"} type="submit" className=" w-full">
-          Enviar email
+          Enviar enlace
         </Button>
        
       </form>

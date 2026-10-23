@@ -36,7 +36,7 @@ function page() {
     const idString = pathName.split("/").pop();
     const idSeguroDet = Number(idString);
 
-    const { seguroDetalle, getClienteDetalle, getSeguroDetalle, descargarFacturaPdf, descargarFacturaXml } = useSeguroStore();
+    const { seguroDetalle, getClienteDetalle, getSeguroDetalle, descargarFacturaZip } = useSeguroStore();
 
     const { loading } = useHomeStore();
 
@@ -169,43 +169,24 @@ function page() {
                             </span>
                         </Button>
 
-                        {/* Descargar XML */}
+                        {/* Descargar factura: ZIP con el XML y el PDF */}
                         <Button
                             color="warning"
                             className="flex items-center gap-2 rounded-lg"
+                            disabled={Number(seguroDetalle?.idEstatusSeg) <= 3}
                             onClick={
                                 Number(seguroDetalle?.idEstatusSeg) > 3
-                                    ? () => descargarFacturaXml(Number(seguroDetalle?.idFacturaSeg))
+                                    ? () => descargarFacturaZip(Number(seguroDetalle?.idFacturaSeg))
                                     : undefined
                             }
-                            title="Descargar XML"
+                            title="Descargar factura (XML y PDF)"
                         >
                             <Icon
-                                icon="material-symbols:download"
+                                icon="mdi:folder-zip-outline"
                                 width={20}
                             />
                             <span className="hidden lg:inline">
-                                XML
-                            </span>
-                        </Button>
-
-                        {/* Descargar PDF */}
-                        <Button
-                            color="error"
-                            className="flex items-center gap-2 rounded-lg"
-                            onClick={
-                                Number(seguroDetalle?.idEstatusSeg) > 3
-                                    ? () => descargarFacturaPdf(Number(seguroDetalle?.idFacturaSeg))
-                                    : undefined
-                            }
-                            title="Descargar PDF"
-                        >
-                            <Icon
-                                icon="material-symbols:picture-as-pdf-outline"
-                                width={20}
-                            />
-                            <span className="hidden lg:inline">
-                                PDF
+                                Factura
                             </span>
                         </Button>
 

@@ -52,4 +52,8 @@ export class Empresa {
 
     @Column({ type:"float"})
     porcentajeComisionComisionistaE!:number;
+
+    //DIAS SIN ASEGURAR PARA AVISAR AL INICIAR SESION (Y PARA EL DASHBOARD DE CLIENTES QUE NO ASEGURAN)
+    @Column({ type:"int", default: 14})
+    diasSinAsegurarE!:number;
 }

@@ -10,6 +10,8 @@ import { tipoDataMensualDashboard } from '../type/type-mensual';
 import { tipoDataClienteNoAseguraDashboard } from '../type/type-cliente-no-asegura';
 import { tipoDataFacturaVencidaDashboard } from '../type/type-factura-vencida';
 import { tipoDataSolicitudesPendientesDashboard } from '../type/type-solicitudes-pendientes';
+import { tipoDataClienteBloqueadoDashboard } from '../type/type-cliente-bloqueado';
+import { getErrorMessage } from '@/lib/http';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type DashboardStore = {
@@ -21,6 +23,7 @@ export type DashboardStore = {
     mercanciasMenor: tipoDataRegistroDashboard[];
     facturasVencidas: tipoDataFacturaVencidaDashboard[];
     solicitudesPendientes: tipoDataSolicitudesPendientesDashboard[];
+    clientesBloqueados: tipoDataClienteBloqueadoDashboard[];
     categorias: tipoDataIndicadorDashboard[];
     getCategorias:(fechaIni:string,fechaFin:string) => Promise<void>;
     getDatosMensualesPagosReales:() => Promise<void>;
@@ -31,6 +34,7 @@ export type DashboardStore = {
     getMercanciaMenor:(fechaIni:string,fechaFin:string) => Promise<void>;
     getFacturasVencidas:() => Promise<void>;
     getSolicitudesPendientes:() => Promise<void>;
+    getClientesBloqueados:() => Promise<void>;
 };
 
 
@@ -44,6 +48,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
     mercanciasMenor: [],
     facturasVencidas: [],
     solicitudesPendientes: [],
+    clientesBloqueados: [],
     categorias: [],
     getCategorias:async(fechaIni,fechaFin)=>{
         useHomeStore.setState({
@@ -75,7 +80,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -102,7 +107,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -129,7 +134,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -166,7 +171,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -195,7 +200,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -230,7 +235,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -265,7 +270,27 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
+                }
+            });
+        }
+    },
+    getClientesBloqueados:async()=>{
+        try {
+            const response = await axios.get<tipoDataClienteBloqueadoDashboard[]>(`${host.secret}/dashboard/clientes-bloqueados`,{
+                withCredentials: true
+            });
+
+            set({
+                clientesBloqueados:response.data,
+            });
+
+        } catch (error) {
+            useHomeStore.setState({
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -294,7 +319,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -323,7 +348,7 @@ export const useDashboardStore=create<DashboardStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }

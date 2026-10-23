@@ -4,10 +4,11 @@ import React from "react";
 import { Icon } from "@iconify/react";
 
 interface TipoCambioProps {
-  tipoCambio?: number;
+  //null CUANDO SAFELINK NO RESPONDIO; YA NO SE BLOQUEA LA SESION POR ESO
+  tipoCambio?: number | null;
 }
 
-const TipoCambio = ({ tipoCambio = 0 }: TipoCambioProps) => {
+const TipoCambio = ({ tipoCambio }: TipoCambioProps) => {
   return (
     <div
       className="
@@ -44,7 +45,9 @@ const TipoCambio = ({ tipoCambio = 0 }: TipoCambioProps) => {
         </p>
 
         <p className="text-sm font-semibold text-dark dark:text-white">
-          ${tipoCambio.toFixed(4)} MXN / USD
+          {typeof tipoCambio === "number"
+            ? `$${tipoCambio.toFixed(4)} MXN / USD`
+            : "No disponible"}
         </p>
       </div>
     </div>

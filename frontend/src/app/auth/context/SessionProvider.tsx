@@ -4,12 +4,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
-import { getAxios } from "@/app/api/globalFetcher";
 import axios from 'axios';
-import { useSessionStore } from "./index";
+import { usePathname, useRouter } from "next/navigation";
+import { tienePermiso, useSessionStore } from "./index";
 import { host } from "@/app/(DashboardLayout)/host.constants";
 
 interface SessionContextType {
@@ -22,27 +23,84 @@ const SessionContext = createContext<SessionContextType>({
 
 export const useSession = () => useContext(SessionContext);
 
+const RUTA_LOGIN = "/auth/login";
+const TIMEOUT_LOGOUT_MS = 5000;
+
+//PETICIONES DE AUTENTICACION QUE NO DEBEN DISPARAR LA REDIRECCION POR 401
+const esPeticionDeAuth = (url?: string) =>
+  !!url && (url.includes("/auth/login") || url.includes("/auth/me") || url.includes("/auth/logout"));
+
+/**
+ * CIERRA LA SESION. LA SESION LOCAL SE LIMPIA SIEMPRE, AUNQUE EL SERVIDOR NO RESPONDA,
+ * Y SE HACE UNA NAVEGACION COMPLETA PARA QUE NO QUEDE NINGUN DATO EN MEMORIA NI EN LA CACHE DEL ROUTER.
+ */
+export const cerrarSesion = async () => {
+  try {
+    await axios.post(`${host.secret}/auth/logout`, {}, { withCredentials: true, timeout: TIMEOUT_LOGOUT_MS });
+  } catch {
+    //SI FALLA EL SERVIDOR IGUAL SE CIERRA LA SESION LOCAL; LA COOKIE EXPIRA SOLA
+  } finally {
+    useSessionStore.getState().logout();
+    window.location.replace(RUTA_LOGIN);
+  }
+};
+
 export default function SessionProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { setUser, logout } = useSessionStore();
   const [loadingSession, setLoadingSession] = useState(true);
+  const verificado = useRef(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const user = useSessionStore((state) => state.user);
+
+  //SI EL BACKEND RESPONDE 401 (TOKEN EXPIRADO O INVALIDO) SE MANDA AL LOGIN.
+  //EL INTERCEPTOR SE REMUEVE AL DESMONTAR PARA NO DUPLICARLO NI RETENER REFERENCIAS
+  useEffect(() => {
+    const interceptor = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        const enLogin = window.location.pathname.startsWith("/auth");
+
+        if (axios.isAxiosError(error) && error.response?.status === 401 && !esPeticionDeAuth(error.config?.url) && !enLogin) {
+          useSessionStore.getState().logout();
+          //EL LOGIN MUESTRA EL MOTIVO (SESION EXPIRADA O USUARIO DESACTIVADO)
+          window.location.replace(`${RUTA_LOGIN}?sesion=finalizada`);
+        }
+
+        return Promise.reject(error);
+      }
+    );
+
+    return () => axios.interceptors.response.eject(interceptor);
+  }, []);
 
   useEffect(() => {
     const verifySession = async () => {
-      try {
-      
-        const response = await axios.get(`${host.secret}/auth/me`,{withCredentials:true});
+      //EVITA DOBLE PETICION SI LA HIDRATACION Y hasHydrated COINCIDEN
+      if (verificado.current) return;
+      verificado.current = true;
 
-        if (response) {
-          setUser(response.data); // sobrescribe con datos frescos del servidor
-        } else {
-          logout();
-        }
+      //EN LAS PANTALLAS DE AUTENTICACION NO HAY SESION QUE VERIFICAR
+      if (window.location.pathname.startsWith("/auth")) {
+        useSessionStore.getState().logout();
+        setLoadingSession(false);
+        return;
+      }
+
+      try {
+        const response = await axios.get(`${host.secret}/auth/me`,{withCredentials:true});
+        useSessionStore.getState().setUser(response.data); // sobrescribe con datos frescos del servidor
       } catch (error) {
-        logout();
+        useSessionStore.getState().logout();
+
+        //TOKEN INVALIDO O USUARIO DESACTIVADO: SE MANDA AL LOGIN (EL MIDDLEWARE SOLO VALIDA LA FIRMA DEL TOKEN)
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          window.location.replace(`${RUTA_LOGIN}?sesion=finalizada`);
+          return;
+        }
       } finally {
         setLoadingSession(false);
       }
@@ -53,17 +111,26 @@ export default function SessionProvider({
       verifySession();
     });
 
-    // Si ya está hidratado (caso raro pero posible)
+    // Si ya está hidratado
     if (useSessionStore.persist.hasHydrated()) {
       verifySession();
     }
 
     return unsub;
-  }, [setUser, logout]);
+  }, []);
+
+  //SI EL PERFIL NO TIENE ACCESO A LA RUTA ACTUAL SE REGRESA AL INICIO
+  useEffect(() => {
+    if (loadingSession || !user || pathname.startsWith("/auth")) return;
+
+    if (!tienePermiso(user, pathname)) {
+      router.replace("/");
+    }
+  }, [loadingSession, user, pathname, router]);
 
   return (
     <SessionContext.Provider value={{ loadingSession }}>
       {children}
     </SessionContext.Provider>
   );
-} 
+}

@@ -1,75 +1,114 @@
 'use client';
 import { Alert, Button, Checkbox, Label, TextInput } from "flowbite-react";
 import Link from "next/link";
-import React,{useEffect, useState} from "react";
-import { postAxios, getAxios,patchAxios,deleteAxios } from "@/app/api/globalFetcher";
+import React,{ useEffect, useState } from "react";
+import axios from "axios";
 import { Icon } from "@iconify/react/dist/iconify.js";
-//import { redirect } from "next/navigation";
-import { useRouter } from "next/navigation";
 import { useSessionStore } from "../context"; 
 import { host } from '@/app/(DashboardLayout)/host.constants';
+import { getErrorMessage } from "@/lib/http";
+
+//SOLO SE GUARDA EL CORREO: LA CONTRASEÑA LA RECUERDA EL GESTOR DE CONTRASEÑAS DEL NAVEGADOR
+//(GUARDARLA EN localStorage LA DEJARIA EXPUESTA A CUALQUIER SCRIPT DE LA PAGINA)
+const CLAVE_CORREO_RECORDADO = "sac_correo_recordado";
+
+const leerCorreoRecordado = (): string => {
+  try {
+    return localStorage.getItem(CLAVE_CORREO_RECORDADO) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+const guardarCorreoRecordado = (correo: string | null) => {
+  try {
+    if (correo) {
+      localStorage.setItem(CLAVE_CORREO_RECORDADO, correo);
+    } else {
+      localStorage.removeItem(CLAVE_CORREO_RECORDADO);
+    }
+  } catch {
+    //NAVEGADOR SIN ACCESO A localStorage (MODO PRIVADO): SOLO NO SE RECUERDA
+  }
+};
 
 const AuthLogin = () => {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   
-  const router = useRouter();
   const {login}=useSessionStore();
+
+  const [avisoSesion, setAvisoSesion] = useState(false);
+  const [recordarme, setRecordarme] = useState(false);
+
+  //SI SE LLEGO AL LOGIN PORQUE EL SERVIDOR CERRO LA SESION (TOKEN EXPIRADO O USUARIO DESACTIVADO)
+  useEffect(() => {
+    setAvisoSesion(new URLSearchParams(window.location.search).get("sesion") === "finalizada");
+
+    //SE LLENA EL CORREO SI EL USUARIO MARCO "RECORDARME" LA VEZ ANTERIOR
+    const correoRecordado = leerCorreoRecordado();
+    if (correoRecordado) {
+      setRecordarme(true);
+      setCredenciales((actuales) => ({ ...actuales, correoU: correoRecordado }));
+    }
+  }, []);
 
   const [credenciales,setCredenciales]=useState({
     correoU:'',
     passwordU:'' 
   })
 
-  const handleChange = (e : any)=>{
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>)=>{
     setCredenciales({
       ...credenciales,
       [e.target.name]:e.target.value
     })
   }
 
-  const handleSubmit = async (
-    e : { preventDefault: () => void }
-  ) => {
-
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (isLoading) return;
 
     setIsLoading(true);
     setError("");
 
     try {
+      const response = await axios.post(`${host.secret}/auth/login`, credenciales, { withCredentials: true });
 
-      const response = await postAxios(
-        `${host.secret}/auth/login`,
-        credenciales
-      );
+      login(response.data);
 
-      if (response === "error") {
+      guardarCorreoRecordado(recordarme ? credenciales.correoU.trim().toLowerCase() : null);
 
-        setError(
-          "Correo o contraseña incorrectos"
-        );
-
-        setIsLoading(false);
-
-        return;
-      }
-      
-      login(response);
-
-      router.push("/");
+      //NAVEGACION COMPLETA (NO router.push): ASI EL MIDDLEWARE YA RECIBE LA COOKIE NUEVA Y NO SE
+      //REUTILIZA LA CACHE DEL ROUTER (QUE GUARDABA LA REDIRECCION A /auth/login DE ANTES DE INICIAR SESION).
+      //ESTO ERA LO QUE OBLIGABA A REFRESCAR E INICIAR SESION DOS VECES EN PRODUCCION
+      window.location.replace("/");
 
     } catch (error) {
-
-      setError(
-        "Correo o contraseña incorrectos"
-      );
-
+      setError(getErrorMessage(error, "Correo o contraseña incorrectos"));
+      setIsLoading(false);
     } 
   };
 
   return (
     <>
+      {avisoSesion && !error ? (
+        <div className="mt-4">
+          <Alert
+            color={"lightwarning"}
+            icon={() => (
+              <Icon
+                icon="solar:info-circle-outline"
+                className="me-3"
+                height={20}
+              />
+            )}
+          >
+            Tu sesión finalizó. Si tu usuario fue desactivado, contacta al administrador.
+          </Alert>
+        </div>
+      ) : null}
       {error ? (
         <div className="mt-4">
           <Alert
@@ -82,66 +121,12 @@ const AuthLogin = () => {
               />
             )}
           >
-            Correo o contraseña incorrectos
+            {error}
           </Alert>
         </div>
       ) : (
         ""
       )}
-      {/* <form onSubmit={handleSubmit} className="mt-6" method="post">
-        <div className="mb-4">
-          <div className="mb-2 block">
-            <Label htmlFor="Username" value="Correo electrónico" />
-          </div>
-          <TextInput
-            id="correoU"
-            name="correoU"
-            type="text"
-            sizing="md"
-            className="form-control"
-            value={credenciales.correoU}
-            onChange={handleChange}
-          />
-        </div>
-        <div className="mb-4">
-          <div className="mb-2 block">
-            <Label htmlFor="userpwd" value="Contraseña" />
-          </div>
-          <TextInput
-            id="passwordU"
-            name="passwordU"
-            type="password"
-            sizing="md"
-            className="form-control"
-            value={credenciales.passwordU}
-            onChange={handleChange}
-          />
-        </div>
-        <div className="flex justify-between my-5">
-          <div className="flex items-center gap-2">
-            <Checkbox id="accept" className="checkbox" />
-            <Label
-              htmlFor="accept"
-              className="opacity-90 font-normal cursor-pointer"
-            >
-              Recordarme
-            </Label>
-          </div>
-          <Link href={"/auth/forgot-password"} className="text-primary text-sm font-medium">
-            Olvidaste la contraseña?
-          </Link>
-        </div>
-        <Button color={"primary"} type="submit" className="w-full" disabled={isLoading} 
-        style={{cursor: isLoading ? 'not-allowed' : 'pointer'}}>
-          {isLoading ? (
-            <span>
-               Accediendo...
-            </span>
-          ) : (
-            'Iniciar sesión'
-          )}
-        </Button> 
-      </form> */}
       <form onSubmit={handleSubmit} className="mt-8 space-y-5" method="post">
 
         {/* Correo */}
@@ -158,6 +143,7 @@ const AuthLogin = () => {
             id="correoU"
             name="correoU"
             type="email"
+            autoComplete="username"
             sizing="lg"
             className="form-control"
             placeholder="nombre@empresa.com"
@@ -180,6 +166,7 @@ const AuthLogin = () => {
             id="passwordU"
             name="passwordU"
             type="password"
+            autoComplete="current-password"
             sizing="lg"
             className="form-control"
             placeholder="Ingresa tu contraseña"
@@ -192,12 +179,14 @@ const AuthLogin = () => {
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2">
             <Checkbox
-              id="accept"
+              id="recordarme"
               className="checkbox"
+              checked={recordarme}
+              onChange={(e) => setRecordarme(e.target.checked)}
             />
 
             <Label
-              htmlFor="accept"
+              htmlFor="recordarme"
               className="cursor-pointer text-sm text-gray-600 dark:text-gray-300"
             >
               Recordarme

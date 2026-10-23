@@ -1,66 +1,22 @@
-//AXIOS FUNCTIONS
-import axios from 'axios';
-import { format, parse, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+//FUNCIONES DE FORMATO. LAS PETICIONES HTTP Y EL MANEJO DE ERRORES ESTAN EN @/lib/http
+import { format, parseISO } from 'date-fns';
 
-const getAxios = (url:any) => axios.get(url,{withCredentials:true})
-.then((res) => {
-    return res;
-})
-.catch(error => {
-  return "error";
+//LOS FORMATEADORES SE CREAN UNA SOLA VEZ; CREARLOS EN CADA LLAMADA ES COSTOSO EN TABLAS CON MUCHAS FILAS
+const formateadorPesos = new Intl.NumberFormat('es-MX', {
+  style: 'currency',
+  currency: 'MXN',
+  minimumFractionDigits: 2, // Muestra siempre dos decimales
 });
 
-
-const postAxios = (url:string,arg:any) => axios.post(url,arg,{withCredentials:true})
-.then((res) => {
-return res.data;
-})
-.catch(error => {
-  return "error";
+const formateadorPesosTipoCambio = new Intl.NumberFormat('es-MX', {
+  style: 'currency',
+  currency: 'MXN',
+  minimumFractionDigits: 4, // Muestra siempre 4 decimales
 });
 
-const putAxios = (url:string,arg:any) => axios.put(url,arg,{withCredentials:true})
-.then((res) => {
-    return res.data;
-})
-.catch(error => {
-  return "error";
-});
+const formatearComoPesos=(valor: number): string => formateadorPesos.format(valor);
 
-const patchAxios = (url:string,arg:any) => axios.put(url,arg,{withCredentials:true})
-.then((res) => {
-    return res.data;
-})
-.catch(error => {
-  return "error";
-});
-
-const deleteAxios = (url:string) => axios.delete(url,{withCredentials:true})
-.then((res) => {
-    return res.data;
-})
-.catch(error => {
-  return "error";
-})
-
-const formatearComoPesos=(valor: number): string =>{
-  const formateador = new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    minimumFractionDigits: 2, // Muestra siempre dos decimales
-  });
-  return formateador.format(valor);
-}
-
-const formatearComoPesosTipoCambio=(valor: number): string =>{
-  const formateador = new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    minimumFractionDigits: 4, // Muestra siempre 4 decimales
-  });
-  return formateador.format(valor);
-}
+const formatearComoPesosTipoCambio=(valor: number): string => formateadorPesosTipoCambio.format(valor);
 
 const formatToDate=(dateString:any)=>{
   try {
@@ -110,4 +66,4 @@ const formatToDateTimeMysql=(dateString:any)=>{
   }
 }
 
-export {getAxios,postAxios,putAxios,deleteAxios,patchAxios,formatearComoPesos,formatearComoPesosTipoCambio,formatToDate,formatToDateMysql,formatToTime,formatToDateTime,formatToDateTimeMysql}
+export {formatearComoPesos,formatearComoPesosTipoCambio,formatToDate,formatToDateMysql,formatToTime,formatToDateTime,formatToDateTimeMysql}

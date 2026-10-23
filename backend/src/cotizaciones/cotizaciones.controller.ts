@@ -3,9 +3,11 @@ import { CotizacionesService } from './cotizaciones.service';
 import { CreateCotizacionesDto } from './dto/create-cotizaciones.dto';
 import { UpdateCotizacionesDto } from './dto/update-cotizaciones.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { AccesoClienteGuard, ValidarAccesoCliente } from 'src/auth/acceso-cliente.guard';
 import { Response } from 'express';
 
-@UseGuards(JwtAuthGuard)
+//AccesoClienteGuard: LOS USUARIOS DEL CLIENTE (PERFIL 3) SOLO ACCEDEN A SUS PROPIOS DOCUMENTOS
+@UseGuards(JwtAuthGuard, AccesoClienteGuard)
 @Controller('cotizaciones')
 export class CotizacionesController {
   constructor(private readonly cotizacionesService: CotizacionesService) {}
@@ -31,17 +33,20 @@ export class CotizacionesController {
     return this.cotizacionesService.findAllActivasContenedor();
   }
 
-  @Get(':id') //LAS COTIZACIONES POR USUARIO
-  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idUsuario: number) {
-    return this.cotizacionesService.findAllId(idUsuario);
+  //LAS COTIZACIONES DEL USUARIO DEL TOKEN (NO EL DE LA URL, PARA QUE NADIE CONSULTE LAS DE OTRO USUARIO)
+  @Get(':id')
+  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) _idUsuario: number, @Req() req) {
+    return this.cotizacionesService.findAllId(req.user.userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })
   @Get('send-mail/:id') //MANDAR CORREO A CLIENTE CON LA COTIZACION EN PDF
   sendMail(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCotizacion: number,@Req() req) {
     const { userId }=req.user;
     return this.cotizacionesService.sendMail(idCotizacion,userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })
   @Get('download-pdf/:id')  //DESCARGAR PDF DE COTIZACION
   async downloadPdf(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCotizacion: number,@Res() res: Response) {
 
@@ -61,12 +66,14 @@ export class CotizacionesController {
 
   }
 
+  @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })
   @Patch(':id') //EDITAR COTIZACION
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() cotizacion: UpdateCotizacionesDto,@Req() req) {
     const { userId }=req.user;
     return this.cotizacionesService.update(id, cotizacion,userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })
   @Delete(':id')  //ELIMINAR COTIZACION
   remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;

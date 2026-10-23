@@ -1,12 +1,17 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req, HttpCode } from '@nestjs/common';
 import { UsuariosService } from './usuarios.service';
 import { CreateUsuariosDto } from './dto/create-usuarios.dto';
 import { UpdateUsuariosDto } from './dto/update-usuarios.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { RecuperarPasswordService } from './recuperar-password.service';
+import { RestablecerPasswordDto, SolicitarRecuperacionDto, ValidarRecuperacionDto } from './dto/recuperar-password.dto';
 
 @Controller('usuarios')
 export class UsuariosController {
-  constructor(private readonly usuariosService: UsuariosService) {}
+  constructor(
+    private readonly usuariosService: UsuariosService,
+    private readonly recuperarPasswordService: RecuperarPasswordService,
+  ) {}
 
   @UseGuards(JwtAuthGuard)
   @Post()
@@ -15,9 +20,23 @@ export class UsuariosController {
     return this.usuariosService.create(usuario,userId);
   }
 
-  @Post('forgotPassword') //CORREO DE OLVIDO DE CONTRASEÑA
-  forgotPassword(@Body() email: any) {
-    return this.usuariosService.forgotPassword(email);
+  //RECUPERACION DE CONTRASEÑA (SIN SESION): SE MANDA UN ENLACE AL CORREO PARA CAPTURAR UNA NUEVA
+  @HttpCode(HttpStatus.OK)
+  @Post('forgotPassword')
+  forgotPassword(@Body() { correoU }: SolicitarRecuperacionDto) {
+    return this.recuperarPasswordService.solicitar(correoU);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password/validar') //VERIFICA QUE EL ENLACE SIGA VIGENTE
+  validarRecuperacion(@Body() { token }: ValidarRecuperacionDto) {
+    return this.recuperarPasswordService.validar(token);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password') //GUARDA LA NUEVA CONTRASEÑA
+  restablecerPassword(@Body() { token, passwordU }: RestablecerPasswordDto) {
+    return this.recuperarPasswordService.restablecer(token, passwordU);
   }
 
   @UseGuards(JwtAuthGuard)

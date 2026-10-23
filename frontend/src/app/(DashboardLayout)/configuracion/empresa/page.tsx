@@ -5,7 +5,6 @@ import {
   Button,
   TextInput,
 } from "flowbite-react";
-import TitleIconCard from "@/app/components/shared/TitleIconCard";
 import { useEmpresaStore } from "./context";
 import FormEmpresa from "./components/form-empresa";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
@@ -307,6 +306,17 @@ function page() {
                             </p>
                         </div>
 
+                        {/* DIAS SIN ASEGURAR (AVISO AL INICIAR SESION) */}
+                        <div className="col-span-12 sm:col-span-4 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Días sin asegurar (aviso)
+                            </p>
+
+                            <p className="text-lg font-semibold text-gray-800">
+                                {empresas.diasSinAsegurarE ?? 14} días
+                            </p>
+                        </div>
+
                     </div>
                 </section>
 
@@ -314,7 +324,7 @@ function page() {
         </div>
       
       {/* BOTON AGREGAR REGISTRO */}
-      <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
+      <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
         <IconEdit />
       </Button>
 

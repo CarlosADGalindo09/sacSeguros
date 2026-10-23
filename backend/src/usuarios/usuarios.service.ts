@@ -4,7 +4,6 @@ import { UpdateUsuariosDto } from './dto/update-usuarios.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Usuarios } from './entities/usuarios.entity';
 import { Repository } from 'typeorm';
-import { generatePassword } from './utils/generate_password';
 import { MailService } from './utils/mail.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
 
@@ -47,34 +46,6 @@ export class UsuariosService {
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'USUARIOS',idAccionB:1,idRegistroB:usuarioSave.idUsuario}
     return this.bitacoraService.registerBitacora(bitacora);
-  }
-
-  async forgotPassword(email: any) {
-    const userFound = await this.usuarioRepository.findOneBy({correoU:email.correoU});
-
-    if(!userFound){
-      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);//codigo 404
-    }
-
-    const newPassword = generatePassword()
-
-    const updateContrasena={passwordU:newPassword};
-
-    const usuarioUpdate=Object.assign(userFound,updateContrasena);
-    const usuarioSave=await this.usuarioRepository.save(usuarioUpdate);
-
-    if(!usuarioSave){
-      throw new HttpException('Error al registrar el usuario', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
-
-    // Enviar correo
-    await this.mailService.sendNewPassword(
-      email.correoU,
-      newPassword,
-    );
-
-    return 'ok';
-
   }
 
   findAll() {

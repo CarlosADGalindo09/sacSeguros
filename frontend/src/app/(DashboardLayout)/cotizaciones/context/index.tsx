@@ -6,6 +6,7 @@ import { Omit } from 'lodash';
 
 import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '../../home/context';
+import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type CotizacionStore = {
@@ -45,7 +46,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -71,7 +72,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -176,7 +177,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -274,7 +275,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -309,7 +310,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -342,7 +343,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -355,30 +356,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
         try {
             const responseSac = await axios.get(`${host.secret}/cotizaciones/download-pdf/${idCotizacion}`,{withCredentials:true,responseType: 'blob'});
 
-            const disposition = responseSac.headers['content-disposition'];
-
-            let filename = 'cotizacion.pdf';
-
-            if (disposition) {
-                const match = disposition.match(/filename="?([^"]+)"?/);
-
-                if (match?.[1]) {
-                    filename = match[1];
-                }
-            }
-
-            const url = window.URL.createObjectURL(
-            new Blob([responseSac.data], {
-                type: 'application/pdf',
-            })
-            );
-
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.click();
-
-            window.URL.revokeObjectURL(url);
+            descargarArchivo(responseSac, 'cotizacion.pdf', 'application/pdf');
 
             useHomeStore.setState({
                 loading:false,
@@ -391,7 +369,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message: await getBlobErrorMessage(error)
                 }
             });
         }

@@ -72,7 +72,8 @@ function page() {
       >
         {/* AQUI VA TODO EL CONTENIDO */}
 
-        <div className="grid grid-cols-12 gap-5">
+        {/* PADDING PARA QUE LAS TARJETAS NO QUEDEN PEGADAS AL CONTENEDOR (Y EL BOTON DE ELIMINAR NO SE CORTE) */}
+        <div className="grid grid-cols-12 gap-6 px-5 pb-6 pt-3">
           {imagenes.length > 0
             ? imagenes.map((boton) => (
               <div

@@ -16,6 +16,7 @@ import { tipoDataCotizacion } from '../../cotizaciones/type/type-cotizacion';
 import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '../../home/context';
 import { tipoDataContenedor } from '../../types/contenedor/type-contenedor';
+import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type SeguroStore = {
@@ -46,8 +47,7 @@ export type SeguroStore = {
     //FACTURA
     facturarSeguro: (formFactura: any) => Promise<boolean>;//ya
     enviarSolicitudFactura: (selectedIds: number[]) => Promise<void>;//ya
-    descargarFacturaPdf: (idFactura: number) => Promise<void>;//ya
-    descargarFacturaXml: (idFactura: number) => Promise<void>;//ya
+    descargarFacturaZip:(idFactura:number)=> Promise<void>;
 
     //EXTRAS
     //FIJAR SEGURO
@@ -131,7 +131,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -158,7 +158,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -184,7 +184,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -290,7 +290,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -377,7 +377,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -536,7 +536,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -571,7 +571,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -590,37 +590,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 responseType: 'blob',
             });
 
-            const disposition = responseSac.headers['content-disposition'];
-
-            let filename = 'archivo.xlsx';
-
-            if (disposition) {
-                const match = disposition.match(/filename="?([^"]+)"?/);
-
-                if (match?.[1]) {
-                    filename = match[1];
-                }
-            }
-
-            const contentType = responseSac.headers['content-type'];
-
-            const blob = new Blob([responseSac.data], {
-                type: typeof contentType === 'string'
-                    ? contentType
-                    : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            });
-
-            const url = window.URL.createObjectURL(blob);
-
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-
-            document.body.appendChild(link);
-            link.click();
-
-            link.remove();
-            window.URL.revokeObjectURL(url);
+            descargarArchivo(responseSac, 'archivo.xlsx');
 
             useHomeStore.setState({
                 loading:false,
@@ -632,7 +602,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message: await getBlobErrorMessage(error)
                 }
             });
         }
@@ -669,7 +639,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -703,7 +673,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -718,30 +688,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
             //SOLICITAMOS EL PDF DEL CERTIFICADO
             const responseSac = await axios.get(`${host.secret}/seguros/download-certificado-pdf/${idSeguro}`, { withCredentials: true, responseType: 'blob' });
 
-            const disposition = responseSac.headers['content-disposition'];
-
-            let filename = 'facturaPdf.pdf';
-
-            if (disposition) {
-                const match = disposition.match(/filename="?([^"]+)"?/);
-
-                if (match?.[1]) {
-                    filename = match[1];
-                }
-            }
-
-            const url = window.URL.createObjectURL(
-                new Blob([responseSac.data], {
-                    type: 'application/pdf',
-                })
-            );
-
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.click();
-
-            window.URL.revokeObjectURL(url);
+            descargarArchivo(responseSac, 'facturaPdf.pdf', 'application/pdf');
 
             useHomeStore.setState({
                 loading:false,
@@ -754,7 +701,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message: await getBlobErrorMessage(error)
                 }
             });
         }
@@ -788,7 +735,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -824,7 +771,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -883,7 +830,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -908,7 +855,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -957,7 +904,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -999,107 +946,34 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
     },
-    descargarFacturaPdf: async (idFactura) => {
+    descargarFacturaZip: async (idFactura) => {
         useHomeStore.setState({
             loading:true,
         });
 
         try {
+            //UN SOLO ARCHIVO COMPRIMIDO CON EL XML Y EL PDF DE LA FACTURA
+            const responseSac = await axios.get(`${host.secret}/facturas/download-zip/${idFactura}`, { withCredentials: true, responseType: 'blob' });
 
-            const responseSac = await axios.get(`${host.secret}/facturas/download-pdf/${idFactura}`, { withCredentials: true, responseType: 'blob' });
-
-            const disposition = responseSac.headers['content-disposition'];
-
-            let filename = 'facturaPdf.pdf';
-
-            if (disposition) {
-                const match = disposition.match(/filename="?([^"]+)"?/);
-
-                if (match?.[1]) {
-                    filename = match[1];
-                }
-            }
-
-            const url = window.URL.createObjectURL(
-                new Blob([responseSac.data], {
-                    type: 'application/pdf',
-                })
-            );
-
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.click();
-
-            window.URL.revokeObjectURL(url);
+            descargarArchivo(responseSac, `factura-${idFactura}.zip`, 'application/zip');
 
             useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura descargada con exito!'}
             });
 
-        } catch (error: any) {
+        } catch (error: unknown) {
             useHomeStore.setState({
                 loading:false,
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
-                }
-            });
-        }
-    },
-    descargarFacturaXml: async (idFactura) => {
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-
-            const responseSac = await axios.get(`${host.secret}/facturas/download-xml/${idFactura}`, { withCredentials: true, responseType: "blob" });
-
-            const disposition = responseSac.headers['content-disposition'];
-
-            let filename = 'facturaXml.xml';
-
-            if (disposition) {
-                const match = disposition.match(/filename="?([^"]+)"?/);
-
-                if (match?.[1]) {
-                    filename = match[1];
-                }
-            }
-
-            const url = window.URL.createObjectURL(
-                new Blob([responseSac.data], {
-                    type: 'application/xml',
-                })
-            );
-
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename;
-            link.click();
-
-            window.URL.revokeObjectURL(url);
-
-            useHomeStore.setState({
-                loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'XML descargado con exito!'}
-            });
-
-        } catch (error: any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:error.response.data.message
+                    message: await getBlobErrorMessage(error)
                 }
             });
         }
@@ -1141,7 +1015,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1181,7 +1055,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
 
@@ -1223,7 +1097,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
             
@@ -1254,7 +1128,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1281,7 +1155,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1324,7 +1198,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1367,7 +1241,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
             }
@@ -1397,7 +1271,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1443,7 +1317,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1477,7 +1351,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
             }
@@ -1512,7 +1386,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
             }
@@ -1550,7 +1424,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1579,7 +1453,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }
@@ -1608,7 +1482,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{
                     icon:'ic:baseline-cancel',
                     type:'failure',
-                    message:error.response.data.message
+                    message:getErrorMessage(error)
                 }
             });
         }

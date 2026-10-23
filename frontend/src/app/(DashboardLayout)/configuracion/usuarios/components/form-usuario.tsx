@@ -10,8 +10,8 @@ import {
 import { useUsuarioStore } from "../context";
 import { tipoDataUsuario } from "../type/type-usuario";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { useSessionStore } from "@/app/auth/context";
-import * as crypto from 'crypto';
+import { PERFIL_ADMINISTRADOR, useSessionStore } from "@/app/auth/context";
+import { useRolStore } from "@/app/(DashboardLayout)/configuracion/roles/context";
 import { useClienteBaseStore } from "@/app/(DashboardLayout)/catalogos/cliente-base/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
@@ -50,6 +50,11 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
     const [isDisabledCorreo, setIsDisabledCorreo] = useState(usuarioToEdit?.correoU ? true : false);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
     const { user } = useSessionStore();
+    const { roles, getRoles } = useRolStore();
+
+    useEffect(() => {
+        getRoles(false);
+    }, [getRoles]);
 
     const generarPassword = () => {
         const length = Math.floor(Math.random() * (12 - 8 + 1)) + 8;
@@ -57,7 +62,8 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
         const chars =
             'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
-        const bytes = crypto.randomBytes(length);
+        //WEB CRYPTO NATIVA DEL NAVEGADOR; ANTES SE IMPORTABA 'crypto' DE NODE Y SE EMPAQUETABA UN POLYFILL DE ~130 kB
+        const bytes = window.crypto.getRandomValues(new Uint8Array(length));
 
         let password = '';
 
@@ -335,22 +341,14 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
                                 >
                                     <option value="-1">-Selecciona un perfil-</option>
 
-                                    {user.idPerfilU === 1
-                                        ? (
-                                            <option value="1">
-                                                ADMINISTRADOR
+                                    {/* LOS PERFILES VIENEN DEL MODULO DE ROLES; EL ADMINISTRADOR SOLO LO PUEDE ASIGNAR OTRO ADMINISTRADOR */}
+                                    {roles
+                                        .filter((rol) => rol.idPerfil !== PERFIL_ADMINISTRADOR || user.idPerfilU === PERFIL_ADMINISTRADOR)
+                                        .map((rol) => (
+                                            <option key={rol.idPerfil} value={rol.idPerfil}>
+                                                {rol.nomPerfil}
                                             </option>
-                                        )
-                                        : ''
-                                    }
-
-                                    <option value="2">
-                                        PERSONAL SAC
-                                    </option>
-
-                                    <option value="3">
-                                        PERSONAL DEL CLIENTE
-                                    </option>
+                                        ))}
                                 </Select>
 
                                 <span className="mt-1 block text-xs text-red-500">

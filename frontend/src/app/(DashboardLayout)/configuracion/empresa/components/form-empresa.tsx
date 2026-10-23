@@ -41,6 +41,7 @@ interface ErrorMessage {
     serieEErr: string;
     folioEErr: string
     porcentajeComisionComisionistaEErr: string;
+    diasSinAsegurarEErr: string;
 }
 
 const errorMessage: ErrorMessage = {
@@ -61,7 +62,8 @@ const errorMessage: ErrorMessage = {
     cuotaIvaEErr: "",
     serieEErr: "",
     folioEErr: "",
-    porcentajeComisionComisionistaEErr: ""
+    porcentajeComisionComisionistaEErr: "",
+    diasSinAsegurarEErr: ""
 };
 
 const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
@@ -84,6 +86,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
     const [municipioE, setMunicipioE] = useState(empresas?.municipioE || '');
     const [serieE, setSerieE] = useState(empresas?.serieE || '');
     const [porcentajeComisionComisionistaE, setPorcentajeComisionComisionistaE] = useState(empresas?.porcentajeComisionComisionistaE || 0);
+    const [diasSinAsegurarE, setDiasSinAsegurarE] = useState<number | string>(empresas?.diasSinAsegurarE ?? 14);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
     const filterCodigoPostalE =
@@ -136,7 +139,8 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
             cuotaIvaEErr: "",
             serieEErr: "",
             folioEErr: "",
-            porcentajeComisionComisionistaEErr: ""
+            porcentajeComisionComisionistaEErr: "",
+    diasSinAsegurarEErr: ""
         };
 
         if (!razonSocialE.trim()) {
@@ -208,6 +212,9 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
         } else if (Number(porcentajeComisionComisionistaE)<1 || Number(porcentajeComisionComisionistaE)>100 ){
             error.porcentajeComisionComisionistaEErr = "El monto no puede ser menor de 1 ni mayor de 100";
             setErrorMessages(error);
+        } else if (!Number.isInteger(Number(diasSinAsegurarE)) || Number(diasSinAsegurarE) < 1 || Number(diasSinAsegurarE) > 365) {
+            error.diasSinAsegurarEErr = "Debe ser un número entero entre 1 y 365";
+            setErrorMessages(error);
         } else {
 
             const sinError: ErrorMessage = {
@@ -228,12 +235,13 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                 cuotaIvaEErr: "",
                 serieEErr: "",
                 folioEErr: "",
-                porcentajeComisionComisionistaEErr: ""
+                porcentajeComisionComisionistaEErr: "",
+    diasSinAsegurarEErr: ""
             };
 
             setErrorMessages(sinError);
 
-            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE }
+            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE, porcentajeComisionComisionistaE, diasSinAsegurarE: Number(diasSinAsegurarE) }
 
             let result = false;
             result = await updateEmpresa(Number(empresas.idEmpresa), formEmpresa);
@@ -917,6 +925,32 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         {errorMessages.porcentajeComisionComisionistaEErr}
                                     </span>
 
+                                </div>
+
+                                {/* dias sin asegurar */}
+                                <div className="md:col-span-4 col-span-12">
+                                    <label
+                                        htmlFor="diasSinAsegurarE"
+                                        className="mb-2 block text-sm font-medium text-gray-700"
+                                    >
+                                        <span className="text-red-500">*</span> Días sin asegurar (aviso al iniciar sesión)
+                                    </label>
+
+                                    <TextInput
+                                        id="diasSinAsegurarE"
+                                        name="diasSinAsegurarE"
+                                        className="form-control"
+                                        type="number"
+                                        min={1}
+                                        max={365}
+                                        step={1}
+                                        onChange={(e) => setDiasSinAsegurarE(e.target.value)}
+                                        value={diasSinAsegurarE}
+                                    />
+
+                                    <span className="mt-1 block text-xs text-red-500">
+                                        {errorMessages.diasSinAsegurarEErr}
+                                    </span>
                                 </div>
 
                             </div>

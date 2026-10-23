@@ -1,6 +1,16 @@
 import { hash } from "bcrypt";
 import { BeforeInsert, BeforeUpdate, Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 
+const SALT_ROUNDS_DEFAULT = 10;
+
+//HASH_SALT ES OPCIONAL EN EL .env; SI NO EXISTE O ES INVALIDO SE USAN 10 RONDAS
+const getSaltRounds = (): number => {
+    const rounds = Number(process.env.HASH_SALT);
+    return Number.isInteger(rounds) && rounds >= 4 ? rounds : SALT_ROUNDS_DEFAULT;
+};
+
+const esHashBcrypt = (valor: string): boolean => /^\$2[aby]\$\d{2}\$.{53}$/.test(valor);
+
 @Entity()
 export class Usuarios {
     @PrimaryGeneratedColumn()
@@ -32,13 +42,15 @@ export class Usuarios {
 
     @BeforeInsert()
     async hashPasswordInsert(){
-        this.passwordU= await hash(this.passwordU, Number(process.env.HASH_SALT));
+        this.passwordU= await hash(this.passwordU, getSaltRounds());
     }
 
+    //SOLO SE HASHEA SI ES UNA CONTRASEÑA NUEVA EN TEXTO PLANO. ANTES, AL GUARDAR LA ENTIDAD COMPLETA
+    //(EJ. AL EDITAR EL USUARIO O ACEPTAR TERMINOS) SE VOLVIA A HASHEAR EL HASH Y LA CONTRASEÑA DEJABA DE FUNCIONAR
     @BeforeUpdate()
     async hashPasswordUpdate(){
-        if(this.passwordU){
-            this.passwordU= await hash(this.passwordU, Number(process.env.HASH_SALT));
+        if(this.passwordU && !esHashBcrypt(this.passwordU)){
+            this.passwordU= await hash(this.passwordU, getSaltRounds());
         }
     }
 }

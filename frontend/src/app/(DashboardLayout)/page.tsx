@@ -6,40 +6,18 @@ import { useHomeStore } from "./home/context";
 import { Button, Modal } from "flowbite-react";
 import { useSessionStore } from "../auth/context";
 import ModalHeader from "../components/modal-header/modal-header";
-
-const nomPerfil:{ [key: number]: string } = {
-   1: "ADMINISTRADOR",
-   2: "PERSONAL SAC",
-   3: "PERSONAL DEL CLIENTE",
-   4: "SUPER ADMINISTRADOR",
-};
+import ModalClientesSinAsegurar from "./home/components/modal-clientes-sin-asegurar";
 
 const page:any = () => {
-  const {imagenes,pdfs,loading,getImagen,getPdf,confirmTermino,getEmpresa,getPaises,getRegimenesFiscal,getFormasPago,getCarreteras,getContenedores,getMonedas,getTransportes,getEmbarques,getUsoCfdi,getClavesServicios,getMotivosCancelacion}=useHomeStore();
+  const {imagenes,pdfs,loading,getImagen,getPdf,confirmTermino}=useHomeStore();
 
   const [isModalOpen,setIsModalOpen]=useState(false);
   const {user}=useSessionStore();
 
-  //CARGAMOS CATALOGOS
+  //IMAGENES Y PDFS DEL INICIO. LOS CATALOGOS GENERALES LOS CARGA EL LAYOUT (cargarCatalogos)
   useEffect(()=>{
-    /* CARGAMOS LA LISTA DE REGISTROS */
     getImagen();
     getPdf();
-
-    //CATALOGOS GENERALES
-    getEmpresa();
-    getPaises();
-    getRegimenesFiscal();
-    getFormasPago();
-    getCarreteras();
-    getContenedores();
-    getMonedas();
-    getTransportes();
-    getEmbarques();
-    getUsoCfdi();
-    getClavesServicios();
-    getMotivosCancelacion();
-
   },[]);
 
   useEffect(() => {
@@ -125,7 +103,7 @@ const page:any = () => {
 
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-gray-700">
               <Icon icon="solar:user-id-outline" width={16} />
-              {nomPerfil[user.idPerfilU]}
+              {user.nomPerfil}
           </p>
       </div>
   </div>
@@ -265,6 +243,9 @@ const page:any = () => {
         <Button color="gray" onClick={handleDownloadPdf}><Icon icon={'ic:round-file-download'} /> Descargar</Button>
       </Modal.Footer>
     </Modal>
+
+      {/* AVISO DE CLIENTES SIN ASEGURAR: SOLO DESPUES DE INICIAR SESION Y CUANDO YA NO ESTAN LOS TERMINOS */}
+      <ModalClientesSinAsegurar bloqueado={isModalOpen} />
     </>
   );
 };

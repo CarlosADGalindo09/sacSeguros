@@ -3,6 +3,7 @@ import { SegurosService } from './seguros.service';
 import { CreateSegurosDto } from './dto/create-seguros.dto';
 import { UpdateSegurosDto } from './dto/update-seguros.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { AccesoClienteGuard, ValidarAccesoCliente } from 'src/auth/acceso-cliente.guard';
 import { ExcelSolicitudClienteService } from './utils/generar-excel-cliente.service';
 import { Response } from 'express';
 import { UsuariosService } from 'src/usuarios/usuarios.service';
@@ -11,7 +12,8 @@ import { SendSolicitudMailService } from './utils/send-solicitud-mail.service';
 import { SearchRangoComisiones } from './dto/search-rango-comisiones.dto';
 import { SaveCalculoDto } from './dto/save-calculo.dto';
 
-@UseGuards(JwtAuthGuard)
+//AccesoClienteGuard: LOS USUARIOS DEL CLIENTE (PERFIL 3) SOLO ACCEDEN A SUS PROPIOS DOCUMENTOS
+@UseGuards(JwtAuthGuard, AccesoClienteGuard)
 @Controller('seguros')
 export class SegurosController {
   
@@ -28,11 +30,14 @@ export class SegurosController {
     return this.segurosService.findAll();
   }
 
-  @Get(':id') //OBTENEMOS MIS SEGUROS
-  findAllMisSeguros(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idUsuario: number) {
-    return this.segurosService.findAllMisSeguros(idUsuario);
+  //OBTENEMOS MIS SEGUROS. SE USA EL USUARIO DEL TOKEN (NO EL DE LA URL) PARA QUE NADIE CONSULTE LOS DE OTRO USUARIO;
+  //EL :id SE CONSERVA SOLO POR COMPATIBILIDAD CON EL FRONTEND
+  @Get(':id')
+  findAllMisSeguros(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) _idUsuario: number, @Req() req) {
+    return this.segurosService.findAllMisSeguros(req.user.userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Get('detalles/:id') //OBTENEMOS LOS DATOS DEL SEGURO PARA FACTURAR
   findOne(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
     return this.segurosService.findOne(id);
@@ -48,6 +53,7 @@ export class SegurosController {
     return this.segurosService.findOneContenedor(numContenedor,idSeguro);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Get('excel/:id') //DESCARGAMOS EL FORMATO DE EXCEL CON LOS DATOS DE LA SOLICITUD
   async descargar(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Res() res: Response) {
 
@@ -72,17 +78,20 @@ export class SegurosController {
     res.end(buffer);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Get('fijar/:id') //FIJAMOS LA SOLICITUD
   fijarSeguro(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
     return this.segurosService.fijarSeguro(idSeguro);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Get('send-safelink/:id') //SE MANDAN LOS DATOS A SAFELINK PARA CERTIFICAR
   sendSolicitudSafeLink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
     const { userId } = req.user;
     return this.segurosService.sendSolicitudSafeLink(id, userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Get('download-certificado-pdf/:id')//DESCARGAMOS EL CERTIFICADO EN PDF
   async downloadCertificadoPdf(
     @Param('id', new ParseIntPipe({errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE}),) id: number,
@@ -152,6 +161,7 @@ export class SegurosController {
     return response;
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', body: 'idSeguro' })
   @Post('send-certificado-email') //MANDAMOS EL CERTIFICADO POR MAIL AL CLIENTE
   async sendCertificadoEmail(
     @Body('emails') emails: string[],
@@ -181,11 +191,7 @@ export class SegurosController {
 
   }
 
-  @Post('search-rango-comisiones')  //BUSCAR LOS RANGOS DE COMISIONES PARA NO SE HA HECHO
-  async searchRangoComisiones(@Body() filter: SearchRangoComisiones) {
-    return await this.segurosService.searchRangoComisiones(filter);
-  }
-
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Patch(':id') //SE EDITA UN SEGURO
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto, @Req() req) {
     const { userId } = req.user;
@@ -193,18 +199,21 @@ export class SegurosController {
     return this.segurosService.update(id, seguro, userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Patch('certificar/:id') //SE CERTIFICA UNA SOLICITUD YA MANDADA COMO DRAFT A SAFELINK
   certificarSafeLink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto, @Req() req) {
     const { userId } = req.user;
     return this.segurosService.certificarSafeLink(id, seguro, userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Patch('save-calculos/:id')
   saveCalculoCostos(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: SaveCalculoDto, @Req() req) {
     const { userId } = req.user;
     return this.segurosService.saveCalculoCostos(id, seguro, userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Delete(':id')//SE ELIMINA LA SOLICITUD DE SEGURO INICIO
   remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
     const { userId } = req.user;

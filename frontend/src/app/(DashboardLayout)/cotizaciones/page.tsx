@@ -1,11 +1,9 @@
 "use client";
 import React, { useEffect, useMemo, useState } from 'react'
-import CardBox from "@/app/components/shared/CardBox";
 import { Icon } from '@iconify/react/dist/iconify.js';
 import { Badge, Button, Modal, TextInput } from 'flowbite-react';
 import {
   createColumnHelper,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
@@ -16,12 +14,15 @@ import { tipoDataCotizacion } from './type/type-cotizacion';
 import { formatearComoPesos, formatToDate } from '@/app/api/globalFetcher';
 import { useCotizacionStore } from './context';
 import { useSessionStore } from '@/app/auth/context';
-import { IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight, IconInfoCircle, IconPlus } from '@tabler/icons-react';
+import { IconInfoCircle, IconPlus } from '@tabler/icons-react';
 import FormCotizacion from './components/form-cotizacion';
 import LoadingModal from '@/app/components/modal-loading/modal-loading';
 import { useHomeStore } from '../home/context';
 import GlobalAlert from '@/hooks/globalAlert';
 import ModalHeader from '@/app/components/modal-header/modal-header';
+import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import SectionCard from "@/app/components/section-card-page/section-card";
+import { ColumnaFiltro, FiltroSac, FiltrosSac } from "@/app/components/tabla-sac/filtro-sac";
 const columnasCotizaciones = createColumnHelper<tipoDataCotizacion>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -290,9 +291,13 @@ function List() {
 
     return (
         <>
-            <CardBox>
-                <div className="overflow-x-auto">
-                    <div className="flex justify-between overflow-x-auto gap-6 ">
+            <SectionCard
+                title="Cotizaciones"
+                description="Administra las cotizaciones de seguro y su envío a los clientes."
+                icon="solar:clipboard-list-linear"
+            >
+                <div>
+                    <div className="flex justify-between overflow-x-auto gap-6 px-5">
                         {/* Summary sections */}
                         <div
                         className={`flex gap-3 items-center sm:w-3/12 w-full mb-2 cursor-pointer p-5 rounded-lg hover:bg-muted dark:hover:bg-darkmuted ${
@@ -356,151 +361,19 @@ function List() {
                         </div>
                     </div>
 
-                    <div className="sm:flex justify-between my-6">
-                        <div>
-                            <TextInput
-                                id="dis"
-                                type="text"
-                                className="form-control"
-                                placeholder="search"
-                                value={searchTerm}
-                                icon={() => <Icon icon="solar:magnifer-line-duotone" height={18} />}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
+                    <FiltrosSac>
+                        <ColumnaFiltro>
+                            <FiltroSac id="busquedaCotizacion" placeholder="Busqueda rápida" value={searchTerm} onChange={setSearchTerm} />
+                        </ColumnaFiltro>
+                    </FiltrosSac>
 
-                    </div>
-
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full">
-                        <thead>
-                            {table.getHeaderGroups().map((headerGroup) => (
-                            <tr key={headerGroup.id}>
-                                {headerGroup.headers.map((header) => (
-                                <th
-                                    key={header.id}
-                                    className="text-base text-ld font-semibold py-3 text-left border-b border-ld px-4 py-3"
-                                >
-                                    {header.isPlaceholder
-                                    ? null
-                                    : flexRender(
-                                        header.column.columnDef.header,
-                                        header.getContext()
-                                        )}
-                                </th>
-                                ))}
-                            </tr>
-                            ))}
-                        </thead>
-                        <tbody className="divide-y divide-border dark:divide-darkborder">
-                            {table.getRowModel().rows.map((row) => (
-                            <tr key={row.id}>
-                                {row.getVisibleCells().map((cell) => (
-                                <td key={cell.id} className="whitespace-nowrap py-3 px-4">
-                                    {flexRender(
-                                    cell.column.columnDef.cell,
-                                    cell.getContext()
-                                    )}
-                                </td>
-                                ))}
-                            </tr>
-                            ))}
-                        </tbody>
-                        </table>
-                    </div>
-
-                    <div className="sm:flex  gap-2 p-3 items-center justify-between">
-                        <div className="flex items-center gap-2">
-                        {/* <Button color="primary" onClick={() => rerender()}>
-                            Force Rerender
-                        </Button> */}
-                        <h1 className="text-gray-700">
-                            {table.getPrePaginationRowModel().rows.length} Filas
-                        </h1>
-                        </div>
-                        <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-                        
-                        <div className="sm:flex items-center gap-2">
-                            <div className="flex ">
-                            <h2 className="text-gray-700 pe-1">Pagina</h2>
-                            <h2 className="font-semibold text-gray-900">
-                                {table.getState().pagination.pageIndex + 1} de{" "}
-                                {table.getPageCount()}
-                            </h2>
-                            </div>
-                            <div className="flex items-center gap-2 ">
-                            | ir a la pagina:
-                            <input
-                                type="number"
-                                min="1"
-                                max={table.getPageCount()}
-                                defaultValue={table.getState().pagination.pageIndex + 1}
-                                onChange={(e) => {
-                                const page = e.target.value
-                                    ? Number(e.target.value) - 1
-                                    : 0;
-                                table.setPageIndex(page);
-                                }}
-                                className="w-16  form-control-input"
-                            />
-                            </div>
-                            <div className="select-md sm:mt-0 mt-3">
-                            <select
-                                value={table.getState().pagination.pageSize}
-                                onChange={(e) => {
-                                table.setPageSize(Number(e.target.value));
-                                }}
-                                className="border  w-20"
-                            >
-                                {[10, 15, 20, 25].map((pageSize) => (
-                                <option key={pageSize} value={pageSize}>
-                                    {pageSize}
-                                </option>
-                                ))}
-                            </select>
-                            </div>
-                            <div className="flex gap-2 sm:mt-0 mt-3">
-                            <Button
-                                size="small"
-                                onClick={() => table.setPageIndex(0)}
-                                disabled={!table.getCanPreviousPage()}
-                                className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                            >
-                                <IconChevronsLeft className="text-ld" size={20} />
-                            </Button>
-                            <Button
-                                size="small"
-                                onClick={() => table.previousPage()}
-                                disabled={!table.getCanPreviousPage()}
-                                className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                            >
-                                <IconChevronLeft className="text-ld" size={20} />
-                            </Button>
-                            <Button
-                                size="small"
-                                onClick={() => table.nextPage()}
-                                disabled={!table.getCanNextPage()}
-                                className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                            >
-                                <IconChevronRight className="text-ld" size={20} />
-                            </Button>
-                            <Button
-                                size="small"
-                                onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                                disabled={!table.getCanNextPage()}
-                                className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                            >
-                                <IconChevronsRight className="text-ld" size={20} />
-                            </Button>
-                            </div>
-                        </div>
-                        </div>
-                    </div>
+                    <TablaSac table={table} />
+                    <PaginacionSac table={table} />
                 </div>
-            </CardBox>
+            </SectionCard>
 
             {/* BOTON AGREGAR REGISTRO */}
-            <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
+            <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
                 <IconPlus />
             </Button>
 

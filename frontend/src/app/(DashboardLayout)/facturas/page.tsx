@@ -2,7 +2,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
@@ -11,10 +10,6 @@ import {
 } from "@tanstack/react-table";
 import { Badge, Button, Modal } from "flowbite-react";
 import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
   IconInfoCircle,
 } from "@tabler/icons-react";
 import { Input } from '@headlessui/react'
@@ -33,6 +28,10 @@ import FormMotivoCancelacion from "./components/form-motivo-cancelacion";
 import FormComplementoPago from "./components/form-complemento-pago";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import { redirect } from "next/navigation";
+import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import SectionCard from "@/app/components/section-card-page/section-card";
+import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, SelectFiltroSac, coincideBusqueda, enRangoFechas } from "@/app/components/tabla-sac/filtro-sac";
+import { RangoFechasSac } from "@/app/components/tabla-sac/rango-fechas-sac";
 const columnasFacturas = createColumnHelper<tipoDataFactura>();
 
 const colorMap: Record<string, string> = {
@@ -63,7 +62,7 @@ const diasTranscurridos = (
 };
 
 function page() {
-  const {facturas,getFactura,getMisFactura,descargarFacturaPdf,descargarFacturaXml,fijarFactura,sendFacturasProcesar,deleteSolicitudFactura,listaFacturasSolicitudes}=useFacturaStore();
+  const {facturas,getFactura,getMisFactura,descargarFacturaZip,fijarFactura,sendFacturasProcesar,deleteSolicitudFactura,listaFacturasSolicitudes}=useFacturaStore();
 
   const { loading } = useHomeStore();
   
@@ -80,12 +79,11 @@ function page() {
   const [idFactura,setIdFactura]=useState(0);
   const [idCliente,setIdCliente]=useState(0);
   const [columnFilters, setColumnFilters] = React.useState([]);
-  const [filters, setFilters] = useState<{ [key: string]: string }>({
-          folioLocalF: '',
-          numOperacionSafeLinkSeg:'',
-          nomClienteBase:'',
-          nomCliente:'',
-          fechaAltaF:'',
+  const [filters, setFilters] = useState({
+          busquedaRapida: '',
+          idEstatusF: '-1',
+          fechaDesde: null as Date | null,
+          fechaHasta: null as Date | null,
       }); 
   
   const [isOpenMotivoCancelacion,setIsOpenMotivoCancelacion]=useState(false);
@@ -297,25 +295,14 @@ function page() {
                     : null
                 }
                  
-                {/* BOTON DESCARGAR XML */}
-                <button 
-                    onClick={() => descargarFacturaXml(info.getValue())}
-                    className="hover:text-orange-500 mr-2"
-                    title="Descargar XML"
-                    disabled={info.row.original.idEstatusF!==1 ? false : true}
-                >
-                    <Icon icon='mdi:file-code' className="text-base me-1" width={22} />
-                </button>
-                {/* BOTON PARA DESCARGAR PDF */}
+                {/* BOTON DESCARGAR FACTURA (ZIP CON XML Y PDF) */}
                 <button
-                    onClick={()=>{
-                        descargarFacturaPdf(info.getValue());
-                    }}
+                    onClick={() => descargarFacturaZip(info.getValue())}
                     className="hover:text-amber-500 mr-2"
-                    title="Descargar factura"
+                    title="Descargar factura (XML y PDF)"
                     disabled={info.row.original.idEstatusF!==1 ? false : true}
                 >
-                    <Icon icon='mdi:file-pdf' className="text-base me-1" width={22} />
+                    <Icon icon='mdi:folder-zip' className="text-base me-1" width={22} />
                 </button>
                 {
                   user!.idPerfilU!=3
@@ -373,36 +360,22 @@ function page() {
 
     //FILTROS PARA BUSCAR DATOS EN TABLA
     const filteredData = useMemo(() => {
-        return facturas.filter((item:any) => {
-            return Object.keys(filters).every(key => {
-                const filterValue = filters[key].toLowerCase();
+        return facturas.filter((item: any) => {
+            //BUSQUEDA RAPIDA EN FOLIO, CERTIFICADO, CLIENTE BASE, CLIENTE Y RFC
+            //(EL BACKEND REGRESA numOperacionSafelinkSeg; ANTES SE BUSCABA numOperacionSafeLinkSeg Y NUNCA COINCIDIA)
+            const coincideTexto = coincideBusqueda(filters.busquedaRapida, [
+                item.folioLocalF,
+                `${item.serieLocalF ?? ''}-${item.folioLocalF ?? ''}`,
+                item.numOperacionSafelinkSeg ?? item.numOperacionSafeLinkSeg,
+                item.numSeguridadSafelinkSeg ?? item.numSeguridadSafeLinkSeg,
+                item.nomClienteBase,
+                item.nomCliente,
+                item.rfcC,
+            ]);
 
-                if (!filterValue) return true;
+            const coincideEstatus = filters.idEstatusF === '-1' || Number(item.idEstatusF) === Number(filters.idEstatusF);
 
-                if (key === "numOperacionSafeLinkSeg") {
-                    return (
-                    item.numOperacionSafeLinkSeg?.toLowerCase().includes(filterValue) ||
-                    item.numSeguridadSafeLinkSeg?.toLowerCase().includes(filterValue)
-                    );
-                }else if(key === "folioLocalF"){
-                    return (
-                    item.folioLocalF?.toLowerCase().includes(filterValue)
-                    );
-                }else if(key === "nomClienteBase"){
-                    return (
-                    item.nomClienteBase?.toLowerCase().includes(filterValue)
-                    );
-                }else if(key === "nomCliente"){
-                    return (
-                    item.nomCliente?.toLowerCase().includes(filterValue) ||
-                    item.rfcC?.toLowerCase().includes(filterValue)
-                    );
-                }else if(key === "fechaAltaF"){
-                    return (
-                    item.fechaAltaF?.toLowerCase().includes(filterValue)
-                    );
-                }
-            });
+            return coincideTexto && coincideEstatus && enRangoFechas(item.fechaAltaF, filters.fechaDesde, filters.fechaHasta);
         });
     }, [facturas, filters]); 
 
@@ -535,215 +508,43 @@ function page() {
   return (
     <>
       {/* CUERPO DE PAGINA */}
-      {/* <TitleIconCard title="Seguros" onDownload={handleDownload} > */}
-        <div className="border rounded-xl border-ld overflow-hidden bg-white shadow-sm">
-          <div className="flex justify-between items-center border-b border-ld px-6 py-4">
-            <h5 className="text-xl font-semibold">Facturas</h5>
-          </div>
-          
-          <div className="p-5 bg-gray-100 border-b">
-              {/* Filtering Inputs */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
-                    <div className="w-full">
-                      <Input
-                          id="folioLocalF"
-                          type="text"
-                          name="folioLocalF"
-                          placeholder="Folio"
-                          value={filters.folioLocalF}
-                          onChange={(e) => setFilters(prev => ({ ...prev, folioLocalF: e.target.value }))}
-                          className="form-control-input"
-
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="fechaAltaF"
-                          type="date"
-                          name="fechaAltaF"
-                          placeholder="Fecha"
-                          value={filters.fechaAltaF}
-                          onChange={(e) => setFilters(prev => ({ ...prev, fechaAltaF: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="nomClienteBase"
-                          type="text"
-                          name="nomClienteBase"
-                          placeholder="Cliente base"
-                          value={filters.nomClienteBase}
-                          onChange={(e) => setFilters(prev => ({ ...prev, nomClienteBase: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="nomCliente"
-                          type="text"
-                          name="nomCliente"
-                          placeholder="Cliente"
-                          value={filters.nomCliente}
-                          onChange={(e) => setFilters(prev => ({ ...prev, nomCliente: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-                  <div className="w-full">
-                      <input
-                          id="numOperacionSafeLinkSeg"
-                          type="text"
-                          name="numOperacionSafeLinkSeg"
-                          placeholder="Certificado"
-                          value={filters.numOperacionSafeLinkSeg}
-                          onChange={(e) => setFilters(prev => ({ ...prev, numOperacionSafeLinkSeg: e.target.value }))}
-                          className="form-control-input"
-                      />
-                  </div>
-              </div>
-          </div>
-          <div className="overflow-x-auto relative max-w-full">
-            <table className="w-max table-auto">
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th
-                        key={header.id}
-                        className={`text-base text-ld font-semibold text-center border-b border-ld px-2 py-3 
-                          ${
-                            header.column.id === "idFactura"
-                              ? "sticky right-0 bg-white z-0 border-l"
-                              : ""
-                          }`
-                        }
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-border dark:divide-darkborder">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className={`
-                        whitespace-nowrap px-2
-                        ${
-                          cell.column.id === "idFactura"
-                            ? "sticky right-0 bg-white z-0 border-l"
-                            : ""
-                        }
-                      `}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="sm:flex  gap-2 p-3 items-center justify-between">
-            <div className="flex items-center gap-2">
-              {/* <Button color="primary" onClick={() => rerender()}>
-                Force Rerender
-              </Button> */}
-              <h1 className="text-gray-700">
-                {table.getPrePaginationRowModel().rows.length} Filas
-              </h1>
-            </div>
-            <div className="sm:flex  items-center gap-2 sm:mt-0 mt-3">
-             
-              <div className="sm:flex items-center gap-2">
-                <div className="flex ">
-                  <h2 className="text-gray-700 pe-1">Pagina</h2>
-                  <h2 className="font-semibold text-gray-900">
-                    {table.getState().pagination.pageIndex + 1} de{" "}
-                    {table.getPageCount()}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 ">
-                  | ir a la pagina:
-                  <input
-                    type="number"
-                    min="1"
-                    max={table.getPageCount()}
-                    defaultValue={table.getState().pagination.pageIndex + 1}
-                    onChange={(e) => {
-                      const page = e.target.value
-                        ? Number(e.target.value) - 1
-                        : 0;
-                      table.setPageIndex(page);
-                    }}
-                    className="w-16  form-control-input"
-                  />
-                </div>
-                <div className="select-md sm:mt-0 mt-3">
-                  <select
-                    value={table.getState().pagination.pageSize}
-                    onChange={(e) => {
-                      table.setPageSize(Number(e.target.value));
-                    }}
-                    className="border  w-20"
-                  >
-                    {[10, 15, 20, 25].map((pageSize) => (
-                      <option key={pageSize} value={pageSize}>
-                        {pageSize}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 sm:mt-0 mt-3">
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(0)}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronLeft className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronRight className="text-ld" size={20} />
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                    disabled={!table.getCanNextPage()}
-                    className="bg-lightgray dark:bg-dark hover:bg-lightprimary dark:hover:bg-lightprimary disabled:opacity-50"
-                  >
-                    <IconChevronsRight className="text-ld" size={20} />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      {/* </TitleIconCard> */}
+        <SectionCard
+          title="Facturas"
+          description="Administra las facturas, complementos de pago y su estatus."
+          icon="solar:documents-outline"
+        >
+          <FiltrosSac>
+            <ColumnaFiltro>
+              <BusquedaRapidaSac value={filters.busquedaRapida} onChange={(valor) => setFilters(prev => ({ ...prev, busquedaRapida: valor }))} />
+            </ColumnaFiltro>
+            <ColumnaFiltro>
+              <SelectFiltroSac
+                id="idEstatusF"
+                value={filters.idEstatusF}
+                onChange={(valor) => setFilters(prev => ({ ...prev, idEstatusF: valor }))}
+                opciones={[
+                  { valor: '-1', texto: 'ESTATUS: TODAS' },
+                  { valor: '1', texto: 'ESTATUS: PENDIENTE DE FACTURAR' },
+                  { valor: '2', texto: 'ESTATUS: PENDIENTE DE PAGO' },
+                  { valor: '3', texto: 'ESTATUS: PAGADA' },
+                  { valor: '0', texto: 'ESTATUS: CANCELADA' },
+                ]}
+              />
+            </ColumnaFiltro>
+            <ColumnaFiltro>
+              <RangoFechasSac
+                desde={filters.fechaDesde}
+                hasta={filters.fechaHasta}
+                onChange={(desde, hasta) => setFilters(prev => ({ ...prev, fechaDesde: desde, fechaHasta: hasta }))}
+              />
+            </ColumnaFiltro>
+          </FiltrosSac>
+          <TablaSac table={table} columnaAcciones="idFactura" />
+          <PaginacionSac table={table} />
+        </SectionCard>
 
       {/* BOTON AGREGAR REGISTRO */}
-      {/* <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6  rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openModalSeleccion} >
+      {/* <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openModalSeleccion} >
         <IconPlus />
       </Button> */}
 

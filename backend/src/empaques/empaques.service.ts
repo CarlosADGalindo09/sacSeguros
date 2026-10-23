@@ -67,7 +67,7 @@ export class EmpaquesService {
       throw new HttpException('El empaque no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const empaqueSave= this.empaqueRepository.query(`UPDATE empaques SET idEstatusE=0 WHERE idEmpaque=${id}`);
+    const empaqueSave= await this.empaqueRepository.query(`UPDATE empaques SET idEstatusE=0 WHERE idEmpaque=?`,[id]);
 
     if(!empaqueSave){
       throw new HttpException('Error al eliminar el empaque', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
