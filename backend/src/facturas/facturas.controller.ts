@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res, Query, Patch, ForbiddenException } from '@nestjs/common';
 import { FacturasService } from './facturas.service';
 import { CreateFacturasDto } from './dto/create-facturas.dto';
 import { UpdateFacturasDto } from './dto/update-facturas.dto';
@@ -9,6 +9,16 @@ import { Response } from 'express';
 import { CreateComplementoPagoDto } from './dto/create-complemento-pago.dto';
 import { CancelFacturaDto } from './dto/cancel-factura.dto';
 import { FacturaAbonoDto } from './dto/factura-abono.dto';
+import { SolicitudLibreDto } from './dto/solicitud-libre.dto';
+
+const PERFIL_CLIENTE = 3;
+
+//CAPTURAR SOLICITUDES DE CONCEPTOS LIBRES ES SOLO PARA EL PERSONAL (NO PARA LOS USUARIOS DEL CLIENTE)
+const validarPersonal = (req) => {
+  if (Number(req.user?.rol) === PERFIL_CLIENTE) {
+    throw new ForbiddenException('Tu perfil no puede capturar solicitudes de factura');
+  }
+};
 
 //AccesoClienteGuard: LOS USUARIOS DEL CLIENTE (PERFIL 3) SOLO ACCEDEN A SUS PROPIOS DOCUMENTOS
 @UseGuards(JwtAuthGuard, AccesoClienteGuard)
@@ -26,6 +36,24 @@ export class FacturasController {
   createFacturaSeguros(@Body() dateIniciarFactura: InicioFacturasSegurosDto,@Req() req) {
     const { userId }=req.user;
     return this.facturasService.createFacturaSeguros(dateIniciarFactura,userId);
+  }
+
+  @Post('solicitud-libre') //SOLICITUD DE FACTURA CON CONCEPTOS CAPTURADOS (NO DE SEGUROS)
+  crearSolicitudLibre(@Body() solicitud: SolicitudLibreDto, @Req() req) {
+    validarPersonal(req);
+    return this.facturasService.crearSolicitudLibre(solicitud, req.user.userId);
+  }
+
+  @Patch('solicitud-libre/:id') //EDITAR LA SOLICITUD MIENTRAS NO ESTE FACTURADA
+  actualizarSolicitudLibre(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number, @Body() solicitud: SolicitudLibreDto, @Req() req) {
+    validarPersonal(req);
+    return this.facturasService.actualizarSolicitudLibre(idFactura, solicitud, req.user.userId);
+  }
+
+  @ValidarAccesoCliente({ tipo: 'factura', param: 'id' })
+  @Get('conceptos/:id') //CONCEPTOS DE UNA FACTURA LIBRE
+  getConceptos(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
+    return this.facturasService.getConceptos(idFactura);
   }
 
   @ValidarAccesoCliente({ tipo: 'factura', body: 'idFactura' })
@@ -69,6 +97,17 @@ export class FacturasController {
     const idsNumber = idsArray.map(Number);
 
     return this.facturasService.facturasParaComplementosPago(idsNumber);
+  }
+
+  //AVISO AL INICIAR SESION DEL PERSONAL DEL CLIENTE: FACTURAS PENDIENTES DE PAGO DE SUS CLIENTES
+  //VA ANTES DE @Get(':id') PARA QUE NO LA TOME COMO UN ID
+  @Get('adeudos-cliente')
+  adeudosCliente(@Req() req) {
+    if (Number(req.user?.rol) !== PERFIL_CLIENTE) {
+      throw new ForbiddenException('Solo disponible para el personal del cliente');
+    }
+
+    return this.facturasService.adeudosCliente(req.user.userId);
   }
 
   @Get()

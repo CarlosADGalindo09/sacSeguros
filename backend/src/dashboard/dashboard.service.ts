@@ -42,6 +42,7 @@ export interface tipoDataClienteNoAsegura {
 
 export interface tipoDataFacturaVencida {
   folio: string;
+  nombre: string;
   fecha: string;
   monto: number;
 }
@@ -337,6 +338,7 @@ export class DashboardService {
         `
         SELECT
             CONCAT(f.serieLocalF, ' - ', f.folioLocalF) AS folio,
+            c.nomCliente AS nombre,
             DATE_ADD(f.fechaFacturaF, INTERVAL c.diasVencimientoC DAY) AS fechaVencimiento,
             DATE_FORMAT(
                 DATE_ADD(f.fechaFacturaF, INTERVAL c.diasVencimientoC DAY),
@@ -354,6 +356,7 @@ export class DashboardService {
 
     return facturas.map((factura) => ({
       folio: factura.folio,
+      nombre: factura.nombre,
       fecha: factura.fecha,
       monto: Number(factura.monto),
     }));

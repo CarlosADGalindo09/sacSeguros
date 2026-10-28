@@ -6,6 +6,7 @@ import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { AccesoClienteGuard, ValidarAccesoCliente } from 'src/auth/acceso-cliente.guard';
 import { ExcelSolicitudClienteService } from './utils/generar-excel-cliente.service';
 import { Response } from 'express';
+import { EnviarCertificadoDto } from './dto/enviar-certificado.dto';
 import { UsuariosService } from 'src/usuarios/usuarios.service';
 import { SendMailService } from './utils/send-certificado-mail.service';
 import { SendSolicitudMailService } from './utils/send-solicitud-mail.service';
@@ -164,16 +165,13 @@ export class SegurosController {
   @ValidarAccesoCliente({ tipo: 'seguro', body: 'idSeguro' })
   @Post('send-certificado-email') //MANDAMOS EL CERTIFICADO POR MAIL AL CLIENTE
   async sendCertificadoEmail(
-    @Body('emails') emails: string[],
-    @Body('idSeguro') idSeguro: string,
+    @Body() { emails, idSeguro }: EnviarCertificadoDto,
     @Req() req
   ) {
     const { userId } = req.user;
 
-    const correos = [...emails];
-    correos.push(String(process.env.EMAIL_PERSONAL_SAC));
-
-    console.log(correos)
+    //SIEMPRE CON COPIA AL PERSONAL DE SAC; SIN REPETIDOS NI VACIOS
+    const correos = [...new Set([...emails, process.env.EMAIL_PERSONAL_SAC].filter((correo): correo is string => !!correo))];
 
     const seguroFound = await this.segurosService.findOne(Number(idSeguro))
 

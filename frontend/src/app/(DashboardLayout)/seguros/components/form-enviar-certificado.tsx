@@ -1,0 +1,68 @@
+"use client";
+import React, { useState } from "react";
+import { Button, Modal } from "flowbite-react";
+import { Icon } from "@iconify/react/dist/iconify.js";
+import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
+import DestinatariosCorreo from "@/app/components/destinatarios-correo/destinatarios-correo";
+import { useSeguroStore } from "../context";
+import { tipoDataSeguro } from "../type/type-seguro";
+
+interface FormEnviarCertificadoProps {
+  seguro: tipoDataSeguro;
+  onClose: () => void;
+}
+
+//MANDA EL CERTIFICADO (PDF) AL CORREO DEL CLIENTE Y A LOS CORREOS QUE SE AGREGUEN (MISMO DISEÑO QUE CUENTAS POR COBRAR)
+export default function FormEnviarCertificado({ seguro, onClose }: FormEnviarCertificadoProps) {
+  const { enviarCertificadoPdfMailSafelink } = useSeguroStore();
+  const { loading } = useHomeStore();
+
+  const [correosAdicionales, setCorreosAdicionales] = useState<string[]>([]);
+  const [pendiente, setPendiente] = useState("");
+  const [error, setError] = useState("");
+
+  const handleEnviar = async () => {
+    if (pendiente) {
+      setError("Da clic en Agregar para incluir el correo que escribiste");
+      return;
+    }
+
+    if (!seguro.correoC?.trim() && correosAdicionales.length === 0) {
+      setError("El cliente no tiene correo registrado, agrega al menos un correo");
+      return;
+    }
+
+    if (await enviarCertificadoPdfMailSafelink(seguro, correosAdicionales)) {
+      onClose();
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+        <p className="text-sm font-semibold text-gray-900">Certificado {seguro.numOperacionSafelinkSeg ?? ""}</p>
+        <p className="text-xs text-gray-500">{seguro.nomCliente}</p>
+      </div>
+
+      <DestinatariosCorreo
+        correoPrincipal={seguro.correoC}
+        adicionales={correosAdicionales}
+        onChange={(correos) => { setCorreosAdicionales(correos); setError(""); }}
+        onPendienteChange={(valor) => { setPendiente(valor); setError(""); }}
+        error={error}
+      />
+
+      <p className="text-xs text-gray-500">También se envía una copia al personal de SAC.</p>
+
+      <Modal.Footer className="-mx-6 -mb-6 justify-end gap-2 border-t border-gray-200 bg-white px-6 py-4">
+        <Button color="gray" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button color="primary" onClick={handleEnviar} disabled={loading}>
+          <Icon icon="solar:letter-outline" width={18} className="me-2" />
+          Enviar certificado
+        </Button>
+      </Modal.Footer>
+    </div>
+  );
+}

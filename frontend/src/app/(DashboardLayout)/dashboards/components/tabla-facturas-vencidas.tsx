@@ -46,6 +46,9 @@ export default function TablaFacturaVencida({
               <th className=" py-3 text-center font-semibold">
                 fecha
               </th>
+              <th className=" py-3 text-center font-semibold">
+                Cliente
+              </th>
               <th className="px-2 py-3 text-right font-semibold">
                 Monto
               </th>
@@ -78,6 +81,10 @@ export default function TablaFacturaVencida({
 
                 <td className="py-3.5 text-center tabular-nums text-gray-500">
                   {registro.fecha}
+                </td>
+
+                <td className="py-3.5 text-center tabular-nums text-gray-500">
+                  {registro.nombre}
                 </td>
 
                 <td className="whitespace-nowrap px-2 py-3.5 text-right font-semibold tabular-nums text-gray-800">

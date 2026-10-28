@@ -5,9 +5,9 @@ import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useForgotPassStore } from "../context/forgotPassIndex";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
-
-const LONGITUD_MINIMA = 8;
-const LONGITUD_MAXIMA = 15;
+import RequisitosPassword from "@/app/components/requisitos-password/requisitos-password";
+import { LONGITUD_MAXIMA_PASSWORD as LONGITUD_MAXIMA, validarPassword } from "@/lib/password";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 type EstadoEnlace = "validando" | "valido" | "invalido" | "actualizado";
 
@@ -21,7 +21,9 @@ const AuthResetPassword = () => {
   const [passwordU, setPasswordU] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
   const [mostrarPassword, setMostrarPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [errores, setErrores] = useState<{ passwordU?: string; confirmacion?: string }>({});
+
+  useEnfocarError(errores);
 
   //SE LEE EL TOKEN DE LA URL Y SE VALIDA AL ABRIR LA PAGINA PARA AVISAR DE INMEDIATO SI YA NO SIRVE
   useEffect(() => {
@@ -55,17 +57,19 @@ const AuthResetPassword = () => {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (passwordU.length < LONGITUD_MINIMA || passwordU.length > LONGITUD_MAXIMA) {
-      setError(`La contraseña debe tener entre ${LONGITUD_MINIMA} y ${LONGITUD_MAXIMA} caracteres`);
+    const errorPassword = validarPassword(passwordU);
+
+    if (errorPassword) {
+      setErrores({ passwordU: errorPassword });
       return;
     }
 
     if (passwordU !== confirmacion) {
-      setError("Las contraseñas no coinciden");
+      setErrores({ confirmacion: "Las contraseñas no coinciden" });
       return;
     }
 
-    setError("");
+    setErrores({});
 
     if (await restablecerPassword(token, passwordU)) {
       setEstado("actualizado");
@@ -116,9 +120,10 @@ const AuthResetPassword = () => {
             className="form-control"
             value={passwordU}
             maxLength={LONGITUD_MAXIMA}
-            onChange={(e) => setPasswordU(e.target.value)}
+            onChange={(e) => setPasswordU(e.target.value.replace(/\s/g, ""))}
           />
-          <p className="mt-1 text-xs text-gray-500">Entre {LONGITUD_MINIMA} y {LONGITUD_MAXIMA} caracteres.</p>
+          <RequisitosPassword password={passwordU} />
+          {errores.passwordU && <span className="mt-1 block text-sm text-red-500">{errores.passwordU}</span>}
         </div>
 
         <div>
@@ -134,16 +139,15 @@ const AuthResetPassword = () => {
             className="form-control"
             value={confirmacion}
             maxLength={LONGITUD_MAXIMA}
-            onChange={(e) => setConfirmacion(e.target.value)}
+            onChange={(e) => setConfirmacion(e.target.value.replace(/\s/g, ""))}
           />
+          {errores.confirmacion && <span className="mt-1 block text-sm text-red-500">{errores.confirmacion}</span>}
         </div>
 
         <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
           <input type="checkbox" checked={mostrarPassword} onChange={(e) => setMostrarPassword(e.target.checked)} />
           Mostrar contraseña
         </label>
-
-        {error && <span className="block text-sm text-red-500">{error}</span>}
 
         <Button color={"primary"} type="submit" className="w-full" disabled={loading}>
           Guardar contraseña

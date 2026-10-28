@@ -1,3 +1,4 @@
+import { PasswordSegura } from "./password.rules";
 import { Transform } from "class-transformer";
 import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from "class-validator";
 
@@ -19,8 +20,6 @@ export class ValidarRecuperacionDto {
 export class RestablecerPasswordDto extends ValidarRecuperacionDto {
     //MISMAS REGLAS QUE AL CREAR EL USUARIO
     @IsNotEmpty({message: 'La contraseña es obligatoria'})
-    @IsString()
-    @MinLength(8,{message: 'La contraseña debe tener minimo 8 caracteres'})
-    @MaxLength(15,{message: 'La contraseña debe tener maximo 15 caracteres'})
+    @PasswordSegura()
     passwordU!:string
 }

@@ -9,6 +9,7 @@ import { useContrasenasStore } from "../context";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useSessionStore } from "@/app/auth/context";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ContrasenaSafeFormProp{
   onClose:()=>void;
@@ -25,6 +26,8 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
     const [contrasenaSafeLinkU,setContrasenaSafeLinkU]=useState('');
     const {updateContrasenaSafe}=useContrasenasStore();
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
     const {user}=useSessionStore();
 
     const handleChangeContrasena = (valor:string) => {
@@ -57,7 +60,13 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
 
       setErrorMessages(errorMessage);
 
-    await updateContrasenaSafe(user.idUsuario,contrasenaSafeLinkU);
+      const error = await updateContrasenaSafe(contrasenaSafeLinkU);
+
+      if (error) {
+        setErrorMessages({ contrasenaSafeLinkUErr: error });
+        return;
+      }
+
       onClose();
 
     }
@@ -81,7 +90,6 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
                   onChange={(e)=>handleChangeContrasena(e.target.value)}
                   value={contrasenaSafeLinkU}
                   maxLength={20}
-                  required
               />
               <span className="text-red-500">{errorMessages.contrasenaSafeLinkUErr}</span>
             </div>

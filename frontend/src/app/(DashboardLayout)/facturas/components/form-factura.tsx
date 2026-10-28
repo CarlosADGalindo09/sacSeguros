@@ -18,10 +18,14 @@ import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { tipoDataUsoCfdi } from "../../types/uso-cfdi/type-uso-cfdi";
+import TableConceptos from "./table-conceptos";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface FacturaFormProp {
     idFactura: number;
     idCliente: number;
+    //LIBRE: LA SOLICITUD YA TRAE SUS CONCEPTOS (NO SE ELIGE CONCEPTO)
+    origen?: string;
     onCloseFactura: () => void;
 }
 
@@ -38,8 +42,9 @@ const errorMessage: ErrorMessage = {
     idFormaPagoFErr: ""
 };
 
-const FormFactura: React.FC<FacturaFormProp> = ({ idFactura,idCliente, onCloseFactura }) => {
-    const { facturarSeguro,getClienteParaFacturar,dataCliente } = useFacturaStore();
+const FormFactura: React.FC<FacturaFormProp> = ({ idFactura,idCliente, origen, onCloseFactura }) => {
+    const { facturarSeguro,getClienteParaFacturar,dataCliente,getConceptosFactura,conceptosFactura } = useFacturaStore();
+    const esLibre = origen === 'LIBRE';
 
     const { formasPago, usoCfdi, clavesServicios } = useHomeStore();
 
@@ -51,6 +56,8 @@ const FormFactura: React.FC<FacturaFormProp> = ({ idFactura,idCliente, onCloseFa
     const [idFormaPagoF, setIdFormaPagoF] = useState(-1);    
     const [formasPagoVar, setFormasPagoVar] = useState<tipoDataFormaPago[] | null>(null);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
 
     
     const [queryIdUsoCfdiF, setQueryIdUsoCfdiF] = useState<string>("");
@@ -106,7 +113,7 @@ const FormFactura: React.FC<FacturaFormProp> = ({ idFactura,idCliente, onCloseFa
         } else if (idFormaPagoF == -1) {
             error.idFormaPagoFErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (idClaveConceptoF == -1) {
+        } else if (idClaveConceptoF == -1 && !esLibre) {
             error.idClaveConceptoFErr = "Campo obligatorio";
             setErrorMessages(error);
         } else if (idUsoCfdiF == -1) {
@@ -142,6 +149,7 @@ const FormFactura: React.FC<FacturaFormProp> = ({ idFactura,idCliente, onCloseFa
 
     useEffect(() => {
         getClienteParaFacturar(idCliente)
+        if (esLibre) getConceptosFactura(idFactura);
     }, []);
 
     if(!dataCliente) return;
@@ -268,6 +276,14 @@ const FormFactura: React.FC<FacturaFormProp> = ({ idFactura,idCliente, onCloseFa
                         <span className="text-red-500">{errorMessages.idFormaPagoFErr}</span>
                     </div>
 
+                    {esLibre ? (
+                    <div className="col-span-12">
+                        <label className="mb-2 block text-sm font-medium text-gray-600">
+                            Conceptos de la solicitud
+                        </label>
+                        <TableConceptos conceptos={conceptosFactura} />
+                    </div>
+                    ) : (
                     <div className="md:col-span-6 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">
                             <span className="text-red-500">*</span>Concepto:
@@ -286,6 +302,7 @@ const FormFactura: React.FC<FacturaFormProp> = ({ idFactura,idCliente, onCloseFa
                         </Select>
                         <span className="text-red-500">{errorMessages.idClaveConceptoFErr}</span>
                     </div>
+                    )}
 
                     <div className="md:col-span-6 col-span-12">
                         <label htmlFor="" className="mb-2 block capitalize text-black">

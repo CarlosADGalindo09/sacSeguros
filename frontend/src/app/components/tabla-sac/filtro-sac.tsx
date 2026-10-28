@@ -65,18 +65,19 @@ export function SelectFiltroSac({ id, value, onChange, opciones, icon = "solar:c
   );
 }
 
-//CONTENEDOR DE FILTROS CON EL MISMO ESPACIADO QUE SEGUROS
+//CONTENEDOR DE FILTROS CON EL MISMO ESPACIADO QUE SEGUROS.
+//TODOS LOS FILTROS VAN EN UNA SOLA FILA (SE REPARTEN EL ANCHO); EN MOVIL QUEDAN UNO DEBAJO DE OTRO
 export function FiltrosSac({ children }: { children: React.ReactNode }) {
   return (
     <div className="p-3">
-      <div className="grid grid-cols-12 gap-6">{children}</div>
+      <div className="flex flex-col gap-4 md:flex-row md:gap-6">{children}</div>
     </div>
   );
 }
 
-//CADA FILTRO OCUPA UN TERCIO EN ESCRITORIO, LA MITAD EN TABLET Y TODO EL ANCHO EN MOVIL
+//min-w-0 PERMITE QUE EL FILTRO SE ANGOSTE SIN DESBORDAR LA FILA
 export function ColumnaFiltro({ children }: { children: React.ReactNode }) {
-  return <div className="col-span-12 md:col-span-6 xl:col-span-4">{children}</div>;
+  return <div className="min-w-0 md:flex-1">{children}</div>;
 }
 
 /**

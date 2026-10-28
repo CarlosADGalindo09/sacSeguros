@@ -25,6 +25,7 @@ import VistaPreviaMercancia from './vista-previa-mercancia';
 import { tipoDataCotizacion } from "../../cotizaciones/type/type-cotizacion";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface CertificadoMercanciaFormProp {
     seguroDetalles?: Omit<tipoDataSeguro, 'acciones'> | null;
@@ -60,6 +61,8 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
     const [queryCotizacionCS, setQueryCotizacionCS] = useState<string>("");
 
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
     const tabsRef = useRef<TabsRef>(null);
 
     const filterCotizacionCS = useMemo(() => {
@@ -387,7 +390,6 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                         onChange={(e) => setCuotaAplicadaClienteCS(Number(e.target.value))}
                                         value={cuotaAplicadaClienteCS || ''}
                                         maxLength={10}
-                                        required
                                     />
                                     <span className="text-red-500">{errorMessages.cuotaAplicadaClienteCSErr}</span>
                                     {/* <span className="text-red-500">{

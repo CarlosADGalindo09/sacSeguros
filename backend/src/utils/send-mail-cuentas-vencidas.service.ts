@@ -106,7 +106,7 @@ export class SendMailCuentasVencidad {
 
                                     <!-- SALUDO -->
                                     <p style="margin:0 0 18px 0; font-size:16px; line-height:26px; color:#333333;">
-                                        Hola, <strong>Buenos días.</strong>
+                                        Hola, <strong>Buen día.</strong>
                                     </p>
 
                                     <p style="margin:0 0 25px 0; font-size:16px; line-height:26px; color:#333333;">

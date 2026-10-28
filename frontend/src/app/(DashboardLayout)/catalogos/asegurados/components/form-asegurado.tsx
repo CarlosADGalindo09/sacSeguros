@@ -12,6 +12,7 @@ import { Omit } from "lodash";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface AseguradoFormProp{
   aseguradoToEdit?:Omit<tipoDataAsegurado,'acciones'> | null;
@@ -31,6 +32,8 @@ const FormAsegurado:React.FC<AseguradoFormProp> = ({onClose,aseguradoToEdit}) =>
   const [isDefaultA,setIsDefaultA]=useState(aseguradoToEdit?.isDefaultA || false)
   const {addAsegurado,updateAsegurado}=useAseguradoStore();
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -80,7 +83,6 @@ const FormAsegurado:React.FC<AseguradoFormProp> = ({onClose,aseguradoToEdit}) =>
                   onChange={(e)=>setNomAsegurado(e.target.value.toUpperCase())}
                   value={nomAsegurado}
                   maxLength={50}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomAseguradoErr}</span>
             </div>

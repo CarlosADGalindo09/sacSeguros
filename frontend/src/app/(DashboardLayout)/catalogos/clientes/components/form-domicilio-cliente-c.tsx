@@ -23,6 +23,7 @@ import { tipoDataPais } from "@/app/(DashboardLayout)/types/pais/type-pais";
 import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface DomicilioClienteFormProp{
     domicilioClienteToEdit?:Omit<tipoDataDomicilioCliente,'acciones'> | null;
@@ -264,45 +265,8 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
         
     }, [estados]); 
 
-    useEffect(() => {
-        const errorFields = [
-            { error: errorMessages.idPaisDCErr, field: 'idPaisDC' },
-            { error: errorMessages.idEstadoDCErr, field: 'idEstadoDC' },
-            { error: errorMessages.codigoPostalDCErr, field: 'codigoPostalDC' },
-            { error: errorMessages.municipioDCErr, field: 'municipioDC' },
-            { error: errorMessages.coloniaDCErr, field: 'coloniaDC' },
-            { error: errorMessages.calleDCErr, field: 'calleDC' },
-            { error: errorMessages.numExteriorDCErr, field: 'numExteriorDC' },
-            { error: errorMessages.diasVencimientoDCErr, field: 'diasVencimientoDC' },
-        ];
-
-        const firstError = errorFields.find((item) => item.error);
-
-        if (!firstError) return;
-
-        const element = document.querySelector(
-            `[name="${firstError.field}"]`
-        ) as HTMLElement | null;
-
-        if (element) {
-
-            element.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center',
-            });
-
-            setTimeout(() => {
-                element.focus();
-            }, 400);
-        
-            element.classList.add('ring-2', 'ring-red-400');
-
-            setTimeout(() => {
-                element.classList.remove('ring-2', 'ring-red-400');
-            }, 3000);
-            
-        }
-    }, [errorMessages]);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
 
 
   return (
@@ -608,7 +572,6 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
                             }
                             value={coloniaDC}
                             maxLength={60}
-                            required
                         />
 
                         <span className="text-sm text-red-500">
@@ -633,7 +596,6 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
                             }
                             value={calleDC}
                             maxLength={60}
-                            required
                         />
 
                         <span className="text-sm text-red-500">
@@ -658,7 +620,6 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
                             }
                             value={numExteriorDC}
                             maxLength={50}
-                            required
                         />
 
                         <span className="text-sm text-red-500">
@@ -735,7 +696,6 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
                             }
                             value={diasVencimientoDC}
                             maxLength={7}
-                            required
                         />
 
                         <span className="text-sm text-red-500">

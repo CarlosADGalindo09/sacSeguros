@@ -10,6 +10,7 @@ import { tipoDataLineaTransporte } from "../type/type-linea-transporte";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface LineaTransporteFormProp{
   lineaTransporteToEdit?:tipoDataLineaTransporte | null;
@@ -29,6 +30,8 @@ const FormLineaTransporte:React.FC<LineaTransporteFormProp> = ({onClose,lineaTra
 
   const [nomLineaTransporte,setNomLineaTransporte]=useState(lineaTransporteToEdit?.nomLineaTransporte || '')
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
@@ -76,7 +79,6 @@ const FormLineaTransporte:React.FC<LineaTransporteFormProp> = ({onClose,lineaTra
                   onChange={(e)=>setNomLineaTransporte(e.target.value.toUpperCase())}
                   value={nomLineaTransporte}
                   maxLength={50}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomLineaTransporteErr}</span>
             </div>

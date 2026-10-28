@@ -16,6 +16,7 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import clsx from "clsx";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ClienteFormProp {
     clienteToEdit?: Omit<tipoDataEmpresa, 'acciones'> | null;
@@ -251,61 +252,8 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
     };
 
-    useEffect(() => {
-
-        const hasErrors = Object.values(errorMessages).some(
-            (error) => error
-        );
-
-        if (!hasErrors) return;
-
-        const errorFields = [
-            { error: errorMessages.razonSocialEErr, field: 'razonSocialE' },
-            { error: errorMessages.rfcEErr, field: 'rfcEmpresa' },
-            { error: errorMessages.codigoPostalEErr, field: 'codigoPostalE' },
-            { error: errorMessages.estadoEErr, field: 'estadoE' },
-            { error: errorMessages.municipioEErr, field: 'municipioE' },
-            { error: errorMessages.coloniaEErr, field: 'coloniaE' },
-            { error: errorMessages.calleEErr, field: 'calleE' },
-            { error: errorMessages.numeroExtEErr, field: 'numeroExtE' },
-            { error: errorMessages.costoContenedorSecoSafeSacEErr, field: 'costoContenedorSecoSafeSacE' },
-            { error: errorMessages.costoContenedorRefrigeradoSafeSacEErr, field: 'costoContenedorRefrigeradoSafeSacE' },
-            { error: errorMessages.costoContenedorIsotanqueSafeSacEErr, field: 'costoContenedorIsotanqueSafeSacE' },
-            { error: errorMessages.costoMinimoCargaSafeSacEErr, field: 'costoMinimoCargaSafeSacE' },
-            { error: errorMessages.cuotaIvaEErr, field: 'cuotaIvaE' },
-            { error: errorMessages.serieEErr, field: 'serieE' },
-        ];
-
-        const firstError = errorFields.find(
-            (item) => item.error
-        );
-
-        if (!firstError) return;
-
-        const element = document.querySelector(
-            `[name="${firstError.field}"]`
-        ) as HTMLElement | null;
-
-        if (element) {
-
-            element.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center',
-            });
-
-            setTimeout(() => {
-                element.focus();
-            }, 400);
-        
-            element.classList.add('ring-2', 'ring-red-400');
-
-            setTimeout(() => {
-                element.classList.remove('ring-2', 'ring-red-400');
-            }, 3000);
-            
-        }
-
-    }, [errorMessages]);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages, { rfcEErr: "rfcEmpresa" });
 
     useEffect(() => {
         /* CARGAMOS LA LISTA DE REGISTROS */
@@ -362,7 +310,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setRazonSocialE(e.target.value.toUpperCase())}
                                         value={razonSocialE}
                                         maxLength={60}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
@@ -386,7 +333,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setRfcE(e.target.value.toUpperCase())}
                                         value={rfcE}
                                         maxLength={13}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
@@ -531,7 +477,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setEstadoE(e.target.value.toUpperCase())}
                                         value={estadoE}
                                         maxLength={200}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
@@ -558,7 +503,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setMunicipioE(e.target.value.toUpperCase())}
                                         value={municipioE}
                                         maxLength={13}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
@@ -585,7 +529,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setColoniaE(e.target.value.toUpperCase())}
                                         value={coloniaE}
                                         maxLength={60}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
@@ -612,7 +555,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setCalleE(e.target.value.toUpperCase())}
                                         value={calleE}
                                         maxLength={60}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
@@ -639,7 +581,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setNumeroExtE(e.target.value.toUpperCase())}
                                         value={numeroExtE}
                                         maxLength={50}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">
@@ -893,7 +834,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         onChange={(e) => setSerieE(e.target.value.toUpperCase())}
                                         value={serieE}
                                         maxLength={5}
-                                        required
                                     />
 
                                     <span className="mt-1 block text-xs text-red-500">

@@ -10,6 +10,7 @@ import { tipoDataEmpaque } from "../type/type-empaque";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface EmpaqueFormProp{
   empaqueToEdit?:tipoDataEmpaque | null;
@@ -30,6 +31,8 @@ const FormEmpaque:React.FC<EmpaqueFormProp> = ({onClose,empaqueToEdit}) => {
 
   const [nomEmpaque,setNomEmpaque]=useState(empaqueToEdit?.nomEmpaque || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
@@ -77,7 +80,6 @@ const FormEmpaque:React.FC<EmpaqueFormProp> = ({onClose,empaqueToEdit}) => {
                   onChange={(e)=>setNomEmpaque(e.target.value.toUpperCase())}
                   value={nomEmpaque}
                   maxLength={100}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomEmpaqueErr}</span>
             </div>

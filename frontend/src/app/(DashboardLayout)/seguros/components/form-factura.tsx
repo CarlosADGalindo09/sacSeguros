@@ -18,6 +18,7 @@ import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { tipoDataUsoCfdi } from "../../types/uso-cfdi/type-uso-cfdi";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface FacturaFormProp {
     onCloseFactura: () => void;
@@ -49,6 +50,8 @@ const FormFactura: React.FC<FacturaFormProp> = ({onCloseFactura }) => {
     const [idFormaPagoF, setIdFormaPagoF] = useState(-1);
     const [formasPagoVar, setFormasPagoVar] = useState<tipoDataFormaPago[] | null>(null);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
     const idClienteSeg = Number(seguroDetalle?.idClienteSeg)
     const idSeguro = Number(seguroDetalle?.idSeguro)
 

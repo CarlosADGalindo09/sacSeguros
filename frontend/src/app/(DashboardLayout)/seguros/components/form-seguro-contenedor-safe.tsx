@@ -45,6 +45,7 @@ import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import TimePicker24h from "@/app/components/time-picker-24h/time-picker";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface SeguroConSafeFormProp {
     seguroConToEdit?: Omit<tipoDataSeguro, 'acciones'> | null;
@@ -1902,65 +1903,8 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
         isRedondoSeg
     ]);
 
-    useEffect(() => {
-        const primerError = Object.entries(errorMessages).find(
-            ([, mensaje]) => mensaje && String(mensaje).trim() !== ""
-        );
-
-        if (!primerError) return;
-
-        const [nombreError] = primerError;
-
-        // Quitamos "Err" del nombre del error
-        const idCampo = nombreError.replace(/Err$/, "");
-
-        const buscarCampo = () => {
-            let elemento = document.getElementById(idCampo);
-
-            // Para TextInput que utiliza name en lugar de id
-            if (!elemento) {
-                elemento = document.querySelector(
-                    `[name="${idCampo}"]`
-                ) as HTMLElement | null;
-            }
-
-            if (!elemento) return false;
-
-            // Si el campo está oculto por una condición, no intentamos enfocarlo
-            if (
-                elemento instanceof HTMLElement &&
-                elemento.offsetParent === null
-            ) {
-                return false;
-            }
-
-            if (elemento) {
-
-            elemento.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center',
-            });
-
-            setTimeout(() => {
-                elemento.focus();
-            }, 400);
-        
-            elemento.classList.add('ring-2', 'ring-red-400');
-
-            setTimeout(() => {
-                elemento.classList.remove('ring-2', 'ring-red-400');
-            }, 3000);
-            
-        }
-
-            return true;
-        };
-
-        // Primer intento después de actualizar el DOM
-        requestAnimationFrame(() => {
-            buscarCampo();
-        });
-    }, [errorMessages]);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages, { idMunicipioOrigenCoberturaSegErr: "municipioOrigenCoberturaSeg", idMunicipioDestinoCoberturaSegErr: "municipioDestinoCoberturaSeg" });
 
     if (!user) return null;
 
@@ -2119,7 +2063,6 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
                                                                 onBlur={(e) => varifyGuiaExiste(e.target.value.toUpperCase(), item.id)}
                                                                 value={item.numGuiaSeg}
                                                                 maxLength={100}
-                                                                required
                                                             />
                                                             <span id={`spamNumGuia-${item.id}`} className="text-red-500 hidden">Campo obligatorio</span>
                                                         </div>
@@ -2160,7 +2103,6 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
                                                                 onChange={(e) => handleChangeForm(item.id, e)}
                                                                 onBlur={(e) => verifyNumContenedorIndividual(item.id, e.target.value.toUpperCase())}
                                                                 maxLength={15}
-                                                                required
                                                             />
                                                             <span id={`spamNumContenedor-${item.id}`} className="text-red-500 hidden">Número de contenedor incorrecto</span>
                                                         </div>
@@ -2301,7 +2243,6 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
                                                     onBlur={(e) => varifyGuiaExisteEdit(e.target.value.toUpperCase())}
                                                     value={numGuiaSeg}
                                                     maxLength={100}
-                                                    required
                                                 />
                                                 <span className="text-red-500">{errorMessages.numGuiaSegErr}</span>
                                             </div>
@@ -2338,7 +2279,6 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
                                                     onBlur={(e) => validarNumContenedorEdit(String(e.target.value))}
                                                     value={numContenedorUnoSeg}
                                                     maxLength={15}
-                                                    required
                                                 />
                                                 <span className="text-red-500 hidden">{errorMessages.numContenedorUnoSegErr}</span>
                                             </div>
@@ -2480,7 +2420,6 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
                                             onChange={(e) => setFechaCoberturaSeg(e.target.value)}
                                             value={fechaCoberturaSeg}
                                             min={seguroConToEdit?.fechaCoberturaSeg || today}
-                                            required
                                         />
                                         <span className="text-red-500">{errorMessages.fechaCoberturaSegErr}</span>
                                     </div>
@@ -2508,7 +2447,6 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
                                             onChange={(e) => setFechaLlegadaSeg(e.target.value)}
                                             value={fechaLlegadaSeg}
                                             min={seguroConToEdit?.fechaCoberturaSeg || today}
-                                            required
                                         />
                                         <span className="text-red-500">{errorMessages.fechaLlegadaSegErr}</span>
                                     </div>

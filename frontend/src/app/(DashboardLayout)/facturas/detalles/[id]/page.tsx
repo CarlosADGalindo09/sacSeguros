@@ -11,13 +11,16 @@ import { useFacturaStore } from "../../context";
 import TableSolicitudes from "../../components/table-solicitudes";
 import TableFacturas from "../../components/table-factura";
 import TableFacturaPagos from "../../components/table-pagos";
+import TableConceptos from "../../components/table-conceptos";
 
 function page() {
     const pathName = usePathname();
     const idString = pathName.split("/").pop();
     const idFacturaDet = Number(idString);
 
-    const { getFacturaDetalles,facturaDetalles,listaFacturasSolicitudes,listarFacturaPagos } = useFacturaStore();
+    const { getFacturaDetalles,facturaDetalles,listaFacturasSolicitudes,listarFacturaPagos,getConceptosFactura,conceptosFactura } = useFacturaStore();
+
+    const esLibre = facturaDetalles?.idTipoF === 1 && facturaDetalles?.origenF === 'LIBRE';
 
     const { loading } = useHomeStore();
 
@@ -33,7 +36,12 @@ function page() {
     useEffect(() => {
         if(!facturaDetalles) return;
 
-        listaFacturasSolicitudes(facturaDetalles.idFactura);
+        //LAS FACTURAS DE CONCEPTOS LIBRES MUESTRAN SUS RENGLONES EN LUGAR DE LOS SEGUROS
+        if (facturaDetalles.idTipoF === 1 && facturaDetalles.origenF === 'LIBRE') {
+            getConceptosFactura(facturaDetalles.idFactura);
+        } else {
+            listaFacturasSolicitudes(facturaDetalles.idFactura);
+        }
 
         if(facturaDetalles.metodoPagoF==='PPD'){
             listarFacturaPagos(facturaDetalles.idFactura);
@@ -250,7 +258,7 @@ function page() {
 
                             <div>
                                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
-                                    Enlistamos las facturas o certificados
+                                    {esLibre ? 'Conceptos de la factura' : 'Enlistamos las facturas o certificados'}
                                 </h3>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                     Listado correspondiente a esta factura
@@ -261,9 +269,18 @@ function page() {
                         <div className="space-y-3">
 
                             {
-                                facturaDetalles.idTipoF===1
-                                ? <TableSolicitudes />
-                                : <TableFacturas />
+                                esLibre
+                                ? <>
+                                    <TableConceptos conceptos={conceptosFactura} />
+                                    {facturaDetalles.mensajePdfF && (
+                                        <p className="rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700">
+                                            <span className="font-medium">Mensaje en el PDF: </span>{facturaDetalles.mensajePdfF}
+                                        </p>
+                                    )}
+                                </>
+                                : facturaDetalles.idTipoF===1
+                                    ? <TableSolicitudes />
+                                    : <TableFacturas />
                             }
                             
 

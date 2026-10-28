@@ -7,6 +7,7 @@ import { Button, Modal } from "flowbite-react";
 import { useSessionStore } from "../auth/context";
 import ModalHeader from "../components/modal-header/modal-header";
 import ModalClientesSinAsegurar from "./home/components/modal-clientes-sin-asegurar";
+import ModalFacturasAdeudadas from "./home/components/modal-facturas-adeudadas";
 
 const page:any = () => {
   const {imagenes,pdfs,loading,getImagen,getPdf,confirmTermino}=useHomeStore();
@@ -246,6 +247,9 @@ const page:any = () => {
 
       {/* AVISO DE CLIENTES SIN ASEGURAR: SOLO DESPUES DE INICIAR SESION Y CUANDO YA NO ESTAN LOS TERMINOS */}
       <ModalClientesSinAsegurar bloqueado={isModalOpen} />
+
+      {/* AVISO DE FACTURAS PENDIENTES DE PAGO: SOLO PARA EL PERSONAL DEL CLIENTE (PERFIL 3) */}
+      <ModalFacturasAdeudadas bloqueado={isModalOpen} />
     </>
   );
 };

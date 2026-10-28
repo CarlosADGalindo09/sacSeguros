@@ -35,6 +35,7 @@ import ModalHeader from "@/app/components/modal-header/modal-header";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { tipoDataFormaPago } from "@/app/(DashboardLayout)/types/forma-pago/type-forma-pago";
 import { tipoDataRegimenFiscal } from "@/app/(DashboardLayout)/types/regimen-fiscal/type-regimen-fiscal";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ClienteFormProp {
     clienteToEdit?: Omit<tipoDataCliente, 'acciones'> | null;
@@ -502,55 +503,8 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
     }, []);
 
-    useEffect(() => {
-        const errorFields = [
-            { error: errorMessages.idClienteBaseCErr, field: 'idClienteBaseC' },
-            { error: errorMessages.nomClienteErr, field: 'nomCliente' },
-            { error: errorMessages.rfcCErr, field: 'rfcCliente' },
-            { error: errorMessages.idFormaPagoCErr, field: 'idFormaPagoC' },
-            { error: errorMessages.idRegimenFiscalCErr, field: 'idRegimenFiscalC' },
-            { error: errorMessages.correoCErr, field: 'correoC' },
-            { error: errorMessages.codigoPostalCErr, field: 'codigoPostalC' },
-            { error: errorMessages.idPaisCErr, field: 'idPaisC' },
-            { error: errorMessages.idEstadoCErr, field: 'idEstadoC' },
-            { error: errorMessages.municipioCErr, field: 'municipioC' },
-            { error: errorMessages.coloniaCErr, field: 'coloniaC' },
-            { error: errorMessages.calleCErr, field: 'calleC' },
-            { error: errorMessages.numExteriorCErr, field: 'numExteriorC' },
-            { error: errorMessages.numInteriorCErr, field: 'numInteriorC' },
-            { error: errorMessages.diasVencimientoCErr, field: 'diasVencimientoC' },
-            { error: errorMessages.cuotaAsignadaCErr, field: 'cuotaAsignadaC' },
-            { error: errorMessages.cuotaContenedorUnoCErr, field: 'cuotaContenedorUnoC' },
-            { error: errorMessages.cuotaContenedorDosCErr, field: 'cuotaContenedorDosC' },
-        ];
-
-        const firstError = errorFields.find((item) => item.error);
-
-        if (!firstError) return;
-
-        const element = document.querySelector(
-            `[name="${firstError.field}"]`
-        ) as HTMLElement | null;
-
-        if (element) {
-
-            element.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center',
-            });
-
-            setTimeout(() => {
-                element.focus();
-            }, 400);
-        
-            element.classList.add('ring-2', 'ring-red-400');
-
-            setTimeout(() => {
-                element.classList.remove('ring-2', 'ring-red-400');
-            }, 3000);
-            
-        }
-    }, [errorMessages]);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages, { rfcCErr: "rfcCliente" });
 
     if (!user) return null;
 
@@ -695,7 +649,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                 onChange={(e) => setNomCliente(e.target.value.toUpperCase())}
                                 value={nomCliente}
                                 maxLength={60}
-                                required
                             />
 
                             <span className="text-sm text-red-500">
@@ -720,7 +673,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                 onChange={(e) => setRfcC(e.target.value.toUpperCase())}
                                 value={rfcC}
                                 maxLength={13}
-                                required
                             />
 
                             <span className="text-sm text-red-500">
@@ -745,7 +697,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                 onChange={(e) => setCorreoC(e.target.value.toLowerCase())}
                                 value={correoC}
                                 maxLength={50}
-                                required
                             />
 
                             <span className="text-sm text-red-500">
@@ -1191,7 +1142,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         }
                                         value={coloniaC}
                                         maxLength={60}
-                                        required
                                     />
 
                                     <span className="text-sm text-red-500">
@@ -1215,7 +1165,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         }
                                         value={calleC}
                                         maxLength={60}
-                                        required
                                     />
 
                                     <span className="text-sm text-red-500">
@@ -1239,7 +1188,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                         }
                                         value={numExteriorC}
                                         maxLength={50}
-                                        required
                                     />
 
                                     <span className="text-sm text-red-500">
@@ -1315,7 +1263,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                 }
                                 value={cuotaAsignadaC}
                                 maxLength={7}
-                                required
                             />
 
                             <span className="text-sm text-red-500">
@@ -1339,7 +1286,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                 }
                                 value={cuotaContenedorUnoC}
                                 maxLength={7}
-                                required
                             />
 
                             <span className="text-sm text-red-500">
@@ -1363,7 +1309,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                 }
                                 value={cuotaContenedorDosC}
                                 maxLength={7}
-                                required
                             />
 
                             <span className="text-sm text-red-500">
@@ -1460,7 +1405,6 @@ const FormCliente: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                                 onChange={(e) => setDiasVencimientoC(e.target.value)}
                                 value={diasVencimientoC}
                                 maxLength={7}
-                                required
                             />
 
                             <span className="text-sm text-red-500">

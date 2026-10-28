@@ -11,6 +11,7 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface CotizacionFormProp{
   cotizacionToEdit?:tipoDataCotizacion | null;
@@ -430,123 +431,8 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
 
     };
 
-    useEffect(() => {
-
-        const errorFields = [
-            {
-                error: errorMessages.idTipoCotizacionCotErr,
-                field: 'idTipoCotizacionCot',
-            },
-            {
-                error: errorMessages.nomClienteCotErr,
-                field: 'nomClienteCot',
-            },
-            {
-                error: errorMessages.contactoCotErr,
-                field: 'contactoCot',
-            },
-            {
-                error: errorMessages.telefonoContactoCotErr,
-                field: 'telefonoContactoCot',
-            },
-            {
-                error: errorMessages.mercanciaCotErr,
-                field: 'mercanciaCot',
-            },
-            {
-                error: errorMessages.transporteCotErr,
-                field: 'transporteCot',
-            },
-            {
-                error: errorMessages.monedaCotErr,
-                field: 'monedaCot',
-            },
-            {
-                error: errorMessages.estadoMercanciaCotErr,
-                field: 'estadoMercanciaCot',
-            },
-            {
-                error: errorMessages.sobredimensionadaCotErr,
-                field: 'sobredimensionadaCot',
-            },
-            {
-                error: errorMessages.sumaAseguradaCotErr,
-                field: 'sumaAseguradaCot',
-            },
-            {
-                error: errorMessages.cuotaSeguroCotErr,
-                field: 'cuotaSeguroCot',
-            },
-            {
-                error: errorMessages.costoSeguroCotErr,
-                field: 'costoSeguroCot',
-            },
-            {
-                error: errorMessages.ivaSeguroCotErr,
-                field: 'ivaSeguroCot',
-            },
-            {
-                error: errorMessages.costoTotalSeguroCotErr,
-                field: 'costoTotalSeguroCot',
-            },
-            {
-                error: errorMessages.costoContenedorSecoCotErr,
-                field: 'costoContenedorSecoCot',
-            },
-            {
-                error: errorMessages.costoContenedorRefrigeradoCotErr,
-                field: 'costoContenedorRefrigeradoCot',
-            },
-            {
-                error: errorMessages.costoContenedorIsotanqueCotErr,
-                field: 'costoContenedorIsotanqueCot',
-            },
-            {
-                error: errorMessages.calcularContenedorSecoCotErr,
-                field: 'calcularContenedorSecoCot',
-            },
-            {
-                error: errorMessages.calcularContenedorRefrigeradoCotErr,
-                field: 'calcularContenedorRefrigeradoCot',
-            },
-            {
-                error: errorMessages.calcularContenedorIsotanqueCotErr,
-                field: 'calcularContenedorIsotanqueCot',
-            },
-        ];
-
-        const firstError = errorFields.find(
-            (item) => item.error
-        );
-
-        if (!firstError) {
-            return;
-        }
-
-        const element = document.querySelector(
-            `[name="${firstError.field}"]`
-        ) as HTMLElement | null;
-
-        if (element) {
-
-            element.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center',
-            });
-
-            setTimeout(() => {
-                element.focus();
-            }, 400);
-        
-            element.classList.add('ring-2', 'ring-red-400');
-
-            setTimeout(() => {
-                element.classList.remove('ring-2', 'ring-red-400');
-            }, 3000);
-            
-        }
-
-    }, [errorMessages]);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
 
     return (
         <>
@@ -593,7 +479,6 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                             onChange={(e) => setNomClienteCot(e.target.value.toUpperCase())}
                             value={nomClienteCot}
                             maxLength={100}
-                            required
                         />
                         <span className="mt-1 block text-xs text-red-500">
                             {errorMessages.nomClienteCotErr}
@@ -615,7 +500,6 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                             onChange={(e) => setContactoCot(e.target.value.toUpperCase())}
                             value={contactoCot}
                             maxLength={100}
-                            required
                         />
                         <span className="mt-1 block text-xs text-red-500">
                             {errorMessages.contactoCotErr}

@@ -10,6 +10,7 @@ import { tipoDataComisionista } from "../type/type-comisionista";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ComisionistaFormProp{
   comisionistaToEdit?:tipoDataComisionista | null;
@@ -28,6 +29,8 @@ const FormComisionista:React.FC<ComisionistaFormProp> = ({onClose,comisionistaTo
   const [nomComisionista,setNomComisionista]=useState(comisionistaToEdit?.nomComisionista || '')
   const {addComisionista,updateComisionista}=useComisionistaStore();
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -73,7 +76,6 @@ const FormComisionista:React.FC<ComisionistaFormProp> = ({onClose,comisionistaTo
                   onChange={(e)=>setNomComisionista(e.target.value.toUpperCase())}
                   value={nomComisionista}
                   maxLength={60}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomComisionistaErr}</span>
             </div>

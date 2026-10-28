@@ -1,3 +1,4 @@
+import { PasswordSegura } from "./password.rules";
 import { Transform } from "class-transformer";
 import { IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsOptional, IsBoolean } from 'class-validator';
 
@@ -9,6 +10,7 @@ export class UpdateUsuariosDto {
     nomUsuario?:string
 
     @IsOptional()
+    @PasswordSegura()
     passwordU?:string
 
     @IsOptional()
@@ -24,6 +26,9 @@ export class UpdateUsuariosDto {
     @IsNumber()
     primeraVezU?: number;
 
-    @IsOptional() 
-    contrasenaSafeLinkU?:string;
+    //MISMO NOMBRE QUE LA COLUMNA (ANTES contrasenaSafeLinkU, QUE NO EXISTE Y NO SE GUARDABA)
+    @IsOptional()
+    @IsString()
+    @MaxLength(35)
+    contrasenaSafelinkU?:string;
 }

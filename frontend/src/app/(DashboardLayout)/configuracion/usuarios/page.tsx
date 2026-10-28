@@ -113,7 +113,8 @@ function page() {
           <>
             <button
               onClick={()=>{
-                openEditModal(info.getValue());
+                //SE PASA LA FILA: LAS COLUMNAS ESTAN MEMORIZADAS Y BUSCAR EN usuarios USABA LA LISTA VACIA DEL PRIMER RENDER
+                openEditModal(info.row.original);
               }}
               className="hover:text-primary mr-2"
               title="Editar"
@@ -179,8 +180,7 @@ function page() {
   };
 
   /* CERRAMOS LA VENTANA MODAL DE UPDATE */
-  const openEditModal = (id:any) => {
-    const usuarioEdit:any=usuarios.find((usuario)=>(usuario.idUsuario===id));
+  const openEditModal = (usuarioEdit:tipoDataUsuario) => {
     setEditingUsuario(usuarioEdit)
     setIsModalOpen(true);
   };
@@ -260,7 +260,7 @@ function page() {
           description="Administra la información de los usuarios y sus funcionalidades." 
         />
         <Modal.Body>
-          <FormUsuario usuarioToEdit={editingUsuario} onClose={closeModal} />
+          <FormUsuario key={editingUsuario?.idUsuario ?? 'nuevo'} usuarioToEdit={editingUsuario} onClose={closeModal} />
         </Modal.Body>
       </Modal>
 

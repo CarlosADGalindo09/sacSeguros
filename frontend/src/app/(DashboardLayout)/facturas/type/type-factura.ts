@@ -25,5 +25,46 @@ export interface tipoDataFactura {
     codigoMC?:string
     motivoCancelacion?:string
     isFijoF:boolean
+    //SEGUROS: VIENE DE SOLICITUDES DE SEGURO. LIBRE: CONCEPTOS CAPTURADOS EN FACTURAS
+    origenF?:string
+    mensajePdfF?:string | null
+    retIvaF?:number
+    retIsrF?:number
     acciones?: any
+}
+
+export type tipoTasaIva = '0.16' | '0.08' | '0' | 'EXENTO'
+
+//RENGLON DE UNA FACTURA DE CONCEPTOS LIBRES (LOS MONTOS LOS CALCULA EL BACKEND)
+export interface tipoDataConceptoFactura {
+    idFacturaConcepto?:number
+    idClaveProducto:number
+    claveProdServ:string
+    claveUnidad:string
+    unidad:string
+    descripcion:string
+    cantidad:number
+    valorUnitario:number
+    importe:number
+    tasaIva:tipoTasaIva
+    iva:number
+    tasaRetIva:number
+    retIva:number
+    tasaRetIsr:number
+    retIsr:number
+}
+
+//LO QUE SE MANDA PARA CREAR O EDITAR UNA SOLICITUD LIBRE
+export interface tipoSolicitudLibre {
+    idClienteF:number
+    mensajePdfF?:string
+    conceptos:{
+        idClaveProductoF:number
+        descripcion:string
+        cantidad:number
+        valorUnitario:number
+        tasaIva:tipoTasaIva
+        tasaRetIva:number
+        tasaRetIsr:number
+    }[]
 }

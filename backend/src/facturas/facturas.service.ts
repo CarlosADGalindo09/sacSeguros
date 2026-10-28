@@ -1,30 +1,31 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { CreateFacturasDto } from './dto/create-facturas.dto';
-import { UpdateFacturasDto } from './dto/update-facturas.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { XMLParser } from 'fast-xml-parser';
 import * as JSZip from 'jszip';
 import { Facturas } from './entities/facturas.entity';
+import { FacturaConceptos } from './entities/factura-conceptos.entity';
 import { Seguros } from 'src/seguros/entities/seguros.entity';
-import axios from 'axios';
-import { Proceso } from 'src/proceso/entities/proceso.entity';
 import { InicioFacturasSegurosDto } from './dto/inicio-factura-seguros.dto';
 import { Clientes } from 'src/clientes/entities/clientes.entity';
 import { FormaPago } from 'src/forma-pago/entities/forma-pago.entity';
 import { ClaveProductoSat } from 'src/clave-producto-sat/entities/clave-producto-sat.entity';
 import { UsoCfdi } from 'src/uso-cfdi/entities/uso-cfdi.entity';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
-import { DomicilioCliente } from 'src/domicilio-cliente/entities/domicilio-cliente.entity';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
-import { ThrowErrorService } from 'src/utils/throw-error.service';
 import { CancelFacturaDto } from './dto/cancel-factura.dto';
 import { MotivoCancelacion } from 'src/motivo-cancelacion/entities/motivo-cancelacion.entity';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
-import { ClienteBase } from 'src/cliente-base/entities/cliente-base.entity';
 import { FacturaAbonoDto } from './dto/factura-abono.dto';
 import { FacturasPagosService } from 'src/facturas-pagos/facturas-pagos.service';
 import { SegurosService } from 'src/seguros/seguros.service';
+import { SicofiService } from './sicofi.service';
+import { SolicitudLibreDto } from './dto/solicitud-libre.dto';
+import { AbonoFactura, ConceptoCalculado, LineaConcepto, armarPago, calcularConceptos, conceptoSicofi, desgloseDeConceptos, desgloseSeguros, redondear } from './utils/cfdi-impuestos';
+
+//COLUMNAS DE LOS LISTADOS Y DEL DETALLE DE FACTURAS
+const COLUMNAS_LISTADO = 'idFactura,idTipoF,idClienteF,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,fechaFacturaF,metodoPagoF,subtotalF,ivaF,retIvaF,retIsrF,totalF,abonadoF,restaF,uuidF,fechaAltaF,idEstatusF,origenF,mensajePdfF,isFijoF';
 
 export interface FacturaCFDI {
   serie: string;
@@ -194,226 +195,119 @@ export const parseCFDI = (xml: string): FacturaCFDI => {
   };
 };
 
+export const ORIGEN_SEGUROS = 'SEGUROS';
+export const ORIGEN_LIBRE = 'LIBRE';
+
+const ESTATUS_SOLICITUD = 1;
+const ESTATUS_PENDIENTE_PAGO = 2;
+const ESTATUS_PAGADA = 3;
+const TIPO_FACTURA = 1;
+const TIPO_COMPLEMENTO = 2;
+//TOLERANCIA PARA COMPARAR MONTOS CON 2 DECIMALES
+const MEDIO_CENTAVO = 0.005;
+
 @Injectable()
 export class FacturasService {
+  private readonly logger = new Logger(FacturasService.name);
 
   constructor(
     @InjectRepository(Facturas) private facturaRepository: Repository<Facturas>,
+    @InjectRepository(FacturaConceptos) private conceptosRepository: Repository<FacturaConceptos>,
     @InjectRepository(Empresa) private empresaRepository: Repository<Empresa>,
     @InjectRepository(Seguros) private seguroRepository: Repository<Seguros>,
-    @InjectRepository(ClienteBase) private clienteBaseRepository: Repository<ClienteBase>,
     @InjectRepository(Clientes) private clienteRepository: Repository<Clientes>,
-    @InjectRepository(DomicilioCliente) private domicilioClienteRepository: Repository<DomicilioCliente>,
     @InjectRepository(FormaPago) private formaPagoRepository: Repository<FormaPago>,
     @InjectRepository(ClaveProductoSat) private claveProductoSatRepository: Repository<ClaveProductoSat>,
     @InjectRepository(UsoCfdi) private usoCfdiRepository: Repository<UsoCfdi>,
-    @InjectRepository(Proceso) private procesoRepository: Repository<Proceso>,
     @InjectRepository(MotivoCancelacion) private motivoCancelacionRepository: Repository<MotivoCancelacion>,
     @InjectRepository(Usuarios) private usuarioRepository: Repository<Usuarios>,
     readonly seguroService: SegurosService,
     readonly facturasPagosService: FacturasPagosService,
-    private readonly throwErrorService: ThrowErrorService,
+    private readonly sicofiService: SicofiService,
     readonly bitacoraService: BitacoraService,
   ) { }
 
+  //TIMBRA UNA SOLICITUD (DE SEGUROS O LIBRE) DESDE EL MODULO DE FACTURAS
   async create(formFactura: CreateFacturasDto, idUsuarioReq) {
 
-    //OBTENEMOS EL TOKEN DE SICOFI
-    const tokenSicofi = await this.loginSicofi()
-
-    //OBTENEMOS LOS DATOS DE LA EMPRESA
-    const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
-
-    if (!empresaFound) {
-      throw new HttpException('No existe la empresa', HttpStatus.NOT_FOUND);//codigo 503
-    }
+    const empresaFound = await this.getEmpresa();
 
     //OBTENEMOS LOS DATOS DE LA FACTURA
     const facturaFound = await this.facturaRepository.findOneBy({ idFactura: formFactura.idFactura })
 
     if (!facturaFound) {
-      throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);//codigo 503
+      throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);
     }
 
-    //OBTENEMOS LOS DATOS DEL CLIENTE
-    const clienteFound = await this.clienteRepository.findOneBy({ idCliente: facturaFound.idClienteF })
-
-    if (!clienteFound) {
-      throw new HttpException('No existe el cliente', HttpStatus.NOT_FOUND);//codigo 503
+    //EVITA TIMBRAR DOS VECES LA MISMA SOLICITUD
+    if (facturaFound.idEstatusF !== ESTATUS_SOLICITUD) {
+      throw new HttpException('La solicitud ya fue facturada o cancelada', HttpStatus.CONFLICT);
     }
 
-    //OBTENEMOS LOS DATOS DE FORMA DE PAGO
-    const formaPagoFound = await this.formaPagoRepository.findOneBy({ idFormaPago: formFactura.idFormaPagoF })
+    const clienteFound = await this.getCliente(facturaFound.idClienteF);
+    const formaPagoFound = await this.getFormaPago(formFactura.idFormaPagoF);
+    const usoCfdiFound = await this.getUsoCfdi(formFactura.idUsoCfdiF);
 
-    if (!formaPagoFound) {
-      throw new HttpException('No existe la forma de pago', HttpStatus.NOT_FOUND);//codigo 503
-    }
+    let conceptosCfdi: unknown[];
+    let idClaveProducto: number;
+    let mensajeFacturaPdf: string;
+    let segurosFound: Seguros[] = [];
 
-    //OBTENEMOS LOS DATOS DE FORMA DE PAGO
-    const claveProductoSatFound = await this.claveProductoSatRepository.findOneBy({ idClaveProductoSat: formFactura.idClaveProductoF })
+    if (facturaFound.origenF === ORIGEN_LIBRE) {
 
-    if (!claveProductoSatFound) {
-      throw new HttpException('No existe la clave del producto del SAT', HttpStatus.NOT_FOUND);//codigo 503
-    }
+      const conceptos = await this.conceptosRepository.find({ where: { idFacturaFC: facturaFound.idFactura }, order: { idFacturaConcepto: 'ASC' } });
 
-    //OBTENEMOS LOS DATOS DEL USO DEL CFDI
-    const usoCfdiFound = await this.usoCfdiRepository.findOneBy({ idUsoCfdi: formFactura.idUsoCfdiF })
-
-    if (!usoCfdiFound) {
-      throw new HttpException('No existe el uso de CFDI', HttpStatus.NOT_FOUND);//codigo 503
-    }
-
-    //OBTENEMOS LOS DATOS DEL SEGURO
-    const segurosFound = await this.seguroRepository.find({ where: { idFacturaSeg: facturaFound.idFactura } })
-
-    const numOperacionSafelinkSeg = segurosFound
-      .map(s => s.numOperacionSafelinkSeg)
-      .filter(Boolean);
-
-    const numGuiaSeg = segurosFound
-      .map(s => s.numGuiaSeg)
-      .filter(Boolean);
-
-    const numContenedorUnoSeg = segurosFound
-      .map(s => s.numContenedorUnoSeg)
-      .filter(Boolean);
-
-    const numContenedorDosSeg = segurosFound
-      .map(s => s.numContenedorDosSeg)
-      .filter(Boolean);
-
-    //MENSAJE EN FACTURA
-    const mensajeFacturaPdf = `AMPARADO POR EL CERTIFICADO No. ${numOperacionSafelinkSeg?.join(', ')
-      }, No. GUÍA DE EMBARQUE / BL / PEDIMENTO: ${numGuiaSeg?.join(', ')
-      }${numContenedorUnoSeg?.length
-        ? `, No. DE CONTENEDORES: ${numContenedorUnoSeg.join(', ')}`
-        : ''
-      }${numContenedorDosSeg?.length
-        ? `, ${numContenedorDosSeg.join(', ')}`
-        : ''
-      }`;
-
-    const dateTime = this.getDateTime();
-
-    const addFactura = {
-      usuario: process.env.CORREO_SICOFI!,
-      contrasena: process.env.PASSWORD_SICOFI!,
-      DatosCFDI40: {
-        Serie: String(empresaFound.serieE),
-        //Folio: String(numFolio),
-        Fecha: dateTime,
-        FormadePago: String(formaPagoFound.claveFormaPago),
-        Subtotal: Number(facturaFound.subtotalF),
-        Moneda: "MXN",//no cambia
-        Total: Number(facturaFound.totalF),
-        Descuento: "0.00",
-        TipodeComprobante: "FA",//no cambia
-        MetodoPago: formFactura.metodoPagoF,
-        LugarDeExpedicion: String(empresaFound.codigoPostalE),
-        MensajePDF: mensajeFacturaPdf,
-        Exportacion: "01"//no cambia
-      },
-      ReceptorCFDI40: {
-        RFC: String(clienteFound.rfcC),
-        RazonSocial: String(clienteFound.nomCliente),
-        UsoCfdi: String(usoCfdiFound.claveCfdi),
-        DomicilioFiscalReceptor: String(clienteFound.codigoPostalC),
-        RegimenFiscalReceptor: String(clienteFound.idRegimenFiscalC),
-        Email: String(clienteFound.correoC)
-      },
-      ConceptosCFDI40: {
-        Conceptos: [
-          {
-            ClaveProdServ: String(claveProductoSatFound.claveCPS),
-            Cantidad: "1",//no cambia
-            ClaveUnidad: String(claveProductoSatFound.claveUnidadCPS),
-            Unidad: String(claveProductoSatFound.unidadCPS),
-            Descripcion: String(claveProductoSatFound.descripcionCPS),
-            ValorUnitario: Number(facturaFound.subtotalF),
-            Importe: Number(facturaFound.subtotalF),
-            Descuento: "0.00",
-            ObjetoImp: "02", //cuando es complemento de pago es 01
-            Traslados: [
-              {
-                Base: Number(facturaFound.subtotalF),//no cambia
-                Impuesto: "002",//no cambia
-                TipoFactor: "Tasa",//no cambia
-                TasaOCuota: 0.160000,//no cambia
-                Importe: Number(facturaFound.ivaF)
-              }
-            ]
-          }
-        ]
+      if (conceptos.length === 0) {
+        throw new HttpException('La solicitud no tiene conceptos', HttpStatus.CONFLICT);
       }
+
+      conceptosCfdi = conceptos.map((concepto) => conceptoSicofi(this.conceptoGuardado(concepto)));
+      idClaveProducto = conceptos[0].idClaveProductoFC;
+      mensajeFacturaPdf = facturaFound.mensajePdfF ?? '';
+
+    } else {
+
+      const claveProductoSatFound = await this.getClaveProducto(formFactura.idClaveProductoF);
+
+      //OBTENEMOS LOS DATOS DEL SEGURO
+      segurosFound = await this.seguroRepository.find({ where: { idFacturaSeg: facturaFound.idFactura } })
+
+      const numOperacionSafelinkSeg = segurosFound.map(s => s.numOperacionSafelinkSeg).filter(Boolean);
+      const numGuiaSeg = segurosFound.map(s => s.numGuiaSeg).filter(Boolean);
+      const numContenedorUnoSeg = segurosFound.map(s => s.numContenedorUnoSeg).filter(Boolean);
+      const numContenedorDosSeg = segurosFound.map(s => s.numContenedorDosSeg).filter(Boolean);
+
+      //MENSAJE EN FACTURA
+      mensajeFacturaPdf = `AMPARADO POR EL CERTIFICADO No. ${numOperacionSafelinkSeg?.join(', ')
+        }, No. GUÍA DE EMBARQUE / BL / PEDIMENTO: ${numGuiaSeg?.join(', ')
+        }${numContenedorUnoSeg?.length
+          ? `, No. DE CONTENEDORES: ${numContenedorUnoSeg.join(', ')}`
+          : ''
+        }${numContenedorDosSeg?.length
+          ? `, ${numContenedorDosSeg.join(', ')}`
+          : ''
+        }`;
+
+      conceptosCfdi = [this.conceptoSeguro(claveProductoSatFound, Number(facturaFound.subtotalF), Number(facturaFound.ivaF))];
+      idClaveProducto = claveProductoSatFound.idClaveProductoSat;
     }
 
-    let responseSicofi
-    try {
+    const xml = await this.sicofiService.timbrarFactura({
+      DatosCFDI40: this.datosCfdi(empresaFound, formaPagoFound, formFactura.metodoPagoF, Number(facturaFound.subtotalF), Number(facturaFound.totalF), mensajeFacturaPdf),
+      ReceptorCFDI40: this.receptor(clienteFound, usoCfdiFound.claveCfdi),
+      ConceptosCFDI40: { Conceptos: conceptosCfdi },
+    });
 
-      //FACTURAR
-      responseSicofi = await axios.post(
-        `${process.env.URL_SICOFI}/comprobante40/factura40`,
-        addFactura, // body
-        {
-          headers: {
-            'Authorization': `Bearer ${tokenSicofi}`
-          },
-          responseType: 'text',
-        },
-      );
-
-    } catch (error) {
-
-      this.throwErrorService.throwErrorService(
-        'Facturar en SICOFI',
-        error,
-        HttpStatus.UNAUTHORIZED
-      );
-
-    }
-
-    const facturaData = parseCFDI(responseSicofi.data);
-
-    const addFacturaSac = {
-      serieLocalF: String(empresaFound.serieE),
-      folioLocalF: facturaData.folio,
-      fechaFacturaF: facturaData.fecha,
+    const facturaSave = await this.guardarTimbrado(facturaFound, xml, empresaFound, idUsuarioReq, {
       idFormaPagoF: Number(formaPagoFound.idFormaPago),
       metodoPagoF: formFactura.metodoPagoF,
-      idClaveProductoF: Number(claveProductoSatFound.idClaveProductoSat),
-      uuidF: facturaData.uuid,
-      fechaTimbradoF: facturaData.fechaTimbrado,
-      certificadoSatF: facturaData.certificadoSAT,
-      certificadoEmisorF: facturaData.certificadoEmisor,
-      selloCfdiF: facturaData.selloCFDI,
-      selloSatF: facturaData.selloSAT,
-      cadenaOriginalF: facturaData.cadenaOriginal,
-      qrDataF: facturaData.qrData,
-      objetoImpF: '02',
-      lugarExpedicionF: String(empresaFound.codigoPostalE),
-      xmlF: responseSicofi.data,
-      idEstatusF: 2
-    }
-
-    const facturaUpdate = Object.assign(facturaFound, addFacturaSac);
-    const facturaSave = await this.facturaRepository.save(facturaUpdate);
-
-    if (!facturaSave) {
-      throw new HttpException('Error al registrar la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
+      idClaveProductoF: Number(idClaveProducto),
+      idEstatusF: ESTATUS_PENDIENTE_PAGO,
+    });
 
     for (const seguro of segurosFound) {
-
       //ACTUALIZAMOS EL ESTADO DEL SEGURO
-      await this.seguroRepository.update(
-        {
-          idSeguro: seguro?.idSeguro
-        }, // Criterio: donde el ID esté en la lista userIds
-        {
-          idFacturaSeg: facturaSave.idFactura,
-          idEstatusSeg: 4
-        } // Valores a actualizar
-      )
+      await this.seguroRepository.update({ idSeguro: seguro.idSeguro }, { idFacturaSeg: facturaSave.idFactura, idEstatusSeg: 4 })
     }
 
     const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'FACTURAS', idAccionB: 1, idRegistroB: facturaSave.idFactura }
@@ -423,151 +317,36 @@ export class FacturasService {
 
   }
 
+  //TIMBRA DIRECTO UN SEGURO DESDE EL MODULO DE SEGUROS
   async createFacturaSeguros(dateIniciarFactura: InicioFacturasSegurosDto, idUsuarioReq) {
 
-    //OBTENEMOS EL TOKEN DE SICOFI
-    const tokenSicofi = await this.loginSicofi()
-
-    //OBTENEMOS LOS DATOS DE LA EMPRESA
-    const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
-
-    if (!empresaFound) {
-      throw new HttpException('No existe la empresa', HttpStatus.NOT_FOUND);//codigo 503
-    }
+    const empresaFound = await this.getEmpresa();
 
     //OBTENEMOS LOS DATOS DEL SEGURO
     const seguroFound = await this.seguroRepository.findOneBy({ idSeguro: dateIniciarFactura.idSeguroF });
 
     if (!seguroFound) {
-      throw new HttpException('No existe el seguro', HttpStatus.NOT_FOUND);//codigo 503
+      throw new HttpException('No existe el seguro', HttpStatus.NOT_FOUND);
     }
 
-    //OBTENEMOS LOS DATOS DEL CLIENTE
-    const clienteFound = await this.clienteRepository.findOneBy({ idCliente: dateIniciarFactura.idClienteF });
-
-    if (!clienteFound) {
-      throw new HttpException('No existe el cliente', HttpStatus.NOT_FOUND);//codigo 503
-    }
-
-    //OBTENEMOS LOS DATOS DEL CLIENTE
-    const domicilioClienteFound = await this.domicilioClienteRepository.findOneBy({ idDomicilioCliente: seguroFound.idDomicilioClienteSeg });
-
-    if (!domicilioClienteFound) {
-      throw new HttpException('No existe el domicilio del cliente', HttpStatus.NOT_FOUND);//codigo 503
-    }
-
-    //OBTENEMOS LOS DATOS DE FORMA DE PAGO
-    const formaPagoFound = await this.formaPagoRepository.findOneBy({ idFormaPago: dateIniciarFactura.idFormaPagoF });
-
-    if (!formaPagoFound) {
-      throw new HttpException('No existe la forma de pago', HttpStatus.NOT_FOUND);//codigo 503
-    }
-
-    //OBTENEMOS LOS DATOS DE FORMA DE PAGO
-    const claveProductoSatFound = await this.claveProductoSatRepository.findOneBy({ idClaveProductoSat: dateIniciarFactura.idClaveProductoF });
-
-    if (!claveProductoSatFound) {
-      throw new HttpException('No existen las claves del SAT', HttpStatus.NOT_FOUND);//codigo 503
-    }
-
-    //OBTENEMOS LOS DATOS DEL USO DEL CFDI
-    const usoCfdiFound = await this.usoCfdiRepository.findOneBy({ idUsoCfdi: dateIniciarFactura.idUsoCfdiF });
-
-    if (!usoCfdiFound) {
-      throw new HttpException('No existe el uso del CFDI', HttpStatus.NOT_FOUND);//codigo 503
-    }
+    const clienteFound = await this.getCliente(dateIniciarFactura.idClienteF);
+    const formaPagoFound = await this.getFormaPago(dateIniciarFactura.idFormaPagoF);
+    const claveProductoSatFound = await this.getClaveProducto(dateIniciarFactura.idClaveProductoF);
+    const usoCfdiFound = await this.getUsoCfdi(dateIniciarFactura.idUsoCfdiF);
 
     //MENSAJE EN FACTURA
     const mensajeFacturaPdf = `AMPARADO POR EL CERTIFICADO No. ${seguroFound.numOperacionSafelinkSeg}, No. GUÍA DE EMBARQUE / BL / PEDIMENTO: ${seguroFound.numGuiaSeg}, ${seguroFound.numContenedorUnoSeg ? `No. DE CONTENEDORES: ${seguroFound.numContenedorUnoSeg}` : ''} ${seguroFound.numContenedorDosSeg ? `, ${seguroFound.numContenedorDosSeg}` : ''}`
 
-    const dateTime = this.getDateTime();
+    const xml = await this.sicofiService.timbrarFactura({
+      DatosCFDI40: this.datosCfdi(empresaFound, formaPagoFound, dateIniciarFactura.metodoPagoF, Number(seguroFound.subtotalClienteSeg), Number(seguroFound.totalClienteSeg), mensajeFacturaPdf),
+      ReceptorCFDI40: this.receptor(clienteFound, usoCfdiFound.claveCfdi),
+      ConceptosCFDI40: { Conceptos: [this.conceptoSeguro(claveProductoSatFound, Number(seguroFound.subtotalClienteSeg), Number(seguroFound.ivaTotalClienteSeg))] },
+    });
 
-    const addFactura = {
-      usuario: process.env.CORREO_SICOFI!,
-      contrasena: process.env.PASSWORD_SICOFI!,
-      DatosCFDI40: {
-        Serie: String(empresaFound.serieE),
-        //Folio: String(numFolio),
-        Fecha: dateTime,
-        FormadePago: String(formaPagoFound.claveFormaPago),
-        Subtotal: Number(seguroFound.subtotalClienteSeg),
-        Moneda: "MXN",//no cambia
-        Total: Number(seguroFound.totalClienteSeg),
-        Descuento: "0.00",
-        TipodeComprobante: "FA",//no cambia
-        MetodoPago: dateIniciarFactura.metodoPagoF,
-        LugarDeExpedicion: String(empresaFound.codigoPostalE),
-        MensajePDF: mensajeFacturaPdf,
-        Exportacion: "01"//no cambia
-      },
-      ReceptorCFDI40: {
-        RFC: String(clienteFound.rfcC),
-        RazonSocial: String(clienteFound.nomCliente),
-        UsoCfdi: String(usoCfdiFound.claveCfdi),
-        DomicilioFiscalReceptor: String(clienteFound.codigoPostalC),
-        RegimenFiscalReceptor: String(clienteFound.idRegimenFiscalC),
-        Email: String(clienteFound.correoC)
-      },
-      ConceptosCFDI40: {
-        Conceptos: [
-          {
-            ClaveProdServ: String(claveProductoSatFound.claveCPS),
-            Cantidad: "1",//no cambia
-            ClaveUnidad: String(claveProductoSatFound.claveUnidadCPS),
-            Unidad: String(claveProductoSatFound.unidadCPS),
-            Descripcion: String(claveProductoSatFound.descripcionCPS),
-            ValorUnitario: Number(seguroFound.subtotalClienteSeg),
-            Importe: Number(seguroFound.subtotalClienteSeg),
-            Descuento: "0.00",
-            ObjetoImp: "02", //cuando es complemento de pago es 01
-            Traslados: [
-              {
-                Base: Number(seguroFound.subtotalClienteSeg),//no cambia
-                Impuesto: "002",//no cambia
-                TipoFactor: "Tasa",//no cambia
-                TasaOCuota: 0.160000,//no cambia
-                Importe: Number(seguroFound.ivaTotalClienteSeg)
-              }
-            ]
-          }
-        ]
-      }
-    }
-
-    let responseSicofi
-    try {
-
-      //FACTURAR
-      responseSicofi = await axios.post(
-        `${process.env.URL_SICOFI}/comprobante40/factura40`,
-        addFactura, // body
-        {
-          headers: {
-            'Authorization': `Bearer ${tokenSicofi}`
-          },
-          responseType: 'text',
-        },
-      );
-
-    } catch (error) {
-
-      this.throwErrorService.throwErrorService(
-        'Actualizar datos del beneficiario',
-        error,
-        HttpStatus.UNAUTHORIZED
-      );
-
-    }
-
-
-    const facturaData = parseCFDI(responseSicofi.data);
-
-    const addFacturaSac = {
-      idTipoF: 1,
+    const facturaSave = await this.guardarTimbrado(this.facturaRepository.create(), xml, empresaFound, idUsuarioReq, {
+      idTipoF: TIPO_FACTURA,
       idClienteF: Number(clienteFound.idCliente),
-      serieLocalF: String(empresaFound.serieE),
-      folioLocalF: facturaData.folio,
-      fechaFacturaF: facturaData.fecha,
+      origenF: ORIGEN_SEGUROS,
       idFormaPagoF: Number(formaPagoFound.idFormaPago),
       metodoPagoF: dateIniciarFactura.metodoPagoF,
       subtotalF: Number(seguroFound.subtotalClienteSeg),
@@ -576,37 +355,11 @@ export class FacturasService {
       abonadoF: 0,
       restaF: Number(seguroFound.totalClienteSeg),
       idClaveProductoF: Number(claveProductoSatFound.idClaveProductoSat),
-      uuidF: facturaData.uuid,
-      fechaTimbradoF: facturaData.fechaTimbrado,
-      certificadoSatF: facturaData.certificadoSAT,
-      certificadoEmisorF: facturaData.certificadoEmisor,
-      selloCfdiF: facturaData.selloCFDI,
-      selloSatF: facturaData.selloSAT,
-      cadenaOriginalF: facturaData.cadenaOriginal,
-      qrDataF: facturaData.qrData,
-      objetoImpF: '02',
-      lugarExpedicionF: String(empresaFound.codigoPostalE),
-      xmlF: responseSicofi.data,
-      idEstatusF: 2
-    }
-
-    const newFactura = this.facturaRepository.create(addFacturaSac);
-    const facturaSave = await this.facturaRepository.save(newFactura);
-
-    if (!facturaSave) {
-      throw new HttpException('Error al registrar la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
+      idEstatusF: ESTATUS_PENDIENTE_PAGO,
+    });
 
     //ACTUALIZAMOS EL ESTADO DEL SEGURO
-    await this.seguroRepository.update(
-      {
-        idSeguro: seguroFound.idSeguro
-      }, // Criterio: donde el ID esté en la lista userIds
-      {
-        idFacturaSeg: facturaSave.idFactura,
-        idEstatusSeg: 4
-      } // Valores a actualizar
-    )
+    await this.seguroRepository.update({ idSeguro: seguroFound.idSeguro }, { idFacturaSeg: facturaSave.idFactura, idEstatusSeg: 4 })
 
     const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'FACTURAS', idAccionB: 1, idRegistroB: facturaSave.idFactura }
     await this.bitacoraService.registerBitacora(bitacora);
@@ -615,96 +368,178 @@ export class FacturasService {
 
   }
 
-  async createComplementoPago(facturaAbonos: FacturaAbonoDto[], idUsuarioReq) {
+  //SOLICITUD DE FACTURA CON CONCEPTOS CAPTURADOS (SERVICIOS, PRODUCTOS, CARGOS VARIOS...)
+  async crearSolicitudLibre(solicitud: SolicitudLibreDto, idUsuarioReq: number) {
+    const datos = await this.prepararSolicitudLibre(solicitud);
 
-    //OBTENEMOS EL TOKEN DE SICOFI
-    const tokenSicofi = await this.loginSicofi()
+    const facturaSave = await this.facturaRepository.manager.transaction(async (manager) => {
+      const factura = await manager.save(manager.create(Facturas, {
+        ...datos.factura,
+        idTipoF: TIPO_FACTURA,
+        origenF: ORIGEN_LIBRE,
+        abonadoF: 0,
+        idEstatusF: ESTATUS_SOLICITUD,
+      }));
 
-    //OBTENEMOS LOS DATOS DE LA EMPRESA
-    const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
+      await manager.save(datos.conceptos.map((concepto) => manager.create(FacturaConceptos, this.conceptoAEntidad(concepto, factura.idFactura))));
 
-    if (!empresaFound) {
-      throw new HttpException('No existe la empresa', HttpStatus.NOT_FOUND);//codigo 503
+      return factura;
+    });
+
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'FACTURAS', idAccionB: 1, idRegistroB: facturaSave.idFactura }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return { idFactura: facturaSave.idFactura };
+  }
+
+  //SOLO SE PUEDE EDITAR MIENTRAS SIGA COMO SOLICITUD (SIN TIMBRAR)
+  async actualizarSolicitudLibre(idFactura: number, solicitud: SolicitudLibreDto, idUsuarioReq: number) {
+    const facturaFound = await this.facturaRepository.findOneBy({ idFactura });
+
+    if (!facturaFound || facturaFound.origenF !== ORIGEN_LIBRE) {
+      throw new HttpException('La solicitud no existe', HttpStatus.NOT_FOUND);
     }
 
-    let idCliente, subtotalFacturas: number = 0, ivaFacturas: number = 0, totalFacturas: number = 0, restaFacturas: number = 0
-    const doctoRelacionadoVar: any = [];
-    let claveProductoSatFound
+    if (facturaFound.idEstatusF !== ESTATUS_SOLICITUD) {
+      throw new HttpException('La solicitud ya fue facturada y no se puede modificar', HttpStatus.CONFLICT);
+    }
 
-    //RECORREMOS TODOS LOS IDS DE LAS FACTURAS
+    const datos = await this.prepararSolicitudLibre(solicitud);
+
+    await this.facturaRepository.manager.transaction(async (manager) => {
+      await manager.update(Facturas, { idFactura }, datos.factura);
+      await manager.delete(FacturaConceptos, { idFacturaFC: idFactura });
+      await manager.save(datos.conceptos.map((concepto) => manager.create(FacturaConceptos, this.conceptoAEntidad(concepto, idFactura))));
+    });
+
+    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'FACTURAS', idAccionB: 2, idRegistroB: idFactura }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return { idFactura };
+  }
+
+  //CONCEPTOS DE UNA FACTURA LIBRE (LAS DE SEGUROS NO TIENEN)
+  async getConceptos(idFactura: number) {
+    const conceptos = await this.conceptosRepository.find({ where: { idFacturaFC: idFactura }, order: { idFacturaConcepto: 'ASC' } });
+    return conceptos.map((concepto) => ({ idFacturaConcepto: concepto.idFacturaConcepto, ...this.conceptoGuardado(concepto) }));
+  }
+
+  //VALIDA CLIENTE Y CLAVES SAT Y CALCULA LOS MONTOS (NUNCA SE USAN LOS QUE CALCULA EL FRONTEND)
+  private async prepararSolicitudLibre(solicitud: SolicitudLibreDto) {
+    const clienteFound = await this.getCliente(solicitud.idClienteF);
+
+    if (clienteFound.idEstatusC === 0) {
+      throw new HttpException('El cliente está inactivo', HttpStatus.CONFLICT);
+    }
+
+    const idsClaves = [...new Set(solicitud.conceptos.map((concepto) => concepto.idClaveProductoF))];
+    const claves = await this.claveProductoSatRepository.findBy({ idClaveProductoSat: In(idsClaves) });
+
+    const lineas: LineaConcepto[] = solicitud.conceptos.map((concepto, indice) => {
+      const clave = claves.find((item) => item.idClaveProductoSat === concepto.idClaveProductoF);
+      if (!clave) {
+        throw new HttpException(`La clave SAT del concepto ${indice + 1} no existe`, HttpStatus.NOT_FOUND);
+      }
+      return {
+        idClaveProducto: clave.idClaveProductoSat,
+        claveProdServ: clave.claveCPS,
+        claveUnidad: clave.claveUnidadCPS,
+        unidad: clave.unidadCPS,
+        descripcion: concepto.descripcion.trim().toUpperCase(),
+        cantidad: concepto.cantidad,
+        valorUnitario: concepto.valorUnitario,
+        tasaIva: concepto.tasaIva,
+        tasaRetIva: concepto.tasaRetIva,
+        tasaRetIsr: concepto.tasaRetIsr,
+      };
+    });
+
+    const { conceptos, totales } = calcularConceptos(lineas);
+
+    if (totales.total <= 0) {
+      throw new HttpException('El total de la factura debe ser mayor a 0', HttpStatus.BAD_REQUEST);
+    }
+
+    return {
+      conceptos,
+      factura: {
+        idClienteF: clienteFound.idCliente,
+        mensajePdfF: solicitud.mensajePdfF?.trim() || null,
+        subtotalF: totales.subtotal,
+        ivaF: totales.iva,
+        retIvaF: totales.retIva,
+        retIsrF: totales.retIsr,
+        totalF: totales.total,
+        restaF: totales.total,
+        idClaveProductoF: conceptos[0].idClaveProducto,
+      },
+    };
+  }
+
+  async createComplementoPago(facturaAbonos: FacturaAbonoDto[], idUsuarioReq) {
+
+    if (!Array.isArray(facturaAbonos) || facturaAbonos.length === 0) {
+      throw new HttpException('Selecciona al menos una factura', HttpStatus.BAD_REQUEST);
+    }
+
+    const empresaFound = await this.getEmpresa();
+
+    const facturas: { facturaFound: Facturas; abono: number }[] = [];
+    const abonos: AbonoFactura[] = [];
+
+    //RECORREMOS TODAS LAS FACTURAS: SE VALIDA CADA ABONO Y SE ARMA SU DESGLOSE DE IMPUESTOS
     for (const factura of facturaAbonos) {
 
-      //OBTENEMOS LOS DATOS DE LA FACTURA
       const facturaFound = await this.facturaRepository.findOneBy({ idFactura: factura.idFactura })
 
       if (!facturaFound) {
-        throw new HttpException('No existe la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+        throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);
       }
 
-      //OBTENEMOS LOS DATOS DE FORMA DE PAGO
-      claveProductoSatFound = await this.claveProductoSatRepository.findOneBy({ idClaveProductoSat: Number(facturaFound.idClaveProductoF) })
+      const etiqueta = `${facturaFound.serieLocalF ?? ''}-${facturaFound.folioLocalF ?? ''}`;
 
-      idCliente = facturaFound.idClienteF
+      if (facturaFound.idTipoF !== TIPO_FACTURA || facturaFound.idEstatusF !== ESTATUS_PENDIENTE_PAGO) {
+        throw new HttpException(`La factura ${etiqueta} no está pendiente de pago`, HttpStatus.CONFLICT);
+      }
 
-      const subtotalAbono: number = Number(factura.abonoNew) / ((Number(empresaFound.cuotaIvaE) / 100) + 1);
-      const ivaAbono: number = Number(factura.abonoNew) - subtotalAbono;
-      const restaAbono: number = Number(facturaFound.restaF) - Number(factura.abonoNew)
+      if (facturas.length && facturaFound.idClienteF !== facturas[0].facturaFound.idClienteF) {
+        throw new HttpException('Todas las facturas del complemento deben ser del mismo cliente', HttpStatus.BAD_REQUEST);
+      }
 
-      subtotalFacturas += subtotalAbono;
-      ivaFacturas += ivaAbono;
-      totalFacturas += Number(factura.abonoNew);
-      restaFacturas += restaAbono
+      const abono = redondear(Number(factura.abonoNew));
+      const resta = Number(facturaFound.restaF);
 
-      doctoRelacionadoVar.push({
-        IdDocumento: String(facturaFound.uuidF),
-        Serie: String(facturaFound.serieLocalF),
-        Folio: String(facturaFound.folioLocalF),
-        MonedaDR: 'MXN',
-        EquivalenciaDR: 1,
-        NumParcialidad: Number(facturaFound.numParcialidadF) + 1, // o la parcialidad que corresponda
-        ImpSaldoAnt: Number(facturaFound.restaF),
-        ImpPagado: Number(factura.abonoNew),
-        ImpSaldoInsoluto: restaAbono,
-        ObjetoImpDR: "02",
-        TotalTraslados: ivaAbono,
-        TotalRetenidos: 0,
-        ImpuestosDR: {
-          TrasladosDR40: [
-            {
-              BaseDR: subtotalAbono,
-              ImpuestoDR: "002",
-              TipoFactorDR: "Tasa",
-              TasaOCuotaDR: Number(empresaFound.cuotaIvaE) / 100,
-              ImporteDR: ivaAbono
-            }
-          ]
-        }
+      if (!(abono > 0) || abono > resta + MEDIO_CENTAVO) {
+        throw new HttpException(`El abono de la factura ${etiqueta} debe ser mayor a 0 y máximo ${resta.toFixed(2)}`, HttpStatus.BAD_REQUEST);
+      }
+
+      const desglose = facturaFound.origenF === ORIGEN_LIBRE
+        ? desgloseDeConceptos((await this.conceptosRepository.findBy({ idFacturaFC: facturaFound.idFactura })).map((concepto) => this.conceptoGuardado(concepto)))
+        : desgloseSeguros(Number(facturaFound.subtotalF), Number(facturaFound.ivaF), Number(empresaFound.cuotaIvaE));
+
+      facturas.push({ facturaFound, abono });
+      abonos.push({
+        uuid: String(facturaFound.uuidF),
+        serie: String(facturaFound.serieLocalF),
+        folio: String(facturaFound.folioLocalF),
+        numParcialidad: Number(facturaFound.numParcialidadF) + 1,
+        saldoAnterior: resta,
+        abono,
+        totalFactura: Number(facturaFound.totalF),
+        desglose,
       });
-
     }
 
-    //OBTENEMOS LOS DATOS DEL CLIENT
-    const clienteFound = await this.clienteRepository.findOneBy({ idCliente: idCliente });
+    const pago = armarPago(abonos);
 
-    if (!clienteFound) {
-      throw new HttpException('No existe el cliente', HttpStatus.NOT_FOUND);//codigo 503
-    }
+    const clienteFound = await this.getCliente(facturas[0].facturaFound.idClienteF);
+    const formaPagoFound = await this.getFormaPago(clienteFound.idFormaPagoC);
 
-    //OBTENEMOS LOS DATOS DE FORMA DE PAGO
-    const formaPagoFound = await this.formaPagoRepository.findOneBy({ idFormaPago: clienteFound.idFormaPagoC });
+    const dateTime = this.sicofiService.getDateTime()
 
-    if (!formaPagoFound) {
-      throw new HttpException('No existe la forma de pago', HttpStatus.NOT_FOUND);//codigo 503
-    }
-
-    const dateTime = this.getDateTime()
-
-    const addComplementoPago = {
-      usuario: process.env.CORREO_SICOFI!,
-      contrasena: process.env.PASSWORD_SICOFI!,
+    const respuestaSicofi = await this.sicofiService.timbrarPago({
       DatosCFDI: {
         Serie: String(empresaFound.serieE),
-        //Folio: String(numFolio),
         Fecha: dateTime,
         FormadePago: String(formaPagoFound.claveFormaPago),
         Subtotal: 0,
@@ -714,31 +549,11 @@ export class FacturasService {
         TipodeComprobante: "P",//no cambia
         MetodoPago: 'PUE',
         LugarDeExpedicion: String(empresaFound.codigoPostalE),
-        //MensajePDF: mensajeFacturaPdf,
         Exportacion: "01"//no cambia
       },
-      ReceptorCFDI: {
-        RFC: String(clienteFound.rfcC),
-        RazonSocial: String(clienteFound.nomCliente),
-        UsoCfdi: 'CP01',
-        DomicilioFiscalReceptor: String(clienteFound.codigoPostalC),
-        RegimenFiscalReceptor: String(clienteFound.idRegimenFiscalC),
-        Email: String(clienteFound.correoC)
-      },
+      ReceptorCFDI: this.receptor(clienteFound, 'CP01'),
       Pagos: {
-        Totales: {
-          TotalRetencionesIVA: 0.0,
-          TotalRetencionesISR: 0.0,
-          TotalRetencionesIEPS: 0.0,
-          TotalTrasladosBaseIVA16: subtotalFacturas,
-          TotalTrasladosImpuestoIVA16: ivaFacturas,
-          TotalTrasladosBaseIVA8: 0.0,
-          TotalTrasladosImpuestoIVA8: 0.0,
-          TotalTrasladosBaseIVA0: 0.0,
-          TotalTrasladosImpuestoIVA0: 0.0,
-          TotalTrasladosBaseIVAExento: 0.0,
-          MontoTotalPagos: totalFacturas
-        },
+        Totales: pago.totales,
         CFDIPagos40: [
           {
             FechaPago: dateTime,
@@ -746,7 +561,7 @@ export class FacturasService {
             FormaDePagoP: String(formaPagoFound.claveFormaPago),
             MonedaP: "MXN",
             TipoCambioP: 1.0,
-            Monto: totalFacturas,
+            Monto: pago.montoTotal,
             NumOperacion: "",
             RfcEmisorCtaOrd: "",
             NomBancoOrdExt: "",
@@ -757,146 +572,63 @@ export class FacturasService {
             CertPago: "",
             CadPago: "",
             SelloPago: "",
-            DoctoRelacionado: doctoRelacionadoVar,
+            DoctoRelacionado: pago.doctosRelacionados,
             Impuestos: {
-              RetencionesP40: null,
-              TrasladosP40: [
-                {
-                  BaseP: subtotalFacturas,
-                  ImpuestoP: "002",
-                  TipoFactorP: "Tasa",
-                  TasaOCuotaP: 0.16,
-                  ImporteP: ivaFacturas
-                }
-              ]
+              RetencionesP40: pago.retencionesP,
+              TrasladosP40: pago.trasladosP,
             }
           }
         ]
       }
-    }
+    });
 
-    let responseSicofi
+    //SICOFI REGRESA UN JSON CON EL XML; SE GUARDA SOLO EL XML (ANTES SE GUARDABA EL JSON COMPLETO Y LA DESCARGA DEL XML SALIA MAL)
+    let xml: string;
     try {
-
-      //FACTURAR
-      responseSicofi = await axios.post(
-        `${process.env.URL_SICOFI}/comprobante40/pagos40`,
-        addComplementoPago, // body
-        {
-          headers: {
-            'Authorization': `Bearer ${tokenSicofi}`
-          },
-          responseType: 'text',
-        },
-      );
-
-    } catch (error) {
-
-      this.throwErrorService.throwErrorService(
-        'Generar complemento de pago',
-        error,
-        HttpStatus.UNAUTHORIZED
-      );
-
+      xml = JSON.parse(respuestaSicofi).xml;
+    } catch {
+      xml = respuestaSicofi;
     }
 
-    const respuesta = JSON.parse(responseSicofi.data);
+    const restaFacturas = redondear(abonos.reduce((total, abono) => total + abono.saldoAnterior - abono.abono, 0));
 
-    const facturaData = parseCFDI(respuesta.xml);
-
-    const addFacturaSac = {
-      idTipoF: 2,
+    const facturaSave = await this.guardarTimbrado(this.facturaRepository.create(), xml, empresaFound, idUsuarioReq, {
+      idTipoF: TIPO_COMPLEMENTO,
       idClienteF: Number(clienteFound.idCliente),
-      serieLocalF: String(empresaFound.serieE),
-      folioLocalF: facturaData.folio,
-      fechaFacturaF: facturaData.fecha,
       idFormaPagoF: Number(formaPagoFound.idFormaPago),
       metodoPagoF: 'PUE',
-      subtotalF: subtotalFacturas,
-      ivaF: ivaFacturas,
-      totalF: totalFacturas,
-      abonadoF: totalFacturas,
+      subtotalF: pago.baseTotal,
+      ivaF: pago.ivaTotal,
+      totalF: pago.montoTotal,
+      abonadoF: pago.montoTotal,
       restaF: restaFacturas,
-      idClaveProductoF: Number(claveProductoSatFound.idClaveProductoSat),
-      uuidF: facturaData.uuid,
-      fechaTimbradoF: facturaData.fechaTimbrado,
-      certificadoSatF: facturaData.certificadoSAT,
-      certificadoEmisorF: facturaData.certificadoEmisor,
-      selloCfdiF: facturaData.selloCFDI,
-      selloSatF: facturaData.selloSAT,
-      cadenaOriginalF: facturaData.cadenaOriginal,
-      qrDataF: facturaData.qrData,
-      objetoImpF: '02',
-      lugarExpedicionF: String(empresaFound.codigoPostalE),
-      xmlF: responseSicofi.data,
-      idEstatusF: 3
-    }
+      idClaveProductoF: Number(facturas[0].facturaFound.idClaveProductoF),
+      idEstatusF: ESTATUS_PAGADA,
+    });
 
-    const newFactura = this.facturaRepository.create(addFacturaSac);
-    const facturaSave = await this.facturaRepository.save(newFactura);
+    for (const { facturaFound, abono } of facturas) {
 
-    if (!facturaSave) {
-      throw new HttpException('Error al registrar la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
+      const abonado = redondear(Number(facturaFound.abonadoF) + abono);
+      const restaAbono = redondear(Number(facturaFound.restaF) - abono);
 
-    //RECORREMOS TODOS LOS IDS DE LAS FACTURAS
-    for (const factura of facturaAbonos) {
+      //AGREGAMOS EL PAGO A LA TABLA DE PAGOS
+      await this.facturasPagosService.create({ idFacturaFP: facturaFound.idFactura, idComplementoPagoFP: facturaSave.idFactura, pagoFP: abono }, idUsuarioReq);
 
-      //OBTENEMOS LOS DATOS DE LA FACTURA
-      const facturaFound = await this.facturaRepository.findOneBy({ idFactura: factura.idFactura })
-
-      if (!facturaFound) {
-        throw new HttpException('No existe la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-      }
-
-      const abonado: number = Number(facturaFound.abonadoF) + Number(factura.abonoNew);
-      const restaAbono: number = Number(facturaFound.restaF) - Number(factura.abonoNew);
-
-      const FacturasPagos = {
-        idFacturaFP: factura.idFactura,
-        idComplementoPagoFP: facturaSave.idFactura,
-        pagoFP: Number(factura.abonoNew)
-      }
-
-      //AGREGAMOS TODOS LOS PAGOS HECHOS DE LA TABLA PAGOS
-      await this.facturasPagosService.create(FacturasPagos, idUsuarioReq);
-
-      //ACTUALIZAMOS EL ESTADO DE LA FACTURA
+      //ACTUALIZAMOS LA FACTURA. LA PARCIALIDAD ES LA DE LA FACTURA (ANTES SE TOMABA LA DEL COMPLEMENTO Y SE REPETIA)
       await this.facturaRepository.update(
+        { idFactura: facturaFound.idFactura },
         {
-          idFactura: facturaFound.idFactura
-        }, // Criterio: donde el ID esté en la lista userIds
-        {
-          numParcialidadF: Number(facturaSave.numParcialidadF) + 1,
+          numParcialidadF: Number(facturaFound.numParcialidadF) + 1,
           abonadoF: abonado,
           restaF: restaAbono,
-          idEstatusF: restaAbono === 0 ? 3 : 2
-        } // Valores a actualizar
+          idEstatusF: restaAbono <= 0 ? ESTATUS_PAGADA : ESTATUS_PENDIENTE_PAGO
+        }
       );
 
-      //SI ESTA FACTURA YA QUEDA PAGADA HAY QUE PONER LOS SEGUROS DE ESA FACTURA PAGADOS
-      if(restaAbono===0){
-
-        //ACTUALIZAMOS EL SEGURO A PAGADO
-        //OBTENEMOS LOS DATOS DEL SEGURO
-        const segurosFound = await this.seguroRepository.find({ where: { idFacturaSeg: facturaFound.idFactura } })
-
-        for(const seguro of segurosFound){
-
-          //ACTUALIZAMOS EL ESTADO DEL SEGURO
-          await this.seguroRepository.update(
-            {
-              idSeguro: seguro.idSeguro
-            }, // Criterio: donde el ID esté en la lista userIds
-            {
-              idEstatusSeg: 5
-            } // Valores a actualizar
-          );
-
-        }
-
+      //SI LA FACTURA QUEDA PAGADA, SUS SEGUROS TAMBIEN
+      if (restaAbono <= 0 && facturaFound.origenF !== ORIGEN_LIBRE) {
+        await this.actualizarEstatusSeguros(facturaFound.idFactura, 5);
       }
-
     }
 
     const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'FACTURAS', idAccionB: 1, idRegistroB: facturaSave.idFactura }
@@ -907,25 +639,60 @@ export class FacturasService {
   }
 
   findAll() {
-    return this.facturaRepository.query(`SELECT idFactura,idTipoF,idClienteF,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,fechaFacturaF,metodoPagoF,subtotalF,ivaF,totalF,abonadoF,restaF,uuidF,fechaAltaF,idEstatusF,idMotivoCancelacionF,codigoMC,motivoCancelacion,isFijoF FROM facturas LEFT JOIN seguros ON facturas.idFactura=seguros.idFacturaSeg LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN motivo_cancelacion ON facturas.idMotivoCancelacionF=motivo_cancelacion.idMotivoCancelacion GROUP BY idFactura ORDER BY isFijoF DESC, idFactura DESC`)
+    return this.facturaRepository.query(`SELECT ${COLUMNAS_LISTADO},idMotivoCancelacionF,codigoMC,motivoCancelacion FROM facturas LEFT JOIN seguros ON facturas.idFactura=seguros.idFacturaSeg LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN motivo_cancelacion ON facturas.idMotivoCancelacionF=motivo_cancelacion.idMotivoCancelacion GROUP BY idFactura ORDER BY isFijoF DESC, idFactura DESC`)
   }
 
   async findAllId(idUsuario: number) {
-    //OBTENEMOS LOS DATOS DE LA FACTURA
     const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuario })
 
     if (!usuarioFound) {
-      throw new HttpException('No existe la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('No existe el usuario', HttpStatus.NOT_FOUND);
     }
 
-    return this.facturaRepository.query(`SELECT idFactura,idTipoF,idClienteF,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,fechaFacturaF,metodoPagoF,subtotalF,ivaF,totalF,abonadoF,restaF,uuidF,fechaAltaF,idEstatusF,idMotivoCancelacionF,codigoMC,motivoCancelacion,isFijoF FROM facturas LEFT JOIN seguros ON facturas.idFactura=seguros.idFacturaSeg LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN motivo_cancelacion ON facturas.idMotivoCancelacionF=motivo_cancelacion.idMotivoCancelacion WHERE idClienteBaseC=${usuarioFound.idEmpresaU} AND idEstatusF>1 GROUP BY idFactura ORDER BY isFijoF DESC, idFactura DESC`)
+    return this.facturaRepository.query(`SELECT ${COLUMNAS_LISTADO},idMotivoCancelacionF,codigoMC,motivoCancelacion FROM facturas LEFT JOIN seguros ON facturas.idFactura=seguros.idFacturaSeg LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente LEFT JOIN motivo_cancelacion ON facturas.idMotivoCancelacionF=motivo_cancelacion.idMotivoCancelacion WHERE idClienteBaseC=? AND idEstatusF>1 GROUP BY idFactura ORDER BY isFijoF DESC, idFactura DESC`, [usuarioFound.idEmpresaU])
+  }
+
+  //FACTURAS PENDIENTES DE PAGO DE LOS CLIENTES DEL CLIENTE BASE DEL USUARIO (usuarios.idEmpresaU)
+  //VENCIDA = YA PASO LA FECHA DE LA FACTURA + DIAS DE CREDITO DEL CLIENTE (MISMA REGLA QUE EL ESTADO DE CUENTA)
+  async adeudosCliente(idUsuario: number) {
+    const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuario })
+
+    if (!usuarioFound) {
+      throw new HttpException('No existe el usuario', HttpStatus.NOT_FOUND);
+    }
+
+    const facturas: { idFactura: number; folio: string; nomCliente: string; fechaVencimiento: string; diasParaVencer: string; restaF: string }[] =
+      await this.facturaRepository.query(
+        `
+        SELECT
+            f.idFactura,
+            CONCAT_WS(' ', f.serieLocalF, f.folioLocalF) AS folio,
+            c.nomCliente,
+            DATE_FORMAT(DATE_ADD(DATE(COALESCE(f.fechaFacturaF, f.fechaAltaF)), INTERVAL c.diasVencimientoC DAY), '%d/%m/%Y') AS fechaVencimiento,
+            DATEDIFF(DATE_ADD(DATE(COALESCE(f.fechaFacturaF, f.fechaAltaF)), INTERVAL c.diasVencimientoC DAY), CURDATE()) AS diasParaVencer,
+            f.restaF
+        FROM facturas f
+        INNER JOIN clientes c ON c.idCliente = f.idClienteF
+        WHERE c.idClienteBaseC = ? AND f.idTipoF = ? AND f.idEstatusF = ?
+        ORDER BY diasParaVencer ASC, f.idFactura ASC
+        `,
+        [usuarioFound.idEmpresaU, TIPO_FACTURA, ESTATUS_PENDIENTE_PAGO],
+      );
+
+    return facturas.map((factura) => ({
+      idFactura: Number(factura.idFactura),
+      folio: factura.folio,
+      nomCliente: factura.nomCliente,
+      fechaVencimiento: factura.fechaVencimiento,
+      vencida: Number(factura.diasParaVencer) < 0,
+      restaF: Number(factura.restaF),
+    }));
   }
 
   async facturaDetalles(idFactura: number) {
+    const facturaFound = await this.facturaRepository.query(`SELECT ${COLUMNAS_LISTADO} FROM facturas LEFT JOIN seguros ON facturas.idFactura=seguros.idFacturaSeg LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente WHERE idFactura=? GROUP BY idFactura`, [idFactura]);
 
-    const facturaFonund = await this.facturaRepository.query(`SELECT idFactura,idTipoF,idClienteF,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,fechaFacturaF,metodoPagoF,subtotalF,ivaF,totalF,abonadoF,restaF,uuidF,fechaAltaF,idEstatusF,isFijoF FROM facturas LEFT JOIN seguros ON facturas.idFactura=seguros.idFacturaSeg LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente WHERE idFactura=${idFactura}`);
-
-    return facturaFonund[0];
+    return facturaFound[0];
   }
 
   async findOneId(idFactura: number) {
@@ -983,32 +750,7 @@ export class FacturasService {
   }
 
   private async descargarPdfSicofi(factura: Facturas): Promise<{ nombre: string; buffer: Buffer }> {
-    const tokenSicofi = await this.loginSicofi();
-
-    try {
-      const responseSicofi = await axios.post(
-        `${process.env.URL_SICOFI}/Comprobante33/PDF`,
-        {
-          usuario: process.env.CORREO_SICOFI!,
-          contrasena: process.env.PASSWORD_SICOFI!,
-          UUID: factura.uuidF,
-          Version: "4.0"
-        },
-        {
-          headers: { 'Authorization': `Bearer ${tokenSicofi}` },
-          responseType: 'json',
-        },
-      );
-
-      if (!responseSicofi.data?.pdfB64) {
-        throw new Error('SICOFI no regresó el PDF de la factura');
-      }
-
-      return { nombre: `${factura.uuidF}.pdf`, buffer: Buffer.from(responseSicofi.data.pdfB64, 'base64') };
-
-    } catch (error) {
-      this.throwErrorService.throwErrorService('Obtener PDF de la factura en SICOFI', error, HttpStatus.BAD_GATEWAY);
-    }
+    return { nombre: `${factura.uuidF}.pdf`, buffer: await this.sicofiService.obtenerPdf(String(factura.uuidF)) };
   }
 
   async fijarFactura(idFactura: number) {
@@ -1019,30 +761,23 @@ export class FacturasService {
       throw new HttpException('La factura no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
     //ACTUALIZAMOS EL DATO DE FIJAR O NO
-    await this.facturaRepository.update(
-      {
-        idFactura: idFactura
-      }, // Criterio: donde el ID esté en la lista userIds
-      { isFijoF: !facturaFound.isFijoF } // Valores a actualizar
-    )
+    await this.facturaRepository.update({ idFactura: idFactura }, { isFijoF: !facturaFound.isFijoF })
 
     return !facturaFound.isFijoF;
   }
 
+  //SOLICITUD DE FACTURA CON VARIOS SEGUROS (DESDE EL MODULO DE SEGUROS)
   async solicitarFactura(ids: number[]) {
 
-    //HACER LA SOLICITUD PARA VARIAS
-    //MODIFICAR LOS ESTATUS DE LOS CERTIFICADOS
-    let costoSeguro = 0, ivaSeguro = 0, totalSeguro = 0, idCliente = 0, idSeguro
+    let costoSeguro = 0, ivaSeguro = 0, totalSeguro = 0, idCliente = 0
 
     //RECORREMOS CADA ID PARA OBTENER LOS DATOS
     for (const id of ids) {
 
-      //OBTENEMOS LOS DATOS DEL SEGURO
       const seguroFound = await this.seguroRepository.findOneBy({ idSeguro: id })
 
       if (!seguroFound) {
-        throw new HttpException('No existe el seguro', HttpStatus.NOT_FOUND);//codigo 503
+        throw new HttpException('No existe el seguro', HttpStatus.NOT_FOUND);
       }
 
       costoSeguro += Number(seguroFound.subtotalClienteSeg)
@@ -1050,96 +785,58 @@ export class FacturasService {
       totalSeguro += Number(seguroFound.totalClienteSeg)
 
       idCliente = Number(seguroFound.idClienteSeg)
-      idSeguro = Number(seguroFound.idSeguro)
 
     }
 
-    //ARMAMOS LOS DATOS DE LA FACTURA
-    const addFacturaSac = {
-      idTipoF: 1,
+    //CREAMOS LA SOLICITUD DE FACTURA
+    const facturaSave = await this.facturaRepository.save(this.facturaRepository.create({
+      idTipoF: TIPO_FACTURA,
       idClienteF: Number(idCliente),
+      origenF: ORIGEN_SEGUROS,
       subtotalF: Number(costoSeguro),
       ivaF: Number(ivaSeguro),
       totalF: Number(totalSeguro),
       abonadoF: 0,
       restaF: Number(totalSeguro),
-      idEstatusF: 1
-    }
-
-    //CREAMOS LA SOLICITUD DE FACTURA
-    const newFactura = this.facturaRepository.create(addFacturaSac);
-    const facturaSave = await this.facturaRepository.save(newFactura);
+      idEstatusF: ESTATUS_SOLICITUD
+    }));
 
     if (!facturaSave) {
-      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('Error al registrar', HttpStatus.SERVICE_UNAVAILABLE);
     }
 
-    //RECORREMOS LOS IDS PARA ACTUALIZAR DATOS
+    //RELACIONAMOS LOS SEGUROS CON LA SOLICITUD
     for (const id of ids) {
-
-      //ACTUALIZAMOS EL ESTADO DEL SEGURO
-      await this.seguroRepository.update(
-        {
-          idSeguro: id
-        }, // Criterio: donde el ID esté en la lista userIds
-        {
-          idFacturaSeg: facturaSave.idFactura,
-        } // Valores a actualizar
-      )
-
+      await this.seguroRepository.update({ idSeguro: id }, { idFacturaSeg: facturaSave.idFactura })
     }
 
     return 'ok';
   }
 
+  //LAS FACTURAS PUE SE MARCAN COMO PAGADAS (NO LLEVAN COMPLEMENTO DE PAGO)
   async procesarFacturasPue(ids: number[],idUsuarioReq:number) {
 
-    //RECORREMOS CADA ID PARA OBTENER LOS DATOS
     for (const id of ids) {
 
-      //OBTENEMOS LOS DATOS DE LA FACTURA
       const facturaFound = await this.facturaRepository.findOneBy({ idFactura: id });
 
       if (!facturaFound) {
-        throw new HttpException('La factura no existe', HttpStatus.NOT_FOUND);//codigo 404
+        throw new HttpException('La factura no existe', HttpStatus.NOT_FOUND);
       }
 
-      const FacturasPagos = {
-        idFacturaFP: facturaFound.idFactura,
-        idComplementoPagoFP: 0,
-        pagoFP: Number(facturaFound.totalF)
+      //SOLO LAS PENDIENTES DE PAGO: ASI NO SE REGISTRA DOS VECES EL MISMO PAGO
+      if (facturaFound.idEstatusF !== ESTATUS_PENDIENTE_PAGO) {
+        throw new HttpException(`La factura ${facturaFound.serieLocalF ?? ''}-${facturaFound.folioLocalF ?? ''} no está pendiente de pago`, HttpStatus.CONFLICT);
       }
 
-      //AGREGAMOS TODOS LOS PAGOS HECHOS DE LA TABLA PAGOS
-      await this.facturasPagosService.create(FacturasPagos, idUsuarioReq);
+      //AGREGAMOS EL PAGO A LA TABLA DE PAGOS
+      await this.facturasPagosService.create({ idFacturaFP: facturaFound.idFactura, idComplementoPagoFP: 0, pagoFP: Number(facturaFound.totalF) }, idUsuarioReq);
 
-      //ACTUALIZAMOS EL ESTADO DE LA FACTURA LOS PONEMOS COMO PAGADAS
-      await this.facturaRepository.update(
-        {
-          idFactura: id
-        }, // Criterio: donde el ID esté en la lista userIds
-        {
-          abonadoF: facturaFound.totalF,
-          restaF: 0,
-          idEstatusF: 3,
-        } // Valores a actualizar
-      );
+      //LA FACTURA QUEDA PAGADA
+      await this.facturaRepository.update({ idFactura: id }, { abonadoF: facturaFound.totalF, restaF: 0, idEstatusF: ESTATUS_PAGADA });
 
-      //OBTENEMOS LOS DATOS DEL SEGURO
-      const segurosFound = await this.seguroRepository.find({ where: { idFacturaSeg: facturaFound.idFactura } })
-
-      for(const seguro of segurosFound){
-
-        //ACTUALIZAMOS EL ESTADO DEL SEGURO
-        await this.seguroRepository.update(
-          {
-            idSeguro: seguro.idSeguro
-          }, // Criterio: donde el ID esté en la lista userIds
-          {
-            idEstatusSeg: 5
-          } // Valores a actualizar
-        );
-
+      if (facturaFound.origenF !== ORIGEN_LIBRE) {
+        await this.actualizarEstatusSeguros(facturaFound.idFactura, 5);
       }
 
     }
@@ -1147,54 +844,25 @@ export class FacturasService {
     return 'ok';
   }
 
+  //DATOS DE LAS FACTURAS SELECCIONADAS PARA EL COMPLEMENTO DE PAGO (DE SEGUROS O LIBRES)
   async facturasParaComplementosPago(ids: number[]) {
 
-    const facturas: any = [];
-    //RECORREMOS CADA ID PARA OBTENER LOS DATOS
-    for (const idFactura of ids) {
+    const facturas = await this.facturaRepository.query(
+      `SELECT f.idFactura, CONCAT(f.serieLocalF,'-',f.folioLocalF) AS folioLocalF, f.fechaAltaF, f.totalF, f.abonadoF, f.restaF, f.origenF,
+              cb.nomClienteBase, c.nomCliente, c.rfcC,
+              MAX(s.numOperacionSafelinkSeg) AS numOperacionSafelinkSeg, MAX(s.numSeguridadSafelinkSeg) AS numSeguridadSafelinkSeg
+       FROM facturas f
+       INNER JOIN clientes c ON f.idClienteF = c.idCliente
+       LEFT JOIN cliente_base cb ON c.idClienteBaseC = cb.idClienteBase
+       LEFT JOIN seguros s ON s.idFacturaSeg = f.idFactura
+       WHERE f.idFactura IN (?)
+       GROUP BY f.idFactura
+       ORDER BY f.idFactura`,
+      [ids],
+    );
 
-      //OBTENEMOS LOS DATOS DE LA FACTURA
-      const facturaFound = await this.facturaRepository.findOneBy({ idFactura: idFactura })
-
-      if (!facturaFound) {
-        throw new HttpException('No existe la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-      }
-
-      //OBTENEMOS LOS DATOS DEL SEGURO
-      const seguroFound = await this.seguroRepository.findOneBy({ idFacturaSeg: facturaFound.idFactura })
-
-      if (!seguroFound) {
-        throw new HttpException('No existe el seguro', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-      }
-
-      //OBTENEMOS LOS DATOS DEL CLIENTE BASE
-      const clienteBaseFound = await this.clienteBaseRepository.findOneBy({ idClienteBase: seguroFound.idClienteBaseSeg })
-
-      if (!clienteBaseFound) {
-        throw new HttpException('No existe el cliente base', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-      }
-
-      //OBTENEMOS LOS DATOS DEL CLIENTE BASE
-      const clienteFound = await this.clienteRepository.findOneBy({ idCliente: seguroFound.idClienteSeg })
-
-      if (!clienteFound) {
-        throw new HttpException('No existe el cliente', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-      }
-
-      facturas.push({
-        idFactura: facturaFound.idFactura,
-        folioLocalF: facturaFound.serieLocalF + '-' + facturaFound.folioLocalF,
-        fechaAltaF: facturaFound.fechaAltaF,
-        totalF: facturaFound.totalF,
-        abonadoF: facturaFound.abonadoF,
-        restaF: facturaFound.restaF,
-        nomClienteBase: clienteBaseFound.nomClienteBase,
-        nomCliente: clienteFound.nomCliente,
-        rfcC: clienteFound.rfcC,
-        numOperacionSafelinkSeg: seguroFound.numOperacionSafelinkSeg,
-        numSeguridadSafelinkSeg: seguroFound.numSeguridadSafelinkSeg,
-      });
-
+    if (facturas.length !== new Set(ids).size) {
+      throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);
     }
 
     return facturas;
@@ -1204,284 +872,281 @@ export class FacturasService {
     const facturaFound = await this.facturaRepository.findOneBy({ idFactura: idFactura })
 
     if (!facturaFound) {
-      throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);//codigo 503
+      throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);
     }
 
-    if (facturaFound.idTipoF == 1) {
+    if (facturaFound.idTipoF == TIPO_FACTURA) {
 
-      return this.seguroService.findAllForFacturas(idFactura);
+      //LAS FACTURAS LIBRES NO TIENEN SEGUROS: SUS CONCEPTOS SE CONSULTAN EN conceptos/:id
+      return facturaFound.origenF === ORIGEN_LIBRE ? [] : this.seguroService.findAllForFacturas(idFactura);
 
     } else {
-      return this.facturaRepository.query(`SELECT idFactura,idTipoF,idClienteF,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,metodoPagoF,subtotalF,ivaF,totalF,uuidF,fechaAltaF,idEstatusF,isFijoF,pagoFP FROM facturas_pagos LEFT JOIN seguros ON facturas_pagos.idFacturaFP=seguros.idFacturaSeg LEFT JOIN facturas ON facturas_pagos.idFacturaFP=facturas.idFactura LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente WHERE idComplementoPagoFP=${idFactura} GROUP BY idFactura`);
+      return this.facturaRepository.query(`SELECT idFactura,idTipoF,idClienteF,MAX(numOperacionSafelinkSeg) AS numOperacionSafelinkSeg,MAX(numSeguridadSafelinkSeg) AS numSeguridadSafelinkSeg,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,metodoPagoF,subtotalF,ivaF,totalF,uuidF,fechaAltaF,idEstatusF,origenF,isFijoF,pagoFP FROM facturas_pagos LEFT JOIN seguros ON facturas_pagos.idFacturaFP=seguros.idFacturaSeg LEFT JOIN facturas ON facturas_pagos.idFacturaFP=facturas.idFactura LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase WHERE idComplementoPagoFP=? GROUP BY idFactura`, [idFactura]);
     }
   }
 
   async pagosFacturas(idFactura: number) {
-    return this.facturaRepository.query(`SELECT idFactura,idTipoF,idClienteF,numOperacionSafelinkSeg,numSeguridadSafelinkSeg,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,metodoPagoF,subtotalF,ivaF,totalF,uuidF,fechaAltaF,idEstatusF,isFijoF,pagoFP FROM facturas_pagos LEFT JOIN seguros ON facturas_pagos.idComplementoPagoFP=seguros.idFacturaSeg LEFT JOIN facturas ON facturas_pagos.idComplementoPagoFP=facturas.idFactura LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase LEFT JOIN domicilio_cliente ON seguros.idDomicilioClienteSeg=domicilio_cliente.idDomicilioCliente WHERE idFacturaFP=${idFactura}`);
+    return this.facturaRepository.query(`SELECT idFactura,idTipoF,idClienteF,nomClienteBase,nomCliente,rfcC,correoC,diasVencimientoC,serieLocalF,folioLocalF,metodoPagoF,subtotalF,ivaF,totalF,uuidF,fechaAltaF,idEstatusF,isFijoF,pagoFP FROM facturas_pagos LEFT JOIN facturas ON facturas_pagos.idComplementoPagoFP=facturas.idFactura LEFT JOIN clientes ON facturas.idClienteF=clientes.idCliente LEFT JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase WHERE idFacturaFP=?`, [idFactura]);
   }
 
   async eliminarSolicitud(idFactura: number, idUsuarioReq) {
-
-    //OBTENEMOS LOS DATOS DE LA FACTURA
     const facturaFound = await this.facturaRepository.findOneBy({ idFactura: idFactura })
 
     if (!facturaFound) {
-      throw new HttpException('No existe la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);
     }
 
-    //OBTENEMOS LOS DATOS DEL SEGURO
-    const segurosFound = await this.seguroRepository.find({ where: { idFacturaSeg: facturaFound.idFactura } })
-
-    for (const seguro of segurosFound) {
-
-      //ACTUALIZAMOS EL ESTADO DEL SEGURO
-      await this.seguroRepository.update(
-        {
-          idSeguro: seguro.idSeguro
-        }, // Criterio: donde el ID esté en la lista userIds
-        {
-          idFacturaSeg: 0,
-          idEstatusSeg: 3
-        } // Valores a actualizar
-      )
-
+    //UNA FACTURA TIMBRADA SE CANCELA, NO SE ELIMINA
+    if (facturaFound.idEstatusF !== ESTATUS_SOLICITUD) {
+      throw new HttpException('Solo se pueden eliminar solicitudes sin facturar', HttpStatus.CONFLICT);
     }
 
-    //ELIMINAMOS EL REGISTRO
-    const deleteFactura = await this.facturaRepository.delete({
-      idFactura: idFactura,
+    await this.facturaRepository.manager.transaction(async (manager) => {
+      //LIBERAMOS LOS SEGUROS DE LA SOLICITUD
+      await manager.update(Seguros, { idFacturaSeg: idFactura }, { idFacturaSeg: 0, idEstatusSeg: 3 });
+      await manager.delete(FacturaConceptos, { idFacturaFC: idFactura });
+      await manager.delete(Facturas, { idFactura });
     });
 
     const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'FACTURAS', idAccionB: 5, idRegistroB: idFactura }
-
     return this.bitacoraService.registerBitacora(bitacora);
-
   }
 
   async cancelarFactura(cancelarFactura: CancelFacturaDto, idUsuarioReq) {
 
-    //OBTENEMOS EL TOKEN DE SICOFI
-    const tokenSicofi = await this.loginSicofi()
-
-    //OBTENEMOS LOS DATOS DE LA FACTURA
     const facturaFound = await this.facturaRepository.findOneBy({ idFactura: cancelarFactura.idFactura })
 
     if (!facturaFound) {
-      throw new HttpException('No existe la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);
     }
 
-    //OBTENEMOS LOS DATOS DE LA FACTURA
     const motivoCancelacionFound = await this.motivoCancelacionRepository.findOneBy({ idMotivoCancelacion: cancelarFactura.idMotivoCancelacion })
 
     if (!motivoCancelacionFound) {
-      throw new HttpException('No existe el motivo de cancelacion', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+      throw new HttpException('No existe el motivo de cancelacion', HttpStatus.NOT_FOUND);
     }
 
-    const cancelFactura = {
-      usuario: process.env.CORREO_SICOFI!,
-      contrasena: process.env.PASSWORD_SICOFI!,
-      UUID: String(facturaFound.uuidF),
-      Version: '4.0',
-      MotivoCancelacion: motivoCancelacionFound.codigoMC,
-    }
+    //CANCELAMOS LA FACTURA EN SICOFI
+    await this.sicofiService.cancelar(String(facturaFound.uuidF), motivoCancelacionFound.codigoMC);
 
-    let responseSicofi
-    try {
+    if (facturaFound.idTipoF == TIPO_FACTURA) {
 
-      //CANCELAMOS LA FACTURA EN SICOFI
-      responseSicofi = await axios.post(
-        `${process.env.URL_SICOFI}/cancela`,
-        cancelFactura, // body
-        {
-          headers: {
-            'Authorization': `Bearer ${tokenSicofi}`
-          },
-          responseType: 'text',
-        },
-      );
-
-    } catch (error) {
-      this.throwErrorService.throwErrorService(
-        'Cancelar factura',
-        error,
-        HttpStatus.UNAUTHORIZED
-      );
-
-    }
-
-    //FACTURA
-    if (facturaFound.idTipoF == 1) {
-
-      //OBTENEMOS LOS DATOS DEL SEGURO
-      const segurosFound = await this.seguroRepository.find({ where: { idFacturaSeg: facturaFound.idFactura } })
-
-      for (const seguro of segurosFound) {
-
-        //ACTUALIZAMOS EL ESTADO DEL SEGURO
-        await this.seguroRepository.update(
-          {
-            idSeguro: seguro.idSeguro
-          }, // Criterio: donde el ID esté en la lista userIds
-          {
-            idFacturaSeg: 0,
-            idEstatusSeg: 3
-          } // Valores a actualizar
-        );
-
+      //FACTURA: SUS SEGUROS VUELVEN A ESTAR DISPONIBLES PARA FACTURAR
+      if (facturaFound.origenF !== ORIGEN_LIBRE) {
+        await this.seguroRepository.update({ idFacturaSeg: facturaFound.idFactura }, { idFacturaSeg: 0, idEstatusSeg: 3 });
       }
 
-      //COMPLEMENTO DE PAGO
     } else {
 
-      //OBTENEMOS LOS DATOS DEL SEGURO
+      //COMPLEMENTO DE PAGO: SE QUITAN SUS PAGOS Y LAS FACTURAS VUELVEN A PENDIENTE DE PAGO
       const facturasFound = await this.facturasPagosService.findAllIdComplementoPago(cancelarFactura.idFactura)
 
-      //ELIMINAMOS TODOS LOS PAGOS HECHOS DE LA TABLA PAGOS
       await this.facturasPagosService.delete(cancelarFactura.idFactura, idUsuarioReq)
 
       for (const factura of facturasFound) {
 
-        const facturaPagada = await this.facturaRepository.findOneBy({idFactura:factura.idFacturaFP});
+        const facturaPagada = await this.facturaRepository.findOneBy({ idFactura: factura.idFacturaFP });
 
         if (!facturaPagada) {
-          throw new HttpException('No existe la factura', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+          throw new HttpException('No existe la factura', HttpStatus.NOT_FOUND);
         }
 
-        if(facturaPagada.idEstatusF===3){
-          //ACTUALIZAMOS EL SEGURO A PAGADO
-          //OBTENEMOS LOS DATOS DEL SEGURO
-          const segurosFound = await this.seguroRepository.find({ where: { idFacturaSeg: facturaPagada.idFactura } })
-
-          for(const seguro of segurosFound){
-
-            //ACTUALIZAMOS EL ESTADO DEL SEGURO
-            await this.seguroRepository.update(
-              {
-                idSeguro: seguro.idSeguro
-              }, // Criterio: donde el ID esté en la lista userIds
-              {
-                idEstatusSeg: 4
-              } // Valores a actualizar
-            );
-          }
+        if (facturaPagada.idEstatusF === ESTATUS_PAGADA && facturaPagada.origenF !== ORIGEN_LIBRE) {
+          await this.actualizarEstatusSeguros(facturaPagada.idFactura, 4);
         }
 
-        //ACTUALIZAMOS EL ESTADO DEL SEGURO
-        await this.facturaRepository.update(
-          {
-            idFactura: factura.idFacturaFP
-          }, // Criterio: donde el ID esté en la lista userIds
-          {
-            idEstatusF: 2
-          } // Valores a actualizar
-        );
-
-
+        await this.facturaRepository.update({ idFactura: factura.idFacturaFP }, { idEstatusF: ESTATUS_PENDIENTE_PAGO });
       }
-
     }
 
-    //ELIMINAMOS EL REGISTRO
-    const facturaSave = await this.facturaRepository.update(
-      {
-        idFactura: cancelarFactura.idFactura
-      }, // Criterio: donde el ID esté en la lista userIds
-      {
-        idEstatusF: 0,
-        xmlF: responseSicofi.data.acuse,
-        idMotivoCancelacionF: cancelarFactura.idMotivoCancelacion
-      } // Valores a actualizar
+    //LA FACTURA QUEDA CANCELADA (EL XML ORIGINAL SE CONSERVA)
+    await this.facturaRepository.update(
+      { idFactura: cancelarFactura.idFactura },
+      { idEstatusF: 0, idMotivoCancelacionF: cancelarFactura.idMotivoCancelacion }
     );
 
     const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'FACTURAS', idAccionB: 8, idRegistroB: cancelarFactura.idFactura }
-
     return this.bitacoraService.registerBitacora(bitacora);
-
   }
 
-  //OBTENEMOS EL TOKEN MEDIANTE EL LOGIN O DE LA TABLA PROCESO
-  async loginSicofi() {
+  //---------------------------------------------------------------- AUXILIARES
 
-    const tokenFound = await this.procesoRepository.findOneBy({ idProceso: 1 });
+  private async actualizarEstatusSeguros(idFactura: number, idEstatusSeg: number) {
+    await this.seguroRepository.update({ idFacturaSeg: idFactura }, { idEstatusSeg });
+  }
 
-    if (!tokenFound) {
-      throw new HttpException('No se pudo obtener el token', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+  //GUARDA LOS DATOS DEL CFDI TIMBRADO. SI FALLA, EL CFDI YA EXISTE EN SICOFI: SE AVISA CON EL UUID PARA NO VOLVER A TIMBRAR
+  private async guardarTimbrado(factura: Facturas, xml: string, empresa: Empresa, idUsuarioReq: number, datos: Partial<Facturas>) {
+    const facturaData = parseCFDI(xml);
+
+    try {
+      return await this.facturaRepository.save(Object.assign(factura, {
+        ...datos,
+        serieLocalF: String(empresa.serieE),
+        folioLocalF: facturaData.folio,
+        fechaFacturaF: facturaData.fecha,
+        uuidF: facturaData.uuid,
+        fechaTimbradoF: facturaData.fechaTimbrado,
+        certificadoSatF: facturaData.certificadoSAT,
+        certificadoEmisorF: facturaData.certificadoEmisor,
+        selloCfdiF: facturaData.selloCFDI,
+        selloSatF: facturaData.selloSAT,
+        cadenaOriginalF: facturaData.cadenaOriginal,
+        qrDataF: facturaData.qrData,
+        objetoImpF: '02',
+        lugarExpedicionF: String(empresa.codigoPostalE),
+        xmlF: xml,
+      }));
+    } catch (error) {
+      this.logger.error(`CFDI TIMBRADO SIN GUARDAR: UUID ${facturaData.uuid} FOLIO ${facturaData.folio}`, (error as Error).stack);
+
+      await this.bitacoraService.registrarEvento({
+        idUsuario: idUsuarioReq,
+        nomTabla: 'FACTURAS',
+        concepto: 'ERROR AL REALIZAR UNA ACCION',
+        idRegistro: factura.idFactura ?? 0,
+        descripcion: `CFDI TIMBRADO EN SICOFI PERO NO GUARDADO: UUID ${facturaData.uuid}, FOLIO ${facturaData.folio}`,
+        resultado: 'ERROR',
+        detalle: { uuid: facturaData.uuid, folio: facturaData.folio, error: (error as Error).message },
+      });
+
+      throw new HttpException(
+        `La factura se timbró en SICOFI (UUID ${facturaData.uuid}) pero no se pudo guardar en el sistema. No la vuelvas a facturar y avisa al administrador.`,
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
+  }
 
-    const fechaHoy = this.getFechaHoy();
+  private datosCfdi(empresa: Empresa, formaPago: FormaPago, metodoPago: string, subtotal: number, total: number, mensajePdf: string) {
+    return {
+      Serie: String(empresa.serieE),
+      Fecha: this.sicofiService.getDateTime(),
+      FormadePago: String(formaPago.claveFormaPago),
+      Subtotal: subtotal,
+      Moneda: "MXN",//no cambia
+      Total: total,
+      Descuento: "0.00",
+      TipodeComprobante: "FA",//no cambia
+      MetodoPago: metodoPago,
+      LugarDeExpedicion: String(empresa.codigoPostalE),
+      MensajePDF: mensajePdf,
+      Exportacion: "01"//no cambia
+    };
+  }
 
-    let tokenSicofi, responseLogin
-    if (fechaHoy != tokenFound.fechaProceso) {
+  //EL ID DEL REGIMEN FISCAL ES LA CLAVE DEL SAT (601, 612, 626...)
+  private receptor(cliente: Clientes, usoCfdi: string) {
+    return {
+      RFC: String(cliente.rfcC),
+      RazonSocial: String(cliente.nomCliente),
+      UsoCfdi: String(usoCfdi),
+      DomicilioFiscalReceptor: String(cliente.codigoPostalC),
+      RegimenFiscalReceptor: String(cliente.idRegimenFiscalC),
+      Email: String(cliente.correoC)
+    };
+  }
 
-      try {
-
-        //LOGIN
-        responseLogin = await axios.post(
-          `${process.env.URL_SICOFI}/auth/token`,
-          {}, // body
-          {
-            auth: {
-              username: process.env.CORREO_SICOFI!,
-              password: process.env.PASSWORD_SICOFI!,
-            },
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-          },
-        );
-
-      } catch (error) {
-
-        this.throwErrorService.throwErrorService(
-          'Obtener token de SICOFI',
-          error,
-          HttpStatus.UNAUTHORIZED
-        );
-
-      }
-
-      tokenSicofi = responseLogin.data.token
-
-      await this.procesoRepository.update(
+  //CONCEPTO UNICO DE LAS FACTURAS DE SEGUROS (MISMO NODO QUE SE MANDABA ANTES)
+  private conceptoSeguro(clave: ClaveProductoSat, subtotal: number, iva: number) {
+    return {
+      ClaveProdServ: String(clave.claveCPS),
+      Cantidad: "1",//no cambia
+      ClaveUnidad: String(clave.claveUnidadCPS),
+      Unidad: String(clave.unidadCPS),
+      Descripcion: String(clave.descripcionCPS),
+      ValorUnitario: subtotal,
+      Importe: subtotal,
+      Descuento: "0.00",
+      ObjetoImp: "02",
+      Traslados: [
         {
-          idProceso: 1
-        }, // Criterio: donde el ID esté en la lista userIds
-        {
-          fechaProceso: fechaHoy,
-          tokenSicofi: tokenSicofi
-        } // Valores a actualizar
-      )
+          Base: subtotal,
+          Impuesto: "002",
+          TipoFactor: "Tasa",
+          TasaOCuota: 0.160000,
+          Importe: iva
+        }
+      ]
+    };
+  }
 
-    } else {
-      tokenSicofi = tokenFound.tokenSicofi
+  //LOS DECIMAL DE MYSQL LLEGAN COMO TEXTO
+  private conceptoGuardado(concepto: FacturaConceptos): ConceptoCalculado {
+    return {
+      idClaveProducto: concepto.idClaveProductoFC,
+      claveProdServ: concepto.claveProdServFC,
+      claveUnidad: concepto.claveUnidadFC,
+      unidad: concepto.unidadFC,
+      descripcion: concepto.descripcionFC,
+      cantidad: Number(concepto.cantidadFC),
+      valorUnitario: Number(concepto.valorUnitarioFC),
+      importe: Number(concepto.importeFC),
+      tasaIva: concepto.tasaIvaFC as ConceptoCalculado['tasaIva'],
+      iva: Number(concepto.ivaFC),
+      tasaRetIva: Number(concepto.tasaRetIvaFC),
+      retIva: Number(concepto.retIvaFC),
+      tasaRetIsr: Number(concepto.tasaRetIsrFC),
+      retIsr: Number(concepto.retIsrFC),
+    };
+  }
+
+  private conceptoAEntidad(concepto: ConceptoCalculado, idFactura: number): Partial<FacturaConceptos> {
+    return {
+      idFacturaFC: idFactura,
+      idClaveProductoFC: concepto.idClaveProducto,
+      claveProdServFC: concepto.claveProdServ,
+      claveUnidadFC: concepto.claveUnidad,
+      unidadFC: concepto.unidad,
+      descripcionFC: concepto.descripcion,
+      cantidadFC: concepto.cantidad,
+      valorUnitarioFC: concepto.valorUnitario,
+      importeFC: concepto.importe,
+      tasaIvaFC: concepto.tasaIva,
+      ivaFC: concepto.iva,
+      tasaRetIvaFC: concepto.tasaRetIva,
+      retIvaFC: concepto.retIva,
+      tasaRetIsrFC: concepto.tasaRetIsr,
+      retIsrFC: concepto.retIsr,
+    };
+  }
+
+  private async getEmpresa() {
+    const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
+    if (!empresaFound) {
+      throw new HttpException('No existe la empresa', HttpStatus.NOT_FOUND);
     }
-
-    return tokenSicofi
+    return empresaFound;
   }
 
-  //FECHA EN FORMATO AAAA/MM/DD
-  getFechaHoy() {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Mexico_City',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).format(new Date());
+  private async getCliente(idCliente: number) {
+    const clienteFound = await this.clienteRepository.findOneBy({ idCliente });
+    if (!clienteFound) {
+      throw new HttpException('No existe el cliente', HttpStatus.NOT_FOUND);
+    }
+    return clienteFound;
   }
 
-  //FECHA Y HORA 
-  getDateTime() {
-    return new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'America/Mexico_City',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date()).replace(' ', 'T');
+  private async getFormaPago(idFormaPago: number) {
+    const formaPagoFound = await this.formaPagoRepository.findOneBy({ idFormaPago });
+    if (!formaPagoFound) {
+      throw new HttpException('No existe la forma de pago', HttpStatus.NOT_FOUND);
+    }
+    return formaPagoFound;
   }
 
+  private async getClaveProducto(idClaveProducto: number | undefined) {
+    const claveProductoSatFound = idClaveProducto ? await this.claveProductoSatRepository.findOneBy({ idClaveProductoSat: idClaveProducto }) : null;
+    if (!claveProductoSatFound) {
+      throw new HttpException('Selecciona la clave del producto del SAT', HttpStatus.NOT_FOUND);
+    }
+    return claveProductoSatFound;
+  }
+
+  private async getUsoCfdi(idUsoCfdi: number) {
+    const usoCfdiFound = await this.usoCfdiRepository.findOneBy({ idUsoCfdi });
+    if (!usoCfdiFound) {
+      throw new HttpException('No existe el uso de CFDI', HttpStatus.NOT_FOUND);
+    }
+    return usoCfdiFound;
+  }
 }

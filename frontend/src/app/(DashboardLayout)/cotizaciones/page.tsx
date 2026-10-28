@@ -55,9 +55,6 @@ function List() {
     const [searchTerm, setSearchTerm] = useState("");
     const [activeTab, setActiveTab] = useState(-1);
     const [columnFilters, setColumnFilters] = React.useState([]);
-    /* const [filters, setFilters] = useState<{ [key: string]: string }>({
-        nomVehiculo: '',
-    });  */
 
     /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
     const columns = [
@@ -70,44 +67,43 @@ function List() {
         ),
         header: () => <span>Folio</span>,
     }),
-    columnasCotizaciones.accessor("idTipoCotizacionCot", {
+    columnasCotizaciones.accessor("nomClienteCot", {
         cell: (info) => (
-        <p className="flex items-center gap-1 text-darklink dark:text-bodytext text-sm">
-            {info.getValue()===1
+        <div className="truncate line-clamp-2">
+          <h6 className="text-[13px] font-semibold text-gray-800">
+            {info.getValue()}
+          </h6>
+
+          <p className="flex text-[12px] text-gray-500 mt-0.5">
+            {info.row.original.idTipoCotizacionCot===1
                 ? <>
-                    <Icon icon='ic:baseline-local-shipping' className="text-base me-1" width={24} />
+                    <Icon icon='ic:baseline-local-shipping' className="text-blue-500 me-1" width={19} />
                     DE CARGA
                 </> 
-                : info.getValue()===2
+                : info.row.original.idTipoCotizacionCot===2
                     ? <>
-                        <Icon icon='ph:shipping-container-fill' className="text-base me-1" width={24} />
+                        <Icon icon='ph:shipping-container-fill' className="text-blue-500 me-1" width={19} />
                         DE CONTENEDOR
                     </>
                     : <>
-                        <Icon icon='mdi:shield-check-outline' className="text-base me-1" width={24} />
+                        <Icon icon='mdi:shield-check-outline' className="text-blue-500 me-1" width={19} />
                         INTEGRAL
                     </>
             }
         </p>
+        </div>
+        
         ),
-        header: () => <span>Tipo</span>,
-    }),
-    columnasCotizaciones.accessor("nomClienteCot", {
-        cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
-            {info.getValue()}
-        </p>
-        ),
-        header: () => <span>Cliente</span>,
+        header: () => <span>Cliente | Tipo</span>,
     }),
     columnasCotizaciones.accessor("sumaAseguradaCot", {
         cell: (info) => (
-        <p className="text-darklink dark:text-bodytext text-sm">
+        <h6 className="text-[13px]">
             {!info.getValue()
                 ? 'NO APLICA'
                 : formatearComoPesos(Number(info.getValue()))
             }
-        </p>
+        </h6>
         ),
         header: () => <span>Suma asegurada</span>,
     }),

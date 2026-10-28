@@ -22,6 +22,7 @@ export type User = {
 interface SessionStore {
   user: User;
   //SE ACTIVA AL INICIAR SESION PARA MOSTRAR UNA SOLA VEZ EL AVISO DE CLIENTES SIN ASEGURAR
+  //(O, PARA EL PERSONAL DEL CLIENTE, EL DE FACTURAS PENDIENTES DE PAGO)
   avisoClientesPendiente: boolean;
   login: (userData: NonNullable<User>) => void;
   logout: () => void;

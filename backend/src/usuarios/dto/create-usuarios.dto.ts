@@ -1,3 +1,4 @@
+import { PasswordSegura } from "./password.rules";
 import { Transform } from "class-transformer";
 import { IsBoolean, IsEmail, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator";
 
@@ -17,9 +18,7 @@ export class CreateUsuariosDto {
     correoU!:string
 
     @IsNotEmpty()
-    @IsString()
-    @MinLength(8,{message: 'La contraseña debe tener minimo 8 caracteres'})
-    @MaxLength(15,{message: 'La contraseña debe tener maximo 15 caracteres'})
+    @PasswordSegura()
     passwordU!:string
 
     @IsNotEmpty()

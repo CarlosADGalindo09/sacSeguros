@@ -161,7 +161,7 @@ function page() {
                             title="Facturar"
                         >
                             <Icon
-                                icon="mdi:file-document-check-outline"
+                                icon="fluent:arrow-sync-checkmark-24-regular"
                                 width={20}
                             />
                             <span className="hidden lg:inline">

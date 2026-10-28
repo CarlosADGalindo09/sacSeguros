@@ -12,6 +12,7 @@ import { useHomeStore } from "../../../home/context";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ImagenFormProp{
   onClose:()=>void;
@@ -31,6 +32,8 @@ const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
   const [fileImagen,setFileImagen]=useState<File | null>(null);
   const [nomImagen,setNomImagen]=useState('');
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -92,7 +95,6 @@ const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
                   onChange={(e)=>setNomImagen(e.target.value.toUpperCase())}
                   value={nomImagen}
                   maxLength={50}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomImagenErr}</span>
             </div>
@@ -103,7 +105,7 @@ const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
                     </label>
                 </div>
                 <FileInput
-                    id="file"
+                    id="fileImagen"
                     onChange={(e:any)=>setFileImagen(e.target.files[0])}
                     accept="image/*"
                     helperText="La imagen debe pesar menos de 1mb"

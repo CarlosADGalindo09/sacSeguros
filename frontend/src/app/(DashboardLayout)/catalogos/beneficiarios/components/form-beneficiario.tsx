@@ -28,6 +28,7 @@ import ModalHeader from "@/app/components/modal-header/modal-header";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { tipoDataRegimenFiscal } from "@/app/(DashboardLayout)/types/regimen-fiscal/type-regimen-fiscal";
 import { tipoDataFormaPago } from "@/app/(DashboardLayout)/types/forma-pago/type-forma-pago";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 
 interface BeneficiarioFormProp {
@@ -573,52 +574,8 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
     }, [estados]);
 
 
-    useEffect(() => {
-        const errorFields = [
-            { error: errorMessages.idClienteBaseBErr, field: "idClienteBaseB" },
-            { error: errorMessages.nomBeneficiarioErr, field: "nomBeneficiario" },
-            { error: errorMessages.rfcBErr, field: "rfcB" },
-            { error: errorMessages.correoBErr, field: "correoB" },
-            { error: errorMessages.idPaisBErr, field: "idPaisB" },
-            { error: errorMessages.idEstadoBErr, field: "idEstadoB" },
-            { error: errorMessages.codigoPostalBErr, field: "codigoPostalB" },
-            { error: errorMessages.municipioBErr, field: "municipioB" },
-            { error: errorMessages.coloniaBErr, field: "coloniaB" },
-            { error: errorMessages.calleBErr, field: "calleB" },
-            { error: errorMessages.numExteriorBErr, field: "numExteriorB" },
-            { error: errorMessages.idFormaPagoCErr, field: "idFormaPagoC" },
-            { error: errorMessages.idRegimenFiscalCErr, field: "idRegimenFiscalC" },
-            { error: errorMessages.diasVencimientoCErr, field: "diasVencimientoC" },
-            { error: errorMessages.cuotaAsignadaCErr, field: "cuotaAsignadaC" },
-            { error: errorMessages.cuotaContenedorUnoCErr, field: "cuotaContenedorUnoC" },
-            { error: errorMessages.cuotaContenedorDosCErr, field: "cuotaContenedorDosC" },
-        ];
-
-        const firstError = errorFields.find((item) => item.error);
-
-        if (!firstError) return;
-
-        const element = document.getElementById(firstError.field) as HTMLElement | null;
-
-        if (element) {
-
-            element.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center',
-            });
-
-            setTimeout(() => {
-                element.focus();
-            }, 400);
-        
-            element.classList.add('ring-2', 'ring-red-400');
-
-            setTimeout(() => {
-                element.classList.remove('ring-2', 'ring-red-400');
-            }, 3000);
-            
-        }
-    }, [errorMessages]);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
 
     if (!user) return null;
 
@@ -857,7 +814,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                 value={nomBeneficiario}
                                 maxLength={60}
                                 disabled={isDisabledNomBeneficiario}
-                                required
                             />
 
                             <span className="mt-1 block text-sm text-red-500">
@@ -940,7 +896,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                 value={rfcB}
                                 maxLength={13}
                                 disabled={isDisabledRfcB}
-                                required
                             />
 
                             <span className="mt-1 block text-sm text-red-500">
@@ -970,7 +925,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                 }
                                 value={correoB}
                                 maxLength={50}
-                                required
                             />
 
                             <span className="mt-1 block text-sm text-red-500">
@@ -1273,7 +1227,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                 }
                                 value={coloniaB}
                                 maxLength={60}
-                                required
                             />
 
                             <span className="mt-1 block text-sm text-red-500">
@@ -1303,7 +1256,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                 }
                                 value={calleB}
                                 maxLength={60}
-                                required
                             />
 
                             <span className="mt-1 block text-sm text-red-500">
@@ -1333,7 +1285,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                 }
                                 value={numExteriorB}
                                 maxLength={50}
-                                required
                             />
 
                             <span className="mt-1 block text-sm text-red-500">
@@ -1426,7 +1377,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                             }
                                             value={correoC}
                                             maxLength={50}
-                                            required
                                         />
 
                                         <span className="mt-1 block text-sm text-red-500">
@@ -1593,7 +1543,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                             }
                                             value={cuotaAsignadaC}
                                             maxLength={7}
-                                            required
                                         />
 
                                         <span className="mt-1 block text-sm text-red-500">
@@ -1622,7 +1571,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                             }
                                             value={cuotaContenedorUnoC}
                                             maxLength={7}
-                                            required
                                         />
 
                                         <span className="mt-1 block text-sm text-red-500">
@@ -1651,7 +1599,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                             }
                                             value={cuotaContenedorDosC}
                                             maxLength={7}
-                                            required
                                         />
 
                                         <span className="mt-1 block text-sm text-red-500">
@@ -1773,7 +1720,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                             }
                                             value={diasVencimientoC}
                                             maxLength={7}
-                                            required
                                         />
 
                                         <span className="mt-1 block text-sm text-red-500">

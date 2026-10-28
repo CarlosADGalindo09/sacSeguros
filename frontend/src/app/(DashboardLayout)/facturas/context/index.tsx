@@ -1,5 +1,5 @@
 import  { create } from 'zustand';
-import { tipoDataFactura } from '../type/type-factura'; 
+import { tipoDataConceptoFactura, tipoDataFactura, tipoSolicitudLibre } from '../type/type-factura'; 
 import axios from 'axios';
 import qs from 'qs';
 import { host } from '@/app/(DashboardLayout)/host.constants';
@@ -49,6 +49,11 @@ export type FacturaStore = {
     
     getClienteParaFacturar:(idCliente:number) => Promise<void>;
     dataCliente:tipoDataCliente | null;
+
+    //SOLICITUDES DE CONCEPTOS LIBRES. REGRESA true SI SE GUARDO
+    guardarSolicitudLibre:(solicitud:tipoSolicitudLibre, idFactura?:number) => Promise<boolean>;
+    getConceptosFactura:(idFactura:number) => Promise<void>;
+    conceptosFactura:tipoDataConceptoFactura[];
 };
 
 
@@ -56,6 +61,60 @@ export type FacturaStore = {
 export const useFacturaStore=create<FacturaStore>((set,get)=>({
     facturas:[],
     facturaDetalles:null,
+    conceptosFactura:[],
+    guardarSolicitudLibre:async(solicitud,idFactura)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            if (idFactura) {
+                await axios.patch(`${host.secret}/facturas/solicitud-libre/${idFactura}`,solicitud,{withCredentials:true});
+            } else {
+                await axios.post(`${host.secret}/facturas/solicitud-libre`,solicitud,{withCredentials:true});
+            }
+
+            useHomeStore.setState({
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:idFactura ? 'Solicitud actualizada con exito!' : 'Solicitud de factura creada con exito!'}
+            });
+
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU!=3
+                ? await get().getFactura()
+                : await get().getMisFactura(currentUser.idUsuario);
+
+            return true;
+        } catch (error) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
+
+            return false;
+        }
+    },
+    getConceptosFactura:async(idFactura)=>{
+        set({ conceptosFactura: [] });
+
+        try {
+            const response = await axios.get<tipoDataConceptoFactura[]>(`${host.secret}/facturas/conceptos/${idFactura}`,{withCredentials:true});
+            set({ conceptosFactura: response.data });
+        } catch (error) {
+            useHomeStore.setState({
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
+        }
+    },
     getFactura:async()=>{
         useHomeStore.setState({
             loading:true,
@@ -248,7 +307,8 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
             const iniciarFactura={
                 metodoPagoF:formFactura.metodoPagoF,
                 idFormaPagoF:formFactura.idFormaPagoF,
-                idClaveProductoF:formFactura.idClaveConceptoF,
+                //LAS SOLICITUDES LIBRES NO LLEVAN CLAVE: CADA CONCEPTO YA TRAE LA SUYA
+                idClaveProductoF:formFactura.idClaveConceptoF > 0 ? formFactura.idClaveConceptoF : undefined,
                 idUsoCfdiF:formFactura.idUsoCfdiF,
                 idFactura:formFactura.idFactura,
             }

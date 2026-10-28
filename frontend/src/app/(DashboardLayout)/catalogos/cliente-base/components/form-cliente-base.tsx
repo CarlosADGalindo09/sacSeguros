@@ -10,6 +10,7 @@ import { tipoDataClienteBase } from "../type/type-cliente-base";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ClienteBaseFormProp{
     clienteBaseToEdit?:Omit<tipoDataClienteBase,'acciones'> | null;
@@ -27,6 +28,8 @@ const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdi
   const {addClienteBase,updateClienteBase}=useClienteBaseStore();
   const [nomClienteBase,setNomClienteBase]=useState(clienteBaseToEdit?.nomClienteBase || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);  
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -77,7 +80,6 @@ const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdi
                         onChange={(e)=>setNomClienteBase(e.target.value.toUpperCase())}
                         value={nomClienteBase}
                         maxLength={60}
-                        required
                     />
                     <span className="text-red-500">{errorMessages.nomClienteBaseErr}</span>
                 </div>

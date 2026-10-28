@@ -1,106 +1,94 @@
 "use client";
 import React, { useState } from "react";
-import {
-  Modal,
-  Button,
-  TextInput,
-  Label,
-  Select,
-} from "flowbite-react";
-import { useContrasenasStore } from "../context"; 
-import { Icon } from "@iconify/react/dist/iconify.js";
-import { useSessionStore } from "@/app/auth/context";
+import { TextInput } from "flowbite-react";
+import { useContrasenasStore } from "../context";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import RequisitosPassword from "@/app/components/requisitos-password/requisitos-password";
+import { LONGITUD_MAXIMA_PASSWORD, validarPassword } from "@/lib/password";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ContrasenaSacFormProp{
   onClose:()=>void;
 }
 
-interface ErrorMessage {
-    passwordUErr: string;
-}
-const errorMessage: ErrorMessage = {
-    passwordUErr: "",
-};
+type Errores = { passwordActual?: string; passwordNueva?: string; confirmacion?: string; general?: string };
 
+//CAMBIO DE LA CONTRASEÑA DEL USUARIO DE LA SESION: PIDE LA ACTUAL Y LA CONFIRMACION DE LA NUEVA
 const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
-    const [passwordU,setPasswordU]=useState('');
-    const {updateContrasenaSac}=useContrasenasStore();
-    const [errorMessages, setErrorMessages] = useState(errorMessage);
-    const {user}=useSessionStore();
+  const {updateContrasenaSac,loading}=useContrasenasStore();
+  const [passwordActual,setPasswordActual]=useState('');
+  const [passwordNueva,setPasswordNueva]=useState('');
+  const [confirmacion,setConfirmacion]=useState('');
+  const [errores, setErrores] = useState<Errores>({});
 
-    const handleChangeContrasena = (valor:string) => {
-        // Reemplaza todos los espacios en blanco (\s) de forma global (g)
-        const result = valor.replace(/\s/g, '');
-        setPasswordU(result);
-    };
+  useEnfocarError(errores);
 
+  //LA CONTRASEÑA NO LLEVA ESPACIOS
+  const sinEspacios = (valor: string) => valor.replace(/\s/g, '');
 
-  const handleSubmit = async (e: { preventDefault: () => void }) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    e.stopPropagation();
 
-    if (!user) return;
+    const nuevos: Errores = {};
 
-    const errorMessage: ErrorMessage = {
-      passwordUErr: "",
-    };
-
-    if(!passwordU.trim()){
-      errorMessage.passwordUErr = "Campo obligatorio";
-      setErrorMessages(errorMessage);
-    } else if (passwordU.length<8){
-        errorMessage.passwordUErr = "Faltan caracteres";
-        setErrorMessages(errorMessage);
-    } else{
-
-      const errorMessage: ErrorMessage = {
-        passwordUErr: "",
-      };
-
-      setErrorMessages(errorMessage);
-
-    await updateContrasenaSac(user.idUsuario,passwordU);
-      onClose();
-
+    if (!passwordActual) {
+      nuevos.passwordActual = "Captura tu contraseña actual";
+    } else if (validarPassword(passwordNueva)) {
+      nuevos.passwordNueva = validarPassword(passwordNueva) ?? undefined;
+    } else if (passwordNueva === passwordActual) {
+      nuevos.passwordNueva = "La nueva contraseña debe ser distinta a la actual";
+    } else if (confirmacion !== passwordNueva) {
+      nuevos.confirmacion = "La confirmación no coincide con la nueva contraseña";
     }
+
+    setErrores(nuevos);
+    if (Object.keys(nuevos).length) return;
+
+    const error = await updateContrasenaSac(passwordActual, passwordNueva);
+
+    if (error) {
+      //SI LA ACTUAL ES INCORRECTA SE REGRESA EL FOCO A ESE CAMPO
+      setErrores(/actual/i.test(error) ? { passwordActual: error } : { general: error });
+      return;
+    }
+
+    onClose();
   };
 
-  if (!user) return null;
-
   return (
-    <>
-        <div>
-        <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-12 gap-6">
-            <div className="md:col-span-12 col-span-12">
-              <label htmlFor="" className="mb-2 block capitalize text-black">
-                  <span className="text-red-500">*</span>Contraseña nueva:
-              </label>
-              <TextInput
-                  name="passwordU"
-                  className="form-control"
-                  type="password"
-                  onChange={(e)=>handleChangeContrasena(e.target.value)}
-                  value={passwordU}
-                  maxLength={20}
-                  required
-              />
-              <span className="text-red-500">{errorMessages.passwordUErr}</span>
-            </div>
-
-          </div>
-            
-            {/* =========================================================
-              NOTA Y FOOTER
-          ========================================================= */}
-          <ModalFooterActions
-              onClose={onClose}
-              isEdit={!!false}
-              createText="Actualizar"
-          />
-        </form>
+    <form onSubmit={handleSubmit} noValidate>
+      <div className="grid grid-cols-12 gap-5">
+        <div className="col-span-12">
+          <label htmlFor="passwordActual" className="mb-2 block text-black">
+            <span className="text-red-500">*</span> Contraseña actual:
+          </label>
+          <TextInput id="passwordActual" type="password" autoComplete="current-password" className="form-control" value={passwordActual} maxLength={100} onChange={(e)=>setPasswordActual(sinEspacios(e.target.value))} />
+          <span className="text-sm text-red-500">{errores.passwordActual}</span>
         </div>
-    </>
+
+        <div className="col-span-12">
+          <label htmlFor="passwordNueva" className="mb-2 block text-black">
+            <span className="text-red-500">*</span> Contraseña nueva:
+          </label>
+          <TextInput id="passwordNueva" type="password" autoComplete="new-password" className="form-control" value={passwordNueva} maxLength={LONGITUD_MAXIMA_PASSWORD} onChange={(e)=>setPasswordNueva(sinEspacios(e.target.value))} />
+          <RequisitosPassword password={passwordNueva} />
+          <span className="text-sm text-red-500">{errores.passwordNueva}</span>
+        </div>
+
+        <div className="col-span-12">
+          <label htmlFor="confirmacion" className="mb-2 block text-black">
+            <span className="text-red-500">*</span> Confirmar contraseña nueva:
+          </label>
+          <TextInput id="confirmacion" type="password" autoComplete="new-password" className="form-control" value={confirmacion} maxLength={LONGITUD_MAXIMA_PASSWORD} onChange={(e)=>setConfirmacion(sinEspacios(e.target.value))} />
+          <span className="text-sm text-red-500">{errores.confirmacion}</span>
+        </div>
+
+        {errores.general && <p className="col-span-12 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{errores.general}</p>}
+      </div>
+
+      <ModalFooterActions onClose={onClose} isEdit={false} loading={loading} createText="Actualizar" />
+    </form>
   );
 };
 export default FormContrasenaSac;

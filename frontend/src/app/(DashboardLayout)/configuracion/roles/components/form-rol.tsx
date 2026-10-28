@@ -5,6 +5,7 @@ import { useRolStore } from "../context";
 import { tipoDataModulo, tipoDataRol } from "../type/type-rol";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { PERFIL_ADMINISTRADOR } from "@/app/auth/context";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface RolFormProp {
   rolToEdit?: tipoDataRol | null;
@@ -40,6 +41,8 @@ const FormRol: React.FC<RolFormProp> = ({ onClose, rolToEdit }) => {
     new Set(esAdministrador ? modulos.map((m) => m.clave) : rolToEdit?.permisosPerfil ?? [])
   );
   const [errorMessages, setErrorMessages] = useState<ErrorMessage>(sinErrores);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const grupos = useMemo(() => agruparModulos(modulos), [modulos]);
 
@@ -119,7 +122,6 @@ const FormRol: React.FC<RolFormProp> = ({ onClose, rolToEdit }) => {
             value={nomPerfil}
             maxLength={50}
             disabled={esSistema}
-            required
           />
           <span className="text-xs text-red-500">{errorMessages.nomPerfilErr}</span>
           {esSistema && (
@@ -193,7 +195,7 @@ const FormRol: React.FC<RolFormProp> = ({ onClose, rolToEdit }) => {
               );
             })}
           </div>
-          <span className="text-xs text-red-500">{errorMessages.permisosErr}</span>
+          <span id="permisos" className="text-xs text-red-500">{errorMessages.permisosErr}</span>
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import { useSessionStore } from "../context"; 
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { getErrorMessage } from "@/lib/http";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 //SOLO SE GUARDA EL CORREO: LA CONTRASEÑA LA RECUERDA EL GESTOR DE CONTRASEÑAS DEL NAVEGADOR
 //(GUARDARLA EN localStorage LA DEJARIA EXPUESTA A CUALQUIER SCRIPT DE LA PAGINA)
@@ -34,6 +35,9 @@ const guardarCorreoRecordado = (correo: string | null) => {
 
 const AuthLogin = () => {
   const [error, setError] = useState("");
+  const [errorMessages, setErrorMessages] = useState({ correoUErr: "", passwordUErr: "" });
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
   const [isLoading, setIsLoading] = useState(false);
   
   const {login}=useSessionStore();
@@ -70,6 +74,19 @@ const AuthLogin = () => {
 
     if (isLoading) return;
 
+    if (!credenciales.correoU.trim()) {
+      setError("Captura tu correo electrónico");
+      setErrorMessages({ correoUErr: "Campo obligatorio", passwordUErr: "" });
+      return;
+    }
+
+    if (!credenciales.passwordU) {
+      setError("Captura tu contraseña");
+      setErrorMessages({ correoUErr: "", passwordUErr: "Campo obligatorio" });
+      return;
+    }
+
+    setErrorMessages({ correoUErr: "", passwordUErr: "" });
     setIsLoading(true);
     setError("");
 

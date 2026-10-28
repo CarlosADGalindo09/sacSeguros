@@ -23,6 +23,7 @@ import VistaPreviaContenedor from "./vista-previa-contenedor";
 import { tipoDataCotizacion } from "../../cotizaciones/type/type-cotizacion";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface CertificadoContenedorFormProp{
     onClose:()=>void;
@@ -57,6 +58,8 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose}) => {
     const [queryCotizacionCS, setQueryCotizacionCS] = useState<string>("");
     
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
     const tabsRef =useRef<TabsRef>(null);
 
     const filterCotizacionCS = useMemo(() => {
@@ -374,7 +377,6 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose}) => {
                                     onChange={(e)=>setCostoContenedorSacForm(Number(e.target.value))}
                                     value={costoContenedorSacForm}
                                     maxLength={10}
-                                    required
                                 />
                             </div>
                             <span className="text-red-500">{errorMessages.costoContenedorSacFormErr}</span>

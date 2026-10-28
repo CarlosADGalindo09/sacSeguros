@@ -7,6 +7,7 @@ import { useFacturaStore } from "../context";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface FacturaFormProp {
     idFactura: number | null;
@@ -27,6 +28,8 @@ const FormMotivoCancelacion: React.FC<FacturaFormProp> = ({ idFactura, onCloseMo
 
     const [idMotivoCancelacionF, setIdMotivoCancelacionF] = useState(-1);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.stopPropagation();

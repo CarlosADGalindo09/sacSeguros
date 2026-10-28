@@ -272,6 +272,12 @@
   display: block !important;
 }
 
+/* EL CALENDARIO TRAE z-index 1, IGUAL QUE LA COLUMNA FIJA DE ACCIONES DE LAS TABLAS, Y QUEDABA DEBAJO DE ELLA.
+   40: ENCIMA DE LA TABLA Y DEL BOTON FLOTANTE (z-30), DEBAJO DE LOS MODALES (z-50) */
+.react-datepicker-popper {
+  z-index: 40 !important;
+}
+
 /* For Range Slider Dot Color */
 #default-range::-webkit-slider-thumb {
   background-color: var(--color-primary);

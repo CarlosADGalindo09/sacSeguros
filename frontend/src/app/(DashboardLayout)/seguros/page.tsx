@@ -31,7 +31,7 @@ import { redirect } from "next/navigation";
 import { formatearComoPesos, formatToDate, formatToTime } from "@/app/api/globalFetcher";
 import { useSessionStore } from "@/app/auth/context";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
-import EmailTagsInput from "./components/correos";
+import FormEnviarCertificado from "./components/form-enviar-certificado";
 import GlobalAlert from "@/hooks/globalAlert";
 import { useHomeStore } from "../home/context";
 import ModalHeader from '../../components/modal-header/modal-header';
@@ -97,7 +97,8 @@ function page() {
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [idClienteFactura, setIdClienteFactura] = useState<number | null>(null);
-  const [emails, setEmails] = useState<string[]>([]);
+  //SEGURO CUYO CERTIFICADO SE VA A MANDAR POR CORREO (null = MODAL CERRADO)
+  const [seguroCorreo, setSeguroCorreo] = useState<tipoDataSeguro | null>(null);
 
   const toggleSelected = (id: number) => {
     setSelectedIds((prev) =>{
@@ -443,10 +444,10 @@ function page() {
                             ? true
                             : false
                           : true
-                      }
-                    >
+                      } 
+                    > 
                       <Icon
-                        icon="ic:baseline-fact-check"
+                        icon="ic:baseline-check-circle"
                         width={20}
                       />
                     </button>
@@ -549,9 +550,7 @@ function page() {
 
                     {/* REENVIAR CORREO */}
                     <button
-                      onClick={() => {
-                        openDeleteModal(info.getValue(), 2)
-                      }}
+                      onClick={() => setSeguroCorreo(info.row.original)}
                       className="text-gray-500 hover:text-green-600 transition-colors p-1"
                       title="Enviar certificado por correo"
                       disabled={
@@ -939,7 +938,6 @@ function page() {
     setTipoPregunta(tipoProceso)
     if (tipoProceso < 5) {
       setSeguroToDelete(id);
-      setEmails([])
     }
     setIsDeleteModalOpen(true);
   };
@@ -954,17 +952,6 @@ function page() {
   const confirmDelete = async () => {
     if (seguroToDelete !== null) {
       await deleteSeguro(seguroToDelete);
-      closeDeleteModal();
-    }
-  };
-
-  /* CONFIRMAMOS ENVIAR EL CORREO*/
-  const confirmSendMail = async () => {
-    //if (!user) return;
-
-    if (seguroToDelete !== null) {
-      const seguroFind: any = seguros?.find(p => p.idSeguro === seguroToDelete);
-      await enviarCertificadoPdfMailSafelink(seguroFind, emails);
       closeDeleteModal();
     }
   };
@@ -1042,7 +1029,7 @@ function page() {
           <div className="grid grid-cols-12 gap-6">
 
             {/* Beneficiario */}
-            <div className="col-span-4">
+            <div className="col-span-12 md:col-span-4">
 
               <div className="relative">
                 <Icon
@@ -1068,7 +1055,7 @@ function page() {
             </div>
 
             {/* Carga Contenedor */}
-            <div className="col-span-2">
+            <div className="col-span-12 md:col-span-2">
               <div className="inline-flex rounded-lg overflow-hidden border border-gray-300">
 
                 <button
@@ -1129,7 +1116,7 @@ function page() {
             </div>
 
             {/* Estatus */}
-            <div className="col-span-3">
+            <div className="col-span-12 md:col-span-3">
 
               <div className="relative">
                 <Icon
@@ -1160,7 +1147,7 @@ function page() {
             </div>
 
             {/* Fecha */}
-            <div className="col-span-3">
+            <div className="col-span-12 md:col-span-3">
 
               <div className="relative">
                 <Icon
@@ -1204,7 +1191,7 @@ function page() {
         onClick={() => openDeleteModal(0, 5)}
       >
         <Icon
-          icon="ic:baseline-fact-check"
+          icon="fluent:arrow-sync-checkmark-24-regular"
           width={28}
         />
 
@@ -1292,6 +1279,21 @@ function page() {
         </Modal.Body>
       </Modal>
 
+      {/* MODAL PARA ENVIAR EL CERTIFICADO POR CORREO */}
+      <Modal show={!!seguroCorreo} size="2xl" onClose={() => setSeguroCorreo(null)}>
+        <ModalHeader
+          icon="solar:letter-outline"
+          title="Enviar certificado por correo"
+          description="Se envía al correo del cliente y a los correos que agregues."
+        />
+        <Modal.Body>
+          {seguroCorreo && (
+            //key: REINICIA LOS CORREOS AGREGADOS AL CAMBIAR DE SEGURO
+            <FormEnviarCertificado key={seguroCorreo.idSeguro} seguro={seguroCorreo} onClose={() => setSeguroCorreo(null)} />
+          )}
+        </Modal.Body>
+      </Modal>
+
       {/* MODAL PARA CONFIRMACION DE ELIMINAR REGISTRO */}
       <Modal
         show={isDeleteModalOpen}
@@ -1307,9 +1309,7 @@ function page() {
             <h3 className="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
               {tipoPregunta === 1
                 ? '¿Estás seguro que deseas eliminar el registro?'
-                : tipoPregunta === 2
-                  ? '¿Estás seguro que deseas enviar el certificado por correo?'
-                  : tipoPregunta === 3
+                : tipoPregunta === 3
                     ? '¿Estás seguro que deseas enviar la solicitud a SafeLink?'
                     : tipoPregunta === 4
                       ? '¿Estás seguro que deseas certificar la solicitud con SafeLink?'
@@ -1317,22 +1317,6 @@ function page() {
               }
             </h3>
 
-            {
-              tipoPregunta == 2
-                ? <>
-                  <div className="md:col-span-6 col-span-12 pb-3">
-                    <label htmlFor="" className="mb-2 block capitalize text-black">
-                      Agregar correos adicionales:
-                    </label>
-                    <EmailTagsInput
-                      value={emails}
-                      onChange={setEmails}
-                    />
-                  </div>
-                </>
-
-                : null
-            }
 
 
             <div className="flex justify-center gap-4">
@@ -1340,11 +1324,7 @@ function page() {
                 ? <Button color="failure" onClick={confirmDelete} disabled={loading}>
                   Si, eliminar
                 </Button>
-                : tipoPregunta === 2
-                  ? <Button color="success" onClick={confirmSendMail} disabled={loading}>
-                    Si, enviar
-                  </Button>
-                  : tipoPregunta === 3
+                : tipoPregunta === 3
                     ? <Button color="success" onClick={confirmSendSolicitud} disabled={loading}>
                       Si, enviar
                     </Button>

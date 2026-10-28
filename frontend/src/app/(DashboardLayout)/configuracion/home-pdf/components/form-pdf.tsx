@@ -10,6 +10,7 @@ import { useHomeStore } from "../../../home/context";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface PdfFormProp{
   onClose:()=>void;
@@ -30,6 +31,8 @@ const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
   const [filePdf,setFilePdf]=useState<File | null>(null);
   const [nomPdf,setNomPdf]=useState('');
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -85,7 +88,6 @@ const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
                   onChange={(e)=>setNomPdf(e.target.value.toUpperCase())}
                   value={nomPdf}
                   maxLength={50}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomPdfErr}</span>
             </div>
@@ -96,7 +98,7 @@ const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
                     </label>
                 </div>
                 <FileInput
-                    id="file"
+                    id="filePdf"
                     onChange={(e:any)=>setFilePdf(e.target.files[0])}
                     accept=".pdf"
                     helperText="La imagen debe pesar menos de 1mb"

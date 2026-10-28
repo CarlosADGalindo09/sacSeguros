@@ -15,6 +15,7 @@ import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 import { useComisionistaStore } from "../../comisionistas/context";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface DomicilioClienteFormProp{
     onClose:()=>void;
@@ -43,6 +44,8 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
     const [idComisionistaCC,setIdComisionistaCC]=useState(-1);
     const [idEsquemaComisionCC,setIdEsquemaComisionCC]=useState(-1);
     const [errorMessages, setErrorMessages] = useState(errorMessage);     
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
     const [isModalOpenComisionistas,setIsModalOpenComisionistas]=useState(false);
     
     /* CERRAMOS LA VENTANA MODAL DE MONEDA */
@@ -70,9 +73,8 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
         if (idComisionistaCC==-1){
             error.idComisionistaCCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (idEsquemaComisionCC==-1){
-            error.idEsquemaComisionCCErr = "Campo obligatorio";
-            setErrorMessages(error);
+        //(SE QUITO LA VALIDACION DE idEsquemaComisionCC: NO HAY CAMPO PARA CAPTURARLO NI EXISTE EN EL BACKEND,
+        //SIEMPRE ERA -1 Y EL FORMULARIO NUNCA SE PODIA GUARDAR)
         } else{
             const sinError: ErrorMessage = {
                 idComisionistaCCErr: "",

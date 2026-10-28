@@ -35,7 +35,8 @@ export type SeguroStore = {
     certificarDraftSafelink: (formSeguro: Omit<tipoDataSeguro, 'acciones'>) => Promise<boolean>;//ya
     enviarSeguroCertificarSafelink: (idSeguro: number) => Promise<void>;//ya
     descargarCertificadoPdfSafelink: (idSeguro: number) => Promise<void>;//ya
-    enviarCertificadoPdfMailSafelink: (idSeguro: tipoDataSeguro, emails: string[]) => Promise<void>;//ya
+    //REGRESA true SI SE ENVIO
+    enviarCertificadoPdfMailSafelink: (seguro: tipoDataSeguro, emails: string[]) => Promise<boolean>;
     searchCommoditySafelink: (mercancia:string) => Promise<number>;//ya
 
     //CERTIFICADO
@@ -713,10 +714,8 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
 
         try {
 
-            const emailsArray = [
-                ...emails,
-                String(seguro.correoC),//si quieres hacer pruebas quita este
-            ];
+            //CORREO DEL CLIENTE MAS LOS ADICIONALES (SIN VACIOS: ANTES SE MANDABA "undefined" SI EL CLIENTE NO TENIA CORREO)
+            const emailsArray = [...emails, seguro.correoC].filter((correo): correo is string => !!correo?.trim());
 
             await axios.post(`${host.secret}/seguros/send-certificado-email`, 
                 {
@@ -729,6 +728,8 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Correo enviado con exito!'}
             });
+
+            return true;
         } catch (error: any) {
             useHomeStore.setState({
                 loading:false,
@@ -738,6 +739,8 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                     message:getErrorMessage(error)
                 }
             });
+
+            return false;
         }
     },
     searchCommoditySafelink: async (mercancia) => {

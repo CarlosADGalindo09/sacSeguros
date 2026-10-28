@@ -1,10 +1,15 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req, HttpCode, ForbiddenException } from '@nestjs/common';
 import { UsuariosService } from './usuarios.service';
 import { CreateUsuariosDto } from './dto/create-usuarios.dto';
 import { UpdateUsuariosDto } from './dto/update-usuarios.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { PermisoGuard, RequierePermiso } from 'src/perfiles/permiso.guard';
 import { RecuperarPasswordService } from './recuperar-password.service';
 import { RestablecerPasswordDto, SolicitarRecuperacionDto, ValidarRecuperacionDto } from './dto/recuperar-password.dto';
+import { CambiarPasswordDto, CambiarPasswordSafelinkDto } from './dto/cambiar-password.dto';
+
+//CREAR, EDITAR Y DESACTIVAR USUARIOS SOLO CON EL MODULO DE USUARIOS (ANTES CUALQUIER SESION PODIA EDITAR A CUALQUIER USUARIO)
+const PERMISO_USUARIOS = '/configuracion/usuarios';
 
 @Controller('usuarios')
 export class UsuariosController {
@@ -13,7 +18,8 @@ export class UsuariosController {
     private readonly recuperarPasswordService: RecuperarPasswordService,
   ) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermisoGuard)
+  @RequierePermiso(PERMISO_USUARIOS)
   @Post()
   create(@Body() usuario: CreateUsuariosDto,@Req() req) {
     const { userId }=req.user;
@@ -45,26 +51,39 @@ export class UsuariosController {
     return this.usuariosService.findAll();
   }
 
-  /* @UseGuards(JwtAuthGuard)
-  @Get('emails')  //OBTENEMOS TODOS LOS CORREOS DE LOS QUE SON ADMINISTRADORES
-  findAllEmail() {
-    return this.usuariosService.findAllEmail();
-  } */
+  //EL USUARIO DE LA SESION CAMBIA SU CONTRASEÑA (PIDE LA ACTUAL). VA ANTES DE ':id' PARA QUE NO LA TOME COMO ID
+  @UseGuards(JwtAuthGuard)
+  @Patch('mi-contrasena')
+  cambiarMiPassword(@Body() datos: CambiarPasswordDto, @Req() req) {
+    return this.usuariosService.cambiarPassword(req.user.userId, datos);
+  }
 
-  @UseGuards(JwtAuthGuard) 
+  @UseGuards(JwtAuthGuard)
+  @Patch('mi-contrasena-safelink')
+  cambiarMiPasswordSafelink(@Body() { contrasenaSafelinkU }: CambiarPasswordSafelinkDto, @Req() req) {
+    return this.usuariosService.cambiarPasswordSafelink(req.user.userId, contrasenaSafelinkU);
+  }
+
+  @UseGuards(JwtAuthGuard, PermisoGuard)
+  @RequierePermiso(PERMISO_USUARIOS)
   @Patch(':id') //EDITAR USUARIO
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() usuario: UpdateUsuariosDto,@Req() req) {
     const { userId }=req.user;
     return this.usuariosService.update(id, usuario,userId);
   }
 
+  //CONFIRMAMOS TERMINOS Y CONDICIONES: SOLO EL PROPIO USUARIO Y SOLO ESE DATO (ANTES ACEPTABA CUALQUIER CAMPO, INCLUSO EL PERFIL)
   @UseGuards(JwtAuthGuard)
-  @Patch('confirm/:id') //CONFIRMAMOS TERMINOS Y CONDICIONES
-  confirmTerminos(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() usuario: UpdateUsuariosDto) {
-    return this.usuariosService.confirmTerminos(id, usuario);
+  @Patch('confirm/:id')
+  confirmTerminos(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
+    if (id !== Number(req.user.userId)) {
+      throw new ForbiddenException('Solo puedes confirmar tus propios términos y condiciones');
+    }
+    return this.usuariosService.confirmTerminos(id, { primeraVezU: 0 });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermisoGuard)
+  @RequierePermiso(PERMISO_USUARIOS)
   @Delete(':id')
   remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;

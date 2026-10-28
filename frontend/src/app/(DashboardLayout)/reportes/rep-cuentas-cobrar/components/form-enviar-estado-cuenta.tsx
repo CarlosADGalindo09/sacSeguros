@@ -1,14 +1,12 @@
 "use client";
 import React, { useState } from "react";
-import { Button, Modal, TextInput } from "flowbite-react";
+import { Button, Modal } from "flowbite-react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
+import DestinatariosCorreo from "@/app/components/destinatarios-correo/destinatarios-correo";
 import { useCuentaCobrarStore } from "../context";
 import { tipoDataCuentaCobrar } from "../type/type-cuenta-cobrar";
-
-const MAXIMO_CORREOS = 20;
-const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface FormEnviarEstadoCuentaProps {
   cuenta: tipoDataCuentaCobrar;
@@ -20,53 +18,18 @@ export default function FormEnviarEstadoCuenta({ cuenta, onClose }: FormEnviarEs
   const { enviarEstadoCuenta } = useCuentaCobrarStore();
   const { loading } = useHomeStore();
 
-  const [correo, setCorreo] = useState("");
   const [correosAdicionales, setCorreosAdicionales] = useState<string[]>([]);
+  const [pendiente, setPendiente] = useState("");
   const [error, setError] = useState("");
-
-  const correoCliente = (cuenta.correoC ?? "").trim().toLowerCase();
-
-  const agregarCorreo = () => {
-    const nuevo = correo.trim().toLowerCase();
-
-    if (!nuevo) return;
-
-    if (!PATRON_CORREO.test(nuevo)) {
-      setError("El correo no es válido");
-      return;
-    }
-
-    if (nuevo === correoCliente || correosAdicionales.includes(nuevo)) {
-      setError("El correo ya está en la lista");
-      return;
-    }
-
-    if (correosAdicionales.length >= MAXIMO_CORREOS) {
-      setError(`Puedes agregar máximo ${MAXIMO_CORREOS} correos`);
-      return;
-    }
-
-    setCorreosAdicionales((actuales) => [...actuales, nuevo]);
-    setCorreo("");
-    setError("");
-  };
-
-  //ENTER AGREGA EL CORREO EN LUGAR DE ENVIAR EL FORMULARIO
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault();
-      agregarCorreo();
-    }
-  };
 
   const handleEnviar = async () => {
     //SI QUEDO UN CORREO ESCRITO SIN AGREGAR, SE AVISA PARA NO PERDERLO
-    if (correo.trim()) {
+    if (pendiente) {
       setError("Da clic en Agregar para incluir el correo que escribiste");
       return;
     }
 
-    if (!correoCliente && correosAdicionales.length === 0) {
+    if (!cuenta.correoC?.trim() && correosAdicionales.length === 0) {
       setError("El cliente no tiene correo registrado, agrega al menos un correo");
       return;
     }
@@ -85,57 +48,13 @@ export default function FormEnviarEstadoCuenta({ cuenta, onClose }: FormEnviarEs
         </p>
       </div>
 
-      <div>
-        <p className="mb-2 text-sm font-medium text-gray-700">Destinatarios</p>
-        <div className="flex flex-wrap gap-2">
-          {correoCliente ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary" title="Correo del cliente">
-              <Icon icon="solar:user-outline" width={14} />
-              {correoCliente}
-            </span>
-          ) : (
-            <span className="text-xs text-amber-700">El cliente no tiene correo registrado.</span>
-          )}
-
-          {correosAdicionales.map((adicional) => (
-            <span key={adicional} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
-              {adicional}
-              <button
-                type="button"
-                onClick={() => setCorreosAdicionales((actuales) => actuales.filter((item) => item !== adicional))}
-                className="text-gray-400 hover:text-red-500"
-                title="Quitar"
-              >
-                <Icon icon="solar:close-circle-bold" width={16} />
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="correoAdicional" className="mb-2 block text-sm font-medium text-gray-700">
-          Agregar otro correo
-        </label>
-        <div className="flex gap-2">
-          <TextInput
-            id="correoAdicional"
-            type="email"
-            className="form-control flex-1"
-            placeholder="correo@empresa.com"
-            value={correo}
-            onChange={(e) => {
-              setCorreo(e.target.value);
-              setError("");
-            }}
-            onKeyDown={handleKeyDown}
-          />
-          <Button type="button" color="light" onClick={agregarCorreo}>
-            Agregar
-          </Button>
-        </div>
-        {error && <span className="mt-1 block text-sm text-red-500">{error}</span>}
-      </div>
+      <DestinatariosCorreo
+        correoPrincipal={cuenta.correoC}
+        adicionales={correosAdicionales}
+        onChange={(correos) => { setCorreosAdicionales(correos); setError(""); }}
+        onPendienteChange={(valor) => { setPendiente(valor); setError(""); }}
+        error={error}
+      />
 
       <Modal.Footer className="-mx-6 -mb-6 justify-end gap-2 border-t border-gray-200 bg-white px-6 py-4">
         <Button color="gray" onClick={onClose}>

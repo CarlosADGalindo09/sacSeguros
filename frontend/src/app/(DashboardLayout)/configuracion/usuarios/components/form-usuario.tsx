@@ -15,6 +15,9 @@ import { useRolStore } from "@/app/(DashboardLayout)/configuracion/roles/context
 import { useClienteBaseStore } from "@/app/(DashboardLayout)/catalogos/cliente-base/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import RequisitosPassword from "@/app/components/requisitos-password/requisitos-password";
+import { LONGITUD_MAXIMA_PASSWORD, generarPasswordSegura, validarPassword } from "@/lib/password";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface UsuarioFormProp {
     usuarioToEdit?: Omit<tipoDataUsuario, 'acciones'> | null;
@@ -56,21 +59,9 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
         getRoles(false);
     }, [getRoles]);
 
+    //CUMPLE LA REGLA DE CONTRASEÑA (MAYUSCULA, NUMERO Y CARACTER ESPECIAL)
     const generarPassword = () => {
-        const length = Math.floor(Math.random() * (12 - 8 + 1)) + 8;
-
-        const chars =
-            'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-
-        //WEB CRYPTO NATIVA DEL NAVEGADOR; ANTES SE IMPORTABA 'crypto' DE NODE Y SE EMPAQUETABA UN POLYFILL DE ~130 kB
-        const bytes = window.crypto.getRandomValues(new Uint8Array(length));
-
-        let password = '';
-
-        for (let i = 0; i < length; i++) {
-            password += chars[bytes[i] % chars.length];
-        }
-        setPasswordU(password)
+        setPasswordU(generarPasswordSegura())
     }
 
     const handlePerfil = (valor: number) => {
@@ -130,11 +121,9 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
         } else if (verificarCorreoUsuario(correoU)) {
             error.correoUErr = "El correo ya se asigno a otro usuario";
             setErrorMessages(error);
-        } else if (passwordU.length < 8 && !usuarioToEdit?.idUsuario) {
-            error.passwordUErr = "Faltan caracteres";
-            setErrorMessages(error);
-        } else if (passwordU.length < 8 && usuarioToEdit?.idUsuario && passwordU) {
-            error.passwordUErr = "Faltan caracteres";
+        } else if (!usuarioToEdit?.idUsuario && validarPassword(passwordU)) {
+            //AL EDITAR LA CONTRASEÑA NO SE MODIFICA (CAMPO DESHABILITADO)
+            error.passwordUErr = validarPassword(passwordU) ?? "";
             setErrorMessages(error);
         } else if (idPerfilU == -1) {
             error.idPerfilUErr = "Campo obligatorio";
@@ -166,51 +155,8 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
         }
     };
 
-    useEffect(() => {
-
-        const errorFields = [
-            { error: errorMessages.nomUsuarioErr, field: 'nombreUsuario' },
-            { error: errorMessages.correoUErr, field: 'correoUsuario' },
-            { error: errorMessages.passwordUErr, field: 'passwordUsuario' },
-            { error: errorMessages.idPerfilUErr, field: 'idPerfilUsuario' },
-            { error: errorMessages.idEmpresaUErr, field: 'idEmpresaUsuario' },
-        ];
-
-        const firstError = errorFields.find((item) => item.error);
-
-        if (!firstError) return;
-
-        const element = document.querySelector(
-            `[name="${firstError.field}"]`
-        ) as HTMLElement | null;
-
-        if (!element) return;
-
-        element.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center',
-        });
-
-        setTimeout(() => {
-            element.focus();
-
-            element.classList.add(
-                'ring-2',
-                'ring-red-400',
-                'ring-offset-2'
-            );
-
-            setTimeout(() => {
-                element.classList.remove(
-                    'ring-2',
-                    'ring-red-400',
-                    'ring-offset-2'
-                );
-            }, 2000);
-
-        }, 400);
-
-    }, [errorMessages]);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages, { nomUsuarioErr: "nombreUsuario", correoUErr: "correoUsuario", passwordUErr: "passwordUsuario", idPerfilUErr: "idPerfilUsuario", idEmpresaUErr: "idEmpresaUsuario" });
 
     useEffect(() => {
         /* CARGAMOS LA LISTA DE REGISTROS */
@@ -265,7 +211,6 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
                                     onChange={(e) => setNomUsuario(e.target.value.toUpperCase())}
                                     value={nomUsuario}
                                     maxLength={60}
-                                    required
                                 />
 
                                 <span className="mt-1 block text-xs text-red-500">
@@ -290,7 +235,6 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
                                     value={correoU}
                                     maxLength={50}
                                     disabled={isDisabledCorreo}
-                                    required
                                 />
 
                                 <span className="mt-1 block text-xs text-red-500">
@@ -313,10 +257,11 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
                                     type="password"
                                     onChange={(e) => handleChangeContrasena(e.target.value)}
                                     value={passwordU}
-                                    maxLength={20}
-                                    required={usuarioToEdit?.idUsuario ? false : true}
+                                    maxLength={LONGITUD_MAXIMA_PASSWORD}
                                     disabled={usuarioToEdit?.idUsuario ? true : false}
                                 />
+
+                                {!usuarioToEdit?.idUsuario && <RequisitosPassword password={passwordU} />}
 
                                 <span className="mt-1 block text-xs text-red-500">
                                     {errorMessages.passwordUErr}

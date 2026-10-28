@@ -6,6 +6,8 @@ import { Usuarios } from './entities/usuarios.entity';
 import { Repository } from 'typeorm';
 import { MailService } from './utils/mail.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
+import { compare } from 'bcrypt';
+import { CambiarPasswordDto } from './dto/cambiar-password.dto';
 
 @Injectable()
 export class UsuariosService {
@@ -72,6 +74,45 @@ export class UsuariosService {
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'USUARIOS',idAccionB:2,idRegistroB:id}
     return this.bitacoraService.registerBitacora(bitacora);
+  }
+
+  //EL USUARIO CAMBIA SU CONTRASEÑA: SE VERIFICA LA ACTUAL ANTES DE GUARDAR LA NUEVA
+  async cambiarPassword(idUsuario: number, { passwordActual, passwordNueva }: CambiarPasswordDto) {
+    const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario, idEstatusU: 1 });
+
+    if (!usuarioFound) {
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);
+    }
+
+    if (!(await compare(passwordActual, usuarioFound.passwordU))) {
+      throw new HttpException('La contraseña actual es incorrecta', HttpStatus.BAD_REQUEST);
+    }
+
+    if (passwordActual === passwordNueva) {
+      throw new HttpException('La nueva contraseña debe ser distinta a la actual', HttpStatus.BAD_REQUEST);
+    }
+
+    //EL HOOK @BeforeUpdate DE LA ENTIDAD SE ENCARGA DEL HASH
+    usuarioFound.passwordU = passwordNueva;
+    await this.usuarioRepository.save(usuarioFound);
+
+    const bitacora = { idUsuarioB: idUsuario, nomTablaB: 'USUARIOS', idAccionB: 2, idRegistroB: idUsuario }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return { message: 'Contraseña actualizada con exito!' };
+  }
+
+  async cambiarPasswordSafelink(idUsuario: number, contrasenaSafelinkU: string) {
+    const resultado = await this.usuarioRepository.update({ idUsuario, idEstatusU: 1 }, { contrasenaSafelinkU: contrasenaSafelinkU.trim() });
+
+    if (!resultado.affected) {
+      throw new HttpException('El usuario no existe', HttpStatus.NOT_FOUND);
+    }
+
+    const bitacora = { idUsuarioB: idUsuario, nomTablaB: 'USUARIOS', idAccionB: 2, idRegistroB: idUsuario }
+    await this.bitacoraService.registerBitacora(bitacora);
+
+    return { message: 'Contraseña de Safelink actualizada con exito!' };
   }
 
   //CONFIRMAR TERMINOS

@@ -40,7 +40,9 @@ export const cerrarSesion = async () => {
   } catch {
     //SI FALLA EL SERVIDOR IGUAL SE CIERRA LA SESION LOCAL; LA COOKIE EXPIRA SOLA
   } finally {
-    useSessionStore.getState().logout();
+    //SOLO SE BORRA EL ALMACENAMIENTO PERSISTIDO; EL ESTADO EN MEMORIA SE CONSERVA PARA QUE LA UI (Y EL MODAL)
+    //NO SE DESMONTE MIENTRAS NAVEGA. LA NAVEGACION COMPLETA DESCARTA LA MEMORIA Y EL LOGIN VUELVE A LIMPIAR EL STORE
+    useSessionStore.persist.clearStorage();
     window.location.replace(RUTA_LOGIN);
   }
 };

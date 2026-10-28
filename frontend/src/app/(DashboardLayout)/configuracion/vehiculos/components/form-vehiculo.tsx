@@ -10,6 +10,7 @@ import { tipoDataTipoVehiculo } from "../type/type-vehiculo";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface VehiculoFormProp{
   vehiculoToEdit?:tipoDataTipoVehiculo | null;
@@ -29,6 +30,8 @@ const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
 
   const [nomVehiculo,setNomVehiculo]=useState(vehiculoToEdit?.nomVehiculo || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -76,7 +79,6 @@ const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
                   onChange={(e)=>setNomVehiculo(e.target.value.toUpperCase())}
                   value={nomVehiculo}
                   maxLength={50}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomVehiculoErr}</span>
             </div>

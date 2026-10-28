@@ -14,6 +14,7 @@ import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 import { useDistribuidorStore } from "../../distribuidores/context";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface DomicilioClienteFormProp {
     onClose: () => void;
@@ -39,6 +40,8 @@ const FormDistribuidorCliente: React.FC<DomicilioClienteFormProp> = ({ onClose, 
 
     const [idDistribuidorDC, setIdDistribuidorDC] = useState(-1);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
     const [isModalOpenDistribuidores, setIsModalOpenDistribuidores] = useState(false);
 
     /* CERRAMOS LA VENTANA MODAL DE MONEDA */

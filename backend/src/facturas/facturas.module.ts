@@ -21,10 +21,12 @@ import { ClienteBase } from 'src/cliente-base/entities/cliente-base.entity';
 import { FacturasPagosService } from 'src/facturas-pagos/facturas-pagos.service';
 import { FacturasPagos } from 'src/facturas-pagos/entities/facturas-pagos.entity';
 import { SegurosModule } from 'src/seguros/seguros.module';
+import { FacturaConceptos } from './entities/factura-conceptos.entity';
+import { SicofiService } from './sicofi.service';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Facturas,Empresa,ClienteBase,Clientes,DomicilioCliente,FormaPago,ClaveProductoSat,UsoCfdi,Seguros,Proceso,Bitacora,MotivoCancelacion,Usuarios,FacturasPagos,]),SegurosModule],
+  imports:[TypeOrmModule.forFeature([Facturas,Empresa,ClienteBase,Clientes,DomicilioCliente,FormaPago,ClaveProductoSat,UsoCfdi,Seguros,Proceso,Bitacora,MotivoCancelacion,Usuarios,FacturasPagos,FacturaConceptos]),SegurosModule],
   controllers: [FacturasController],
-  providers: [FacturasService,JwtStrategy,BitacoraService,ThrowErrorService,FacturasPagosService],
+  providers: [FacturasService,JwtStrategy,BitacoraService,ThrowErrorService,FacturasPagosService,SicofiService],
 })
 export class FacturasModule {}

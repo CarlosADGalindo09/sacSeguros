@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useForgotPassStore } from "../context/forgotPassIndex";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface ErrorMessage {
     emailPassErr: string;
@@ -17,6 +18,8 @@ const AuthForgotPassword = () => {
   const [emailPass,setEmailPass]=useState('')
   const {forgotPassword,alert,clearAlert,loading}=useForgotPassStore()
   const [errorMessages, setErrorMessages] = useState(errorMessage)
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();

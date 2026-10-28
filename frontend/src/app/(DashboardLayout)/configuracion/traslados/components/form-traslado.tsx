@@ -10,6 +10,7 @@ import { tipoDataTraslado } from "../type/type-traslado";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface TrasladoFormProp{
   trasladoToEdit?:tipoDataTraslado | null;
@@ -29,6 +30,8 @@ const FormTraslado:React.FC<TrasladoFormProp> = ({onClose,trasladoToEdit}) => {
 
   const [nomTraslado,setNomTraslado]=useState(trasladoToEdit?.nomTraslado || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);
+  //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+  useEnfocarError(errorMessages);
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -75,7 +78,6 @@ const FormTraslado:React.FC<TrasladoFormProp> = ({onClose,trasladoToEdit}) => {
                   onChange={(e)=>setNomTraslado(e.target.value.toUpperCase())}
                   value={nomTraslado}
                   maxLength={100}
-                  required
               />
               <span className="text-red-500">{errorMessages.nomTrasladoErr}</span>
             </div>

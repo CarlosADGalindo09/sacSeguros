@@ -5,6 +5,7 @@ import { useDistribuidorStore } from "../context";
 import { tipoDataDistribuidor } from "../type/type-distribuidor";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface DistruibuidorFormProp{
     distribuidorToEdit?:Omit<tipoDataDistribuidor,'acciones'> | null;
@@ -29,6 +30,8 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
     const [cuotaAsignadaD,setCuotaAsignadaD]=useState(distribuidorToEdit?.cuotaAsignadaD || 0);
     const [costoMinimoSafelinkD,setCostoMinimoSafelinkD]=useState(distribuidorToEdit?.costoMinimoSafelinkD || 0);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages);
   
 
     const handleSubmit = async (e: { preventDefault: () => void }) => {
@@ -98,7 +101,6 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
                         onChange={(e)=>setNomDistribuidor(e.target.value.toUpperCase())}
                         value={nomDistribuidor}
                         maxLength={60}
-                        required
                     />
                     <span className="text-red-500">{errorMessages.nomDistribuidorErr}</span>
                 </div>
@@ -114,7 +116,6 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
                         onChange={(e)=>setCuotaAsignadaD(e.target.value)}
                         value={cuotaAsignadaD}
                         maxLength={7}
-                        required
                     />
                     <span className="text-red-500">{errorMessages.cuotaAsignadaDErr}</span>
                 </div>
@@ -130,7 +131,6 @@ const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorT
                         onChange={(e)=>setCostoMinimoSafelinkD(e.target.value)}
                         value={costoMinimoSafelinkD}
                         maxLength={7}
-                        required
                     />
                     <span className="text-red-500">{errorMessages.costoMinimoSafelinkDErr}</span>
                 </div>

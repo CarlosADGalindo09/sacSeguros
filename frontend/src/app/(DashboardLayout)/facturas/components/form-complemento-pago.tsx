@@ -8,6 +8,7 @@ import GlobalAlert from "@/hooks/globalAlert";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface FacturaFormProp {
     idFacturas: number[];
@@ -42,6 +43,10 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
 
     const [arrayFacturas, setArrayFacturas] = useState<Factura[] | null>([]);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+    //FACTURA CUYO ABONO TIENE ERROR (CADA ABONO TIENE SU PROPIO id)
+    const [idFacturaErr, setIdFacturaErr] = useState<number | null>(null);
+    //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
+    useEnfocarError(errorMessages, { abonoFErr: `abonoNew-${idFacturaErr}` });
     const [sumaTotal, setsumaTotal] = useState(0);
 
     const handleChangeForm = (id: number, e: any) => {
@@ -64,13 +69,17 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
 
     };
 
+    //EL ABONO ES OBLIGATORIO, MAYOR A 0 Y NO PUEDE PASAR DE LO QUE RESTA
+    const abonoValido = (factura: Factura) =>
+        !!factura.abonoNew && Number(factura.abonoNew) > 0 && Number(factura.abonoNew) <= Number(factura.restaF);
+
     const handleSumatoria = () => {
         if (arrayFacturas) {
 
             let suma: number = 0;
             for (const factura of arrayFacturas) {
 
-                if (factura.abonoNew && Number(factura.abonoNew) < Number(factura.restaF) && Number(factura.abonoNew) > 0) {
+                if (abonoValido(factura)) {
                     suma += Number(factura.abonoNew);
                     document.getElementById(`spamAbonoNew-${factura.idFactura}`)?.classList.add('hidden');
                 } else {
@@ -84,20 +93,22 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
 
     };
 
-    //VERIFICA EL ARRAY DE ABONOS 
-    const verifyAbonosNew = (facturas: any) => {
+    //VERIFICA EL ARRAY DE ABONOS, REGRESA LA PRIMERA FACTURA CON EL ABONO MAL CAPTURADO
+    const verifyAbonosNew = (facturas: Factura[]) => {
+
+        let facturaErr: Factura | null = null;
 
         for (const factura of facturas) {
 
-            if (!factura.abonoNew && Number(factura.abonoNew) < Number(factura.restaF) && Number(factura.abonoNew) < 0) {
+            if (!abonoValido(factura)) {
                 document.getElementById(`spamAbonoNew-${factura.idFactura}`)?.classList.remove('hidden');
-                return true
+                facturaErr ??= factura;
             } else {
                 document.getElementById(`spamAbonoNew-${factura.idFactura}`)?.classList.add('hidden');
             }
         }
 
-        return false;
+        return facturaErr;
     };
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -106,13 +117,15 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
 
         if (arrayFacturas === null) return;
 
-        const error: ErrorMessage = {
-            abonoFErr: "",
-        };
+        const facturaErr = verifyAbonosNew(arrayFacturas);
 
-        if (verifyAbonosNew(arrayFacturas)) {
+        if (facturaErr) {
+            setIdFacturaErr(facturaErr.idFactura);
+            setErrorMessages({ abonoFErr: "Campo mal capturado" });
             return
         } else {
+
+            setErrorMessages({ abonoFErr: "" });
 
             let result = false;
 
@@ -246,7 +259,6 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
                                             }
                                             onBlur={(e) => handleSumatoria()}
                                             value={item.abonoNew}
-                                            required
                                         />
 
                                         <span
@@ -431,7 +443,6 @@ const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseCom
                                                 }
                                                 onBlur={() => handleSumatoria()}
                                                 value={item.abonoNew ?? ''}
-                                                required
                                             />
 
                                             <span

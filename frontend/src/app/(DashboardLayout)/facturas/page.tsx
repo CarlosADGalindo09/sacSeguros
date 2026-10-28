@@ -11,6 +11,7 @@ import {
 import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconInfoCircle,
+  IconPlus,
 } from "@tabler/icons-react";
 import { Input } from '@headlessui/react'
 import { useFacturaStore } from "./context";
@@ -20,6 +21,7 @@ import { formatearComoPesos, formatToDateMysql, formatToDateTime } from "@/app/a
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useSessionStore } from "@/app/auth/context";
 import FormFactura from "./components/form-factura";
+import FormSolicitudLibre from "./components/form-solicitud-libre";
 import TableFactura from "./components/table-factura";
 import TableSolicitudes from "./components/table-solicitudes";
 import { useHomeStore } from "../home/context";
@@ -78,10 +80,14 @@ function page() {
   const [tipoListaFactura,setTipoListaFactura]=useState(0);
   const [idFactura,setIdFactura]=useState(0);
   const [idCliente,setIdCliente]=useState(0);
+  const [origenFacturar,setOrigenFacturar]=useState<string | undefined>(undefined);
+  //SOLICITUD DE CONCEPTOS LIBRES: null = NUEVA, undefined = MODAL CERRADO
+  const [solicitudLibre,setSolicitudLibre]=useState<tipoDataFactura | null | undefined>(undefined);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [filters, setFilters] = useState({
           busquedaRapida: '',
           idEstatusF: '-1',
+          origenF: '-1',
           fechaDesde: null as Date | null,
           fechaHasta: null as Date | null,
       }); 
@@ -139,6 +145,9 @@ function page() {
                 : <h6 className="text-[11px]">{info.row.original.serieLocalF+'- '+info.row.original.folioLocalF}</h6>
             }
             
+            {info.row.original.idTipoF==1 && info.row.original.origenF==='LIBRE' && (
+              <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">CONCEPTOS LIBRES</span>
+            )}
             <p className="text-[11px] card-subtitle mb-0 mt-1 flex items-center">
                {
                 
@@ -320,8 +329,18 @@ function page() {
                               : false
                         }
                       >
-                        <Icon icon='ic:baseline-folder-zip' className="text-base me-1" width={22} />
-                      </button>  
+                        <Icon icon='fluent:arrow-sync-checkmark-24-filled' className="text-base me-1" width={22} />
+                      </button>
+                      {/* BOTON EDITAR SOLICITUD DE CONCEPTOS LIBRES (SOLO SIN FACTURAR) */}
+                      {info.row.original.origenF==='LIBRE' && info.row.original.idEstatusF===1 && (
+                        <button
+                          onClick={() => setSolicitudLibre(info.row.original)}
+                          className="hover:text-primary mr-2"
+                          title="Editar solicitud"
+                        >
+                          <Icon icon='ic:baseline-border-color' className="text-base me-1" width={22} />
+                        </button>
+                      )}
                       {/* BOTON ELIMINAR/CANCELAR */}
                       <button
                         onClick={
@@ -374,8 +393,10 @@ function page() {
             ]);
 
             const coincideEstatus = filters.idEstatusF === '-1' || Number(item.idEstatusF) === Number(filters.idEstatusF);
-
-            return coincideTexto && coincideEstatus && enRangoFechas(item.fechaAltaF, filters.fechaDesde, filters.fechaHasta);
+            //LOS COMPLEMENTOS DE PAGO SOLO APARECEN EN "TODOS LOS ORIGENES"
+            const coincideOrigen = filters.origenF === '-1'
+                || (Number(item.idTipoF) === 1 && (filters.origenF === 'LIBRE' ? item.origenF === 'LIBRE' : item.origenF !== 'LIBRE'));
+            return coincideTexto && coincideEstatus && coincideOrigen && enRangoFechas(item.fechaAltaF, filters.fechaDesde, filters.fechaHasta);
         });
     }, [facturas, filters]); 
 
@@ -410,6 +431,7 @@ function page() {
 
       setIdFactura(idFactura);
       setIdCliente(facturaFound.idClienteF)
+      setOrigenFacturar(facturaFound.origenF)
       setIsFacturarModalOpen(true);
     };
 
@@ -532,6 +554,19 @@ function page() {
               />
             </ColumnaFiltro>
             <ColumnaFiltro>
+              <SelectFiltroSac
+                id="origenF"
+                value={filters.origenF}
+                onChange={(valor) => setFilters(prev => ({ ...prev, origenF: valor }))}
+                opciones={[
+                  { valor: '-1', texto: 'ORIGEN: TODOS' },
+                  { valor: 'SEGUROS', texto: 'ORIGEN: SEGUROS' },
+                  { valor: 'LIBRE', texto: 'ORIGEN: CONCEPTOS LIBRES' },
+                ]}
+                icon="solar:layers-outline"
+              />
+            </ColumnaFiltro>
+            <ColumnaFiltro>
               <RangoFechasSac
                 desde={filters.fechaDesde}
                 hasta={filters.fechaHasta}
@@ -544,9 +579,25 @@ function page() {
         </SectionCard>
 
       {/* BOTON AGREGAR REGISTRO */}
-      {/* <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openModalSeleccion} >
-        <IconPlus />
-      </Button> */}
+      {user.idPerfilU!=3 && selectedIds.length===0 && (
+        <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={() => setSolicitudLibre(null)} title="Nueva solicitud de factura">
+          <IconPlus />
+        </Button>
+      )}
+
+      {/* MODAL SOLICITUD DE FACTURA CON CONCEPTOS LIBRES */}
+      <Modal show={solicitudLibre !== undefined} size={'5xl'} onClose={() => setSolicitudLibre(undefined)} >
+        <ModalHeader
+          icon="solar:documents-outline"
+          title={solicitudLibre ? 'Editar solicitud de factura' : 'Nueva solicitud de factura'}
+          description="Factura servicios, productos o cargos varios (MXN). Los montos se recalculan al guardar."
+        />
+        <Modal.Body>
+          {solicitudLibre !== undefined && (
+            <FormSolicitudLibre key={solicitudLibre?.idFactura ?? 'nueva'} solicitud={solicitudLibre} onClose={() => setSolicitudLibre(undefined)} />
+          )}
+        </Modal.Body>
+      </Modal>
 
 
       <button
@@ -577,7 +628,7 @@ function page() {
           description="Genera la factura para la solicitud." 
         />
         <Modal.Body>
-          <FormFactura idFactura={idFactura} idCliente={idCliente} onCloseFactura={closeModalFacturar} />
+          <FormFactura key={idFactura} idFactura={idFactura} idCliente={idCliente} origen={origenFacturar} onCloseFactura={closeModalFacturar} />
         </Modal.Body>
       </Modal>
 

@@ -93,4 +93,19 @@ export class Facturas {
     @Column({type: 'boolean', default: false})
     isFijoF!:boolean
 
+    //SEGUROS: SE GENERO DESDE SOLICITUDES DE SEGURO. LIBRE: CONCEPTOS CAPTURADOS (VER factura_conceptos)
+    @Column({type:'varchar', length:10, default: 'SEGUROS'})
+    origenF!:string
+
+    //TEXTO QUE SE IMPRIME EN EL PDF (SOLO FACTURAS LIBRES; LAS DE SEGUROS LO ARMAN CON LOS CERTIFICADOS)
+    @Column({type:'varchar', length:1000, nullable: true})
+    mensajePdfF!:string | null
+
+    //RETENCIONES (totalF = subtotalF + ivaF - retIvaF - retIsrF)
+    @Column({ type:'decimal',precision: 15,scale: 2, default: 0})
+    retIvaF!:number
+
+    @Column({ type:'decimal',precision: 15,scale: 2, default: 0})
+    retIsrF!:number
+
 }
