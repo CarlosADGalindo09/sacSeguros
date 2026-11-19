@@ -4,18 +4,18 @@ const nextConfig = {
     devIndicators:false,
     images: {
     remotePatterns: [
-      /* {
+      {
         protocol: 'https',
         hostname: 'sacseguros.cloud',
         port: '4000',
         pathname: '/uploads/**',
-      }, */
-      {
+      },
+      /* {
         protocol: 'http',
         hostname: 'localhost',
         port: '4000',
         pathname: '/uploads/**',
-      },
+      }, */
     ],
   },
 };

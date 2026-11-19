@@ -827,7 +827,7 @@ export class SegurosService {
 
       const seguroSendMail = await this.findOne(idSeguro);
       
-      //await this.sendSolicitudMailService.sendSolicitudMail(seguroSendMail);
+      await this.sendSolicitudMailService.sendSolicitudMail(seguroSendMail);
 
     }
 

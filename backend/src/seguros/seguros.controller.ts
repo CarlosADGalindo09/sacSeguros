@@ -148,7 +148,7 @@ export class SegurosController {
 
     const seguroFound = await this.segurosService.createCarga(seguro, userId);
 
-    //await this.sendSolicitudMailService.sendSolicitudMail(seguroFound);
+    await this.sendSolicitudMailService.sendSolicitudMail(seguroFound);
 
     return seguroFound
   }
