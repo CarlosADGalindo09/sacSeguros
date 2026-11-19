@@ -1,5 +1,5 @@
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsOptional, Matches, Max, Min } from "class-validator";
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsNumber, IsOptional, Matches, Max, Min } from "class-validator";
 
 const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -37,4 +37,34 @@ export class EnviarEstadoCuentaDto {
     @IsEmail({}, {each: true, message: 'Uno de los correos no es valido'})
     @Transform(({ value }) => Array.isArray(value) ? value.map((correo) => String(correo).trim().toLowerCase()) : value)
     correosAdicionales!: string[]
+}
+
+//FILTROS DEL REPORTE DE COMISIONES A PAGAR (DISTRIBUIDORES Y COMISIONISTAS SELECCIONADOS)
+export class ReporteComisionesDto {
+    @Matches(FORMATO_FECHA, {message: 'La fecha inicial debe tener el formato AAAA-MM-DD'})
+    fechaDesde!: string
+
+    @Matches(FORMATO_FECHA, {message: 'La fecha final debe tener el formato AAAA-MM-DD'})
+    fechaHasta!: string
+
+    @IsArray()
+    @ArrayMaxSize(1000, {message: 'Se pueden seleccionar maximo 1000 distribuidores'})
+    @IsInt({each: true, message: 'Uno de los distribuidores no es valido'})
+    idsDistribuidores!: number[]
+
+    @IsArray()
+    @ArrayMaxSize(1000, {message: 'Se pueden seleccionar maximo 1000 comisionistas'})
+    @IsInt({each: true, message: 'Uno de los comisionistas no es valido'})
+    idsComisionistas!: number[]
+}
+
+//MARCA COMO PAGADAS LAS COMISIONES DEL REPORTE. LOS TOTALES SON LOS QUE VIO EL USUARIO:
+//EL MONTO SE VUELVE A CALCULAR EN EL SERVIDOR Y SI YA NO COINCIDE NO SE PROCESA
+export class ProcesarComisionesDto extends ReporteComisionesDto {
+    @IsInt({message: 'El total de comisiones a procesar no es valido'})
+    @Min(1, {message: 'No hay comisiones por procesar'})
+    totalRegistros!: number
+
+    @IsNumber({}, {message: 'El monto a procesar no es valido'})
+    totalComisiones!: number
 }

@@ -14,6 +14,8 @@ export const MODULOS_SISTEMA: ModuloSistema[] = [
     { clave: '/reportes/rep-cuentas-cobrar', nombre: 'Cuentas por cobrar', grupo: 'Reportes' },
     { clave: '/reportes/rep-clientes-facturas', nombre: 'Reporte de clientes', grupo: 'Reportes' },
     { clave: '/reportes/rep-facturacion-anual', nombre: 'Facturación anual', grupo: 'Reportes' },
+    { clave: '/reportes/rep-comisiones-pagar', nombre: 'Comisiones a pagar', grupo: 'Reportes' },
+    { clave: '/reportes/rep-comisiones-pagadas', nombre: 'Comisiones pagadas', grupo: 'Reportes' },
 
     { clave: '/catalogos/cliente-base', nombre: 'Clientes base', grupo: 'Catálogos' },
     { clave: '/catalogos/clientes', nombre: 'Clientes', grupo: 'Catálogos' },

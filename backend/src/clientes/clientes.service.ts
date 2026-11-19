@@ -81,7 +81,9 @@ export class ClientesService {
 
   async findOne(idCliente: number) {
     
-    const clienteFound = await this.clientesRepository.query(`SELECT idCliente,idClienteBaseC,nomClienteBase,nomCliente,rfcC,idRegimenFiscalC,nomRegimenFiscal,idFormaPagoC,nomFormaPago,correoC,codigoPostalC,idPaisC,nomPais,idEstadoC,nomEstado,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaAsignadaC,cuotaContenedorUnoC,cuotaContenedorDosC,isDefaultC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC,costoMinimoSafelinkC,idEstatusC,idUsuarioC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idCliente=${idCliente}`);
+    const clienteFound = await this.clientesRepository.query(`SELECT idCliente,idClienteBaseC,nomClienteBase,nomCliente,rfcC,idRegimenFiscalC,nomRegimenFiscal,idFormaPagoC,nomFormaPago,correoC,codigoPostalC,idPaisC,nomPais,idEstadoC,nomEstado,municipioC,coloniaC,calleC,numExteriorC,numInteriorC,diasVencimientoC,cuotaAsignadaC,cuotaContenedorUnoC,cuotaContenedorDosC,isDefaultC,costoContenedorSecoSafeC,costoContenedorRefrigeradoSafeC,costoContenedorIsotanqueSafeC,costoMinimoSafelinkC,
+      (SELECT MAX(d.costoMinimoSafelinkD) FROM distribuidor_cliente dc INNER JOIN distribuidores d ON dc.idDistribuidorDC=d.idDistribuidor WHERE dc.idClienteDC=clientes.idCliente AND d.costoMinimoSafelinkD>0) AS costoMinimoDistribuidorC,
+      idEstatusC,idUsuarioC FROM clientes INNER JOIN cliente_base ON clientes.idClienteBaseC=cliente_base.idClienteBase INNER JOIN regimen_fiscal ON clientes.idRegimenFiscalC=regimen_fiscal.idRegimenFiscal INNER JOIN forma_pago ON clientes.idFormaPagoC=forma_pago.idFormaPago INNER JOIN paises ON clientes.idPaisC=paises.idPais INNER JOIN estados ON clientes.idEstadoC=estados.idEstado WHERE idCliente=?`, [idCliente]);
 
     return clienteFound[0];
   }

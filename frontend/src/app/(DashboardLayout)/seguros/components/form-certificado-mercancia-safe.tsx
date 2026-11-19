@@ -80,65 +80,39 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
         }
     };
 
+    //COSTO MINIMO DEL SEGURO DE CARGA PARA ESTE CLIENTE (EN ORDEN DE PRIORIDAD):
+    //1. COSTO MINIMO DEL DISTRIBUIDOR ASIGNADO AL CLIENTE (distribuidor_cliente), SI TIENE
+    //2. COSTO MINIMO DEL CLIENTE, SI TIENE
+    //3. COSTO MINIMO DE LA EMPRESA
+    const obtenerCostoMinimoCarga = (): number => {
+        const costoMinimoDistribuidor = Number(clienteDetalle?.costoMinimoDistribuidorC ?? 0)
+        if (costoMinimoDistribuidor > 0) return costoMinimoDistribuidor
+
+        const costoMinimoCliente = Number(clienteDetalle?.costoMinimoSafelinkC ?? 0)
+        if (costoMinimoCliente > 0) return costoMinimoCliente
+
+        return Number(empresa?.costoMinimoCargaSafeSacE ?? 0)
+    }
+
     const funcionEjecutarCalculo = () => {
 
-        let subtotalClienteCalculoVar: number = 0
-        //SACAMOS LA PRIMA NETA COBRADA
-        if (Number(primaNetaCobradaForm) === 0) {
-            const primaNetaCobrada = Number(seguroDetalles?.costoMercanciaMxnSeg) * (Number(cuotaAplicadaClienteCS) / 100);
+        //SACAMOS LA PRIMA NETA COBRADA (CAPTURADA O CALCULADA CON LA CUOTA)
+        const primaNetaCobrada = Number(primaNetaCobradaForm) > 0
+            ? Number(primaNetaCobradaForm)
+            : Number(seguroDetalles?.costoMercanciaMxnSeg) * (Number(cuotaAplicadaClienteCS) / 100);
 
-            const cuotaMinimaEsteCliente =
-                Number(clienteDetalle.costoMinimoSafelinkC) > 0
-                    ? Number(clienteDetalle.costoMinimoSafelinkC)
-                    : Number(empresa?.costoMinimoCargaSafeSacE)
+        const costoMinimoCarga = obtenerCostoMinimoCarga()
 
-            const cuotaMin = Number(clienteDetalle.cuotaAsignadaC) * Number(seguroDetalles?.costoMercanciaMxnSeg)
+        //SE COBRA CUOTA MINIMA CUANDO LA PRIMA NO SUPERA EL COSTO MINIMO
+        const esCuotaMinima = primaNetaCobrada <= costoMinimoCarga
+        setIsCuotaMinimaSeg(esCuotaMinima)
 
-            if (cuotaMin <= cuotaMinimaEsteCliente) {
-                setIsCuotaMinimaSeg(true)
-            } else {
-                setIsCuotaMinimaSeg(false)
-            }
+        const subtotalClienteCalculoVar = esCuotaMinima ? costoMinimoCarga : primaNetaCobrada
+        setSubtotalClienteCalculo(subtotalClienteCalculoVar)
 
-            if (primaNetaCobrada > cuotaMinimaEsteCliente) {
-                subtotalClienteCalculoVar = primaNetaCobrada
-                setSubtotalClienteCalculo(primaNetaCobrada)
-            } else {
-                subtotalClienteCalculoVar = cuotaMinimaEsteCliente
-                setSubtotalClienteCalculo(cuotaMinimaEsteCliente)
-            }
+        const cuotaAplicadaCliente = (subtotalClienteCalculoVar / Number(seguroDetalles?.costoMercanciaMxnSeg)) * 100
 
-            const cuotaAplicadaCliente = (Number(subtotalClienteCalculoVar) / Number(seguroDetalles?.costoMercanciaMxnSeg)) * 100
-
-            setCuotaAplicadaClienteCS(Number(cuotaAplicadaCliente.toFixed(2)));
-
-        } else if (Number(primaNetaCobradaForm) > 0) {
-
-            const cuotaMinimaEsteCliente =
-                Number(clienteDetalle.costoMinimoSafelinkC) > 0
-                    ? Number(clienteDetalle.costoMinimoSafelinkC)
-                    : Number(empresa?.costoMinimoCargaSafeSacE)
-
-            const cuotaMin = Number(clienteDetalle.cuotaAsignadaC) * Number(seguroDetalles?.costoMercanciaMxnSeg)
-
-            if (cuotaMin <= cuotaMinimaEsteCliente) {
-                setIsCuotaMinimaSeg(true)
-            } else {
-                setIsCuotaMinimaSeg(false)
-            }
-
-            if (Number(primaNetaCobradaForm) > cuotaMinimaEsteCliente) {
-                subtotalClienteCalculoVar = Number(primaNetaCobradaForm)
-                setSubtotalClienteCalculo(Number(primaNetaCobradaForm))
-            } else {
-                subtotalClienteCalculoVar = cuotaMinimaEsteCliente
-                setSubtotalClienteCalculo(cuotaMinimaEsteCliente)
-            }
-
-            const cuotaAplicadaCliente = (Number(subtotalClienteCalculoVar) / Number(seguroDetalles?.costoMercanciaMxnSeg)) * 100
-
-            setCuotaAplicadaClienteCS(Number(cuotaAplicadaCliente.toFixed(2)));
-        }
+        setCuotaAplicadaClienteCS(Number(cuotaAplicadaCliente.toFixed(2)));
 
         const ivaSubtotalClienteCalculoVar = subtotalClienteCalculoVar * (Number(seguroDetalles?.ivaAsignadoSeg) / 100)
         setIvaTotalClienteCalculo(ivaSubtotalClienteCalculoVar)

@@ -53,6 +53,10 @@ export class Empresa {
     @Column({ type:"float"})
     porcentajeComisionComisionistaE!:number;
 
+    //PORCENTAJE DE COMISION DEL COMISIONISTA CUANDO EL SEGURO SE COBRO CON CUOTA MINIMA (isCuotaMinimaSeg)
+    @Column({ type:"float", default: 0})
+    cuotaCuotaMinimaE!:number;
+
     //DIAS SIN ASEGURAR PARA AVISAR AL INICIAR SESION (Y PARA EL DASHBOARD DE CLIENTES QUE NO ASEGURAN)
     @Column({ type:"int", default: 14})
     diasSinAsegurarE!:number;

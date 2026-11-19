@@ -42,6 +42,7 @@ interface ErrorMessage {
     serieEErr: string;
     folioEErr: string
     porcentajeComisionComisionistaEErr: string;
+    cuotaCuotaMinimaEErr: string;
     diasSinAsegurarEErr: string;
 }
 
@@ -64,6 +65,7 @@ const errorMessage: ErrorMessage = {
     serieEErr: "",
     folioEErr: "",
     porcentajeComisionComisionistaEErr: "",
+    cuotaCuotaMinimaEErr: "",
     diasSinAsegurarEErr: ""
 };
 
@@ -87,6 +89,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
     const [municipioE, setMunicipioE] = useState(empresas?.municipioE || '');
     const [serieE, setSerieE] = useState(empresas?.serieE || '');
     const [porcentajeComisionComisionistaE, setPorcentajeComisionComisionistaE] = useState(empresas?.porcentajeComisionComisionistaE || 0);
+    const [cuotaCuotaMinimaE, setCuotaCuotaMinimaE] = useState<number | string>(empresas?.cuotaCuotaMinimaE ?? 0);
     const [diasSinAsegurarE, setDiasSinAsegurarE] = useState<number | string>(empresas?.diasSinAsegurarE ?? 14);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
@@ -141,6 +144,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
             serieEErr: "",
             folioEErr: "",
             porcentajeComisionComisionistaEErr: "",
+            cuotaCuotaMinimaEErr: "",
     diasSinAsegurarEErr: ""
         };
 
@@ -213,6 +217,12 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
         } else if (Number(porcentajeComisionComisionistaE)<1 || Number(porcentajeComisionComisionistaE)>100 ){
             error.porcentajeComisionComisionistaEErr = "El monto no puede ser menor de 1 ni mayor de 100";
             setErrorMessages(error);
+        } else if (!String(cuotaCuotaMinimaE).trim() || Number.isNaN(Number(cuotaCuotaMinimaE))) {
+            error.cuotaCuotaMinimaEErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (Number(cuotaCuotaMinimaE) < 0 || Number(cuotaCuotaMinimaE) > 100) {
+            error.cuotaCuotaMinimaEErr = "El porcentaje no puede ser menor de 0 ni mayor de 100";
+            setErrorMessages(error);
         } else if (!Number.isInteger(Number(diasSinAsegurarE)) || Number(diasSinAsegurarE) < 1 || Number(diasSinAsegurarE) > 365) {
             error.diasSinAsegurarEErr = "Debe ser un número entero entre 1 y 365";
             setErrorMessages(error);
@@ -237,12 +247,13 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                 serieEErr: "",
                 folioEErr: "",
                 porcentajeComisionComisionistaEErr: "",
+                cuotaCuotaMinimaEErr: "",
     diasSinAsegurarEErr: ""
             };
 
             setErrorMessages(sinError);
 
-            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE, porcentajeComisionComisionistaE, diasSinAsegurarE: Number(diasSinAsegurarE) }
+            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE, porcentajeComisionComisionistaE, cuotaCuotaMinimaE: Number(cuotaCuotaMinimaE), diasSinAsegurarE: Number(diasSinAsegurarE) }
 
             let result = false;
             result = await updateEmpresa(Number(empresas.idEmpresa), formEmpresa);
@@ -863,6 +874,40 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
                                     <span className="mt-1 block text-xs text-red-500">
                                         {errorMessages.porcentajeComisionComisionistaEErr}
+                                    </span>
+
+                                </div>
+
+                                {/* comision con cuota minima */}
+                                <div className="md:col-span-4 col-span-12">
+
+                                    <label
+                                        htmlFor="cuotaCuotaMinimaE"
+                                        className="mb-2 block text-sm font-medium text-gray-700"
+                                    >
+                                        <span className="text-red-500">*</span> Comisión comisionista con cuota mínima
+                                    </label>
+
+                                    <div className="relative">
+                                        <TextInput
+                                            id="cuotaCuotaMinimaE"
+                                            name="cuotaCuotaMinimaE"
+                                            className="form-control pr-10"
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            step="any"
+                                            onChange={(e) => setCuotaCuotaMinimaE(e.target.value)}
+                                            value={cuotaCuotaMinimaE}
+                                        />
+
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400">
+                                            %
+                                        </span>
+                                    </div>
+
+                                    <span className="mt-1 block text-xs text-red-500">
+                                        {errorMessages.cuotaCuotaMinimaEErr}
                                     </span>
 
                                 </div>

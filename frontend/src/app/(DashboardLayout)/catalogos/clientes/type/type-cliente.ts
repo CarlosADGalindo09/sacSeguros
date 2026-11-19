@@ -27,6 +27,8 @@ export interface tipoDataCliente {
   costoContenedorRefrigeradoSafeC?:number | string | null;
   costoContenedorIsotanqueSafeC?:number | string | null;
   costoMinimoSafelinkC?:number | string | null;
+  //SOLO LECTURA: MAYOR COSTO MINIMO > 0 DE LOS DISTRIBUIDORES ASIGNADOS (distribuidor_cliente)
+  costoMinimoDistribuidorC?:number | string | null;
   idEstatusC?:number;
   idUsuarioC?:number;
   isDefaultC?:boolean;

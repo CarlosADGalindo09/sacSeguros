@@ -45,6 +45,8 @@ const MENU_SISTEMA: MenuItem[] = [
           item("Cuentas por cobrar", "/reportes/rep-cuentas-cobrar", "solar:wallet-money-linear"),
           item("Reporte de clientes", "/reportes/rep-clientes-facturas", "solar:users-group-rounded-linear"),
           item("Facturación anual", "/reportes/rep-facturacion-anual", "solar:graph-up-linear"),
+          item("Comisiones a pagar", "/reportes/rep-comisiones-pagar", "solar:hand-money-linear"),
+          item("Comisiones pagadas", "/reportes/rep-comisiones-pagadas", "solar:check-read-linear"),
         ],
       },
       {

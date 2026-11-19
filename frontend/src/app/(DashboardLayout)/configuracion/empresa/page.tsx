@@ -306,6 +306,17 @@ function page() {
                             </p>
                         </div>
 
+                        {/* COMISION DEL COMISIONISTA CON CUOTA MINIMA */}
+                        <div className="col-span-12 sm:col-span-4 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Comisión con cuota mínima
+                            </p>
+
+                            <p className="text-lg font-semibold text-gray-800">
+                                {Number(empresas.cuotaCuotaMinimaE ?? 0)}%
+                            </p>
+                        </div>
+
                         {/* DIAS SIN ASEGURAR (AVISO AL INICIAR SESION) */}
                         <div className="col-span-12 sm:col-span-4 md:col-span-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
                             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">

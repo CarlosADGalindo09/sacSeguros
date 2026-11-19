@@ -70,6 +70,7 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
                 cuotaIvaE:formEmpresa.cuotaIvaE,
                 serieE:formEmpresa.serieE,
                 porcentajeComisionComisionistaE:formEmpresa.porcentajeComisionComisionistaE,
+                cuotaCuotaMinimaE:Number(formEmpresa.cuotaCuotaMinimaE ?? 0),
                 diasSinAsegurarE:formEmpresa.diasSinAsegurarE,
             };
 

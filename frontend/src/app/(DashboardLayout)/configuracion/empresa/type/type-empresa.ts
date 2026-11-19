@@ -16,6 +16,8 @@ export interface tipoDataEmpresa {
     cuotaIvaE?: number | string | null;
     serieE?: string;
     porcentajeComisionComisionistaE?: number | string | null;
+    //PORCENTAJE DE COMISION DEL COMISIONISTA EN SEGUROS CON CUOTA MINIMA
+    cuotaCuotaMinimaE?: number | string | null;
     //DIAS SIN ASEGURAR PARA EL AVISO AL INICIAR SESION
     diasSinAsegurarE?: number;
     acciones?: any;
