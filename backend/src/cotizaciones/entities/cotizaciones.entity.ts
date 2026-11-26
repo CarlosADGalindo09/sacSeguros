@@ -17,6 +17,10 @@ export class Cotizaciones {
     @Column({type:'varchar', length:105})
     nomClienteCot!:string
 
+    //CLIENTE REGISTRADO SELECCIONADO COMO AGENTE ASOCIADO (NULL = NOMBRE CAPTURADO MANUALMENTE)
+    @Column({type:'int', nullable:true})
+    idClienteCot!:number | null
+
     @Column({type:'varchar', length:105,nullable:true})
     mercanciaCot!:string | null
 
@@ -74,7 +78,9 @@ export class Cotizaciones {
     @Column({ type:'float',nullable:true})
     calcularContenedorIsotanqueCot!:number | null
     
-    @Column({ type:'boolean'})
+    //OJO: A PESAR DEL NOMBRE, true = "NO MOSTRAR CUOTA EN COTIZACION" (ES LO QUE GUARDA EL CHECK DEL FORMULARIO
+    //DESDE SIEMPRE). NO SE RENOMBRA PARA NO TENER QUE MIGRAR LOS REGISTROS EXISTENTES
+    @Column({ type:'boolean', default:false })
     isCuotaVisibleCot!:boolean
 
     @Column({type:'int',default:0})

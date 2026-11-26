@@ -1,13 +1,10 @@
 "use client";
 import React, { useState } from "react";
 import {
-  Modal,
-  Button,
   TextInput,
   FileInput,
 } from "flowbite-react";
 import { useHomeStore } from "../../../home/context"; 
-import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -51,8 +48,8 @@ const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
     } else if(filePdf.type !== 'application/pdf'){
       error.filePdfErr = "Solo se permiten archivos pdf";
       setErrorMessages(error);
-    } else if(filePdf.size > 1*1024*1024){
-      error.filePdfErr = "El tamaño del PDF es mayor a 1mb";
+    } else if(filePdf.size > 5*1024*1024){
+      error.filePdfErr = "El tamaño del PDF es mayor a 5 mb";
       setErrorMessages(error);
     } else{
 
@@ -101,7 +98,7 @@ const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
                     id="filePdf"
                     onChange={(e:any)=>setFilePdf(e.target.files[0])}
                     accept=".pdf"
-                    helperText="La imagen debe pesar menos de 1mb"
+                    helperText="La imagen debe pesar menos de 5 mb"
                 />
                 <span className="text-red-500">{errorMessages.filePdfErr}</span>
             </div>

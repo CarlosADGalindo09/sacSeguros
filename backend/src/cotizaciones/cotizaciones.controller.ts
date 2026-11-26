@@ -14,8 +14,13 @@ export class CotizacionesController {
 
   @Post()
   create(@Body() cotizacion: CreateCotizacionesDto,@Req() req) {
-    const { userId }=req.user;
-    return this.cotizacionesService.create(cotizacion,userId);
+    return this.cotizacionesService.create(cotizacion,req.user);
+  }
+
+  //CATALOGO PARA EL COMBO DE AGENTE ASOCIADO (VA ANTES DE ':id' PARA QUE NO LO ATRAPE ESA RUTA)
+  @Get('agentes')
+  findAgentes(@Req() req) {
+    return this.cotizacionesService.findAgentes(req.user);
   }
 
   @Get()  //TODAS LAS COTIZACIONES
@@ -69,8 +74,7 @@ export class CotizacionesController {
   @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })
   @Patch(':id') //EDITAR COTIZACION
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() cotizacion: UpdateCotizacionesDto,@Req() req) {
-    const { userId }=req.user;
-    return this.cotizacionesService.update(id, cotizacion,userId);
+    return this.cotizacionesService.update(id, cotizacion,req.user);
   }
 
   @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })

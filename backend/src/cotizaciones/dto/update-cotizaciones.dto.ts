@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsEmail, IsBoolean } from "class-validator";
+import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsEmail, IsBoolean, IsInt } from "class-validator";
 
 export class UpdateCotizacionesDto {
     
@@ -12,6 +12,12 @@ export class UpdateCotizacionesDto {
     @MinLength(1,{message: 'El nombre del cliente debe tener minimo 1 caracteres'})
     @MaxLength(100,{message: 'El nombre del cliente debe tener maximo 100 caracteres'})
     nomClienteCot?:string
+
+    //CLIENTE REGISTRADO SELECCIONADO COMO AGENTE (NULL = NOMBRE CAPTURADO MANUALMENTE)
+    @IsOptional()
+    @IsInt()
+    @IsPositive()
+    idClienteCot?:number | null
 
     @IsOptional()
     mercanciaCot!:string
@@ -71,6 +77,8 @@ export class UpdateCotizacionesDto {
     @IsOptional()
     calcularContenedorIsotanqueCot!:number | null
     
+    //true = NO MOSTRAR LA CUOTA EN EL PDF. LAS DE CONTENEDOR NO LLEVAN CUOTA, POR ESO ES OPCIONAL
+    @IsOptional()
     @IsBoolean()
-    isCuotaVisibleCot!:boolean
+    isCuotaVisibleCot?:boolean
 }

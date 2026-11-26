@@ -1,5 +1,5 @@
 import  { create } from 'zustand';
-import { tipoDataCotizacion } from '../type/type-cotizacion'; 
+import { tipoDataAgenteCotizacion, tipoDataCotizacion } from '../type/type-cotizacion';
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { Omit } from 'lodash';
@@ -11,6 +11,10 @@ import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/ht
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type CotizacionStore = {
     cotizaciones: tipoDataCotizacion[];
+    agentes: tipoDataAgenteCotizacion[];
+    getAgentes:() => Promise<void>;
+    //DEVUELVE EL PDF PARA LA VISTA PREVIA (null SI FALLO; EL ERROR SE MUESTRA COMO ALERTA)
+    previewPdf:(idCotizacion:number) => Promise<Blob | null>;
     getCotizacion:() => Promise<void>;
     getMisCotizaciones:(idUsuario:number) => Promise<void>;
     addCotizacion: (formCotizacion: Omit<tipoDataCotizacion,'acciones'>) => Promise<boolean>;
@@ -24,6 +28,49 @@ export type CotizacionStore = {
 //CREAMOS EL STORE CON ZUSTAND
 export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
     cotizaciones:[],
+    agentes:[],
+    getAgentes:async()=>{
+        try {
+            const response = await axios.get<tipoDataAgenteCotizacion[]>(`${host.secret}/cotizaciones/agentes`,{withCredentials:true});
+            set({ agentes:response.data });
+        } catch (error:any) {
+            //SIN CATALOGO EL NOMBRE SE PUEDE SEGUIR CAPTURANDO A MANO; SOLO SE AVISA
+            useHomeStore.setState({
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
+        }
+    },
+    previewPdf:async(idCotizacion)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.get<Blob>(`${host.secret}/cotizaciones/download-pdf/${idCotizacion}`,{withCredentials:true,responseType: 'blob'});
+
+            useHomeStore.setState({
+                loading:false,
+            });
+
+            return new Blob([response.data], { type: 'application/pdf' });
+
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message: await getBlobErrorMessage(error)
+                }
+            });
+
+            return null;
+        }
+    },
     getCotizacion:async()=>{
         useHomeStore.setState({
             loading:true,
@@ -91,6 +138,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                     idTipoCotizacionCot:formCotizacion.idTipoCotizacionCot,
                     idUsuarioCot:0,
                     nomClienteCot:formCotizacion.nomClienteCot?.trim(),
+                    idClienteCot:formCotizacion.idClienteCot ?? null,
                     mercanciaCot:formCotizacion.mercanciaCot?.trim(),
                     transporteCot:formCotizacion.transporteCot,
                     monedaCot:formCotizacion.monedaCot, 
@@ -113,6 +161,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                     idTipoCotizacionCot:formCotizacion.idTipoCotizacionCot,
                     idUsuarioCot:0,
                     nomClienteCot:formCotizacion.nomClienteCot?.trim(),
+                    idClienteCot:formCotizacion.idClienteCot ?? null,
                     contactoCot:formCotizacion.contactoCot?.trim(),
                     telefonoContactoCot:formCotizacion.telefonoContactoCot?.trim(),
                     correoContactoCot:formCotizacion.correoContactoCot?.trim(),
@@ -122,6 +171,8 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                     calcularContenedorSecoCot:formCotizacion.calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot:formCotizacion.calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot:formCotizacion.calcularContenedorIsotanqueCot,
+                    //LAS DE CONTENEDOR NO LLEVAN CUOTA
+                    isCuotaVisibleCot:false,
                 };
 
             }else if(formCotizacion.idTipoCotizacionCot==3){
@@ -130,6 +181,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                     idTipoCotizacionCot:formCotizacion.idTipoCotizacionCot,
                     idUsuarioCot:0,
                     nomClienteCot:formCotizacion.nomClienteCot?.trim(),
+                    idClienteCot:formCotizacion.idClienteCot ?? null,
                     mercanciaCot:formCotizacion.mercanciaCot?.trim(),
                     transporteCot:formCotizacion.transporteCot,
                     monedaCot:formCotizacion.monedaCot, 
@@ -161,6 +213,9 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             });
+
+            //EL BACKEND GUARDO EL AGENTE CON SU CONTACTO; SE RECARGA EL CATALOGO PARA LA SIGUIENTE CAPTURA
+            get().getAgentes();
 
             // obtenemos los datos del sessionStore
             const currentUser = useSessionStore.getState().user;
@@ -196,6 +251,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 updateCotizacion={
                     idTipoCotizacionCot:formCotizacion.idTipoCotizacionCot,
                     nomClienteCot:formCotizacion.nomClienteCot?.trim(),
+                    idClienteCot:formCotizacion.idClienteCot ?? null,
                     mercanciaCot:formCotizacion.mercanciaCot?.trim(),
                     transporteCot:formCotizacion.transporteCot,
                     monedaCot:formCotizacion.monedaCot, 
@@ -217,6 +273,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 updateCotizacion={
                     idTipoCotizacionCot:formCotizacion.idTipoCotizacionCot,
                     nomClienteCot:formCotizacion.nomClienteCot?.trim(),
+                    idClienteCot:formCotizacion.idClienteCot ?? null,
                     contactoCot:formCotizacion.contactoCot?.trim(),
                     telefonoContactoCot:formCotizacion.telefonoContactoCot?.trim(),
                     correoContactoCot:formCotizacion.correoContactoCot?.trim(),
@@ -226,6 +283,8 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                     calcularContenedorSecoCot:formCotizacion.calcularContenedorSecoCot,
                     calcularContenedorRefrigeradoCot:formCotizacion.calcularContenedorRefrigeradoCot,
                     calcularContenedorIsotanqueCot:formCotizacion.calcularContenedorIsotanqueCot,
+                    //LAS DE CONTENEDOR NO LLEVAN CUOTA
+                    isCuotaVisibleCot:false,
                 };
 
             }else if(formCotizacion.idTipoCotizacionCot==3){
@@ -233,6 +292,7 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 updateCotizacion={
                     idTipoCotizacionCot:formCotizacion.idTipoCotizacionCot,
                     nomClienteCot:formCotizacion.nomClienteCot?.trim(),
+                    idClienteCot:formCotizacion.idClienteCot ?? null,
                     mercanciaCot:formCotizacion.mercanciaCot?.trim(),
                     transporteCot:formCotizacion.transporteCot,
                     monedaCot:formCotizacion.monedaCot, 
@@ -259,6 +319,8 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             });
+
+            get().getAgentes();
 
             // obtenemos los datos del sessionStore
             const currentUser = useSessionStore.getState().user;

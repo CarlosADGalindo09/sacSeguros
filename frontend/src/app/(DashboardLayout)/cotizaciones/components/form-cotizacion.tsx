@@ -1,12 +1,13 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   TextInput,
   Select,
   Checkbox,
 } from "flowbite-react";
-import { useCotizacionStore } from "../context"; 
-import { tipoDataCotizacion } from "../type/type-cotizacion";
+import { useCotizacionStore } from "../context";
+import { tipoDataAgenteCotizacion, tipoDataCotizacion } from "../type/type-cotizacion";
+import { ComboAgente, InfoClienteAgente } from "./combo-agente";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
@@ -67,12 +68,14 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit}) => {
-    const {addCotizacion,updateCotizacion}=useCotizacionStore();
+    const {addCotizacion,updateCotizacion,agentes,getAgentes}=useCotizacionStore();
 
     const { empresa } = useHomeStore();
 
     const [idTipoCotizacionCot,setIdTipoCotizacionCot]=useState(cotizacionToEdit?.idTipoCotizacionCot || -1)
     const [nomClienteCot,setNomClienteCot]=useState(cotizacionToEdit?.nomClienteCot || '')
+    //CLIENTE REGISTRADO ELEGIDO COMO AGENTE (null = NOMBRE ESCRITO A MANO)
+    const [idClienteCot,setIdClienteCot]=useState<number | null>(cotizacionToEdit?.idClienteCot ?? null)
     const [mercanciaCot,setMercanciaCot]=useState(cotizacionToEdit?.mercanciaCot || '')
     const [transporteCot,setTransporteCot]=useState(cotizacionToEdit?.transporteCot || '-1')
     const [monedaCot,setMonedaCot]=useState(cotizacionToEdit?.monedaCot || '-1')
@@ -93,7 +96,8 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
     const [calcularContenedorRefrigeradoCot,setCalcularContenedorRefrigeradoCot]=useState(cotizacionToEdit?.calcularContenedorRefrigeradoCot || -1)
     const [calcularContenedorIsotanqueCot,setCalcularContenedorIsotanqueCot]=useState(cotizacionToEdit?.calcularContenedorIsotanqueCot || -1)
     const [porDefault,setPorDefault]=useState(false)
-    const [isCuotaVisibleCot,setIsCuotaVisibleCot]=useState(cotizacionToEdit?.isCuotaVisibleCot || false)
+    //true = NO MOSTRAR CUOTA EN EL PDF. MYSQL LO DEVUELVE COMO 0/1, POR ESO SE CONVIERTE A BOOLEANO
+    const [isCuotaVisibleCot,setIsCuotaVisibleCot]=useState<boolean>(Number(cotizacionToEdit?.isCuotaVisibleCot ?? 0) === 1)
 
     const [isVisibleCarga,setIsVisibleCarga] = useState(
         cotizacionToEdit?.idTipoCotizacionCot 
@@ -115,6 +119,31 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
     )    
 
     const [errorMessages, setErrorMessages] = useState(errorMessage);
+
+    //CATALOGO DE CLIENTES REGISTRADOS Y AGENTES GUARDADOS PARA EL COMBO
+    useEffect(() => {
+        getAgentes();
+    }, [getAgentes]);
+
+    const clienteSeleccionado = useMemo(
+        () => idClienteCot ? agentes.find((agente) => agente.tipo === 'cliente' && agente.idCliente === idClienteCot) ?? null : null,
+        [agentes, idClienteCot]
+    );
+
+    //NOMBRE ESCRITO A MANO: YA NO ESTA LIGADO A UN CLIENTE REGISTRADO
+    const handleEscribirAgente = (nombre:string) => {
+        setNomClienteCot(nombre)
+        setIdClienteCot(null)
+    }
+
+    //CLIENTE O AGENTE ELEGIDO: SE LLENAN LOS DATOS DE CONTACTO GUARDADOS LA ULTIMA VEZ
+    const handleSeleccionarAgente = (agente:tipoDataAgenteCotizacion) => {
+        setNomClienteCot(agente.nombre)
+        setIdClienteCot(agente.idCliente)
+        setContactoCot(agente.contacto ?? '')
+        setTelefonoContactoCot(agente.telefono ?? '')
+        setCorreoContactoCot((agente.correo ?? '').toUpperCase())
+    }
 
     const handleValoresPorDefault = (valor:boolean) => {
         setPorDefault(Boolean(valor))
@@ -364,6 +393,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                 formCotizacion = {
                     idTipoCotizacionCot,
                     nomClienteCot,
+                    idClienteCot,
                     mercanciaCot,
                     transporteCot,
                     monedaCot,
@@ -383,6 +413,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                 formCotizacion = {
                     idTipoCotizacionCot,
                     nomClienteCot,
+                    idClienteCot,
                     contactoCot,
                     telefonoContactoCot,
                     correoContactoCot,
@@ -398,6 +429,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                 formCotizacion = {
                     idTipoCotizacionCot,
                     nomClienteCot,
+                    idClienteCot,
                     mercanciaCot,
                     transporteCot,
                     monedaCot,
@@ -472,17 +504,18 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
                         >
                             <span className="text-red-500">*</span> Nombre del agente asociado:
                         </label>
-                        <TextInput
-                            name="nomClienteCot"
-                            className="form-control"
-                            type="text"
-                            onChange={(e) => setNomClienteCot(e.target.value.toUpperCase())}
-                            value={nomClienteCot}
-                            maxLength={100}
+                        <ComboAgente
+                            agentes={agentes}
+                            nombre={nomClienteCot}
+                            idCliente={idClienteCot}
+                            onEscribir={handleEscribirAgente}
+                            onSeleccionar={handleSeleccionarAgente}
                         />
                         <span className="mt-1 block text-xs text-red-500">
                             {errorMessages.nomClienteCotErr}
                         </span>
+
+                        {clienteSeleccionado && <InfoClienteAgente agente={clienteSeleccionado} />}
                     </div>
 
                     {/* Contacto */}

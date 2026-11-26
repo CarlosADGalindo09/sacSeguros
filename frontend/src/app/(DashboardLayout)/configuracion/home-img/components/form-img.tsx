@@ -1,15 +1,10 @@
 "use client";
 import React, { useState } from "react";
 import {
-  Modal,
-  Button,
   TextInput,
-  Label,
-  Select,
   FileInput,
 } from "flowbite-react";
 import { useHomeStore } from "../../../home/context"; 
-import { Icon } from "@iconify/react/dist/iconify.js";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -58,8 +53,8 @@ const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
     } else if(!tiposPermitidos.includes(fileImagen.type)){
       error.fileImagenErr = "Solo se permiten archivos jpg, jpeg o png";
       setErrorMessages(error);
-    } else if(fileImagen.size>1*1024*1024){
-      error.fileImagenErr = "El tamaño de la imagen es mayor a 1mb";
+    } else if(fileImagen.size>5*1024*1024){
+      error.fileImagenErr = "El tamaño de la imagen es mayor a 5 mb";
       setErrorMessages(error);
     } else{
 
@@ -108,7 +103,7 @@ const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
                     id="fileImagen"
                     onChange={(e:any)=>setFileImagen(e.target.files[0])}
                     accept="image/*"
-                    helperText="La imagen debe pesar menos de 1mb"
+                    helperText="La imagen debe pesar menos de 5 mb"
                 />
                 <span className="text-red-500">{errorMessages.fileImagenErr}</span>
             </div>

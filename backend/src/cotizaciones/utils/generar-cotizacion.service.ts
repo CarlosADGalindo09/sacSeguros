@@ -1,24 +1,44 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import * as puppeteer from 'puppeteer';
 import * as path from 'path';
 import * as fs from 'fs';
 
 
 @Injectable()
-export class PdfCotizacionService {
+export class PdfCotizacionService implements OnModuleDestroy {
+
+    private readonly logger = new Logger(PdfCotizacionService.name);
+
+    //UN SOLO CHROMIUM COMPARTIDO POR TODAS LAS PETICIONES (ARRANCARLO CUESTA 0.5-2s). SE LANZA EN LA
+    //PRIMERA PETICION Y SI SE CAE SE VUELVE A LANZAR EN LA SIGUIENTE
+    private browserPromise: Promise<puppeteer.Browser> | null = null;
+
+    //LAS IMAGENES NO CAMBIAN EN TIEMPO DE EJECUCION: SE LEEN Y CONVIERTEN A BASE64 UNA SOLA VEZ
+    private readonly imageCache = new Map<string, Promise<string>>();
+
+    async onModuleDestroy() {
+        if (!this.browserPromise) return;
+        try {
+            const browser = await this.browserPromise;
+            await browser.close();
+        } catch {
+            //SI NUNCA ARRANCO O YA ESTABA CERRADO NO HAY NADA QUE HACER
+        } finally {
+            this.browserPromise = null;
+        }
+    }
 
     async generarPdfCotizacionCarga(cotizacion: any) {
 
-        
-        const [logoSac, logoAig, piePagina, paginaDos, paginaTres, paginaCuatro, paginaCinco] = 
+
+        const [logoSac, piePagina, paginaDos, paginaTres, paginaCuatro, paginaCinco] =
         await Promise.all([
-            this.imageToBase64('./public/images/logoSac.png'),
-            this.imageToBase64('./public/images/logoAig.png'),
-            this.imageToBase64('./public/images/carga/piePaginaUnoCotizacionCarga.png'),
-            this.imageToBase64('./public/images/carga/paginaDosCotizacionCarga.png'),
-            this.imageToBase64('./public/images/carga/paginaTresCotizacionCarga.png'),
-            this.imageToBase64('./public/images/carga/paginaCuatroCotizacionCarga.png'),
-            this.imageToBase64('./public/images/carga/paginaCincoCotizacionCarga.png'),
+            this.imageToBase64('./public/images/logoSac_pdf.png'),
+            this.imageToBase64('./public/images/carga/piePaginaUnoCotizacionCarga.jpg'),
+            this.imageToBase64('./public/images/carga/paginaDosCotizacionCarga.jpg'),
+            this.imageToBase64('./public/images/carga/paginaTresCotizacionCarga.jpg'),
+            this.imageToBase64('./public/images/carga/paginaCuatroCotizacionCarga.jpg'),
+            this.imageToBase64('./public/images/carga/paginaCincoCotizacionCarga.jpg'),
         ]);
 
         const htmlTemplate = `
@@ -201,7 +221,6 @@ export class PdfCotizacionService {
                         
                         <div class="header-right">
                             <img src="${logoSac}" class="logo-left" alt="Logo SAC">
-                            <img src="${logoAig}" class="logo-right" alt="Logo AIG" style="margin-left:15px;">
                             <div class="folio-fecha">
                                 <strong>Folio:</strong> ${cotizacion.folioCot}<br>
                                 <strong>Fecha:</strong> ${this.formatearFecha(cotizacion.fechaAltaCot)}
@@ -224,7 +243,7 @@ export class PdfCotizacionService {
                         <div class="fila"><div class="label">Moneda</div><div class="value">${cotizacion.monedaCot}</div></div>
                         <div class="fila"><div class="label">Valor de la Mercancía</div><div class="value">${this.formatearMoneda(cotizacion.sumaAseguradaCot)}</div></div>
                         <div class="fila"><div class="label">Estado de la Mercancía</div><div class="value">${cotizacion.estadoMercanciaCot}</div></div>
-                        <div class="fila"><div class="label">% Cuota</div><div class="value">${cotizacion.isCuotaVisibleCot ? cotizacion.cuotaSeguroCot : ''}%</div></div>
+                        ${this.ocultarCuota(cotizacion) ? '' : `<div class="fila"><div class="label">% Cuota</div><div class="value">${cotizacion.cuotaSeguroCot}%</div></div>`}
                         <div class="fila"><div class="label">¿Es Carga Sobredimensionada?</div><div class="value">${cotizacion.sobredimensionadaCot}</div></div>
                     </div>
 
@@ -271,8 +290,11 @@ export class PdfCotizacionService {
 
     async generarPdfCotizacionContenedor(cotizacion: any) {
 
-        const hojaUno = `${process.env.HOST_BACKEND}/public/images/contenedor/01_contenedor.png`;
-        const hojaDos = `${process.env.HOST_BACKEND}/public/images/contenedor/02_contenedor.png`;
+        //SE INCRUSTAN EN BASE64 (IGUAL QUE EN CARGA) PARA QUE PUPPETEER NO DEPENDA DE ACCESO HTTP AL BACKEND
+        const [hojaUno, hojaDos] = await Promise.all([
+            this.imageToBase64('./public/images/contenedor/01_contenedor.jpg'),
+            this.imageToBase64('./public/images/contenedor/02_contenedor.jpg'),
+        ]);
 
         const htmlTemplate = `
             <!DOCTYPE html>
@@ -399,17 +421,15 @@ export class PdfCotizacionService {
 
     async generarPdfCotizacionCompleta(cotizacion: any) {
 
-        const hojaUno = `${process.env.HOST_BACKEND}/public/images/completa/01_completa.png`;
-        const hojaDos = `${process.env.HOST_BACKEND}/public/images/completa/02_completa.png`;
-        const hojaTres = `${process.env.HOST_BACKEND}/public/images/completa/03_completa.png`;
-        const hojaCuatro = `${process.env.HOST_BACKEND}/public/images/completa/04_completa.png`;
-        const hojaCinco = `${process.env.HOST_BACKEND}/public/images/completa/05_completa.png`;
-        const hojaSeis = `${process.env.HOST_BACKEND}/public/images/completa/06_completa.png`;
-        const hojaSiete = `${process.env.HOST_BACKEND}/public/images/completa/07_completa.png`;
-        const hojaOcho = `${process.env.HOST_BACKEND}/public/images/completa/08_completa.png`;
-        const hojaNueve = `${process.env.HOST_BACKEND}/public/images/completa/09_completa.png`;
-        const hojaDiez = `${process.env.HOST_BACKEND}/public/images/completa/10_completa.png`;
-        const hojaOnce = `${process.env.HOST_BACKEND}/public/images/completa/11_completa.png`;
+        //SE INCRUSTAN EN BASE64 (IGUAL QUE EN CARGA) PARA QUE PUPPETEER NO DEPENDA DE ACCESO HTTP AL BACKEND
+        const [
+            hojaUno, hojaDos, hojaTres, hojaCuatro, hojaCinco, hojaSeis,
+            hojaSiete, hojaOcho, hojaNueve, hojaDiez, hojaOnce,
+        ] = await Promise.all(
+            Array.from({ length: 11 }, (_, i) =>
+                this.imageToBase64(`./public/images/completa/${String(i + 1).padStart(2, '0')}_completa.jpg`)
+            )
+        );
 
         
         const htmlTemplate = `
@@ -596,9 +616,7 @@ export class PdfCotizacionService {
 
                 <div class="page">
                     <img class="background" src="${hojaCinco}" alt="">
-                    <div class="cuota">
-                        ${cotizacion.isCuotaVisibleCot ? cotizacion.cuotaSeguroCot : ''}%
-                    </div>
+                    ${this.ocultarCuota(cotizacion) ? '' : `<div class="cuota">${cotizacion.cuotaSeguroCot}%</div>`}
                 </div>
 
                 <div class="page"><img class="background" src="${hojaSeis}" alt=""></div>
@@ -646,61 +664,92 @@ export class PdfCotizacionService {
 
     }
 
-    //GENERA EL PDF CON PUPPETEER. EL NAVEGADOR SIEMPRE SE CIERRA (finally), AUNQUE FALLE EL RENDER;
-    //ANTES UN ERROR DEJABA PROCESOS DE CHROMIUM ABIERTOS CONSUMIENDO MEMORIA EN EL SERVIDOR
+    //DEVUELVE EL CHROMIUM COMPARTIDO; LO LANZA SI NO EXISTE O SI SE DESCONECTO (CRASH, OOM, ETC.)
+    private getBrowser(): Promise<puppeteer.Browser> {
+        if (!this.browserPromise) {
+            this.browserPromise = puppeteer.launch({
+                executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
+                headless: true,
+                args: [
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-dev-shm-usage',
+                ]
+            }).then(browser => {
+                browser.on('disconnected', () => {
+                    this.logger.warn('Chromium se desconectó; se relanzará en la próxima petición');
+                    this.browserPromise = null;
+                });
+                return browser;
+            }).catch(error => {
+                //SI FALLA EL ARRANQUE NO SE GUARDA LA PROMESA RECHAZADA, ASI LA SIGUIENTE PETICION REINTENTA
+                this.browserPromise = null;
+                throw error;
+            });
+        }
+        return this.browserPromise;
+    }
+
+    //GENERA EL PDF EN UNA PESTAÑA NUEVA DEL CHROMIUM COMPARTIDO. LA PESTAÑA SIEMPRE SE CIERRA (finally),
+    //AUNQUE FALLE EL RENDER, PARA NO ACUMULAR MEMORIA EN EL SERVIDOR
     private async renderizarPdf(htmlTemplate: string, opcionesPdf: puppeteer.PDFOptions): Promise<Buffer> {
-        const browser = await puppeteer.launch({
-            executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
-            headless: true,
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-            ]
-        });
+        const browser = await this.getBrowser();
+        const page = await browser.newPage();
 
         try {
-            const page = await browser.newPage();
-            await page.setContent(htmlTemplate, {
-                waitUntil: ['load', 'domcontentloaded'] //PRODUCCION
-            });
+            //LAS IMAGENES VAN EN BASE64 DENTRO DEL HTML, ASI QUE CON 'load' YA ESTAN DECODIFICADAS
+            await page.setContent(htmlTemplate, { waitUntil: 'load' });
 
-            await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 800)));
+            //EN LUGAR DE UNA ESPERA FIJA, SOLO SE ESPERA A QUE LAS FUENTES ESTEN LISTAS
+            await page.evaluate(() => document.fonts.ready);
 
             const pdfUint8Array = await page.pdf(opcionesPdf);
             return Buffer.from(pdfUint8Array);
 
         } finally {
-            await browser.close();
+            await page.close().catch(() => undefined);
         }
     }
 
-    private imageToBase64 = async (filePath: string): Promise<string> => {
-        try {
-            // Opción 1: Mejor - Ruta relativa al proyecto (funciona en src y dist)
-            const projectRoot = path.join(__dirname, '..', '..', '..'); // Sube 3 niveles desde dist
-            const fullPath = path.join(projectRoot, filePath);
-            
-            // Opción 2: Si las imágenes están en src (ajusta según tu estructura)
-            // const fullPath = path.join(__dirname, '../../../src', filePath.replace('./', ''));
+    private imageToBase64(filePath: string): Promise<string> {
+        const enCache = this.imageCache.get(filePath);
+        if (enCache) return enCache;
 
-            //console.log(`Intentando cargar: ${fullPath}`);
+        //RUTA RELATIVA A LA RAIZ DEL PROYECTO (FUNCIONA DESDE src Y DESDE dist)
+        const projectRoot = path.join(__dirname, '..', '..', '..');
+        const fullPath = path.join(projectRoot, filePath);
+        const extension = path.extname(filePath).toLowerCase();
+        const mime = extension === '.jpg' || extension === '.jpeg' ? 'image/jpeg' : 'image/png';
 
-            const imageBuffer = await fs.promises.readFile(fullPath);
-            const base64 = imageBuffer.toString('base64');
-            
-            //console.log(`✅ Imagen cargada: ${filePath}`);
-            return `data:image/png;base64,${base64}`;
-        } catch (error) {
-            console.error(`❌ Error al cargar ${filePath}:`, error);
-            throw error; // Para que veas claramente cuál imagen falla
-        }
+        const promesa = fs.promises.readFile(fullPath)
+            .then(buffer => `data:${mime};base64,${buffer.toString('base64')}`)
+            .catch(error => {
+                //NO SE CACHEA EL ERROR: SI EL ARCHIVO SE CORRIGE, LA SIGUIENTE PETICION LO VUELVE A INTENTAR
+                this.imageCache.delete(filePath);
+                this.logger.error(`Error al cargar ${filePath} (${fullPath})`);
+                throw error;
+            });
+
+        this.imageCache.set(filePath, promesa);
+        return promesa;
+    }
+
+    //isCuotaVisibleCot GUARDA EL CHECK "NO MOSTRAR CUOTA EN COTIZACION": true = OCULTAR. MYSQL LO DEVUELVE COMO 0/1
+    private ocultarCuota(cotizacion: any): boolean {
+        return Number(cotizacion.isCuotaVisibleCot) === 1 || cotizacion.isCuotaVisibleCot === true;
     }
 
     // Formatear fecha a dd/mm/aaaa
     private formatearFecha(fecha: string | Date): string {
         if (!fecha) return '';
-        
+
+        //LAS COLUMNAS 'date' LLEGAN COMO STRING 'YYYY-MM-DD'. new Date('YYYY-MM-DD') LA INTERPRETA COMO
+        //MEDIANOCHE UTC Y AL LEERLA EN HORA LOCAL (UTC-6) DA EL DIA ANTERIOR, POR ESO SE TOMAN LAS PARTES DIRECTO
+        if (typeof fecha === 'string') {
+            const match = fecha.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+            if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+        }
+
         const date = new Date(fecha);
         if (isNaN(date.getTime())) return fecha.toString(); // Si no es válida, devuelve original
         

@@ -33,7 +33,7 @@ export class HomeController {
   uploadImg(@UploadedFile(
     new ParseFilePipe({
       validators:[
-        new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 1,message:'El tamaño de la imagen es mayor a 1mb'}),
+        new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 5,message:'El tamaño de la imagen es mayor a 5 mb'}),
       ]
     }) 
   ) fileImagen:Express.Multer.File,@Body() img: CreateHomeImgDto,@Req() req) {
@@ -70,7 +70,7 @@ export class HomeController {
   uploadPdf(@UploadedFile(
     new ParseFilePipe({
       validators:[
-        new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 1,message:'El tamaño del pdf es mayor a 1mb'}),
+        new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 5,message:'El tamaño del pdf es mayor a 5 mb'}),
       ]
     }) 
   ) filePdf:Express.Multer.File,@Body() pdf: CreateHomePdfDto,@Req() req) {

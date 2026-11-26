@@ -41,7 +41,21 @@ const statusColorMapping: { [key: number]: string } = {
 
 
 function List() {
-    const {cotizaciones,getCotizacion,getMisCotizaciones,deleteCotizacion,sendMailCotizacion,downloadPdf}=useCotizacionStore();
+    const {cotizaciones,getCotizacion,getMisCotizaciones,deleteCotizacion,sendMailCotizacion,downloadPdf,previewPdf}=useCotizacionStore();
+
+    //VISTA PREVIA DEL PDF SIN DESCARGARLO (URL TEMPORAL DEL NAVEGADOR)
+    const [vistaPrevia,setVistaPrevia]=useState<{ url:string; idCotizacion:number; folio:string } | null>(null);
+
+    const abrirVistaPrevia = async (idCotizacion:number, folio:string) => {
+        const pdf = await previewPdf(idCotizacion);
+        if (!pdf) return;
+        setVistaPrevia({ url: URL.createObjectURL(pdf), idCotizacion, folio });
+    };
+
+    const cerrarVistaPrevia = () => {
+        if (vistaPrevia) URL.revokeObjectURL(vistaPrevia.url);
+        setVistaPrevia(null);
+    };
 
     const { loading } = useHomeStore();
     
@@ -121,6 +135,14 @@ function List() {
     columnasCotizaciones.accessor("idCotizacion", {
         cell: (info:any) => (
         <>
+            <button
+                onClick={() =>abrirVistaPrevia(info.getValue(), info.row.original.folioCot ?? '')}
+                className="hover:text-info mr-2"
+                title="Vista previa"
+            >
+                <Icon icon='ic:baseline-remove-red-eye' className="text-base me-1" width={24} />
+            </button>
+
             <button
                 onClick={() =>downloadPdf(info.getValue())}
                 className="hover:text-warning mr-2"
@@ -383,6 +405,33 @@ function List() {
                 <Modal.Body>
                 <FormCotizacion cotizacionToEdit={editingCotizacion} onClose={closeModal} />
                 </Modal.Body>
+            </Modal>
+
+            {/* MODAL DE VISTA PREVIA DEL PDF */}
+            <Modal show={!!vistaPrevia} size={'7xl'} onClose={cerrarVistaPrevia}>
+                <ModalHeader
+                    icon="solar:eye-outline"
+                    title={`Vista previa de la cotización ${vistaPrevia?.folio ?? ''}`}
+                    description="Revisa la cotización antes de descargarla o enviarla."
+                />
+                <Modal.Body className="p-0">
+                    {vistaPrevia && (
+                        <iframe
+                            src={vistaPrevia.url}
+                            title={`Vista previa ${vistaPrevia.folio}`}
+                            className="h-[75vh] w-full border-0"
+                        />
+                    )}
+                </Modal.Body>
+                <Modal.Footer className="justify-end">
+                    <Button color="primary" onClick={() => vistaPrevia && downloadPdf(vistaPrevia.idCotizacion)} disabled={loading}>
+                        <Icon icon='ic:baseline-download' className="me-1" width={20} />
+                        Descargar
+                    </Button>
+                    <Button color="gray" onClick={cerrarVistaPrevia}>
+                        Cerrar
+                    </Button>
+                </Modal.Footer>
             </Modal>
 
             {/* MODAL PARA CONFIRMACION DE ELIMINAR REGISTRO */}
