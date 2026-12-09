@@ -38,7 +38,7 @@ export class CreateSegurosDto {
     fechaLlegadaSeg!:string;
 
     @IsOptional()
-    nomLineaTransporteSeg!:string;
+    idTransportistaSeg!:number;
 
     @IsOptional()
     idLineaTransporteSeg!:number;

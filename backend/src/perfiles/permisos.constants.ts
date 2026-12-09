@@ -25,6 +25,7 @@ export const MODULOS_SISTEMA: ModuloSistema[] = [
     { clave: '/catalogos/asegurados', nombre: 'Asegurados', grupo: 'Catálogos' },
 
     { clave: '/configuracion/linea-transporte', nombre: 'Linea de transporte', grupo: 'Configuración' },
+    { clave: '/configuracion/transportistas', nombre: 'Transportistas', grupo: 'Configuración' },
     { clave: '/configuracion/vehiculos', nombre: 'Vehículos', grupo: 'Configuración' },
     { clave: '/configuracion/traslados', nombre: 'Traslados', grupo: 'Configuración' },
     { clave: '/configuracion/empaques', nombre: 'Empaques', grupo: 'Configuración' },
@@ -66,6 +67,7 @@ export const PERFILES_SISTEMA: { idPerfil: number; nomPerfil: string; descripcio
             '/catalogos/beneficiarios',
             '/catalogos/asegurados',
             '/configuracion/linea-transporte',
+            '/configuracion/transportistas',
             '/configuracion/vehiculos',
             '/configuracion/traslados',
             '/configuracion/empaques',

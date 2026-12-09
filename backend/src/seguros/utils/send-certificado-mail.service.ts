@@ -21,10 +21,7 @@ export class SendMailService {
 
     let certificadoEnviar:any,nameFile:string='TYC PARA LA POLIZA.pdf'
 
-    //OBTENER SUMA ASEGURADA EN USD
-    let sumaAseguradaUsd = Number(seguro.costoMercanciaMxnSeg)/Number(seguro.tipoCambioMxnSeg)
-
-    //OBTENEMOS EL CERTIFICADO A ENVIAR DEPENDIENDO DE LAS CARACTERISTICAS DEL SEGURO
+    //OBTENEMOS EL CERTIFICADO A ENVIAR DEPENDIENDO DE LAS CARACTERISTICAS DEL TIPO DE SEGURO
     //CONTENEDOR
     if(seguro.idTipoSolicitudSeg===18018){
         certificadoEnviar = fs.readFileSync(
@@ -36,26 +33,20 @@ export class SendMailService {
         certificadoEnviar = fs.readFileSync(
             path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-03_tyc_chubb.pdf')
         );
-        nameFile='DO-SL-RC-03 TYC CHUBB CARGA CF';
+        nameFile='DO-SL-RC-03 TYC CHUBB CARGA CF.pdf';
     //CARGA ESTANDAR
     } else if(seguro.idTipoSolicitudSeg===17980 && seguro.idComoditySeg!==1653){
         certificadoEnviar = fs.readFileSync(
-            path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-18-1_tyc_aig_carga.pdf')
+            path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-40_tyc_axa.pdf')
         );
-        nameFile='DO-SL-RC-18-1 TYC AIG CARGA SF.pdf';
+        nameFile='DO-SL-RC-40 TYC AXA CARGA SF.pdf';
     //DEDUCIBLE 0 AIG
-    }/*  else if(seguro.idTipoSolicitudSeg===18013 && ((seguro.idPaisOrigenCoberturaSeg!==92 && seguro.idPaisDestinoCoberturaSeg!==92) || (sumaAseguradaUsd>=))){
+    } else if(seguro.idTipoSolicitudSeg===18013){
         certificadoEnviar = fs.readFileSync(
             path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-36-1_tyc_aig_sf.pdf')
         );
         nameFile='DO-SL-RC-36-1 TYC AIG CARGA 0% SF.pdf';
-    //DEDUCIBLE 0 AXA
-    } else if(seguro.idTipoSolicitudSeg===18013 && seguro.idCo){
-        certificadoEnviar = fs.readFileSync(
-            path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-40_tyc_axa.pdf')
-        );
-        nameFile='DO-SL-RC-40 TYC AXA CARGA 0% CF.pdf';
-    } */
+    } 
 
     
     //LOGO SAC

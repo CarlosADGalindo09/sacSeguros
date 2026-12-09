@@ -238,6 +238,10 @@ function page() {
                             {
                                 label: 'Seguro mínimo de carga',
                                 value: empresas.costoMinimoCargaSafeSacE
+                            },
+                            {
+                                label: 'Monitoreo satelital (más IVA)',
+                                value: empresas.costoMonitoreoSatelitalE ?? 0
                             }
                         ].map((item) => (
                             <div

@@ -25,6 +25,7 @@ import FormSeguroMercanciaSafe from "./components/form-seguro-mercancia-safe";
 import FormSeguroContenedorSafe from "./components/form-seguro-contenedor-safe";
 import VistaPreviaMercancia from "./components/vista-previa-mercancia";
 import VistaPreviaContenedor from "./components/vista-previa-contenedor";
+import ModalMonitoreoEspecializado from "./components/modal-monitoreo-especializado";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Omit } from "lodash";
 import { redirect } from "next/navigation";
@@ -69,7 +70,8 @@ const tipoSeguroSac: { [key: number]: string } = {
 registerLocale("es", es);
 
 function page() {
-  const { seguros, getSeguro, getMisSeguro, deleteSeguro, descargarCertificadoPdfSafelink, enviarCertificadoPdfMailSafelink, fijarSeguro, descargarFormatoExcelCliente, enviarSeguroCertificarSafelink, certificarDraftSafelink, enviarSolicitudFactura } = useSeguroStore();
+  const { seguros, getSeguro, getMisSeguro, deleteSeguro, descargarCertificadoPdfSafelink, enviarCertificadoPdfMailSafelink, fijarSeguro, descargarFormatoExcelCliente, enviarSeguroCertificarSafelink, certificarDraftSafelink, enviarSolicitudFactura, monitoreoSatelital } = useSeguroStore();
+  const { seguroMonitoreoEspecializado, setSeguroMonitoreoEspecializado } = useSeguroStore();
 
   const { loading } = useHomeStore();
 
@@ -421,6 +423,27 @@ function page() {
               />
             </button>
 
+            {/* MONITOREO ESPECIALIZADO (SOLO SE ACTIVA SI LA SOLICITUD LO NECESITA) */}
+            <button
+              onClick={() => setSeguroMonitoreoEspecializado(info.row.original)}
+              className={
+                Boolean(Number(info.row.original.isMonitoreoEspecializadoSeg))
+                  ? "text-red-500 hover:text-red-600 p-1"
+                  : "text-gray-300 p-1 cursor-not-allowed"
+              }
+              title={
+                Boolean(Number(info.row.original.isMonitoreoEspecializadoSeg))
+                  ? "Necesita monitoreo especializado"
+                  : "No necesita monitoreo especializado"
+              }
+              disabled={!Boolean(Number(info.row.original.isMonitoreoEspecializadoSeg))}
+            >
+              <Icon
+                icon="mdi:alert-circle-outline"
+                width={20}
+              />
+            </button>
+
             {
               user!.idPerfilU != 3
                 ? (
@@ -596,6 +619,28 @@ function page() {
                     >
                       <Icon
                         icon="ic:baseline-border-color"
+                        width={20}
+                      />
+                    </button>
+
+                    {/* MONITOREO SATELITAL */}
+                    <button
+                      onClick={() =>
+                        openDeleteModal(info.getValue(), 6)
+                      }
+                      className={
+                        Boolean(Number(info.row.original.isMonitoreoSatelitalSeg))
+                          ? "text-red-500 hover:text-red-600 p-1"
+                          : "text-gray-500 hover:text-red-500 transition-colors p-1"
+                      }
+                      title={Boolean(Number(info.row.original.isMonitoreoSatelitalSeg)) ? "Con monitoreo satelital" : "Monitoreo satelital"}
+                      //SOLO SEGUROS DE CARGA (17980 Y 18013) CERTIFICADOS Y SIN CALCULAR
+                      disabled={
+                        !(info.row.original.idEstatusSeg === 2 && [17980, 18013].includes(Number(info.row.original.idTipoSolicitudSeg)))
+                      }
+                    >
+                      <Icon
+                        icon="mdi:satellite-variant"
                         width={20}
                       />
                     </button>
@@ -936,7 +981,7 @@ function page() {
   /* ABRIMOS LA VENTANA MODAL DE CONFIRMAR ELIMINAR REGISTRO */
   const openDeleteModal = (id: number, tipoProceso: number) => {
     setTipoPregunta(tipoProceso)
-    if (tipoProceso < 5) {
+    if (tipoProceso != 5) {
       setSeguroToDelete(id);
     }
     setIsDeleteModalOpen(true);
@@ -968,9 +1013,6 @@ function page() {
 
   /* CONFIRMAMOS CERTIFICAR LA SOLICUTUD CON SAFELINK*/
   const confirmCertificarSolicitud = async () => {
-
-    //if (!user) return;
-
     if (seguroToDelete !== null) {
       const seguroFind: any = seguros?.find(p => p.idSeguro === seguroToDelete);
       await certificarDraftSafelink(seguroFind);
@@ -984,6 +1026,14 @@ function page() {
       await enviarSolicitudFactura(selectedIds);
       setSelectedIds([]);
       setIdClienteFactura(null);
+      closeDeleteModal();
+    }
+  };
+
+  /* CONFIRMAMOS QUE TIENE MONITOREO SATELITAL CON SAFELINK*/
+  const confirmMonitoreoSatelital = async () => {
+    if (seguroToDelete !== null) {
+      await monitoreoSatelital(seguroToDelete);
       closeDeleteModal();
     }
   };
@@ -1280,6 +1330,12 @@ function page() {
       </Modal>
 
       {/* MODAL PARA ENVIAR EL CERTIFICADO POR CORREO */}
+      {/* AVISO DE MONITOREO ESPECIALIZADO (AL GUARDAR LA SOLICITUD O DESDE LA TABLA) */}
+      <ModalMonitoreoEspecializado
+        seguro={seguroMonitoreoEspecializado}
+        onClose={() => setSeguroMonitoreoEspecializado(null)}
+      />
+
       <Modal show={!!seguroCorreo} size="2xl" onClose={() => setSeguroCorreo(null)}>
         <ModalHeader
           icon="solar:letter-outline"
@@ -1313,7 +1369,11 @@ function page() {
                     ? '¿Estás seguro que deseas enviar la solicitud a SafeLink?'
                     : tipoPregunta === 4
                       ? '¿Estás seguro que deseas certificar la solicitud con SafeLink?'
-                      : '¿Estás seguro que deseas enviar la solicitud para facturar?'
+                      : tipoPregunta === 5
+                        ? '¿Estás seguro que deseas enviar la solicitud para facturar?'
+                        : Boolean(Number(seguros?.find(p => p.idSeguro === seguroToDelete)?.isMonitoreoSatelitalSeg))
+                          ? '¿Estás seguro que deseas quitar el monitoreo satelital de esta solicitud?'
+                          : '¿Estás seguro que esta solicitud lleva monitoreo satelital?'
               }
             </h3>
 
@@ -1332,9 +1392,13 @@ function page() {
                       ? <Button color="success" onClick={confirmCertificarSolicitud} disabled={loading}>
                         Si, certificar
                       </Button>
-                      : <Button color="success" onClick={confirmSolicitudFacturar} disabled={loading}>
-                        Si, enviar
-                      </Button>
+                      :  tipoPregunta === 5
+                        ? <Button color="success" onClick={confirmSolicitudFacturar} disabled={loading}>
+                          Si, enviar
+                        </Button>
+                        : <Button color="success" onClick={confirmMonitoreoSatelital} disabled={loading}>
+                          Si, confirmo
+                        </Button>
               }
               <Button color="gray" onClick={closeDeleteModal}>
                 No, cancelar

@@ -31,6 +31,7 @@ import FormCliente from "../../catalogos/clientes/components/form-cliente";
 import FormDomicilioCliente from "../../catalogos/clientes/components/form-domicilio-cliente-c";
 import FormLineaTransporte from "../../configuracion/linea-transporte/components/form-linea-transporte";
 import FormVehiculo from "../../configuracion/vehiculos/components/form-vehiculo";
+import FormTransportista from "../../configuracion/transportistas/components/form-transportista";
 import FormTraslado from "../../configuracion/traslados/components/form-traslado";
 import FormEmpaque from "../../configuracion/empaques/components/form-empaque";
 import { tipoDataPais } from "../../types/pais/type-pais";
@@ -49,6 +50,7 @@ import { useBeneficiarioStore } from "../../catalogos/beneficiarios/context";
 import { useClienteStore } from "../../catalogos/clientes/context";
 import { useLineaTransporteStore } from "../../configuracion/linea-transporte/context";
 import { useVehiculoStore } from "../../configuracion/vehiculos/context";
+import { useTransportistaStore } from "../../configuracion/transportistas/context";
 import { useTrasladoStore } from "../../configuracion/traslados/context";
 import { useEmpaqueStore } from "../../configuracion/empaques/context";
 import GlobalAlert from "@/hooks/globalAlert";
@@ -58,6 +60,7 @@ import ModalFooterActions from "@/app/components/modal-footer-button/modal-foote
 import TimePicker24h from "@/app/components/time-picker-24h/time-picker";
 import { tipoDataEmpaque } from "../../configuracion/empaques/type/type-empaque";
 import { tipoDataTipoVehiculo } from "../../configuracion/vehiculos/type/type-vehiculo";
+import { tipoDataTransportista } from "../../configuracion/transportistas/type/type-transportista";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface SeguroMerSafeFormProp{
@@ -82,7 +85,7 @@ interface ErrorMessage {
     idTamanoContenedorUnoSegErr: string;
     numContenedorDosSegErr: string;
     idTamanoContenedorDosSegErr: string;
-    nomLineaTransporteSegErr: string;
+    idTransportistaSegErr: string;
     idLineaTransporteSegErr: string;
     idVehiculoSegErr: string;
     placasSegErr: string;
@@ -149,7 +152,7 @@ const errorMessage: ErrorMessage = {
     idTamanoContenedorUnoSegErr: "",
     numContenedorDosSegErr: "",
     idTamanoContenedorDosSegErr: "",
-    nomLineaTransporteSegErr: "",
+    idTransportistaSegErr: "",
     idLineaTransporteSegErr: "",
     idVehiculoSegErr: "",
     placasSegErr: "",
@@ -233,6 +236,11 @@ const sinVehiculo:tipoDataTipoVehiculo[] = [{
     nomVehiculo:'No hay datos'
 }];
 
+const sinTransportista:tipoDataTransportista[] = [{
+    idTransportista:-1,
+    nomTransportista:'No hay datos'
+}];
+
 const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToEdit,idTipoSolicitud}) => {
     
     const {user}=useSessionStore();
@@ -246,6 +254,8 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const { lineasTransporte,getLineaTransporte } = useLineaTransporteStore();
 
     const { vehiculos,getVehiculo } = useVehiculoStore();
+
+    const { transportistas,getTransportista } = useTransportistaStore();
 
     const { traslados,getTraslado } = useTrasladoStore();
 
@@ -262,7 +272,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [fechaCoberturaSeg,setFechaCoberturaSeg]=useState(seguroMerToEdit?.fechaCoberturaSeg || '');
     const [horaCoberturaSeg,setHoraCoberturaSeg]=useState(seguroMerToEdit?.horaCoberturaSeg || '');
     const [fechaLlegadaSeg,setFechaLlegadaSeg]=useState(seguroMerToEdit?.fechaLlegadaSeg || '');  
-    const [nomLineaTransporteSeg,setNomLineaTransporteSeg]=useState(seguroMerToEdit?.nomLineaTransporteSeg || '');
+    const [idTransportistaSeg,setIdTransportistaSeg]=useState(seguroMerToEdit?.idTransportistaSeg || -1);
     const [idLineaTransporteSeg,setIdLineaTransporteSeg]=useState(seguroMerToEdit?.idLineaTransporteSeg || -1);
     const [idVehiculoSeg,setIdVehiculoSeg]=useState(seguroMerToEdit?.idVehiculoSeg || -1);
     const [placasSeg,setPlacasSeg]=useState(seguroMerToEdit?.placasSeg || '');
@@ -322,6 +332,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     //ABRIR VENTANAS MODALES DE CAPTURA
     const [isModalOpenBeneficiarios,setIsModalOpenBeneficiarios]=useState(false);
     const [isModalOpenLineasTransportistas,setIsModalOpenLineasTransportistas]=useState(false);
+    const [isModalOpenTransportistas,setIsModalOpenTransportistas]=useState(false);
     const [isModalOpenVehiculos,setIsModalOpenVehiculos]=useState(false);
     const [isModalOpenTraslados,setIsModalOpenTraslados]=useState(false);
     const [isModalOpenEmpaques,setIsModalOpenEmpaques]=useState(false);
@@ -343,6 +354,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [queryPuertoDescargaSeg, setQueryPuertoDescargaSeg] = useState<string>("");
     const [queryEmpaqueSeg, setQueryEmpaqueSeg] = useState<string>("");
     const [queryIdVehiculoSeg, setQueryIdVehiculoSeg] = useState<string>("");
+    const [queryIdTransportistaSeg, setQueryIdTransportistaSeg] = useState<string>("");
 
     //DATO SELECCIONADO DEL COMBOBOX
     const [estadoOrigenSeleccionado, setEstadoOrigenSeleccionado] = useState<tipoDataEstado[]>(sinEstado);
@@ -352,6 +364,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     //MOSTRAR SELECCION EN COMBOBOX
     const [beneficiarioSeg,setBeneficiarioSeg]=useState<tipoDataBeneficiario | null>(null);
     const [vehiculoSeg,setVehiculoSeg]=useState<tipoDataTipoVehiculo | null>(null);
+    const [transportistaSeg,setTransportistaSeg]=useState<tipoDataTransportista | null>(null);
     const [paisOrigenSeg,setPaisOrigenSeg]=useState<tipoDataPais | null>(null);
     const [paisOrigenCoberturaSeg,setPaisOrigenCoberturaSeg]=useState<tipoDataPais | null>(null);
     const [estadoOrigenCoberturaSeg,setEstadoOrigenCoberturaSeg]=useState<tipoDataEstado | null>(null);
@@ -731,7 +744,26 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             setVehiculoSeg(valor);
             setIdVehiculoSeg(valor.idVehiculo);
         }
-    }; 
+    };
+
+    const filterIdTransportistaSeg = useMemo(() => {
+        if (!queryIdTransportistaSeg) return transportistas?.slice(0, 10);
+        if (queryIdTransportistaSeg.length>2){
+            return transportistas?.filter(p =>
+                p.nomTransportista?.toUpperCase().includes(queryIdTransportistaSeg.toUpperCase())
+            );
+        }else{
+            return sinTransportista;
+        }
+    }, [queryIdTransportistaSeg, transportistas]);
+
+    const selectIdTransportistaSeg = (valor:any) => {
+        //LA OPCION "No hay datos" (-1) NO SE PUEDE SELECCIONAR
+        if(valor && valor.idTransportista>0){
+            setTransportistaSeg(valor);
+            setIdTransportistaSeg(valor.idTransportista);
+        }
+    };
 
     //FUNCIONES PARA GENERAR LA RUTA INICIA
     const formatearUbicacion = (
@@ -834,6 +866,25 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         setIsModalOpenLineasTransportistas(false);
     }
     
+    /* ABRIMOS LA VENTANA MODAL DE TRANSPORTISTAS*/
+    const openAddModalTransportistas = (e:React.FormEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        useTransportistaStore.setState({ ultimoTransportistaAgregado: null });
+        setIsModalOpenTransportistas(true);
+    };
+
+    /* CERRAMOS LA VENTANA MODAL DE TRANSPORTISTAS (SI SE AGREGO UNO, SE SELECCIONA) */
+    const closeModalTransportistas=()=>{
+        setIsModalOpenTransportistas(false);
+
+        const { ultimoTransportistaAgregado } = useTransportistaStore.getState();
+        if(ultimoTransportistaAgregado?.idTransportista){
+            selectIdTransportistaSeg(ultimoTransportistaAgregado);
+            useTransportistaStore.setState({ ultimoTransportistaAgregado: null });
+        }
+    }
+
     /* ABRIMOS LA VENTANA MODAL DE VEHICULOS*/
     const openAddModalVehiculos = (e:React.FormEvent) => {
         e.preventDefault();
@@ -1172,7 +1223,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idTamanoContenedorUnoSegErr: "",
             numContenedorDosSegErr: "",
             idTamanoContenedorDosSegErr: "",
-            nomLineaTransporteSegErr: "",
+            idTransportistaSegErr: "",
             idLineaTransporteSegErr: "",
             idVehiculoSegErr: "",
             placasSegErr: "",
@@ -1246,7 +1297,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 idTamanoContenedorUnoSegErr: "",
                 numContenedorDosSegErr: "",
                 idTamanoContenedorDosSegErr: "",
-                nomLineaTransporteSegErr: "",
+                idTransportistaSegErr: "",
                 idLineaTransporteSegErr: "",
                 idVehiculoSegErr: "",
                 placasSegErr: "",
@@ -1353,7 +1404,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idTamanoContenedorUnoSegErr: "",
             numContenedorDosSegErr: "",
             idTamanoContenedorDosSegErr: "",
-            nomLineaTransporteSegErr: "",
+            idTransportistaSegErr: "",
             idLineaTransporteSegErr: "",
             idVehiculoSegErr: "",
             placasSegErr: "",
@@ -1473,7 +1524,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idTamanoContenedorUnoSegErr: "",
             numContenedorDosSegErr: "",
             idTamanoContenedorDosSegErr: "",
-            nomLineaTransporteSegErr: "",
+            idTransportistaSegErr: "",
             idLineaTransporteSegErr: "",
             idVehiculoSegErr: "",
             placasSegErr: "",
@@ -1554,7 +1605,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     idTamanoContenedorUnoSegErr: "",
                     numContenedorDosSegErr: "",
                     idTamanoContenedorDosSegErr: "",
-                    nomLineaTransporteSegErr: "",
+                    idTransportistaSegErr: "",
                     idLineaTransporteSegErr: "",
                     idVehiculoSegErr: "",
                     placasSegErr: "",
@@ -1626,7 +1677,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                 idTamanoContenedorUnoSegErr: "",
                 numContenedorDosSegErr: "",
                 idTamanoContenedorDosSegErr: "",
-                nomLineaTransporteSegErr: "",
+                idTransportistaSegErr: "",
                 idLineaTransporteSegErr: "",
                 idVehiculoSegErr: "",
                 placasSegErr: "",
@@ -1709,7 +1760,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idTamanoContenedorUnoSegErr:"",
             numContenedorDosSegErr:"",
             idTamanoContenedorDosSegErr:"",
-            nomLineaTransporteSegErr:"",
+            idTransportistaSegErr:"",
             idLineaTransporteSegErr:"",
             idVehiculoSegErr:"",
             placasSegErr:"",
@@ -1946,7 +1997,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             idTamanoContenedorDosSeg,
             idSumaAseguradaContenedorDosSeg,
             sumaAseguradaContenedorDosSeg,
-            nomLineaTransporteSeg,
+            idTransportistaSeg,
             idLineaTransporteSeg,
             idVehiculoSeg,
             placasSeg,
@@ -2017,7 +2068,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     idTamanoContenedorDosSeg,
                     idSumaAseguradaContenedorDosSeg,
                     sumaAseguradaContenedorDosSeg,
-                    nomLineaTransporteSeg,
+                    idTransportistaSeg,
                     idLineaTransporteSeg,
                     idVehiculoSeg,
                     placasSeg,
@@ -2085,7 +2136,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                     idTamanoContenedorDosSeg,
                     idSumaAseguradaContenedorDosSeg,
                     sumaAseguradaContenedorDosSeg,
-                    nomLineaTransporteSeg,
+                    idTransportistaSeg,
                     idLineaTransporteSeg,
                     idVehiculoSeg,
                     placasSeg,
@@ -2170,6 +2221,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         //CARGAMOS LA LISTA DE REGISTROS 
         getLineaTransporte();
         getVehiculo();
+        getTransportista();
         getTraslado();
         getEmpaque();    
 
@@ -2188,6 +2240,38 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
         }
 
     }, [beneficiarios]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
+
+        //LINEA TRANSPORTISTA
+        if(Number(seguroMerToEdit?.idTransportistaSeg)>0){
+            const transportistaNew = transportistas?.find((transportista)=>(transportista.idTransportista===Number(seguroMerToEdit?.idTransportistaSeg)));
+
+            //SI EL TRANSPORTISTA YA FUE ELIMINADO DEL CATALOGO SE MUESTRA CON EL NOMBRE GUARDADO EN EL SEGURO
+            setTransportistaSeg(transportistaNew || {
+                idTransportista: Number(seguroMerToEdit?.idTransportistaSeg),
+                nomTransportista: seguroMerToEdit?.nomTransportista,
+            });
+        }
+
+    }, [transportistas]);
+
+    //DATOS A BUSCAR SI ES EN EDITAR
+    useEffect(() => {
+
+        //TIPO DE VEHICULO
+        if(Number(seguroMerToEdit?.idVehiculoSeg)>0){
+            const vehiculoNew = vehiculos?.find((vehiculo)=>(vehiculo.idVehiculo===Number(seguroMerToEdit?.idVehiculoSeg)));
+
+            //SI EL VEHICULO YA FUE ELIMINADO DEL CATALOGO SE MUESTRA CON EL NOMBRE GUARDADO EN EL SEGURO
+            setVehiculoSeg(vehiculoNew || {
+                idVehiculo: Number(seguroMerToEdit?.idVehiculoSeg),
+                nomVehiculo: seguroMerToEdit?.nomVehiculo,
+            });
+        }
+
+    }, [vehiculos]);
 
     //DATOS A BUSCAR SI ES EN EDITAR
     useEffect(() => {
@@ -2775,16 +2859,66 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
                             <label htmlFor="" className="mb-2 block capitalize text-black">
                                 Nombre de la linea transportista:
                             </label>
-                            <TextInput
-                                id="nomLineaTransporteSeg"
-                                name="nomLineaTransporteSeg"
-                                className="form-control"
-                                type="text"
-                                onChange={(e)=>setNomLineaTransporteSeg(e.target.value.toUpperCase())}
-                                value={nomLineaTransporteSeg}
-                                maxLength={60}
-                            />
-                            <span className="text-red-500">{errorMessages.nomLineaTransporteSegErr}</span>
+                            <div className="flex items-end gap-3">
+                                <div className="flex-1">
+                                    <Combobox
+                                        value={transportistaSeg}
+                                        onChange={(value) => selectIdTransportistaSeg(value)}
+                                        onClose={() => setQueryIdTransportistaSeg("")}
+                                    >
+                                        <div className="relative">
+                                            <ComboboxInput
+                                                className={clsx(
+                                                    "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900",
+                                                    "focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                                )}
+                                                id="idTransportistaSeg"
+                                                name="idTransportistaSeg"
+                                                displayValue={(transportista: any) => transportista?.nomTransportista}
+                                                onChange={(event) => setQueryIdTransportistaSeg(event.target.value)}
+                                            />
+                                            <ComboboxButton className="group absolute z-50 inset-y-0 right-0 px-2.5">
+                                                <Icon icon="solar:alt-arrow-down-outline" height={20} />
+                                            </ComboboxButton>
+                                        </div>
+
+                                        <ComboboxOptions
+                                            anchor="bottom"
+                                            transition
+                                            className={clsx(
+                                                "absolute z-50 mt-1 max-h-60 w-[var(--input-width)] overflow-auto rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200 focus:outline-none",
+                                                "transition duration-100 ease-in data-[leave]:data-[closed]:opacity-0"
+                                            )}
+                                        >
+                                            {filterIdTransportistaSeg.map((transportista) => (
+                                                <ComboboxOption
+                                                    key={transportista.idTransportista}
+                                                    value={transportista}
+                                                    className="group flex cursor-pointer gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 data-[focus]:bg-gray-50 data-[focus]:text-primary"
+                                                >
+                                                    <span>
+                                                        {transportista.nomTransportista}
+                                                    </span>
+                                                </ComboboxOption>
+                                            ))}
+                                        </ComboboxOptions>
+                                    </Combobox>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    title="Agregar transportista"
+                                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-primary hover:bg-primary/10 hover:text-primary"
+                                    onClick={openAddModalTransportistas}
+                                >
+                                    <Icon
+                                        icon="ic:baseline-add-circle"
+                                        width={24}
+                                    />
+                                </button>
+
+                            </div>
+                            <span className="text-red-500">{errorMessages.idTransportistaSegErr}</span>
                         </div>
 
                         <div className="md:col-span-5 col-span-12">
@@ -4586,6 +4720,18 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
             />
             <Modal.Body>
             <FormLineaTransporte onClose={closeModalLineasTransportistas} />
+            </Modal.Body>
+        </Modal>
+
+        {/* MODAL PARA AGREGAR TRANSPORTISTAS */}
+        <Modal show={isModalOpenTransportistas} size="4xl" onClose={closeModalTransportistas} >
+            <ModalHeader
+                icon="tabler:truck-delivery"
+                title={'Agregar transportista'}
+                description="Administra las líneas transportistas."
+            />
+            <Modal.Body>
+            <FormTransportista onClose={closeModalTransportistas} />
             </Modal.Body>
         </Modal>
 

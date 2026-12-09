@@ -56,6 +56,12 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
     const [totalClienteCalculo, setTotalClienteCalculo] = useState(0);
     const [cotizacionCS, setCotizacionCS] = useState(0);
     const [isCuotaMinimaSeg, setIsCuotaMinimaSeg] = useState(false);
+    //PRIMA NETA COBRADA SIN EL MONITOREO SATELITAL (SOLO PARA MOSTRARLA EN EL RESULTADO)
+    const [primaNetaClienteCalculo, setPrimaNetaClienteCalculo] = useState(0);
+
+    //MONITOREO SATELITAL: SOLO EN SEGUROS DE CARGA QUE LO TENGAN ACTIVO; SIEMPRE VA MAS IVA
+    const llevaMonitoreoSatelital = Boolean(Number(seguroDetalles?.isMonitoreoSatelitalSeg)) && [17980, 18013].includes(Number(seguroDetalles?.idTipoSolicitudSeg));
+    const costoMonitoreoSatelitalCS = llevaMonitoreoSatelital ? Number(empresa?.costoMonitoreoSatelitalE ?? 0) : 0;
 
     const [cotizacionIniCS, setCotizacionIniCS] = useState<tipoDataCotizacion | null>(null);
     const [queryCotizacionCS, setQueryCotizacionCS] = useState<string>("");
@@ -107,10 +113,15 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
         const esCuotaMinima = primaNetaCobrada <= costoMinimoCarga
         setIsCuotaMinimaSeg(esCuotaMinima)
 
-        const subtotalClienteCalculoVar = esCuotaMinima ? costoMinimoCarga : primaNetaCobrada
+        const primaNetaClienteVar = esCuotaMinima ? costoMinimoCarga : primaNetaCobrada
+        setPrimaNetaClienteCalculo(primaNetaClienteVar)
+
+        //EL SUBTOTAL DEL CLIENTE YA INCLUYE EL MONITOREO SATELITAL (SI LO LLEVA)
+        const subtotalClienteCalculoVar = primaNetaClienteVar + costoMonitoreoSatelitalCS
         setSubtotalClienteCalculo(subtotalClienteCalculoVar)
 
-        const cuotaAplicadaCliente = (subtotalClienteCalculoVar / Number(seguroDetalles?.costoMercanciaMxnSeg)) * 100
+        //LA CUOTA SE SACA SOLO CON LA PRIMA, SIN EL MONITOREO
+        const cuotaAplicadaCliente = (primaNetaClienteVar / Number(seguroDetalles?.costoMercanciaMxnSeg)) * 100
 
         setCuotaAplicadaClienteCS(Number(cuotaAplicadaCliente.toFixed(2)));
 
@@ -148,7 +159,7 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
         e.preventDefault();
         e.stopPropagation();
 
-        const formCertificado = { idSeguroCS, subtotalClienteCalculo, ivaTotalClienteCalculo, totalClienteCalculo, cuotaAplicadaClienteCS, cotizacionCS, isCuotaMinimaSeg }
+        const formCertificado = { idSeguroCS, subtotalClienteCalculo, ivaTotalClienteCalculo, totalClienteCalculo, cuotaAplicadaClienteCS, cotizacionCS, isCuotaMinimaSeg, costoMonitoreoSatelitalCS }
 
         await addCertificadoSeguro(formCertificado, 1);
 
@@ -349,6 +360,19 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                                     : "NO"}
                                             </span>
                                         </div>
+
+                                        {/* Monitoreo satelital */}
+                                        {llevaMonitoreoSatelital && (
+                                            <div className="flex items-center justify-between rounded-lg border border-[rgb(244,114,36)] bg-white p-3">
+                                                <p className="pr-3 text-sm font-medium text-gray-700">
+                                                    LLEVA MONITOREO SATELITAL (MÁS IVA)
+                                                </p>
+
+                                                <p className="mt-1 whitespace-nowrap text-lg font-bold text-gray-700">
+                                                    {formatearComoPesos(costoMonitoreoSatelitalCS)}
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 
@@ -496,9 +520,16 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                                             <Fila
                                                 label="Prima neta cobrada"
                                                 value={
-                                                    formatearComoPesos(subtotalClienteCalculo)
+                                                    formatearComoPesos(primaNetaClienteCalculo)
                                                 }
                                             />
+
+                                            {llevaMonitoreoSatelital && (
+                                                <Fila
+                                                    label="Monitoreo satelital"
+                                                    value={formatearComoPesos(costoMonitoreoSatelitalCS)}
+                                                />
+                                            )}
 
                                             <Fila
                                                 label="IVA (16%)"

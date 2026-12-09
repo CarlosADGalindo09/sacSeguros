@@ -116,7 +116,7 @@ export class ExcelSolicitudClienteService {
       sheet.getCell('F42').value = seguro.horaCoberturaSeg;
 
       //TRANSPORTE
-      sheet.getCell('F48').value = seguro.nomLineaTransporteSeg;
+      sheet.getCell('F48').value = seguro.nomTransportista;
       sheet.getCell('F49').value = seguro.nomLineaTransporte;
       sheet.getCell('F51').value = seguro.nomVehiculo;
       sheet.getCell('F52').value = seguro.placaSeg;

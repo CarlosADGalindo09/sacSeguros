@@ -47,6 +47,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { SumasAseguradasContenedorModule } from './sumas-aseguradas-contenedor/sumas-aseguradas-contenedor.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ReportesModule } from './reportes/reportes.module';
+import { TransportistasModule } from './transportistas/transportistas.module';
 
 @Module({
   imports: [
@@ -110,7 +111,8 @@ import { ReportesModule } from './reportes/reportes.module';
     FacturasPagosModule,
     SumasAseguradasContenedorModule,
     DashboardModule,
-    ReportesModule,],
+    ReportesModule,
+    TransportistasModule,],
   controllers: [],
   providers: [],
 })

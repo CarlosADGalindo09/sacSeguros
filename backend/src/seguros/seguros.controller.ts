@@ -86,6 +86,16 @@ export class SegurosController {
   }
 
   @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
+  @Get('monitoreo-satelital/:id') //AGREGAMOS EL MONITOREO SATELITAL
+  monitoreoSatelital(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number, @Req() req) {
+    //LOS USUARIOS DEL CLIENTE (PERFIL 3) NO PUEDEN AGREGAR NI QUITAR EL MONITOREO
+    if (Number(req.user.rol) === 3) {
+      throw new HttpException('No tienes permiso para modificar el monitoreo satelital', HttpStatus.FORBIDDEN);
+    }
+    return this.segurosService.monitoreoSatelital(idSeguro);
+  }
+
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
   @Get('send-safelink/:id') //SE MANDAN LOS DATOS A SAFELINK PARA CERTIFICAR
   sendSolicitudSafeLink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
     const { userId } = req.user;

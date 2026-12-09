@@ -230,7 +230,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
     const selectIdFormaPagoC = async (valor: any) => {
         if (valor) {
             setFormaPagoC(valor);
-            setIdFormaPagoC(valor.idPais);
+            setIdFormaPagoC(valor.idFormaPago);
         }
     };
 
@@ -244,7 +244,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
     const selectIdRegimenFiscalC = async (valor: any) => {
         if (valor) {
             setRegimenFiscalC(valor);
-            setIdRegimenFiscalC(valor.idPais);
+            setIdRegimenFiscalC(valor.idRegimenFiscal);
         }
     };
 

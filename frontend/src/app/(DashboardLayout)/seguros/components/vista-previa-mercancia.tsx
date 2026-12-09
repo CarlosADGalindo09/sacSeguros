@@ -283,7 +283,7 @@ export default function VistaPreviaMercancia({
 
                         <Campo
                             label="Nombre de la línea transportista"
-                            value={seguroDetalle?.nomLineaTransporteSeg}
+                            value={seguroDetalle?.nomTransportista}
                             className="md:col-span-4"
                         />
 

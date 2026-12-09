@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { tipoDataImagen, tipoDataPdf } from '../type/type-home'
 import axios from 'axios';
-import { host } from '@/app/(DashboardLayout)/host.constants';
+import { host, urlArchivoApi } from '@/app/(DashboardLayout)/host.constants';
 import { tipoDataUsuario } from '../../configuracion/usuarios/type/type-usuario';
 import { tipoDataPais } from '../../types/pais/type-pais';
 
@@ -152,8 +152,9 @@ export const useHomeStore = create<HomeStore>()(
                         }
                     );
 
+                    //EL BACKEND MANDA LA RUTA RELATIVA (/uploads/...) Y SE SIRVE BAJO LA URL DEL API
                     set({
-                        imagenes: response.data,
+                        imagenes: response.data.map((img) => ({ ...img, urlImagen: urlArchivoApi(img.urlImagen) })),
                         loading: false
                     });
 
@@ -185,8 +186,9 @@ export const useHomeStore = create<HomeStore>()(
                         }
                     );
 
+                    //EL BACKEND MANDA LA RUTA RELATIVA (/uploads/...) Y SE SIRVE BAJO LA URL DEL API
                     set({
-                        pdfs: response.data,
+                        pdfs: response.data.map((pdf) => ({ ...pdf, urlPdf: urlArchivoApi(pdf.urlPdf) })),
                         loading: false
                     });
 

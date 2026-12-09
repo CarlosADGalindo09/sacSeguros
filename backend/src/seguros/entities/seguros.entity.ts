@@ -32,8 +32,15 @@ export class Seguros {
     @Column({ type: "date",nullable: true})
     fechaLlegadaSeg!:string | null
 
-    @Column({type:'varchar',length:65,nullable: true})
+    //LEGACY: ANTES SE CAPTURABA EL NOMBRE DE LA LINEA TRANSPORTISTA COMO TEXTO. YA NO SE USA EN LA APLICACION,
+    //SOLO SE CONSERVA PARA QUE TransportistasService MIGRE LOS NOMBRES AL CATALOGO (idTransportistaSeg).
+    //SE PUEDE ELIMINAR DE LA ENTIDAD CUANDO LA MIGRACION YA SE HAYA EJECUTADO EN PRODUCCION.
+    @Column({type:'varchar',length:65,nullable: true, select: false})
     nomLineaTransporteSeg!:string | null
+
+    //ID DEL CATALOGO DE TRANSPORTISTAS (LINEA TRANSPORTISTA)
+    @Column({type: 'int',nullable: true})
+    idTransportistaSeg!: number | null
 
     @Column({type: 'int',nullable: true})
     idLineaTransporteSeg!: number | null
@@ -298,5 +305,16 @@ export class Seguros {
 
     @Column({type: 'boolean', default: false})
     isFijoSeg!:boolean
-    
+
+    @Column({type: 'boolean', default: false})
+    isMonitoreoSatelitalSeg!:boolean
+
+    //SE CALCULA AL GUARDAR LA SOLICITUD DE CARGA (VER utils/monitoreo-especializado.ts)
+    @Column({type: 'boolean', default: false})
+    isMonitoreoEspecializadoSeg!:boolean
+
+    //COSTO DEL MONITOREO SATELITAL (SIN IVA) QUE SE COBRO AL CALCULAR; YA VA INCLUIDO EN subtotalClienteSeg
+    @Column({ type: "float", default: 0})
+    costoMonitoreoSatelitalSeg!:number
+
 }

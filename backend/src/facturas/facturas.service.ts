@@ -3,7 +3,7 @@ import { CreateFacturasDto } from './dto/create-facturas.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { XMLParser } from 'fast-xml-parser';
-import * as JSZip from 'jszip';
+import JSZip = require('jszip');
 import { Facturas } from './entities/facturas.entity';
 import { FacturaConceptos } from './entities/factura-conceptos.entity';
 import { Seguros } from 'src/seguros/entities/seguros.entity';
@@ -205,6 +205,15 @@ const TIPO_FACTURA = 1;
 const TIPO_COMPLEMENTO = 2;
 //TOLERANCIA PARA COMPARAR MONTOS CON 2 DECIMALES
 const MEDIO_CENTAVO = 0.005;
+//TASA DE IVA DE LOS CONCEPTOS DE SEGUROS (LA MISMA QUE SE MANDA EN EL NODO DEL CONCEPTO)
+const TASA_IVA_SEGUROS = 0.16;
+//CONCEPTO ADICIONAL EN LA FACTURA DE LOS SEGUROS DE CARGA CON MONITOREO SATELITAL
+const CONCEPTO_MONITOREO_SATELITAL = {
+  claveProdServ: '80101510',
+  claveUnidad: 'E48',
+  unidad: 'UNIDAD DE SERVICIO',
+  descripcion: '(SEG-50) SERVICIO DE ASESORAMIENTO PARA LA GESTION DE RIESGO',
+};
 
 @Injectable()
 export class FacturasService {
@@ -288,7 +297,7 @@ export class FacturasService {
           : ''
         }`;
 
-      conceptosCfdi = [this.conceptoSeguro(claveProductoSatFound, Number(facturaFound.subtotalF), Number(facturaFound.ivaF))];
+      conceptosCfdi = this.conceptosSeguros(claveProductoSatFound, segurosFound, Number(facturaFound.subtotalF), Number(facturaFound.ivaF));
       idClaveProducto = claveProductoSatFound.idClaveProductoSat;
     }
 
@@ -340,7 +349,7 @@ export class FacturasService {
     const xml = await this.sicofiService.timbrarFactura({
       DatosCFDI40: this.datosCfdi(empresaFound, formaPagoFound, dateIniciarFactura.metodoPagoF, Number(seguroFound.subtotalClienteSeg), Number(seguroFound.totalClienteSeg), mensajeFacturaPdf),
       ReceptorCFDI40: this.receptor(clienteFound, usoCfdiFound.claveCfdi),
-      ConceptosCFDI40: { Conceptos: [this.conceptoSeguro(claveProductoSatFound, Number(seguroFound.subtotalClienteSeg), Number(seguroFound.ivaTotalClienteSeg))] },
+      ConceptosCFDI40: { Conceptos: this.conceptosSeguros(claveProductoSatFound, [seguroFound], Number(seguroFound.subtotalClienteSeg), Number(seguroFound.ivaTotalClienteSeg)) },
     });
 
     const facturaSave = await this.guardarTimbrado(this.facturaRepository.create(), xml, empresaFound, idUsuarioReq, {
@@ -1046,14 +1055,41 @@ export class FacturasService {
     };
   }
 
-  //CONCEPTO UNICO DE LAS FACTURAS DE SEGUROS (MISMO NODO QUE SE MANDABA ANTES)
+  //CONCEPTOS DE LAS FACTURAS DE SEGUROS: EL SEGURO Y, SI ALGUNO LLEVA MONITOREO SATELITAL, UN SEGUNDO CONCEPTO CON ESE COSTO.
+  //EL SUBTOTAL Y EL IVA RECIBIDOS YA INCLUYEN EL MONITOREO, POR ESO SE LE RESTA AL CONCEPTO DEL SEGURO
+  private conceptosSeguros(clave: ClaveProductoSat, seguros: Seguros[], subtotal: number, iva: number) {
+    const costoMonitoreo = seguros.reduce((suma, seguro) => suma + Number(seguro.costoMonitoreoSatelitalSeg ?? 0), 0);
+
+    if (!(costoMonitoreo > 0)) {
+      return [this.conceptoSeguro(clave, subtotal, iva)];
+    }
+
+    const ivaMonitoreo = costoMonitoreo * TASA_IVA_SEGUROS;
+
+    return [
+      this.conceptoSeguro(clave, subtotal - costoMonitoreo, iva - ivaMonitoreo),
+      this.conceptoNodo(CONCEPTO_MONITOREO_SATELITAL, costoMonitoreo, ivaMonitoreo),
+    ];
+  }
+
+  //CONCEPTO DEL SEGURO CON LA CLAVE SAT SELECCIONADA AL FACTURAR
   private conceptoSeguro(clave: ClaveProductoSat, subtotal: number, iva: number) {
+    return this.conceptoNodo({
+      claveProdServ: String(clave.claveCPS),
+      claveUnidad: String(clave.claveUnidadCPS),
+      unidad: String(clave.unidadCPS),
+      descripcion: String(clave.descripcionCPS),
+    }, subtotal, iva);
+  }
+
+  //NODO DEL CONCEPTO PARA SICOFI (CANTIDAD 1, IVA TRASLADADO AL 16%)
+  private conceptoNodo(datos: { claveProdServ: string; claveUnidad: string; unidad: string; descripcion: string }, subtotal: number, iva: number) {
     return {
-      ClaveProdServ: String(clave.claveCPS),
+      ClaveProdServ: datos.claveProdServ,
       Cantidad: "1",//no cambia
-      ClaveUnidad: String(clave.claveUnidadCPS),
-      Unidad: String(clave.unidadCPS),
-      Descripcion: String(clave.descripcionCPS),
+      ClaveUnidad: datos.claveUnidad,
+      Unidad: datos.unidad,
+      Descripcion: datos.descripcion,
       ValorUnitario: subtotal,
       Importe: subtotal,
       Descuento: "0.00",

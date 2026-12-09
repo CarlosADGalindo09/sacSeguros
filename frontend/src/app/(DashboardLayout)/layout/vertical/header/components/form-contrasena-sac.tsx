@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { TextInput } from "flowbite-react";
+import PasswordInput from "@/app/components/password-input/password-input";
 import { useContrasenasStore } from "../context";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import RequisitosPassword from "@/app/components/requisitos-password/requisitos-password";
@@ -63,7 +63,7 @@ const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
           <label htmlFor="passwordActual" className="mb-2 block text-black">
             <span className="text-red-500">*</span> Contraseña actual:
           </label>
-          <TextInput id="passwordActual" type="password" autoComplete="current-password" className="form-control" value={passwordActual} maxLength={100} onChange={(e)=>setPasswordActual(sinEspacios(e.target.value))} />
+          <PasswordInput id="passwordActual" autoComplete="current-password" className="form-control" value={passwordActual} maxLength={100} onChange={(e)=>setPasswordActual(sinEspacios(e.target.value))} />
           <span className="text-sm text-red-500">{errores.passwordActual}</span>
         </div>
 
@@ -71,7 +71,7 @@ const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
           <label htmlFor="passwordNueva" className="mb-2 block text-black">
             <span className="text-red-500">*</span> Contraseña nueva:
           </label>
-          <TextInput id="passwordNueva" type="password" autoComplete="new-password" className="form-control" value={passwordNueva} maxLength={LONGITUD_MAXIMA_PASSWORD} onChange={(e)=>setPasswordNueva(sinEspacios(e.target.value))} />
+          <PasswordInput id="passwordNueva" autoComplete="new-password" className="form-control" value={passwordNueva} maxLength={LONGITUD_MAXIMA_PASSWORD} onChange={(e)=>setPasswordNueva(sinEspacios(e.target.value))} />
           <RequisitosPassword password={passwordNueva} />
           <span className="text-sm text-red-500">{errores.passwordNueva}</span>
         </div>
@@ -80,7 +80,7 @@ const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
           <label htmlFor="confirmacion" className="mb-2 block text-black">
             <span className="text-red-500">*</span> Confirmar contraseña nueva:
           </label>
-          <TextInput id="confirmacion" type="password" autoComplete="new-password" className="form-control" value={confirmacion} maxLength={LONGITUD_MAXIMA_PASSWORD} onChange={(e)=>setConfirmacion(sinEspacios(e.target.value))} />
+          <PasswordInput id="confirmacion" autoComplete="new-password" className="form-control" value={confirmacion} maxLength={LONGITUD_MAXIMA_PASSWORD} onChange={(e)=>setConfirmacion(sinEspacios(e.target.value))} />
           <span className="text-sm text-red-500">{errores.confirmacion}</span>
         </div>
 

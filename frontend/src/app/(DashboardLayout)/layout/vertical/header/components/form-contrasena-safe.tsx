@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import {
   Modal,
   Button,
-  TextInput,
 } from "flowbite-react";
+import PasswordInput from "@/app/components/password-input/password-input";
 import { useContrasenasStore } from "../context"; 
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useSessionStore } from "@/app/auth/context";
@@ -83,10 +83,9 @@ const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
               <label htmlFor="" className="mb-2 block capitalize text-black">
                   <span className="text-red-500">*</span>Contraseña nueva:
               </label>
-              <TextInput
+              <PasswordInput
                   name="contrasenaSafeLinkU"
                   className="form-control"
-                  type="password"
                   onChange={(e)=>handleChangeContrasena(e.target.value)}
                   value={contrasenaSafeLinkU}
                   maxLength={20}

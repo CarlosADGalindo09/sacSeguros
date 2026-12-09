@@ -84,4 +84,9 @@ export class UpdateEmpresaDto {
     @Min(1,{message: 'Los días sin asegurar deben ser minimo 1'})
     @Max(365,{message: 'Los días sin asegurar deben ser maximo 365'})
     diasSinAsegurarE?:number
+
+    @IsOptional()
+    @IsNumber({},{message: 'El costo del monitoreo satelital debe ser un número'})
+    @Min(0,{message: 'El costo del monitoreo satelital no puede ser menor a 0'})
+    costoMonitoreoSatelitalE?:number
 }

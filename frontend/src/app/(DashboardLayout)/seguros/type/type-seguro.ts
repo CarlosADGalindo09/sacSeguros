@@ -21,7 +21,9 @@ export interface tipoDataSeguro {
     fechaCoberturaSeg?:string
     horaCoberturaSeg?:string
     fechaLlegadaSeg?:string
-    nomLineaTransporteSeg?:string
+    idTransportistaSeg?:number | null
+    nomTransportista?:string
+    isMonitoreoEspecializadoT?:boolean | number
     idLineaTransporteSeg?:number | null  //Este
     nomLineaTransporte?:string
     idVehiculoSeg?:number | null  //Este
@@ -146,5 +148,9 @@ export interface tipoDataSeguro {
     fechaAltaSeg?:string
     idEstatusSeg?:number
     isFijoSeg?:boolean
+    isMonitoreoSatelitalSeg?:boolean | number
+    isMonitoreoEspecializadoSeg?:boolean | number
+    //COSTO DEL MONITOREO SATELITAL (SIN IVA) INCLUIDO EN subtotalClienteSeg
+    costoMonitoreoSatelitalSeg?:number
     acciones?:any
 }

@@ -46,7 +46,8 @@ export class HomeService {
 
     return imagenes.map(img => ({
       ...img,
-      urlImagen:`${process.env.HOST_BACKEND}${img.urlImagen}`
+      //RUTA RELATIVA AL API (EJ. /uploads/archivo.png); EL FRONTEND LE ANTEPONE LA URL DEL API
+      urlImagen: img.urlImagen
     }));
   }
 
@@ -55,7 +56,8 @@ export class HomeService {
 
     return pdfs.map(pdf => ({
       ...pdf,
-      urlPdf:`${process.env.HOST_BACKEND}${pdf.urlPdf}`
+      //RUTA RELATIVA AL API (EJ. /uploads/archivo.pdf); EL FRONTEND LE ANTEPONE LA URL DEL API
+      urlPdf: pdf.urlPdf
     }));
   }
 

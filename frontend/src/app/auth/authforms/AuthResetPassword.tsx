@@ -1,5 +1,6 @@
 "use client";
-import { Alert, Button, Label, Spinner, TextInput } from "flowbite-react";
+import { Alert, Button, Label, Spinner } from "flowbite-react";
+import PasswordInput from "@/app/components/password-input/password-input";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
@@ -20,7 +21,6 @@ const AuthResetPassword = () => {
   const [mensajeEnlace, setMensajeEnlace] = useState("");
   const [passwordU, setPasswordU] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
-  const [mostrarPassword, setMostrarPassword] = useState(false);
   const [errores, setErrores] = useState<{ passwordU?: string; confirmacion?: string }>({});
 
   useEnfocarError(errores);
@@ -111,10 +111,9 @@ const AuthResetPassword = () => {
           <div className="mb-2 block">
             <Label htmlFor="passwordU" value="Nueva contraseña" />
           </div>
-          <TextInput
+          <PasswordInput
             id="passwordU"
             name="passwordU"
-            type={mostrarPassword ? "text" : "password"}
             autoComplete="new-password"
             sizing="md"
             className="form-control"
@@ -130,10 +129,9 @@ const AuthResetPassword = () => {
           <div className="mb-2 block">
             <Label htmlFor="confirmacion" value="Confirmar contraseña" />
           </div>
-          <TextInput
+          <PasswordInput
             id="confirmacion"
             name="confirmacion"
-            type={mostrarPassword ? "text" : "password"}
             autoComplete="new-password"
             sizing="md"
             className="form-control"
@@ -143,11 +141,6 @@ const AuthResetPassword = () => {
           />
           {errores.confirmacion && <span className="mt-1 block text-sm text-red-500">{errores.confirmacion}</span>}
         </div>
-
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
-          <input type="checkbox" checked={mostrarPassword} onChange={(e) => setMostrarPassword(e.target.checked)} />
-          Mostrar contraseña
-        </label>
 
         <Button color={"primary"} type="submit" className="w-full" disabled={loading}>
           Guardar contraseña

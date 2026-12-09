@@ -1,4 +1,5 @@
 import { Button, Label, TextInput } from "flowbite-react";
+import PasswordInput from "@/app/components/password-input/password-input";
 import Link from "next/link";
 import React from "react";
 
@@ -32,9 +33,8 @@ const AuthRegister = () => {
           <div className="mb-2 block">
             <Label htmlFor="userpwd" value="Password" />
           </div>
-          <TextInput
+          <PasswordInput
             id="userpwd"
-            type="password"
             sizing="md"
             className="form-control"
           />

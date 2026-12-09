@@ -20,5 +20,7 @@ export interface tipoDataEmpresa {
     cuotaCuotaMinimaE?: number | string | null;
     //DIAS SIN ASEGURAR PARA EL AVISO AL INICIAR SESION
     diasSinAsegurarE?: number;
+    //COSTO DEL MONITOREO SATELITAL (SIN IVA) PARA SEGUROS DE CARGA
+    costoMonitoreoSatelitalE?: number | string | null;
     acciones?: any;
 }

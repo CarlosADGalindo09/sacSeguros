@@ -38,7 +38,7 @@ function page() {
 
     const { seguroDetalle, getClienteDetalle, getSeguroDetalle, descargarFacturaZip } = useSeguroStore();
 
-    const { loading } = useHomeStore();
+    const { loading, empresa } = useHomeStore();
 
     const [isModalOpenCertificadoMercancia, setIsModalOpenCertificadoMercancia] = useState(false);
     const [isModalOpenCertificadoContenedor, setIsModalOpenCertificadoContenedor] = useState(false);
@@ -92,6 +92,15 @@ function page() {
 
     
     if (!seguroDetalle) return;
+
+    //MONITOREO SATELITAL (SOLO CARGA): ANTES DE CALCULAR SE MUESTRA EL COSTO VIGENTE DE LA EMPRESA;
+    //YA CALCULADO, EL COSTO QUE SE GUARDO (INCLUIDO EN EL SUBTOTAL DEL CLIENTE)
+    const llevaMonitoreoSatelital = Boolean(Number(seguroDetalle?.isMonitoreoSatelitalSeg)) && [17980, 18013].includes(Number(seguroDetalle?.idTipoSolicitudSeg));
+    const estaCalculado = Number(seguroDetalle?.idEstatusSeg) >= 3;
+    const costoMonitoreoSatelital = estaCalculado
+        ? Number(seguroDetalle?.costoMonitoreoSatelitalSeg ?? 0)
+        : Number(empresa?.costoMonitoreoSatelitalE ?? 0);
+    const subtotalCliente = Number(seguroDetalle?.subtotalClienteSeg) || 0;
 
     return (
         <>
@@ -439,6 +448,35 @@ function page() {
 
                         <div className="space-y-3">
 
+                            {/* Prima del seguro y monitoreo satelital como concepto adicional */}
+                            {llevaMonitoreoSatelital && (
+                                <>
+                                    <div className="flex items-center justify-between rounded-lg bg-gray-50 px-4 py-2 dark:bg-gray-700/50">
+                                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                                            Seguro
+                                        </span>
+
+                                        <span className="font-semibold text-gray-800 dark:text-white">
+                                            {formatearComoPesos(estaCalculado ? subtotalCliente - costoMonitoreoSatelital : 0)}
+                                        </span>
+                                    </div>
+
+                                    <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 dark:border-amber-700 dark:bg-amber-900/20">
+                                        <span className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                                            <Icon icon="mdi:satellite-variant" width={18} className="text-[rgb(244,114,36)]" />
+                                            Monitoreo satelital (más IVA)
+                                            {!estaCalculado && (
+                                                <span className="text-xs text-gray-500">· se suma al calcular</span>
+                                            )}
+                                        </span>
+
+                                        <span className="font-semibold text-gray-800 dark:text-white">
+                                            {formatearComoPesos(costoMonitoreoSatelital)}
+                                        </span>
+                                    </div>
+                                </>
+                            )}
+
                             {/* Subtotal cliente */}
                             <div className="flex items-center justify-between rounded-lg bg-gray-50 px-4 py-2 dark:bg-gray-700/50">
                                 <span className="text-sm text-gray-600 dark:text-gray-300">
@@ -446,7 +484,7 @@ function page() {
                                 </span>
 
                                 <span className="font-semibold text-gray-800 dark:text-white">
-                                    {formatearComoPesos(Number(seguroDetalle?.subtotalClienteSeg) || 0)}
+                                    {formatearComoPesos(subtotalCliente)}
                                 </span>
                             </div>
 

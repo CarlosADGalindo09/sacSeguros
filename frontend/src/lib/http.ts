@@ -14,8 +14,15 @@ export const getErrorMessage = (error: unknown, fallback: string = MENSAJE_GENER
       return MENSAJE_SIN_CONEXION;
     }
 
+    //EL PROXY (NGINX) RECHAZA EL ARCHIVO ANTES DE LLEGAR AL BACKEND
+    if (error.response.status === 413) {
+      return "El archivo es demasiado grande para enviarlo al servidor.";
+    }
+
     const data = error.response.data as { message?: unknown } | string | undefined;
-    const mensaje = typeof data === "string" ? data : data?.message;
+    //UNA PAGINA HTML DE ERROR (DEL PROXY) NO SE MUESTRA AL USUARIO
+    const esHtml = typeof data === "string" && /^\s*</.test(data);
+    const mensaje = typeof data === "string" ? (esHtml ? undefined : data) : data?.message;
 
     if (Array.isArray(mensaje)) {
       return mensaje.join(", ");

@@ -20,6 +20,9 @@ import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/ht
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type SeguroStore = {
+    //SOLICITUD DE CARGA QUE NECESITA MONITOREO ESPECIALIZADO (SE MUESTRA EL AVISO EN UN MODAL)
+    seguroMonitoreoEspecializado: tipoDataSeguro | null;
+    setSeguroMonitoreoEspecializado: (seguro: tipoDataSeguro | null) => void;
     seguros: tipoDataSeguro[];//ya
     seguroDetalle: tipoDataSeguro | null;
     getSeguroDetalle: (idSeguro: number) => Promise<void>;//ya
@@ -53,6 +56,9 @@ export type SeguroStore = {
     //EXTRAS
     //FIJAR SEGURO
     fijarSeguro: (id: number) => Promise<void>;//ya
+
+    //MONITOREO SATELITAL
+    monitoreoSatelital: (id: number) => Promise<void>;//ya
 
     //VERIFICAR SI EXISTE LA GUIA
     verifyGuiaExiste: (numGuia:string,idSeguro:number) => Promise<boolean>;//ya
@@ -109,6 +115,8 @@ export type SeguroStore = {
 
 //CREAMOS EL STORE CON ZUSTAND
 export const useSeguroStore = create<SeguroStore>((set, get) => ({
+    seguroMonitoreoEspecializado: null,
+    setSeguroMonitoreoEspecializado: (seguro) => set({ seguroMonitoreoEspecializado: seguro }),
     seguros: [],
     seguroDetalle: null,
     getSeguroDetalle: async (idSeguro) => {
@@ -208,7 +216,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 fechaCoberturaSeg: formSeguro.fechaCoberturaSeg,
                 horaCoberturaSeg: formSeguro.horaCoberturaSeg,
                 fechaLlegadaSeg: formSeguro.fechaLlegadaSeg,
-                nomLineaTransporteSeg: formSeguro.nomLineaTransporteSeg?.trim(),
+                idTransportistaSeg: Number(formSeguro.idTransportistaSeg) > 0 ? Number(formSeguro.idTransportistaSeg) : null,
                 idLineaTransporteSeg: formSeguro.idLineaTransporteSeg,
                 idVehiculoSeg: formSeguro.idVehiculoSeg,
                 placasSeg: formSeguro.placasSeg?.trim(),
@@ -269,7 +277,12 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 idEstatusSeg: 0,
             }
 
-            await axios.post<tipoDataSeguro>(`${host.secret}/seguros/carga`, addSeguroCarga, { withCredentials: true });
+            const responseCarga = await axios.post<tipoDataSeguro>(`${host.secret}/seguros/carga`, addSeguroCarga, { withCredentials: true });
+
+            //SI LA SOLICITUD NECESITA MONITOREO ESPECIALIZADO SE MUESTRA EL AVISO
+            if (Boolean(Number(responseCarga.data?.isMonitoreoEspecializadoSeg))) {
+                set({ seguroMonitoreoEspecializado: responseCarga.data });
+            }
 
             useHomeStore.setState({
                 loading:false,
@@ -453,7 +466,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                     fechaCoberturaSeg: formSeguro.fechaCoberturaSeg,
                     horaCoberturaSeg: formSeguro.horaCoberturaSeg,
                     fechaLlegadaSeg: formSeguro.fechaLlegadaSeg,
-                    nomLineaTransporteSeg: formSeguro.nomLineaTransporteSeg?.trim(),
+                    idTransportistaSeg: Number(formSeguro.idTransportistaSeg) > 0 ? Number(formSeguro.idTransportistaSeg) : null,
                     idLineaTransporteSeg: formSeguro.idLineaTransporteSeg,
                     idVehiculoSeg: formSeguro.idVehiculoSeg,
                     placasSeg: formSeguro.placasSeg?.trim(),
@@ -515,7 +528,12 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
             }
 
 
-            await axios.patch<tipoDataSeguro>(`${host.secret}/seguros/${idSeguro}`, updateSeguro, { withCredentials: true });
+            const responseUpdate = await axios.patch<tipoDataSeguro>(`${host.secret}/seguros/${idSeguro}`, updateSeguro, { withCredentials: true });
+
+            //SI LA SOLICITUD NECESITA MONITOREO ESPECIALIZADO SE MUESTRA EL AVISO
+            if (Boolean(Number(responseUpdate.data?.isMonitoreoEspecializadoSeg))) {
+                set({ seguroMonitoreoEspecializado: responseUpdate.data });
+            }
 
             useHomeStore.setState({
                 loading:false,
@@ -803,6 +821,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                     cuotaAsignadaClienteSeg: formCertificadoSeguro.cuotaAplicadaClienteCS,
                     idCotizacionSeg: formCertificadoSeguro.cotizacionCS,
                     isCuotaMinimaSeg: Boolean(formCertificadoSeguro.isCuotaMinimaSeg),
+                    costoMonitoreoSatelitalSeg: Number(formCertificadoSeguro.costoMonitoreoSatelitalCS ?? 0),
                     idEstatusSeg: 3
                 };
 
@@ -1002,6 +1021,48 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 useHomeStore.setState({
                     loading:false,
                     alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud fijada con exito!'}
+                });
+            }
+
+            // obtenemos los datos del sessionStore
+            const currentUser = useSessionStore.getState().user;
+
+            currentUser?.idPerfilU != 3
+                ? await get().getSeguro()
+                : await get().getMisSeguro(currentUser?.idUsuario)
+
+        } catch (error: any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
+        }
+    },
+
+    
+    //MONITOREO SATELITAL
+    monitoreoSatelital: async (idSeguro) => {
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+
+            const response = await axios.get(`${host.secret}/seguros/monitoreo-satelital/${idSeguro}`, { withCredentials: true });
+
+            if (response.data == 0) {
+                useHomeStore.setState({
+                    loading:false,
+                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Se quito monitoreo satelital con exito!'}
+                });
+            } else {
+                useHomeStore.setState({
+                    loading:false,
+                    alert:{icon:'solar:verified-check-bold',type:'success',message:'Se agrego monitoreo satelital con exito!'}
                 });
             }
 

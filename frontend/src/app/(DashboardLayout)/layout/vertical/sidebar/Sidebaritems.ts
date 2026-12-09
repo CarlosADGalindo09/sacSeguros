@@ -68,6 +68,7 @@ const MENU_SISTEMA: MenuItem[] = [
         icon: "solar:settings-bold",
         children: [
           item("Linea de transporte", "/configuracion/linea-transporte", "solar:routing-2-linear"),
+          item("Transportistas", "/configuracion/transportistas", "solar:delivery-linear"),
           item("Vehículos", "/configuracion/vehiculos", "solar:bus-linear"),
           item("Traslados", "/configuracion/traslados", "solar:map-arrow-right-linear"),
           item("Empaques", "/configuracion/empaques", "solar:box-linear"),

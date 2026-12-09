@@ -60,4 +60,8 @@ export class Empresa {
     //DIAS SIN ASEGURAR PARA AVISAR AL INICIAR SESION (Y PARA EL DASHBOARD DE CLIENTES QUE NO ASEGURAN)
     @Column({ type:"int", default: 14})
     diasSinAsegurarE!:number;
+
+    //COSTO DEL MONITOREO SATELITAL (SIN IVA) PARA SEGUROS DE CARGA
+    @Column({ type:"float", default: 0})
+    costoMonitoreoSatelitalE!:number;
 }

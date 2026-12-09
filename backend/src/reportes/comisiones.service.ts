@@ -225,6 +225,7 @@ export class ComisionesService {
           s.cuotaAsignadaClienteSeg,
           s.isCuotaMinimaSeg,
           s.subtotalClienteSeg,
+          s.costoMonitoreoSatelitalSeg,
           s.subtotalProveedorSeg,
           s.idTipoContenedorUnoSeg,
           s.numOperacionSafelinkSeg,
@@ -275,7 +276,8 @@ export class ComisionesService {
       const idTipoSolicitud = Number(seguro.idTipoSolicitudSeg);
       const idTipoContenedor = seguro.idTipoContenedorUnoSeg === null ? null : Number(seguro.idTipoContenedorUnoSeg);
       const costoMercancia = Number(seguro.costoMercanciaMxnSeg ?? 0);
-      const subtotalCliente = Number(seguro.subtotalClienteSeg ?? 0);
+      //EL MONITOREO SATELITAL NO GENERA COMISION: SE QUITA DEL SUBTOTAL COBRADO AL CLIENTE
+      const subtotalCliente = Number(seguro.subtotalClienteSeg ?? 0) - Number(seguro.costoMonitoreoSatelitalSeg ?? 0);
       const subtotalProveedor = Number(seguro.subtotalProveedorSeg ?? 0);
       const isCuotaMinima = Boolean(Number(seguro.isCuotaMinimaSeg));
       const esCarga = idTipoSolicitud === TIPO_SOLICITUD_CARGA || idTipoSolicitud === TIPO_SOLICITUD_DEDUCIBLE;

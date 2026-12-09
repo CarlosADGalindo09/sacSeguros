@@ -26,4 +26,8 @@ export class SaveCalculoDto {
     @IsOptional()
     idEstatusSeg!:number
 
+    //COSTO DEL MONITOREO SATELITAL (SIN IVA) INCLUIDO EN subtotalClienteSeg
+    @IsOptional()
+    costoMonitoreoSatelitalSeg?:number
+
 }

@@ -1,5 +1,6 @@
 'use client';
 import { Alert, Button, Checkbox, Label, TextInput } from "flowbite-react";
+import PasswordInput from "@/app/components/password-input/password-input";
 import Link from "next/link";
 import React,{ useEffect, useState } from "react";
 import axios from "axios";
@@ -179,10 +180,9 @@ const AuthLogin = () => {
             />
           </div>
 
-          <TextInput
+          <PasswordInput
             id="passwordU"
             name="passwordU"
-            type="password"
             autoComplete="current-password"
             sizing="lg"
             className="form-control"

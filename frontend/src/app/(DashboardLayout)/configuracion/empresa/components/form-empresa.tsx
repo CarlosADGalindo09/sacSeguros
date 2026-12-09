@@ -44,6 +44,7 @@ interface ErrorMessage {
     porcentajeComisionComisionistaEErr: string;
     cuotaCuotaMinimaEErr: string;
     diasSinAsegurarEErr: string;
+    costoMonitoreoSatelitalEErr: string;
 }
 
 const errorMessage: ErrorMessage = {
@@ -66,7 +67,8 @@ const errorMessage: ErrorMessage = {
     folioEErr: "",
     porcentajeComisionComisionistaEErr: "",
     cuotaCuotaMinimaEErr: "",
-    diasSinAsegurarEErr: ""
+    diasSinAsegurarEErr: "",
+        costoMonitoreoSatelitalEErr: ""
 };
 
 const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
@@ -91,6 +93,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
     const [porcentajeComisionComisionistaE, setPorcentajeComisionComisionistaE] = useState(empresas?.porcentajeComisionComisionistaE || 0);
     const [cuotaCuotaMinimaE, setCuotaCuotaMinimaE] = useState<number | string>(empresas?.cuotaCuotaMinimaE ?? 0);
     const [diasSinAsegurarE, setDiasSinAsegurarE] = useState<number | string>(empresas?.diasSinAsegurarE ?? 14);
+    const [costoMonitoreoSatelitalE, setCostoMonitoreoSatelitalE] = useState<number | string>(empresas?.costoMonitoreoSatelitalE ?? 0);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
     const filterCodigoPostalE =
@@ -145,7 +148,8 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
             folioEErr: "",
             porcentajeComisionComisionistaEErr: "",
             cuotaCuotaMinimaEErr: "",
-    diasSinAsegurarEErr: ""
+    diasSinAsegurarEErr: "",
+        costoMonitoreoSatelitalEErr: ""
         };
 
         if (!razonSocialE.trim()) {
@@ -202,6 +206,12 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
         } else if (Number(costoMinimoCargaSafeSacE) < 0) {
             error.costoMinimoCargaSafeSacEErr = "No puede ser menor a 0";
             setErrorMessages(error);
+        } else if (!String(costoMonitoreoSatelitalE).trim() || Number.isNaN(Number(costoMonitoreoSatelitalE))) {
+            error.costoMonitoreoSatelitalEErr = "Campo obligatorio";
+            setErrorMessages(error);
+        } else if (Number(costoMonitoreoSatelitalE) < 0) {
+            error.costoMonitoreoSatelitalEErr = "No puede ser menor a 0";
+            setErrorMessages(error);
         } else if (String(cuotaIvaE).length < 1) {
             error.cuotaIvaEErr = "Campo obligatorio";
             setErrorMessages(error);
@@ -248,12 +258,13 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
                 folioEErr: "",
                 porcentajeComisionComisionistaEErr: "",
                 cuotaCuotaMinimaEErr: "",
-    diasSinAsegurarEErr: ""
+    diasSinAsegurarEErr: "",
+        costoMonitoreoSatelitalEErr: ""
             };
 
             setErrorMessages(sinError);
 
-            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE, porcentajeComisionComisionistaE, cuotaCuotaMinimaE: Number(cuotaCuotaMinimaE), diasSinAsegurarE: Number(diasSinAsegurarE) }
+            const formEmpresa = { razonSocialE, rfcE, codigoPostalE, estadoE, municipioE, coloniaE, calleE, numeroExtE, numeroIntE, costoContenedorSecoSafeSacE, costoContenedorRefrigeradoSafeSacE, costoContenedorIsotanqueSafeSacE, costoMinimoCargaSafeSacE, cuotaIvaE, serieE, porcentajeComisionComisionistaE, cuotaCuotaMinimaE: Number(cuotaCuotaMinimaE), diasSinAsegurarE: Number(diasSinAsegurarE), costoMonitoreoSatelitalE: Number(costoMonitoreoSatelitalE) }
 
             let result = false;
             result = await updateEmpresa(Number(empresas.idEmpresa), formEmpresa);
@@ -738,7 +749,7 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
 
                                 {/* Costo mínimo carga */}
-                                <div className="md:col-span-8 col-span-12">
+                                <div className="md:col-span-4 col-span-12">
 
                                     <label className="mb-2 block text-sm font-medium text-gray-700">
                                         Costo mínimo de seguro de carga SafeLink
@@ -760,6 +771,37 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
                                     <span className="mt-1 block text-xs text-red-500">
                                         {errorMessages.costoMinimoCargaSafeSacEErr}
+                                    </span>
+
+                                </div>
+
+
+                                {/* Costo monitoreo satelital */}
+                                <div className="md:col-span-4 col-span-12">
+
+                                    <label htmlFor="costoMonitoreoSatelitalE" className="mb-2 block text-sm font-medium text-gray-700">
+                                        Costo monitoreo satelital (más IVA)
+                                    </label>
+
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                                            $
+                                        </span>
+
+                                        <TextInput
+                                            id="costoMonitoreoSatelitalE"
+                                            name="costoMonitoreoSatelitalE"
+                                            className="form-control pl-7"
+                                            type="number"
+                                            min={0}
+                                            step="any"
+                                            onChange={(e) => setCostoMonitoreoSatelitalE(e.target.value)}
+                                            value={costoMonitoreoSatelitalE}
+                                        />
+                                    </div>
+
+                                    <span className="mt-1 block text-xs text-red-500">
+                                        {errorMessages.costoMonitoreoSatelitalEErr}
                                     </span>
 
                                 </div>

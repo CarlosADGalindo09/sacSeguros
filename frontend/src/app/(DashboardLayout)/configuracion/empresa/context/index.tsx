@@ -72,6 +72,7 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
                 porcentajeComisionComisionistaE:formEmpresa.porcentajeComisionComisionistaE,
                 cuotaCuotaMinimaE:Number(formEmpresa.cuotaCuotaMinimaE ?? 0),
                 diasSinAsegurarE:formEmpresa.diasSinAsegurarE,
+                costoMonitoreoSatelitalE:Number(formEmpresa.costoMonitoreoSatelitalE ?? 0),
             };
 
             const response = await axios.patch<tipoDataEmpresa>(`${host.secret}/empresa/${id}`,updateEmpresa,{withCredentials:true});

@@ -7,6 +7,7 @@ import {
     Select,
     Checkbox,
 } from "flowbite-react";
+import PasswordInput from "@/app/components/password-input/password-input";
 import { useUsuarioStore } from "../context";
 import { tipoDataUsuario } from "../type/type-usuario";
 import { Icon } from "@iconify/react/dist/iconify.js";
@@ -251,10 +252,9 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
                                     <span className="text-red-500">*</span> Contraseña:
                                 </label>
 
-                                <TextInput
+                                <PasswordInput
                                     name="passwordUsuario"
                                     className="form-control"
-                                    type="password"
                                     onChange={(e) => handleChangeContrasena(e.target.value)}
                                     value={passwordU}
                                     maxLength={LONGITUD_MAXIMA_PASSWORD}
