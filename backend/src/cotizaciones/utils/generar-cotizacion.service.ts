@@ -2,7 +2,8 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import * as puppeteer from 'puppeteer';
 import * as path from 'path';
 import * as fs from 'fs';
-import { COSTO_MINIMO_POLIZA, ICONOS_CARGA, IconoCarga, plantillaCotizacionCarga } from './plantilla-cotizacion-carga';
+import { ICONOS_CARGA, IconoCarga, plantillaCotizacionCarga } from './plantilla-cotizacion-carga';
+import { plantillaCotizacionIntegral } from './plantilla-cotizacion-integral';
 
 const TIPOS_MIME: Record<string, string> = {
     '.jpg': 'image/jpeg',
@@ -212,266 +213,43 @@ export class PdfCotizacionService implements OnModuleDestroy {
 
     async generarPdfCotizacionCompleta(cotizacion: any) {
 
-        //SE INCRUSTAN EN BASE64 (IGUAL QUE EN CARGA) PARA QUE PUPPETEER NO DEPENDA DE ACCESO HTTP AL BACKEND
         const [
-            hojaUno, hojaDos, hojaTres, hojaCuatro, hojaCinco, hojaSeis,
-            hojaSiete, hojaOcho, hojaNueve, hojaDiez, hojaOnce,
-        ] = await Promise.all(
-            Array.from({ length: 11 }, (_, i) =>
-                this.archivoToBase64(`./public/images/completa/${String(i + 1).padStart(2, '0')}_completa.jpg`)
-            )
+            logo, portada, quienesSomos, equipo, riesgosCamion, riesgosBarco, contraportada, fuenteRegular, fuenteBold,
+        ] = await Promise.all([
+            this.archivoToBase64('./public/images/integral/logo.png'),
+            this.archivoToBase64('./public/images/integral/portada.jpg'),
+            this.archivoToBase64('./public/images/integral/quienes-somos.jpg'),
+            this.archivoToBase64('./public/images/integral/equipo.jpg'),
+            this.archivoToBase64('./public/images/integral/riesgos-camion.jpg'),
+            this.archivoToBase64('./public/images/integral/riesgos-barco.jpg'),
+            this.archivoToBase64('./public/images/integral/contraportada.jpg'),
+            this.archivoToBase64('./public/fonts/montserrat/Montserrat-Regular.ttf'),
+            this.archivoToBase64('./public/fonts/montserrat/Montserrat-Bold.ttf'),
+        ]);
+
+        const htmlTemplate = plantillaCotizacionIntegral(
+            {
+                cliente: cotizacion.nomClienteCot ?? '',
+                folio: cotizacion.folioCot ?? '',
+                fecha: this.formatearFecha(cotizacion.fechaAltaCot),
+                cuota: this.ocultarCuota(cotizacion) ? null : `${cotizacion.cuotaSeguroCot ?? 0}%`,
+                contenedores: {
+                    seco: {
+                        sumaAsegurada: this.formatearMoneda(cotizacion.calcularContenedorSecoCot),
+                        costo: this.formatearMoneda(cotizacion.costoContenedorSecoCot),
+                    },
+                    refrigerado: {
+                        sumaAsegurada: this.formatearMoneda(cotizacion.calcularContenedorRefrigeradoCot),
+                        costo: this.formatearMoneda(cotizacion.costoContenedorRefrigeradoCot),
+                    },
+                    isotanque: {
+                        sumaAsegurada: this.formatearMoneda(cotizacion.calcularContenedorIsotanqueCot),
+                        costo: this.formatearMoneda(cotizacion.costoContenedorIsotanqueCot),
+                    },
+                },
+            },
+            { logo, portada, quienesSomos, equipo, riesgosCamion, riesgosBarco, contraportada, fuenteRegular, fuenteBold },
         );
-        const fuenteBold = await this.archivoToBase64('./public/fonts/poppins/Poppins-Bold.ttf');
-
-        const htmlTemplate = `
-            <!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <style>
-                    @page {
-                        size: Letter;
-                        margin: 0;
-                    }
-
-                    * {
-                        box-sizing: border-box;
-                        margin: 0;
-                        padding: 0;
-                    }
-
-                    body {
-                        font-family: Arial, Helvetica, sans-serif;
-                        background: #fff;
-                    }
-
-                    .page {
-                        width: 216mm;
-                        height: 279mm;
-                        position: relative;
-                        overflow: hidden;
-                        page-break-after: always;
-                    }
-
-                    .background {
-                        width: 100%;
-                        height: 100%;
-                        object-fit: cover;
-                        display: block;
-                    }
-
-                    /*==================================
-                    PAGINA 1
-                    ==================================*/
-
-                    .cliente{
-                        position:absolute;
-                        top:75px;
-                        left:430px;
-                        width:290px;
-
-                        display:flex;
-                        flex-direction:column;
-                        gap:10px;
-
-                        color:#1d1d1d;
-                        font-family:Arial, Helvetica, sans-serif;
-                    }
-
-                    .cliente-nombre{
-                        font-size:22px;
-                        font-weight:700;
-                        color:#0B3A82;
-                        text-transform:uppercase;
-                        border-bottom:2px solid #F58220;
-                        padding-bottom:6px;
-                        line-height:26px;
-
-                        display:-webkit-box;
-                        -webkit-line-clamp:2;
-                        -webkit-box-orient:vertical;
-                        overflow:hidden;
-                    }
-
-                    .cliente-info{
-                        display:flex;
-                        align-items:center;
-                        font-size:16px;
-                        line-height:22px;
-                    }
-
-                    .label{
-                        width:65px;
-                        color:#6B7280;
-                        font-weight:600;
-                    }
-
-                    .valor{
-                        color:#1F2937;
-                        font-weight:700;
-                    }
-
-
-                    /*==================================
-                    PAGINA 2
-                    ==================================*/
-
-                    .cuota{
-
-                        position:absolute;
-
-                        top:780px;
-                        left:515px;
-
-                        width:220px;
-
-                        text-align:center;
-
-                        color:#ff6600;
-
-                        font-size:52px;
-
-                        font-weight:bold;
-                    }
-
-
-                    @font-face {
-                        font-family: 'Poppins';
-                        font-weight: 700;
-                        src: url('${fuenteBold}') format('truetype');
-                    }
-
-                    /* CUBRE EL COSTO MINIMO ANTERIOR ($1,000.00) QUE VIENE IMPRESO EN 05_completa.jpg */
-                    .prima-minima{
-                        position:absolute;
-                        top:81.2%;
-                        left:63%;
-                        width:26%;
-                        height:6.8%;
-                        display:flex;
-                        align-items:center;
-                        justify-content:center;
-                        background:#fdfdfd;
-                        color:#00237a;
-                        font-family:'Poppins', Arial, Helvetica, sans-serif;
-                        font-size:13.5px;
-                        font-weight:700;
-                        line-height:19.5px;
-                        text-align:center;
-                    }
-
-                    /*==================================
-                    PAGINA 3
-                    ==================================*/
-
-                    .tabla{
-
-                        position:absolute;
-
-                        top:330px;
-
-                        left:410px;
-
-                        border-collapse:collapse;
-
-                    }
-
-                    .tabla td{
-
-                        width:115px;
-
-                        height:82px;
-
-                        text-align:center;
-
-                        vertical-align:middle;
-
-                        font-size:18px;
-
-                        font-weight:bold;
-
-                        color:#003A8C;
-                    }
-
-                    .usd{
-
-                        color:#003A8C;
-                    }
-
-                    .mxn{
-
-                        color:#ff6600;
-                    }
-
-
-                </style>
-            </head>
-            <body>
-                <div class="page">
-                    <img class="background" src="${hojaUno}" alt="">
-                    <div class="cliente">
-                        <div class="cliente-nombre">
-                            ${cotizacion.nomClienteCot}
-                        </div>
-
-                        <div class="cliente-info">
-                            <span class="label">Folio</span>
-                            <span class="valor">${cotizacion.folioCot}</span>
-                        </div>
-
-                        <div class="cliente-info">
-                            <span class="label">Fecha</span>
-                            <span class="valor">${this.formatearFecha(cotizacion.fechaAltaCot)}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="page"><img class="background" src="${hojaDos}" alt=""></div>
-                <div class="page"><img class="background" src="${hojaTres}" alt=""></div>
-                <div class="page"><img class="background" src="${hojaCuatro}" alt=""></div>
-
-                <div class="page">
-                    <img class="background" src="${hojaCinco}" alt="">
-                    ${this.ocultarCuota(cotizacion) ? '' : `<div class="cuota">${cotizacion.cuotaSeguroCot}%</div>`}
-                    <div class="prima-minima">*En todos los casos aplica una<br>prima mínima de ${COSTO_MINIMO_POLIZA}<br>más IVA.</div>
-                </div>
-
-                <div class="page"><img class="background" src="${hojaSeis}" alt=""></div>
-                <div class="page"><img class="background" src="${hojaSiete}" alt=""></div>
-                <div class="page"><img class="background" src="${hojaOcho}" alt=""></div>
-                <div class="page"><img class="background" src="${hojaNueve}" alt=""></div>
-
-                <div class="page">
-                    <img class="background" src="${hojaDiez}" alt="">
-                    <table class="tabla">
-
-                        <tbody>
-
-                            <tr>
-                                <td class="usd">${this.formatearMoneda(cotizacion.calcularContenedorSecoCot)}</td>
-                                <td class="mxn">${this.formatearMoneda(cotizacion.costoContenedorSecoCot)}</td>
-                            </tr>
-
-                            <tr>
-                                <td class="usd">${this.formatearMoneda(cotizacion.calcularContenedorRefrigeradoCot)}</td>
-                                <td class="mxn">${this.formatearMoneda(cotizacion.costoContenedorRefrigeradoCot)}</td>
-                            </tr>
-
-                            <tr>
-                                <td class="usd">${this.formatearMoneda(cotizacion.calcularContenedorIsotanqueCot)}</td>
-                                <td class="mxn">${this.formatearMoneda(cotizacion.costoContenedorIsotanqueCot)}</td>
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-                </div>
-
-                <!-- Páginas de fondo -->
-                <div class="page"><img class="background" src="${hojaOnce}" alt=""></div>
-            </body>
-            </html>
-        `;
 
         return this.renderizarPdf(htmlTemplate, {
             format: 'letter',

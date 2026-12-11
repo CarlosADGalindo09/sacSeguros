@@ -239,7 +239,7 @@ const GARANTIAS_DERECHA: Garantia[] = [
 ];
 
 //EL NOMBRE Y LA MERCANCIA LOS CAPTURA EL USUARIO: SE ESCAPAN PARA QUE UN '<' O '&' NO ROMPA EL DOCUMENTO
-const escaparHtml = (valor: string): string => valor
+export const escaparHtml = (valor: string): string => valor
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
