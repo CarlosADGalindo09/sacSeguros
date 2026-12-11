@@ -2,7 +2,15 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import * as puppeteer from 'puppeteer';
 import * as path from 'path';
 import * as fs from 'fs';
+import { COSTO_MINIMO_POLIZA, ICONOS_CARGA, IconoCarga, plantillaCotizacionCarga } from './plantilla-cotizacion-carga';
 
+const TIPOS_MIME: Record<string, string> = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.ttf': 'font/ttf',
+};
 
 @Injectable()
 export class PdfCotizacionService implements OnModuleDestroy {
@@ -13,8 +21,8 @@ export class PdfCotizacionService implements OnModuleDestroy {
     //PRIMERA PETICION Y SI SE CAE SE VUELVE A LANZAR EN LA SIGUIENTE
     private browserPromise: Promise<puppeteer.Browser> | null = null;
 
-    //LAS IMAGENES NO CAMBIAN EN TIEMPO DE EJECUCION: SE LEEN Y CONVIERTEN A BASE64 UNA SOLA VEZ
-    private readonly imageCache = new Map<string, Promise<string>>();
+    //LAS IMAGENES Y FUENTES NO CAMBIAN EN TIEMPO DE EJECUCION: SE LEEN Y CONVIERTEN A BASE64 UNA SOLA VEZ
+    private readonly archivoCache = new Map<string, Promise<string>>();
 
     async onModuleDestroy() {
         if (!this.browserPromise) return;
@@ -30,255 +38,38 @@ export class PdfCotizacionService implements OnModuleDestroy {
 
     async generarPdfCotizacionCarga(cotizacion: any) {
 
-
-        const [logoSac, piePagina, paginaDos, paginaTres, paginaCuatro, paginaCinco] =
-        await Promise.all([
-            this.imageToBase64('./public/images/logoSac_pdf.png'),
-            this.imageToBase64('./public/images/carga/piePaginaUnoCotizacionCarga.jpg'),
-            this.imageToBase64('./public/images/carga/paginaDosCotizacionCarga.jpg'),
-            this.imageToBase64('./public/images/carga/paginaTresCotizacionCarga.jpg'),
-            this.imageToBase64('./public/images/carga/paginaCuatroCotizacionCarga.jpg'),
-            this.imageToBase64('./public/images/carga/paginaCincoCotizacionCarga.jpg'),
+        const [logo, qr, fuenteRegular, fuenteBold, ...iconos] = await Promise.all([
+            this.archivoToBase64('./public/images/carga/logoSacEslogan.png'),
+            this.archivoToBase64('./public/images/carga/qrWhatsapp.png'),
+            this.archivoToBase64('./public/fonts/poppins/Poppins-Regular.ttf'),
+            this.archivoToBase64('./public/fonts/poppins/Poppins-Bold.ttf'),
+            ...ICONOS_CARGA.map(icono => this.archivoToBase64(`./public/images/carga/iconos/${icono}.svg`)),
         ]);
 
-        const htmlTemplate = `
-            <!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <style>
-                    @page {
-                        size: Letter;
-                        margin: 0;
-                    }
-
-                    * {
-                        box-sizing: border-box;
-                        margin: 0;
-                        padding: 0;
-                    }
-
-                    body {
-                        font-family: Arial, Helvetica, sans-serif;
-                        background: #fff;
-                    }
-
-                    .page {
-                        width: 216mm;
-                        height: 279mm;
-                        position: relative;
-                        overflow: hidden;
-                        page-break-after: always;
-                    }
-
-                    .background {
-                        width: 100%;
-                        height: 100%;
-                        object-fit: cover;
-                        display: block;
-                    }
-
-                    /* HEADER */
-                    .header {
-                        display: flex;
-                        justify-content: space-between;
-                        align-items: flex-start;
-                        padding: 15mm 18mm 0 18mm;
-                    }
-
-                    .header-left {
-                        display: flex;
-                        align-items: flex-start;
-                        gap: 15px;
-                    }
-
-                    .header-right {
-                        text-align: right;
-                    }
-
-                    .folio-fecha {
-                        font-size: 14px;
-                        color: #003e7c;
-                        line-height: 1.5;
-                        margin-top: 10px;
-                    }
-
-                    .logo-left, .logo-right {
-                        width: 140px;
-                        object-fit: contain;
-                    }
-
-                    .titulo h1 {
-                        color: #0056a4;
-                        font-size: 34px;
-                        font-weight: 700;
-                        line-height: 1;
-                    }
-
-                    .titulo h2 {
-                        color: #9ba7b7;
-                        font-size: 26px;
-                        font-weight: 400;
-                        line-height: 1.1;
-                    }
-
-                    /* DESCRIPCIÓN */
-                    .descripcion {
-                        margin: 20px 18mm 15px 18mm;
-                        color: #4d6480;
-                        font-size: 13px;
-                        line-height: 1.6;
-                        text-align: justify;
-                    }
-
-                    /* TABLA */
-                    .contenedor-tabla {
-                        margin: 10px 18mm 15px 18mm;
-                    }
-
-                    .fila {
-                        display: grid;
-                        grid-template-columns: 280px 1fr;
-                    }
-
-                    .label {
-                        background: #0d4f8b;
-                        color: white;
-                        padding: 12px 14px;
-                        font-size: 14px;
-                        font-weight: 600;
-                    }
-
-                    .value {
-                        display: flex;
-                        align-items: center;
-                        text-align: center;
-                        padding: 12px 14px;
-                        border-bottom: 3px solid #2e7bd7;
-                        color: #333;
-                        font-size: 15px;
-                        font-weight: 500;
-                    }
-
-                    /* TOTALES */
-                    .totales {
-                        width: 320px;
-                        margin: 20px 18mm 20px auto;
-                    }
-
-                    .total-row {
-                        display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        margin-bottom: 10px;
-                    }
-
-                    .total-label {
-                        font-weight: 700;
-                        color: #003e7c;
-                    }
-
-                    .total-value {
-                        width: 160px;
-                        background: #f6a400;
-                        color: white;
-                        text-align: right;
-                        padding: 10px;
-                        font-weight: bold;
-                    }
-
-                    /* FOOTER */
-                    .footer {
-                        position: absolute;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        width: 100%;
-                        height: 50mm;           /* Ajusta esta altura según tu imagen */
-                    }
-
-                    .qr {
-                        width: 790px;
-                        height: 100%;
-                        object-fit: cover;      /* Cubre todo el área */
-                        display: block;
-                        image-rendering: crisp-edges;
-                        image-rendering: -webkit-optimize-contrast;
-                    }
-
-                </style>
-            </head>
-            <body>
-                <div class="page">
-                    <div class="header">
-                        <div class="header-left">
-                            <div class="titulo">
-                                <h1>COTIZACIÓN</h1>
-                                <h2>DE SEGUROS</h2>
-                                <h2>DE CARGA</h2>
-                            </div>
-                        </div>
-                        
-                        <div class="header-right">
-                            <img src="${logoSac}" class="logo-left" alt="Logo SAC">
-                            <div class="folio-fecha">
-                                <strong>Folio:</strong> ${cotizacion.folioCot}<br>
-                                <strong>Fecha:</strong> ${this.formatearFecha(cotizacion.fechaAltaCot)}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="descripcion">
-                        El presente documento se elabora con base en la información
-                        proporcionada por el solicitante para efectos de cotización.
-                        Los términos, condiciones, coberturas y costos aquí descritos
-                        están sujetos a validación y aceptación por parte de la compañía
-                        aseguradora correspondiente.
-                    </div>
-
-                    <div class="contenedor-tabla">
-                        <div class="fila"><div class="label">Nombre del Beneficiario</div><div class="value">${cotizacion.nomClienteCot}</div></div>
-                        <div class="fila"><div class="label">Tipo de Mercancía</div><div class="value">${cotizacion.mercanciaCot}</div></div>
-                        <div class="fila"><div class="label">Transporte</div><div class="value">${cotizacion.transporteCot}</div></div>
-                        <div class="fila"><div class="label">Moneda</div><div class="value">${cotizacion.monedaCot}</div></div>
-                        <div class="fila"><div class="label">Valor de la Mercancía</div><div class="value">${this.formatearMoneda(cotizacion.sumaAseguradaCot)}</div></div>
-                        <div class="fila"><div class="label">Estado de la Mercancía</div><div class="value">${cotizacion.estadoMercanciaCot}</div></div>
-                        ${this.ocultarCuota(cotizacion) ? '' : `<div class="fila"><div class="label">% Cuota</div><div class="value">${cotizacion.cuotaSeguroCot}%</div></div>`}
-                        <div class="fila"><div class="label">¿Es Carga Sobredimensionada?</div><div class="value">${cotizacion.sobredimensionadaCot}</div></div>
-                    </div>
-
-                    <div class="nota" style="margin: 5px 18mm 15px;">
-                        * El costo mínimo de la póliza es de $1,000.00 m.n.
-                    </div>
-
-                    <div class="totales">
-                        <div class="total-row">
-                            <span class="total-label">SUBTOTAL</span>
-                            <span class="total-value">${this.formatearMoneda(cotizacion.costoSeguroCot)}</span>
-                        </div>
-                        <div class="total-row">
-                            <span class="total-label">IVA</span>
-                            <span class="total-value">${this.formatearMoneda(cotizacion.ivaSeguroCot)}</span>
-                        </div>
-                        <div class="total-row">
-                            <span class="total-label">TOTAL</span>
-                            <span class="total-value">${this.formatearMoneda(cotizacion.costoTotalSeguroCot)}</span>
-                        </div>
-                    </div>
-
-                    <div class="footer">
-                        <img src="${piePagina}" class="qr" alt="QR">
-                    </div>
-                </div>
-
-                <!-- Páginas de fondo -->
-                <div class="page"><img class="background" src="${paginaDos}" alt=""></div>
-                <div class="page"><img class="background" src="${paginaTres}" alt=""></div>
-                <div class="page"><img class="background" src="${paginaCuatro}" alt=""></div>
-                <div class="page"><img class="background" src="${paginaCinco}" alt=""></div>
-            </body>
-            </html>
-        `;
+        const htmlTemplate = plantillaCotizacionCarga(
+            {
+                folio: cotizacion.folioCot ?? '',
+                fecha: this.formatearFecha(cotizacion.fechaAltaCot),
+                beneficiario: cotizacion.nomClienteCot ?? '',
+                mercancia: cotizacion.mercanciaCot ?? '',
+                transporte: cotizacion.transporteCot ?? '',
+                moneda: cotizacion.monedaCot ?? '',
+                valorMercancia: this.formatearMoneda(cotizacion.sumaAseguradaCot),
+                estadoMercancia: cotizacion.estadoMercanciaCot ?? '',
+                cuota: this.ocultarCuota(cotizacion) ? null : `${cotizacion.cuotaSeguroCot ?? ''}%`,
+                sobredimensionada: cotizacion.sobredimensionadaCot ?? '',
+                subtotal: this.formatearMoneda(cotizacion.costoSeguroCot),
+                iva: this.formatearMoneda(cotizacion.ivaSeguroCot),
+                total: this.formatearMoneda(cotizacion.costoTotalSeguroCot),
+            },
+            {
+                logo,
+                qr,
+                fuenteRegular,
+                fuenteBold,
+                iconos: Object.fromEntries(ICONOS_CARGA.map((icono, i) => [icono, iconos[i]])) as Record<IconoCarga, string>,
+            },
+        );
 
         return this.renderizarPdf(htmlTemplate, {
             format: 'letter',
@@ -292,8 +83,8 @@ export class PdfCotizacionService implements OnModuleDestroy {
 
         //SE INCRUSTAN EN BASE64 (IGUAL QUE EN CARGA) PARA QUE PUPPETEER NO DEPENDA DE ACCESO HTTP AL BACKEND
         const [hojaUno, hojaDos] = await Promise.all([
-            this.imageToBase64('./public/images/contenedor/01_contenedor.jpg'),
-            this.imageToBase64('./public/images/contenedor/02_contenedor.jpg'),
+            this.archivoToBase64('./public/images/contenedor/01_contenedor.jpg'),
+            this.archivoToBase64('./public/images/contenedor/02_contenedor.jpg'),
         ]);
 
         const htmlTemplate = `
@@ -427,11 +218,11 @@ export class PdfCotizacionService implements OnModuleDestroy {
             hojaSiete, hojaOcho, hojaNueve, hojaDiez, hojaOnce,
         ] = await Promise.all(
             Array.from({ length: 11 }, (_, i) =>
-                this.imageToBase64(`./public/images/completa/${String(i + 1).padStart(2, '0')}_completa.jpg`)
+                this.archivoToBase64(`./public/images/completa/${String(i + 1).padStart(2, '0')}_completa.jpg`)
             )
         );
+        const fuenteBold = await this.archivoToBase64('./public/fonts/poppins/Poppins-Bold.ttf');
 
-        
         const htmlTemplate = `
             <!DOCTYPE html>
             <html lang="es">
@@ -544,6 +335,31 @@ export class PdfCotizacionService implements OnModuleDestroy {
                     }
 
 
+                    @font-face {
+                        font-family: 'Poppins';
+                        font-weight: 700;
+                        src: url('${fuenteBold}') format('truetype');
+                    }
+
+                    /* CUBRE EL COSTO MINIMO ANTERIOR ($1,000.00) QUE VIENE IMPRESO EN 05_completa.jpg */
+                    .prima-minima{
+                        position:absolute;
+                        top:81.2%;
+                        left:63%;
+                        width:26%;
+                        height:6.8%;
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        background:#fdfdfd;
+                        color:#00237a;
+                        font-family:'Poppins', Arial, Helvetica, sans-serif;
+                        font-size:13.5px;
+                        font-weight:700;
+                        line-height:19.5px;
+                        text-align:center;
+                    }
+
                     /*==================================
                     PAGINA 3
                     ==================================*/
@@ -617,6 +433,7 @@ export class PdfCotizacionService implements OnModuleDestroy {
                 <div class="page">
                     <img class="background" src="${hojaCinco}" alt="">
                     ${this.ocultarCuota(cotizacion) ? '' : `<div class="cuota">${cotizacion.cuotaSeguroCot}%</div>`}
+                    <div class="prima-minima">*En todos los casos aplica una<br>prima mínima de ${COSTO_MINIMO_POLIZA}<br>más IVA.</div>
                 </div>
 
                 <div class="page"><img class="background" src="${hojaSeis}" alt=""></div>
@@ -711,26 +528,26 @@ export class PdfCotizacionService implements OnModuleDestroy {
         }
     }
 
-    private imageToBase64(filePath: string): Promise<string> {
-        const enCache = this.imageCache.get(filePath);
+    private archivoToBase64(filePath: string): Promise<string> {
+        const enCache = this.archivoCache.get(filePath);
         if (enCache) return enCache;
 
         //RUTA RELATIVA A LA RAIZ DEL PROYECTO (FUNCIONA DESDE src Y DESDE dist)
         const projectRoot = path.join(__dirname, '..', '..', '..');
         const fullPath = path.join(projectRoot, filePath);
         const extension = path.extname(filePath).toLowerCase();
-        const mime = extension === '.jpg' || extension === '.jpeg' ? 'image/jpeg' : 'image/png';
+        const mime = TIPOS_MIME[extension] ?? 'image/png';
 
         const promesa = fs.promises.readFile(fullPath)
             .then(buffer => `data:${mime};base64,${buffer.toString('base64')}`)
             .catch(error => {
                 //NO SE CACHEA EL ERROR: SI EL ARCHIVO SE CORRIGE, LA SIGUIENTE PETICION LO VUELVE A INTENTAR
-                this.imageCache.delete(filePath);
+                this.archivoCache.delete(filePath);
                 this.logger.error(`Error al cargar ${filePath} (${fullPath})`);
                 throw error;
             });
 
-        this.imageCache.set(filePath, promesa);
+        this.archivoCache.set(filePath, promesa);
         return promesa;
     }
 
