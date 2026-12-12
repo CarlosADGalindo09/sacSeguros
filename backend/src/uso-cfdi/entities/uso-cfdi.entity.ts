@@ -1,13 +1,13 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity()
 export class UsoCfdi {
-    @PrimaryGeneratedColumn()
-    idUsoCfdi!:number
+  @PrimaryGeneratedColumn()
+  idUsoCfdi!: number;
 
-    @Column({type:"varchar", length:25})
-    claveCfdi!:string
+  @Column({ type: 'varchar', length: 25 })
+  claveCfdi!: string;
 
-    @Column({type:"varchar", length:105})
-    conceptoCfdi!:string
+  @Column({ type: 'varchar', length: 105 })
+  conceptoCfdi!: string;
 }

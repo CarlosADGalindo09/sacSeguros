@@ -1,10 +1,10 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity()
 export class RegimenFiscal {
-    @PrimaryGeneratedColumn()
-    idRegimenFiscal:number
+  @PrimaryGeneratedColumn()
+  idRegimenFiscal: number;
 
-    @Column({type: "varchar", length: 105})
-    nomRegimenFiscal:string
+  @Column({ type: 'varchar', length: 105 })
+  nomRegimenFiscal: string;
 }

@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  SetMetadata,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PERFIL_PERSONAL_CLIENTE } from 'src/perfiles/permisos.constants';
 import { DataSource } from 'typeorm';
@@ -33,7 +40,8 @@ const ACCESO_KEY = 'accesoCliente';
  * SI SE INDICAN VARIAS OPCIONES SE DEBEN CUMPLIR TODAS.
  * EJ: @ValidarAccesoCliente({ tipo: 'factura', param: 'id' })
  */
-export const ValidarAccesoCliente = (...opciones: OpcionesAcceso[]) => SetMetadata(ACCESO_KEY, opciones);
+export const ValidarAccesoCliente = (...opciones: OpcionesAcceso[]) =>
+  SetMetadata(ACCESO_KEY, opciones);
 
 //CONSULTA QUE CUENTA CUANTOS DE LOS IDS PERTENECEN AL CLIENTE BASE DEL USUARIO
 const CONSULTAS: Record<TipoDocumento, string> = {
@@ -93,7 +101,10 @@ export class AccesoClienteGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const validaciones = this.reflector.get<OpcionesAcceso[] | undefined>(ACCESO_KEY, context.getHandler());
+    const validaciones = this.reflector.get<OpcionesAcceso[] | undefined>(
+      ACCESO_KEY,
+      context.getHandler(),
+    );
 
     if (!validaciones?.length) {
       return true;
@@ -122,16 +133,24 @@ export class AccesoClienteGuard implements CanActivate {
       const ids = this.obtenerIds(valores);
 
       if (ids.length === 0) {
-        throw new ForbiddenException(`No tienes acceso a ${NOMBRES[opciones.tipo]}`);
+        throw new ForbiddenException(
+          `No tienes acceso a ${NOMBRES[opciones.tipo]}`,
+        );
       }
 
       //PARA LAS COTIZACIONES SE COMPARA CONTRA EL USUARIO; PARA LO DEMAS CONTRA EL CLIENTE BASE
-      const valorPropietario = opciones.tipo === 'cotizacion' ? user.userId : clienteBase;
+      const valorPropietario =
+        opciones.tipo === 'cotizacion' ? user.userId : clienteBase;
 
-      const [resultado] = await this.dataSource.query(CONSULTAS[opciones.tipo], [ids, valorPropietario]);
+      const [resultado] = await this.dataSource.query(
+        CONSULTAS[opciones.tipo],
+        [ids, valorPropietario],
+      );
 
       if (Number(resultado?.total) !== ids.length) {
-        throw new ForbiddenException(`No tienes acceso a ${NOMBRES[opciones.tipo]}`);
+        throw new ForbiddenException(
+          `No tienes acceso a ${NOMBRES[opciones.tipo]}`,
+        );
       }
     }
 
@@ -158,7 +177,9 @@ export class AccesoClienteGuard implements CanActivate {
 
     if (opciones.body !== undefined) {
       const campo = opciones.body;
-      const cuerpos = Array.isArray(request.body) ? request.body : [request.body];
+      const cuerpos = Array.isArray(request.body)
+        ? request.body
+        : [request.body];
       return cuerpos.flatMap((cuerpo) => cuerpo?.[campo]);
     }
 

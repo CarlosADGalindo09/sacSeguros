@@ -6,8 +6,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { SumasAseguradasContenedor } from './entities/sumas-aseguradas-contenedor.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([SumasAseguradasContenedor])],
+  imports: [TypeOrmModule.forFeature([SumasAseguradasContenedor])],
   controllers: [SumasAseguradasContenedorController],
-  providers: [SumasAseguradasContenedorService,JwtStrategy],
+  providers: [SumasAseguradasContenedorService, JwtStrategy],
 })
 export class SumasAseguradasContenedorModule {}

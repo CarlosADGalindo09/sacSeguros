@@ -1,13 +1,21 @@
 import { CorreoNormalizado } from 'src/utils/validadores';
-import { Transform } from "class-transformer";
-import { IsBoolean, IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEmail,
+  IsNotEmpty,
+  IsNumber,
+  IsPositive,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
-export class UpdateBeneficiariosDto{
+export class UpdateBeneficiariosDto {
+  @IsNotEmpty()
+  idClienteBaseB!: number;
 
-    @IsNotEmpty()
-    idClienteBaseB!:number;
-    
-    /* @IsNotEmpty()
+  /* @IsNotEmpty()
     @IsString()
     @MinLength(1,{message: 'El nombre debe tener minimo 1 caracteres'})
     @MaxLength(60,{message: 'El nombre debe tener maximo 60 caracteres'})
@@ -18,52 +26,52 @@ export class UpdateBeneficiariosDto{
     @MinLength(12,{message: 'El RFC debe tener minimo 12 caracteres'})
     @MaxLength(13,{message: 'El RFC debe tener maximo 13 caracteres'})
     rfcB!:string; */
-        
-    @IsNotEmpty()
-    @MinLength(1,{message: 'El correo debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El correo debe tener maximo 50 caracteres'})
-    @CorreoNormalizado()
-    correoB!:string
 
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El codigo postal debe tener minimo 1 caracteres'})
-    @MaxLength(5,{message: 'El codigo postal debe tener maximo 5 caracteres'})
-    codigoPostalB!:string;
+  @IsNotEmpty()
+  @MinLength(1, { message: 'El correo debe tener minimo 1 caracteres' })
+  @MaxLength(50, { message: 'El correo debe tener maximo 50 caracteres' })
+  @CorreoNormalizado()
+  correoB!: string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    idPaisB!:number;
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(1, { message: 'El codigo postal debe tener minimo 1 caracteres' })
+  @MaxLength(5, { message: 'El codigo postal debe tener maximo 5 caracteres' })
+  codigoPostalB!: string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    idEstadoB!:number;
+  @IsNotEmpty()
+  @IsNumber()
+  idPaisB!: number;
 
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El municipio debe tener minimo 1 caracteres'})
-    @MaxLength(250,{message: 'El municipio debe tener maximo 250 caracteres'})
-    municipioB!:string;
+  @IsNotEmpty()
+  @IsNumber()
+  idEstadoB!: number;
 
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'La colonia debe tener minimo 1 caracteres'})
-    @MaxLength(60,{message: 'La colonia debe tener maximo 60 caracteres'})
-    coloniaB!:string;
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(1, { message: 'El municipio debe tener minimo 1 caracteres' })
+  @MaxLength(250, { message: 'El municipio debe tener maximo 250 caracteres' })
+  municipioB!: string;
 
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'La calle debe tener minimo 1 caracteres'})
-    @MaxLength(60,{message: 'La calle debe tener maximo 60 caracteres'})
-    calleB!:string;
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(1, { message: 'La colonia debe tener minimo 1 caracteres' })
+  @MaxLength(60, { message: 'La colonia debe tener maximo 60 caracteres' })
+  coloniaB!: string;
 
-    @IsNotEmpty()
-    @IsString()
-    @MinLength(1,{message: 'El num exterior debe tener minimo 1 caracteres'})
-    @MaxLength(50,{message: 'El num exterior debe tener maximo 50 caracteres'})
-    numExteriorB!:string;
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(1, { message: 'La calle debe tener minimo 1 caracteres' })
+  @MaxLength(60, { message: 'La calle debe tener maximo 60 caracteres' })
+  calleB!: string;
 
-    @IsString()
-    @MaxLength(50,{message: 'El num interior debe tener maximo 50 caracteres'})
-    numInteriorB?:string;
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(1, { message: 'El num exterior debe tener minimo 1 caracteres' })
+  @MaxLength(50, { message: 'El num exterior debe tener maximo 50 caracteres' })
+  numExteriorB!: string;
+
+  @IsString()
+  @MaxLength(50, { message: 'El num interior debe tener maximo 50 caracteres' })
+  numInteriorB?: string;
 }

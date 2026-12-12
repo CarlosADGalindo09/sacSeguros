@@ -5,13 +5,13 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class MonedasService {
-
   constructor(
-    @InjectRepository(Monedas) private monedasRepository:Repository<Monedas>,
-  ){}
+    @InjectRepository(Monedas) private monedasRepository: Repository<Monedas>,
+  ) {}
 
   findAll() {
-    return this.monedasRepository.query(`SELECT * FROM monedas WHERE idEstatusM=1`);
+    return this.monedasRepository.query(
+      `SELECT * FROM monedas WHERE idEstatusM=1`,
+    );
   }
-
 }

@@ -1,10 +1,10 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm"
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity()
 export class Transportes {
-    @PrimaryGeneratedColumn()
-    idTransporte:number
+  @PrimaryGeneratedColumn()
+  idTransporte: number;
 
-    @Column({type: "varchar", length: 25})
-    nomTransporte:string
+  @Column({ type: 'varchar', length: 25 })
+  nomTransporte: string;
 }

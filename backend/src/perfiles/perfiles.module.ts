@@ -10,9 +10,9 @@ import { BitacoraService } from 'src/bitacora/bitacora.service';
 import { PermisoGuard } from './permiso.guard';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Perfiles,Usuarios,Bitacora])],
+  imports: [TypeOrmModule.forFeature([Perfiles, Usuarios, Bitacora])],
   controllers: [PerfilesController],
-  providers: [PerfilesService,JwtStrategy,BitacoraService,PermisoGuard],
-  exports: [PerfilesService,PermisoGuard],
+  providers: [PerfilesService, JwtStrategy, BitacoraService, PermisoGuard],
+  exports: [PerfilesService, PermisoGuard],
 })
 export class PerfilesModule {}

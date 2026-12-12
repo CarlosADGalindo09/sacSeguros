@@ -7,11 +7,12 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class EmbarquesService {
-
-  constructor(@InjectRepository(Embarques) private embarquesRepository:Repository<Embarques>){}
+  constructor(
+    @InjectRepository(Embarques)
+    private embarquesRepository: Repository<Embarques>,
+  ) {}
 
   findAll() {
     return this.embarquesRepository.find();
   }
-
 }

@@ -7,13 +7,14 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class ContenedoresService {
-
   constructor(
-    @InjectRepository(Contenedores) private contenedorRepository: Repository<Contenedores>
-  ){}
+    @InjectRepository(Contenedores)
+    private contenedorRepository: Repository<Contenedores>,
+  ) {}
 
   findAll() {
-    return this.contenedorRepository.query(`SELECT * FROM contenedores WHERE idEstatusC=1`);
+    return this.contenedorRepository.query(
+      `SELECT * FROM contenedores WHERE idEstatusC=1`,
+    );
   }
-
 }

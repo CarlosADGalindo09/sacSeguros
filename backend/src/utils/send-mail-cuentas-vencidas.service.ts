@@ -25,29 +25,32 @@ export class SendMailCuentasVencidad {
   private resend: Resend;
 
   constructor() {
-    this.resend = new Resend(process.env.RESEND_API_KEY)
+    this.resend = new Resend(process.env.RESEND_API_KEY);
   }
 
   //ENVIA EL ESTADO DE CUENTA (FACTURAS PENDIENTES DE PAGO) A LOS CORREOS INDICADOS
-  async sendMailCuentasVencidas(facturas: FacturaEstadoCuenta[], destinatarios: string[]) {
-
-    const imageLogoSac = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/logoSac.png';
+  async sendMailCuentasVencidas(
+    facturas: FacturaEstadoCuenta[],
+    destinatarios: string[],
+  ) {
+    const imageLogoSac =
+      process.env.HOST_BACKEND_IMG_EMAIL + '/public/images/logoSac.png';
 
     const total = facturas.reduce(
-        (acumulado, factura) => acumulado + Number(factura.restaF),
-        0
+      (acumulado, factura) => acumulado + Number(factura.restaF),
+      0,
     );
 
     const formatoPesos = (importe: number | string): string => {
-        return new Intl.NumberFormat('es-MX', {
-            style: 'currency',
-            currency: 'MXN',
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        }).format(Number(importe));
+      return new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(Number(importe));
     };
 
-    const htmlTemplate=`
+    const htmlTemplate = `
         <!DOCTYPE html>
         <html lang="es">
         <head>
@@ -176,20 +179,22 @@ export class SendMailCuentasVencidad {
                                         <!--
                                             ESTE BLOQUE SE DEBE REPETIR POR CADA FACTURA
                                         -->
-                                        ${
-                                            facturas.map((factura) => `
+                                        ${facturas
+                                          .map(
+                                            (factura) => `
                                                 <tr>
                                                     <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.factura)}</td>
                                                     <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.fechaFactura)}</td>
                                                     <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.nomCliente)}</td>
                                                     <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; font-weight:bold; color:${factura.observacion === 'VENCIDA' ? '#dc2626' : '#005897'};">${escaparHtml(factura.observacion)}</td>
                                                     <td style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3;">${escaparHtml(factura.fechaLimite)}</td>
-                                                    <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(Number(factura.restaF)/1.16)}</td>
-                                                    <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(Number(factura.restaF)-(Number(factura.restaF)/1.16))}</td>
+                                                    <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(Number(factura.restaF) / 1.16)}</td>
+                                                    <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(Number(factura.restaF) - Number(factura.restaF) / 1.16)}</td>
                                                     <td align="right" style="padding:8px 7px; font-size:12px; border:1px solid #d9dee3; white-space:nowrap;">${formatoPesos(factura.restaF)}</td>
                                                 </tr>
-                                            `).join('')
-                                        }
+                                            `,
+                                          )
+                                          .join('')}
 
                                         <!-- TOTAL GENERAL -->
                                         <tr>
@@ -291,7 +296,7 @@ export class SendMailCuentasVencidad {
 
         </body>
         </html>
-    `
+    `;
 
     let response: Awaited<ReturnType<Resend['emails']['send']>>;
     try {
@@ -304,9 +309,7 @@ export class SendMailCuentasVencidad {
     } catch (error) {
       console.error(error);
 
-      throw new InternalServerErrorException(
-        'Error enviando correo',
-      );
+      throw new InternalServerErrorException('Error enviando correo');
     }
 
     //RESEND NO LANZA EXCEPCION CUANDO RECHAZA EL CORREO, REGRESA EL ERROR EN LA RESPUESTA
@@ -318,5 +321,4 @@ export class SendMailCuentasVencidad {
 
     return response.data;
   }
-
 }

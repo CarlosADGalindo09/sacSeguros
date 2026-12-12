@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  ParseIntPipe,
+  HttpStatus,
+} from '@nestjs/common';
 import { FacturasPagosService } from './facturas-pagos.service';
 import { CreateFacturasPagoDto } from './dto/create-facturas-pago.dto';
 import { UpdateFacturasPagoDto } from './dto/update-facturas-pago.dto';
@@ -18,5 +29,4 @@ export class FacturasPagosController {
   findAllIdComplementoPago(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idComplementoPago: number) {
     return this.facturasPagosService.findAllIdComplementoPago(idComplementoPago);
   } */
-
 }

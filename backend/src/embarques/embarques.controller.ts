@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  UseGuards,
+} from '@nestjs/common';
 import { EmbarquesService } from './embarques.service';
 import { CreateEmbarquesDto } from './dto/create-embarques.dto';
 import { UpdateEmbarquesDto } from './dto/update-embarques.dto';
@@ -13,5 +24,4 @@ export class EmbarquesController {
   findAll() {
     return this.embarquesService.findAll();
   }
-
 }

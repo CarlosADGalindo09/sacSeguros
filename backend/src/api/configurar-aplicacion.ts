@@ -33,7 +33,10 @@ export const configurarAplicacion = (app: NestExpressApplication) => {
 
   //SEG-15: SOLO SE CREE EN x-forwarded-for CUANDO LA PETICION VIENE DEL PROXY (NGINX). POR OMISION SE CONFIA EN REDES
   //LOCALES Y PRIVADAS (MISMO SERVIDOR O DOCKER); SI NGINX ESTA EN OTRA IP, INDICARLA EN TRUST_PROXY
-  app.set('trust proxy', process.env.TRUST_PROXY || 'loopback, linklocal, uniquelocal');
+  app.set(
+    'trust proxy',
+    process.env.TRUST_PROXY || 'loopback, linklocal, uniquelocal',
+  );
 
   //VALIDACIONES GLOBALES (whitelist, forbidNonWhitelisted Y transform, COMO ANTES; AHORA CON details POR CAMPO)
   app.useGlobalPipes(new ValidacionSac());
@@ -67,7 +70,10 @@ export const configurarAplicacion = (app: NestExpressApplication) => {
 
   //ARQ-01: CADA RUTA RESPONDE EN /api/... (COMO HASTA AHORA, LA USA LA WEB) Y EN /api/v1/... (CONTRATO VERSIONADO PARA LA APP
   //Y LA WEB MIGRADA). SE PODRA RETIRAR LA VERSION SIN PREFIJO CUANDO NADIE LA LLAME
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: [VERSION_NEUTRAL, '1'] });
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: [VERSION_NEUTRAL, '1'],
+  });
 
   //ERR-01 Y SEG-20: FORMATO ESTANDAR EN v1 Y REGISTRO DE ERRORES 5xx CON SU NUMERO DE SEGUIMIENTO
   app.useGlobalFilters(new FiltroErrores(app.get(HttpAdapterHost).httpAdapter));

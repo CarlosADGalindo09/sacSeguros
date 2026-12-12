@@ -8,72 +8,100 @@ import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Injectable()
 export class VehiculosService {
-
   constructor(
-    @InjectRepository(Vehiculos) private vehiculoRepository:Repository<Vehiculos>,
+    @InjectRepository(Vehiculos)
+    private vehiculoRepository: Repository<Vehiculos>,
     readonly bitacoraService: BitacoraService,
-  ){}
+  ) {}
 
-  async create(vehiculo: CreateVehiculosDto,idUsuarioReq) {
-    const newVehiculo= this.vehiculoRepository.create(vehiculo);
-    const vehiculoSave=await this.vehiculoRepository.save(newVehiculo);
+  async create(vehiculo: CreateVehiculosDto, idUsuarioReq) {
+    const newVehiculo = this.vehiculoRepository.create(vehiculo);
+    const vehiculoSave = await this.vehiculoRepository.save(newVehiculo);
 
-    if(!vehiculoSave){
-      throw new HttpException('Error al registrar el vehiculo', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    if (!vehiculoSave) {
+      throw new HttpException(
+        'Error al registrar el vehiculo',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      ); //codigo 503
     }
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'VEHICULOS',idAccionB:1,idRegistroB:vehiculoSave.idVehiculo}
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'VEHICULOS',
+      idAccionB: 1,
+      idRegistroB: vehiculoSave.idVehiculo,
+    };
 
     return this.bitacoraService.registerBitacora(bitacora);
   }
 
   findAll() {
-    return this.vehiculoRepository.query(`SELECT * FROM vehiculos WHERE idEstatusV=1`);
+    return this.vehiculoRepository.query(
+      `SELECT * FROM vehiculos WHERE idEstatusV=1`,
+    );
   }
 
-  async update(id: number, vehiculo: UpdateVehiculosDto,idUsuarioReq) {
-    const vehiculoFound=await this.vehiculoRepository.findOne({
-      where:{
-        idVehiculo:id,
-        idEstatusV:1
-      }
+  async update(id: number, vehiculo: UpdateVehiculosDto, idUsuarioReq) {
+    const vehiculoFound = await this.vehiculoRepository.findOne({
+      where: {
+        idVehiculo: id,
+        idEstatusV: 1,
+      },
     });
 
-    if(!vehiculoFound){
-      throw new HttpException('El vehiculo no existe', HttpStatus.NOT_FOUND);//codigo 404
+    if (!vehiculoFound) {
+      throw new HttpException('El vehiculo no existe', HttpStatus.NOT_FOUND); //codigo 404
     }
 
-    const vehiculoUpdate=Object.assign(vehiculoFound,vehiculo);
-    const vehiculoSave=await this.vehiculoRepository.save(vehiculoUpdate);
+    const vehiculoUpdate = Object.assign(vehiculoFound, vehiculo);
+    const vehiculoSave = await this.vehiculoRepository.save(vehiculoUpdate);
 
-    if(!vehiculoSave){
-      throw new HttpException('Error al actualizar el vehiculo', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    if (!vehiculoSave) {
+      throw new HttpException(
+        'Error al actualizar el vehiculo',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      ); //codigo 503
     }
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'VEHICULOS',idAccionB:2,idRegistroB:id}
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'VEHICULOS',
+      idAccionB: 2,
+      idRegistroB: id,
+    };
     return this.bitacoraService.registerBitacora(bitacora);
   }
 
-  async remove(id: number,idUsuarioReq) {
-    const vehiculoFound=await this.vehiculoRepository.findOne({
-      where:{
-        idVehiculo:id,
-        idEstatusV:1
-      }
+  async remove(id: number, idUsuarioReq) {
+    const vehiculoFound = await this.vehiculoRepository.findOne({
+      where: {
+        idVehiculo: id,
+        idEstatusV: 1,
+      },
     });
 
-    if(!vehiculoFound){
-      throw new HttpException('El vehiculo no existe', HttpStatus.NOT_FOUND);//codigo 404
+    if (!vehiculoFound) {
+      throw new HttpException('El vehiculo no existe', HttpStatus.NOT_FOUND); //codigo 404
     }
 
-    const vehiculoSave=await this.vehiculoRepository.query(`UPDATE vehiculos SET idEstatusV=0 WHERE idVehiculo=?`, [id]);
+    const vehiculoSave = await this.vehiculoRepository.query(
+      `UPDATE vehiculos SET idEstatusV=0 WHERE idVehiculo=?`,
+      [id],
+    );
 
-    if(!vehiculoSave){
-      throw new HttpException('Error al eliminar el vehiculo', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    if (!vehiculoSave) {
+      throw new HttpException(
+        'Error al eliminar el vehiculo',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      ); //codigo 503
     }
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'VEHICULOS',idAccionB:5,idRegistroB:id}
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'VEHICULOS',
+      idAccionB: 5,
+      idRegistroB: id,
+    };
     return this.bitacoraService.registerBitacora(bitacora);
   }
-
 }

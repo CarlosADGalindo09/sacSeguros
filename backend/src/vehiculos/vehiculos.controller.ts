@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { VehiculosService } from './vehiculos.service';
 import { CreateVehiculosDto } from './dto/create-vehiculos.dto';
 import { UpdateVehiculosDto } from './dto/update-vehiculos.dto';
@@ -12,9 +24,9 @@ export class VehiculosController {
 
   @UseGuards(SoloPersonalGuard)
   @Post()
-  create(@Body() vehiculo: CreateVehiculosDto,@Req() req) {
-    const { userId }=req.user;
-    return this.vehiculosService.create(vehiculo,userId);
+  create(@Body() vehiculo: CreateVehiculosDto, @Req() req) {
+    const { userId } = req.user;
+    return this.vehiculosService.create(vehiculo, userId);
   }
 
   @Get()
@@ -24,15 +36,30 @@ export class VehiculosController {
 
   @UseGuards(SoloPersonalGuard)
   @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() vehiculo: UpdateVehiculosDto,@Req() req) {
-    const { userId }=req.user;
-    return this.vehiculosService.update(id, vehiculo,userId);
+  update(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Body() vehiculo: UpdateVehiculosDto,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.vehiculosService.update(id, vehiculo, userId);
   }
 
   @UseGuards(SoloPersonalGuard)
   @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.vehiculosService.remove(id,userId);
+  remove(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.vehiculosService.remove(id, userId);
   }
 }

@@ -6,8 +6,8 @@ import { MotivoCancelacion } from './entities/motivo-cancelacion.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([MotivoCancelacion])],
+  imports: [TypeOrmModule.forFeature([MotivoCancelacion])],
   controllers: [MotivoCancelacionController],
-  providers: [MotivoCancelacionService,JwtStrategy],
+  providers: [MotivoCancelacionService, JwtStrategy],
 })
 export class MotivoCancelacionModule {}

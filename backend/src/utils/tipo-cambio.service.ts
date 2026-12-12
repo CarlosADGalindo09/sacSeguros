@@ -11,7 +11,6 @@ const TIMEOUT_SAFELINK_MS = 8000;
  */
 @Injectable()
 export class TipoCambioService {
-
   private readonly logger = new Logger(TipoCambioService.name);
 
   private cache: { fecha: string; valor: number } | null = null;
@@ -36,33 +35,50 @@ export class TipoCambioService {
   }
 
   private async consultarSafeLink(fecha: string): Promise<number | null> {
-    const headers = { 'Content-Type': 'application/json', 'x-api-key': process.env.API_KEY_SAFELINK };
+    const headers = {
+      'Content-Type': 'application/json',
+      'x-api-key': process.env.API_KEY_SAFELINK,
+    };
 
     try {
       //INICIAMOS SESION EN SAFELINK
       const responseLogin = await axios.post(
         `${process.env.URL_LOGIN_API_SAFELINK}/login`,
-        { email: process.env.EMAIL_SAFELINK, password: process.env.PASSWORD_SAFELINK },
+        {
+          email: process.env.EMAIL_SAFELINK,
+          password: process.env.PASSWORD_SAFELINK,
+        },
         { headers, timeout: TIMEOUT_SAFELINK_MS },
       );
 
       const responseTipoCambio = await axios.get(
         `${process.env.URL_API_SAFELINK}/getTipoCambio/date/${fecha}`,
-        { headers: { ...headers, Authorization: `Bearer ${responseLogin.data.token}` }, timeout: TIMEOUT_SAFELINK_MS },
+        {
+          headers: {
+            ...headers,
+            Authorization: `Bearer ${responseLogin.data.token}`,
+          },
+          timeout: TIMEOUT_SAFELINK_MS,
+        },
       );
 
       const valor = Number(responseTipoCambio.data?.data?.tipo_cambio);
 
       if (!Number.isFinite(valor) || valor <= 0) {
-        throw new Error(`SafeLink regreso un tipo de cambio invalido: ${responseTipoCambio.data?.data?.tipo_cambio}`);
+        throw new Error(
+          `SafeLink regreso un tipo de cambio invalido: ${responseTipoCambio.data?.data?.tipo_cambio}`,
+        );
       }
 
       this.cache = { fecha, valor };
       return valor;
-
     } catch (error) {
-      const mensaje = axios.isAxiosError(error) ? `${error.message} (${error.response?.status ?? 'sin respuesta'})` : String(error);
-      this.logger.warn(`No fue posible obtener el tipo de cambio de SafeLink: ${mensaje}`);
+      const mensaje = axios.isAxiosError(error)
+        ? `${error.message} (${error.response?.status ?? 'sin respuesta'})`
+        : String(error);
+      this.logger.warn(
+        `No fue posible obtener el tipo de cambio de SafeLink: ${mensaje}`,
+      );
 
       //SE REGRESA EL ULTIMO TIPO DE CAMBIO CONOCIDO PARA NO DEJAR AL USUARIO SIN DATO
       return this.cache?.valor ?? null;
@@ -74,7 +90,7 @@ export class TipoCambioService {
       timeZone: 'America/Mexico_City',
       year: 'numeric',
       month: '2-digit',
-      day: '2-digit'
+      day: '2-digit',
     }).format(new Date());
   }
 }

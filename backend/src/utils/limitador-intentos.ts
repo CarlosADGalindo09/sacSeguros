@@ -22,7 +22,9 @@ export class LimitadorIntentos {
 
   //MOMENTOS DENTRO DE LA VENTANA (SE DESCARTAN LOS VIEJOS)
   private vigentes(llave: string, regla: Regla, ahora: number) {
-    const lista = (this.registros.get(llave) ?? []).filter((momento) => ahora - momento < regla.ventanaMs);
+    const lista = (this.registros.get(llave) ?? []).filter(
+      (momento) => ahora - momento < regla.ventanaMs,
+    );
     if (lista.length) this.registros.set(llave, lista);
     else this.registros.delete(llave);
     return lista;
@@ -32,8 +34,14 @@ export class LimitadorIntentos {
   revisar(llave: string, regla: Regla, ahora = Date.now()) {
     const lista = this.vigentes(llave, regla, ahora);
     if (lista.length >= regla.maximo) {
-      const minutos = Math.max(1, Math.ceil((lista[0] + regla.ventanaMs - ahora) / MINUTO));
-      throw new HttpException(`Demasiados intentos. Espera ${minutos} minuto(s) antes de volver a intentarlo`, HttpStatus.TOO_MANY_REQUESTS);
+      const minutos = Math.max(
+        1,
+        Math.ceil((lista[0] + regla.ventanaMs - ahora) / MINUTO),
+      );
+      throw new HttpException(
+        `Demasiados intentos. Espera ${minutos} minuto(s) antes de volver a intentarlo`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
   }
 
@@ -63,5 +71,9 @@ export class LimitadorIntentos {
 //UNA SOLA INSTANCIA PARA TODO EL PROCESO
 export const limitadorIntentos = new LimitadorIntentos();
 
-export const llaveCorreo = (correo: unknown) => `login-correo:${String(correo ?? '').trim().toLowerCase()}`;
-export const llaveIp = (tipo: string, ip: string | undefined) => `${tipo}-ip:${ip ?? 'desconocida'}`;
+export const llaveCorreo = (correo: unknown) =>
+  `login-correo:${String(correo ?? '')
+    .trim()
+    .toLowerCase()}`;
+export const llaveIp = (tipo: string, ip: string | undefined) =>
+  `${tipo}-ip:${ip ?? 'desconocida'}`;

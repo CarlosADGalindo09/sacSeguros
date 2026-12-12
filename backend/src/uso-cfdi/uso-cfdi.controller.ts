@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  ParseIntPipe,
+  HttpStatus,
+} from '@nestjs/common';
 import { UsoCfdiService } from './uso-cfdi.service';
 import { CreateUsoCfdiDto } from './dto/create-uso-cfdi.dto';
 import { UpdateUsoCfdiDto } from './dto/update-uso-cfdi.dto';
@@ -13,5 +24,4 @@ export class UsoCfdiController {
   findAll() {
     return this.usoCfdiService.findAll();
   }
-
 }

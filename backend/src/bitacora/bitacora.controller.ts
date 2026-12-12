@@ -15,5 +15,4 @@ export class BitacoraController {
   findAll(@Query() { fechaDesde, fechaHasta }: RangoBitacoraDto) {
     return this.bitacoraService.findAll(fechaDesde, fechaHasta);
   }
-
 }

@@ -17,8 +17,26 @@ import { GetTokenSafeLinkService } from 'src/utils/get-token-safelink.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Beneficiarios,Usuarios,Bitacora,Paises,ClienteBase,Clientes,DomicilioCliente])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Beneficiarios,
+      Usuarios,
+      Bitacora,
+      Paises,
+      ClienteBase,
+      Clientes,
+      DomicilioCliente,
+    ]),
+  ],
   controllers: [BeneficiariosController],
-  providers: [BeneficiariosService,JwtStrategy,ClientesService,ClienteBaseService,ThrowErrorService,GetTokenSafeLinkService,BitacoraService],
+  providers: [
+    BeneficiariosService,
+    JwtStrategy,
+    ClientesService,
+    ClienteBaseService,
+    ThrowErrorService,
+    GetTokenSafeLinkService,
+    BitacoraService,
+  ],
 })
 export class BeneficiariosModule {}

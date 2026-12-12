@@ -6,8 +6,8 @@ import { Contenedores } from './entities/contenedores.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Contenedores])],
+  imports: [TypeOrmModule.forFeature([Contenedores])],
   controllers: [ContenedoresController],
-  providers: [ContenedoresService,JwtStrategy]
+  providers: [ContenedoresService, JwtStrategy],
 })
 export class ContenedoresModule {}

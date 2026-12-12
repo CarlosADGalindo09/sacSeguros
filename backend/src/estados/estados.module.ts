@@ -6,8 +6,8 @@ import { Estados } from './entities/estados.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Estados])],
+  imports: [TypeOrmModule.forFeature([Estados])],
   controllers: [EstadosController],
-  providers: [EstadosService,JwtStrategy]
+  providers: [EstadosService, JwtStrategy],
 })
 export class EstadosModule {}

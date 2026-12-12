@@ -8,7 +8,8 @@ import { HttpStatus } from '@nestjs/common';
  */
 export const PREFIJO_V1 = '/api/v1/';
 
-export const esRutaV1 = (url: string | undefined): boolean => !!url && (url.startsWith(PREFIJO_V1) || url === '/api/v1');
+export const esRutaV1 = (url: string | undefined): boolean =>
+  !!url && (url.startsWith(PREFIJO_V1) || url === '/api/v1');
 
 export const CODIGOS_POR_ESTADO: Record<number, string> = {
   [HttpStatus.BAD_REQUEST]: 'DATOS_INVALIDOS',
@@ -29,7 +30,8 @@ export const CODIGOS_POR_ESTADO: Record<number, string> = {
 export const codigoPorEstado = (estado: number): string =>
   CODIGOS_POR_ESTADO[estado] ?? (estado >= 500 ? 'ERROR_INTERNO' : 'ERROR');
 
-export const MENSAJE_ERROR_INTERNO = 'Ocurrió un error en el servidor. Si se repite, comparte el número de seguimiento con soporte.';
+export const MENSAJE_ERROR_INTERNO =
+  'Ocurrió un error en el servidor. Si se repite, comparte el número de seguimiento con soporte.';
 
 export interface DetalleCampo {
   field?: string;

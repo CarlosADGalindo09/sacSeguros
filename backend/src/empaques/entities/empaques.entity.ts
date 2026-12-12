@@ -1,13 +1,13 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity()
 export class Empaques {
-    @PrimaryGeneratedColumn()
-    idEmpaque:number
+  @PrimaryGeneratedColumn()
+  idEmpaque: number;
 
-    @Column({type: "varchar", length: 105})
-    nomEmpaque:string
+  @Column({ type: 'varchar', length: 105 })
+  nomEmpaque: string;
 
-    @Column({type:'int',default:1})
-    idEstatusE:number
+  @Column({ type: 'int', default: 1 })
+  idEstatusE: number;
 }

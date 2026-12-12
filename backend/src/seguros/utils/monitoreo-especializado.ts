@@ -11,26 +11,36 @@ export const MONTO_MINIMO_USD_MONITOREO_ESPECIALIZADO = 25000;
 //SE COMPARA EL INICIO PARA NO INCLUIR COMODITIES COMO "EQUIPO DE CONSTRUCCION ... (NO MAQUINARIA)"
 //O "METALES NO PRECIOSOS ... (EXCEPTO COBRE, ALUMINIO Y ACERO)".
 export const COMODITIES_MONITOREO_ESPECIALIZADO = [
-    'ALIMENTOS PARA HUMANOS', //CONGELADOS, FRESCOS O ENLATADOS, REFRIGERADOS
-    'FORRAJES Y/O ALIMENTO PARA ANIMALES',
-    'COMPLEMENTOS Y/O SUPLEMENTOS ALIMENTICIOS',
-    'AUTO PARTES',            //AUTO PARTES Y/O REFACCIONES AUTOMOTRICES
-    'AUTOPARTES',
-    'COSMETICOS',
-    'MAQUINARIA',             //AGRICOLA, ELECTRICA, INDUSTRIAL, MINERA, PARA CONSTRUCCION
-    'ALUMINIO',               //ALUMINIO (EN CUALQUIER PRESENTACION)
+  'ALIMENTOS PARA HUMANOS', //CONGELADOS, FRESCOS O ENLATADOS, REFRIGERADOS
+  'FORRAJES Y/O ALIMENTO PARA ANIMALES',
+  'COMPLEMENTOS Y/O SUPLEMENTOS ALIMENTICIOS',
+  'AUTO PARTES', //AUTO PARTES Y/O REFACCIONES AUTOMOTRICES
+  'AUTOPARTES',
+  'COSMETICOS',
+  'MAQUINARIA', //AGRICOLA, ELECTRICA, INDUSTRIAL, MINERA, PARA CONSTRUCCION
+  'ALUMINIO', //ALUMINIO (EN CUALQUIER PRESENTACION)
 ];
 
 const normalizar = (texto: string) =>
-    texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+  texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 
-export const isComodityMonitoreoEspecializado = (nomComodity: string | null | undefined): boolean => {
-    if (!nomComodity) return false;
-    const nombre = normalizar(nomComodity);
-    return COMODITIES_MONITOREO_ESPECIALIZADO.some((inicio) => nombre.startsWith(inicio));
+export const isComodityMonitoreoEspecializado = (
+  nomComodity: string | null | undefined,
+): boolean => {
+  if (!nomComodity) return false;
+  const nombre = normalizar(nomComodity);
+  return COMODITIES_MONITOREO_ESPECIALIZADO.some((inicio) =>
+    nombre.startsWith(inicio),
+  );
 };
 
-export const isMontoMonitoreoEspecializado = (costoMercanciaMxn: number, tipoCambioUsd: number): boolean => {
-    if (!(tipoCambioUsd > 0)) return false;
-    return Number(costoMercanciaMxn) >= MONTO_MINIMO_USD_MONITOREO_ESPECIALIZADO * Number(tipoCambioUsd);
+export const isMontoMonitoreoEspecializado = (
+  costoMercanciaMxn: number,
+  tipoCambioUsd: number,
+): boolean => {
+  if (!(tipoCambioUsd > 0)) return false;
+  return (
+    Number(costoMercanciaMxn) >=
+    MONTO_MINIMO_USD_MONITOREO_ESPECIALIZADO * Number(tipoCambioUsd)
+  );
 };

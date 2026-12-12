@@ -12,8 +12,21 @@ import { BitacoraService } from 'src/bitacora/bitacora.service';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Cotizaciones,AgentesCotizacion,Bitacora,Empresa])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Cotizaciones,
+      AgentesCotizacion,
+      Bitacora,
+      Empresa,
+    ]),
+  ],
   controllers: [CotizacionesController],
-  providers: [CotizacionesService,JwtStrategy,SendMailService,PdfCotizacionService,BitacoraService],
+  providers: [
+    CotizacionesService,
+    JwtStrategy,
+    SendMailService,
+    PdfCotizacionService,
+    BitacoraService,
+  ],
 })
 export class CotizacionesModule {}

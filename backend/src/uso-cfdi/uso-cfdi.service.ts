@@ -7,11 +7,11 @@ import { UsoCfdi } from './entities/uso-cfdi.entity';
 
 @Injectable()
 export class UsoCfdiService {
-
-  constructor(@InjectRepository(UsoCfdi) private usoCfdiRepository:Repository<UsoCfdi>){}
+  constructor(
+    @InjectRepository(UsoCfdi) private usoCfdiRepository: Repository<UsoCfdi>,
+  ) {}
 
   findAll() {
     return this.usoCfdiRepository.find();
   }
-
 }

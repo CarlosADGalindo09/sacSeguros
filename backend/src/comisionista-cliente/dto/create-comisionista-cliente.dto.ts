@@ -1,9 +1,9 @@
-import { IsNotEmpty } from "class-validator";
+import { IsNotEmpty } from 'class-validator';
 
 export class CreateComisionistaClienteDto {
-    @IsNotEmpty()
-    idClienteCC!:number;
+  @IsNotEmpty()
+  idClienteCC!: number;
 
-    @IsNotEmpty()
-    idComisionistaCC!:number;
+  @IsNotEmpty()
+  idComisionistaCC!: number;
 }

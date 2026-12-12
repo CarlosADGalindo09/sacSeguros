@@ -7,8 +7,8 @@ import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Monedas,Bitacora])],
+  imports: [TypeOrmModule.forFeature([Monedas, Bitacora])],
   controllers: [MonedasController],
-  providers: [MonedasService,JwtStrategy]
+  providers: [MonedasService, JwtStrategy],
 })
 export class MonedasModule {}

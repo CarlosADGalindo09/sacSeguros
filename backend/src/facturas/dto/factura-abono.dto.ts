@@ -1,7 +1,6 @@
 import { IsInt, IsNumber } from 'class-validator';
 
 export class FacturaAbonoDto {
-
   @IsInt()
   idFactura!: number;
 

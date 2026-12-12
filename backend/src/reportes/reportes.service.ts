@@ -14,10 +14,24 @@ const ESTATUS_POR_FILTRO: Record<EstatusReporteClientes, number[]> = {
   pendientes: [ESTATUS_PENDIENTE_PAGO],
 };
 
-const NOMBRES_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const NOMBRES_MESES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
 
 //FECHA LIMITE DE PAGO = FECHA DE LA FACTURA + DIAS DE CREDITO DEL CLIENTE
-const FECHA_VENCIMIENTO_SQL = 'DATE_ADD(DATE(COALESCE(f.fechaFacturaF, f.fechaAltaF)), INTERVAL c.diasVencimientoC DAY)';
+const FECHA_VENCIMIENTO_SQL =
+  'DATE_ADD(DATE(COALESCE(f.fechaFacturaF, f.fechaAltaF)), INTERVAL c.diasVencimientoC DAY)';
 
 export interface tipoDataCuentaCobrar {
   idCliente: number;
@@ -46,7 +60,6 @@ export interface tipoDataFacturaPendiente {
 
 @Injectable()
 export class ReportesService {
-
   constructor(
     private readonly dataSource: DataSource,
     private readonly sendMailCuentasVencidasService: SendMailCuentasVencidad,
@@ -75,20 +88,24 @@ export class ReportesService {
       [TIPO_FACTURA, ESTATUS_PENDIENTE_PAGO],
     );
 
-    return clientes.map((cliente): tipoDataCuentaCobrar => ({
-      idCliente: Number(cliente.idCliente),
-      nomCliente: cliente.nomCliente,
-      rfcC: cliente.rfcC,
-      correoC: cliente.correoC,
-      nomClienteBase: cliente.nomClienteBase,
-      facturasPendientes: Number(cliente.facturasPendientes),
-      facturasVencidas: Number(cliente.facturasVencidas),
-      montoPendiente: Number(cliente.montoPendiente),
-    }));
+    return clientes.map(
+      (cliente): tipoDataCuentaCobrar => ({
+        idCliente: Number(cliente.idCliente),
+        nomCliente: cliente.nomCliente,
+        rfcC: cliente.rfcC,
+        correoC: cliente.correoC,
+        nomClienteBase: cliente.nomClienteBase,
+        facturasPendientes: Number(cliente.facturasPendientes),
+        facturasVencidas: Number(cliente.facturasVencidas),
+        montoPendiente: Number(cliente.montoPendiente),
+      }),
+    );
   }
 
   //FACTURAS PENDIENTES DE PAGO DE UN CLIENTE, CON SU FECHA DE VENCIMIENTO
-  async facturasPendientesCliente(idCliente: number): Promise<tipoDataFacturaPendiente[]> {
+  async facturasPendientesCliente(
+    idCliente: number,
+  ): Promise<tipoDataFacturaPendiente[]> {
     const facturas = await this.dataSource.query(
       `
       SELECT
@@ -110,26 +127,29 @@ export class ReportesService {
       [idCliente, TIPO_FACTURA, ESTATUS_PENDIENTE_PAGO],
     );
 
-    return facturas.map((factura): tipoDataFacturaPendiente => ({
-      idFactura: Number(factura.idFactura),
-      fechaFactura: factura.fechaFactura,
-      serieLocalF: factura.serieLocalF,
-      folioLocalF: factura.folioLocalF,
-      metodoPagoF: factura.metodoPagoF,
-      totalF: Number(factura.totalF),
-      abonadoF: Number(factura.abonadoF),
-      restaF: Number(factura.restaF),
-      fechaVencimiento: factura.fechaVencimiento,
-      diasParaVencer: Number(factura.diasParaVencer),
-    }));
+    return facturas.map(
+      (factura): tipoDataFacturaPendiente => ({
+        idFactura: Number(factura.idFactura),
+        fechaFactura: factura.fechaFactura,
+        serieLocalF: factura.serieLocalF,
+        folioLocalF: factura.folioLocalF,
+        metodoPagoF: factura.metodoPagoF,
+        totalF: Number(factura.totalF),
+        abonadoF: Number(factura.abonadoF),
+        restaF: Number(factura.restaF),
+        fechaVencimiento: factura.fechaVencimiento,
+        diasParaVencer: Number(factura.diasParaVencer),
+      }),
+    );
   }
 
   //MANDA EL ESTADO DE CUENTA AL CORREO DEL CLIENTE Y A LOS CORREOS ADICIONALES
   async enviarEstadoCuenta(idCliente: number, correosAdicionales: string[]) {
-    const [cliente]: { nomCliente: string; correoC: string | null }[] = await this.dataSource.query(
-      'SELECT nomCliente, correoC FROM clientes WHERE idCliente = ?',
-      [idCliente],
-    );
+    const [cliente]: { nomCliente: string; correoC: string | null }[] =
+      await this.dataSource.query(
+        'SELECT nomCliente, correoC FROM clientes WHERE idCliente = ?',
+        [idCliente],
+      );
 
     if (!cliente) {
       throw new HttpException('El cliente no existe', HttpStatus.NOT_FOUND);
@@ -138,21 +158,36 @@ export class ReportesService {
     const facturas = await this.facturasPendientesCliente(idCliente);
 
     if (facturas.length === 0) {
-      throw new HttpException('El cliente no tiene facturas pendientes de pago', HttpStatus.CONFLICT);
+      throw new HttpException(
+        'El cliente no tiene facturas pendientes de pago',
+        HttpStatus.CONFLICT,
+      );
     }
 
     //SIN DUPLICADOS Y SIN VACIOS (EL CORREO DEL CLIENTE PUEDE VENIR EN MAYUSCULAS)
-    const destinatarios = [...new Set([cliente.correoC, ...correosAdicionales].map((correo) => (correo ?? '').trim().toLowerCase()).filter(Boolean))];
+    const destinatarios = [
+      ...new Set(
+        [cliente.correoC, ...correosAdicionales]
+          .map((correo) => (correo ?? '').trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ];
 
     if (destinatarios.length === 0) {
-      throw new HttpException('El cliente no tiene correo registrado, agrega al menos un correo', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'El cliente no tiene correo registrado, agrega al menos un correo',
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
-    const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/');
+    const formatearFecha = (fecha: string) =>
+      fecha.split('-').reverse().join('/');
 
     await this.sendMailCuentasVencidasService.sendMailCuentasVencidas(
       facturas.map((factura) => ({
-        factura: [factura.serieLocalF, factura.folioLocalF].filter(Boolean).join(' '),
+        factura: [factura.serieLocalF, factura.folioLocalF]
+          .filter(Boolean)
+          .join(' '),
         fechaFactura: formatearFecha(factura.fechaFactura),
         nomCliente: cliente.nomCliente,
         observacion: factura.diasParaVencer < 0 ? 'VENCIDA' : 'POR VENCER',
@@ -166,7 +201,11 @@ export class ReportesService {
   }
 
   //CANTIDAD DE FACTURAS Y MONTO FACTURADO (CON IVA) POR CLIENTE
-  async clientesFacturas({ fechaDesde, fechaHasta, estatus = 'todas' }: ReporteClientesDto) {
+  async clientesFacturas({
+    fechaDesde,
+    fechaHasta,
+    estatus = 'todas',
+  }: ReporteClientesDto) {
     const condiciones = ['f.idTipoF = ?', 'f.idEstatusF IN (?)'];
     const parametros: unknown[] = [TIPO_FACTURA, ESTATUS_POR_FILTRO[estatus]];
 
@@ -212,12 +251,18 @@ export class ReportesService {
     const anioActual = hoy.getFullYear();
 
     if (anio > anioActual) {
-      throw new HttpException('No se puede consultar un año que aún no comienza', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'No se puede consultar un año que aún no comienza',
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     const totalMeses = anio === anioActual ? hoy.getMonth() + 1 : 12;
 
-    const [porMes, anios]: [{ mes: number; cantidad: string; subtotal: string; total: string }[], { anio: number }[]] = await Promise.all([
+    const [porMes, anios]: [
+      { mes: number; cantidad: string; subtotal: string; total: string }[],
+      { anio: number }[],
+    ] = await Promise.all([
       this.dataSource.query(
         `
         SELECT
@@ -229,7 +274,12 @@ export class ReportesService {
         WHERE f.idTipoF = ? AND f.idEstatusF IN (?) AND f.fechaFacturaF >= ? AND f.fechaFacturaF < ?
         GROUP BY MONTH(f.fechaFacturaF)
         `,
-        [TIPO_FACTURA, [ESTATUS_PENDIENTE_PAGO, ESTATUS_PAGADA], `${anio}-01-01 00:00:00`, `${anio + 1}-01-01 00:00:00`],
+        [
+          TIPO_FACTURA,
+          [ESTATUS_PENDIENTE_PAGO, ESTATUS_PAGADA],
+          `${anio}-01-01 00:00:00`,
+          `${anio + 1}-01-01 00:00:00`,
+        ],
       ),
       this.dataSource.query(
         `
@@ -254,7 +304,9 @@ export class ReportesService {
     });
 
     //SIEMPRE SE OFRECE EL AÑO ACTUAL AUNQUE TODAVIA NO TENGA FACTURAS
-    const aniosDisponibles = [...new Set([anioActual, ...anios.map((fila) => Number(fila.anio))])].sort((a, b) => b - a);
+    const aniosDisponibles = [
+      ...new Set([anioActual, ...anios.map((fila) => Number(fila.anio))]),
+    ].sort((a, b) => b - a);
 
     return { anio, meses, anios: aniosDisponibles };
   }

@@ -7,7 +7,20 @@ import { Comodities } from 'src/comodities/entities/comodity.entity';
 import { Facturas } from 'src/facturas/entities/facturas.entity';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
 
-const meses = [{ text: 'Ene', num: 0 }, { text: 'Feb', num: 1 }, { text: 'Mar', num: 2 }, { text: 'Abr', num: 3 }, { text: 'May', num: 4 }, { text: 'Jun', num: 5 }, { text: 'Jul', num: 6 }, { text: 'Ago', num: 7 }, { text: 'Sep', num: 8 }, { text: 'Oct', num: 9 }, { text: 'Nov', num: 10 }, { text: 'Dic', num: 11 }];
+const meses = [
+  { text: 'Ene', num: 0 },
+  { text: 'Feb', num: 1 },
+  { text: 'Mar', num: 2 },
+  { text: 'Abr', num: 3 },
+  { text: 'May', num: 4 },
+  { text: 'Jun', num: 5 },
+  { text: 'Jul', num: 6 },
+  { text: 'Ago', num: 7 },
+  { text: 'Sep', num: 8 },
+  { text: 'Oct', num: 9 },
+  { text: 'Nov', num: 10 },
+  { text: 'Dic', num: 11 },
+];
 
 //TIPOS DE SOLICITUD Y CONTENEDOR QUE SE USAN EN LAS CATEGORIAS
 const TIPO_SOLICITUD_CONTENEDOR = 18018;
@@ -38,7 +51,7 @@ export interface tipoDataClienteNoAsegura {
   nombre: string;
   rfc: string;
   fecha: string;
-};
+}
 
 export interface tipoDataFacturaVencida {
   folio: string;
@@ -48,9 +61,9 @@ export interface tipoDataFacturaVencida {
 }
 
 export interface tipoDataSolicitudesPendientes {
-    nombre: string;
-    fecha: string;
-    tipo: number;
+  nombre: string;
+  fecha: string;
+  tipo: number;
 }
 
 export interface tipoDatoCategorias {
@@ -77,21 +90,26 @@ export interface tipoDataClienteSinAsegurar {
 
 @Injectable()
 export class DashboardService {
-
   constructor(
     @InjectRepository(Seguros) private segurosRepository: Repository<Seguros>,
-    @InjectRepository(Facturas) private facturasRepository: Repository<Facturas>,
-    @InjectRepository(Clientes) private clientesRepository: Repository<Clientes>,
-    @InjectRepository(Comodities) private comoditiesRepository: Repository<Comodities>,
+    @InjectRepository(Facturas)
+    private facturasRepository: Repository<Facturas>,
+    @InjectRepository(Clientes)
+    private clientesRepository: Repository<Clientes>,
+    @InjectRepository(Comodities)
+    private comoditiesRepository: Repository<Comodities>,
     @InjectRepository(Empresa) private empresaRepository: Repository<Empresa>,
-  ) { }
+  ) {}
 
   //ANTES SE HACIAN 10 CONSULTAS; AHORA UNA SOLA AGRUPADA POR CATEGORIA
   async getCategorias(fechaIni: string, fechaFin: string) {
-
-    const filas: { clave: string; monto: string; neto: string; cantidad: string }[] =
-      await this.segurosRepository.query(
-        `
+    const filas: {
+      clave: string;
+      monto: string;
+      neto: string;
+      cantidad: string;
+    }[] = await this.segurosRepository.query(
+      `
         SELECT
           CASE
             WHEN s.idTipoSolicitudSeg = ? THEN CONCAT('C', s.idTipoContenedorUnoSeg)
@@ -112,13 +130,19 @@ export class DashboardService {
           )
         GROUP BY clave
         `,
-        [
-          TIPO_SOLICITUD_CONTENEDOR, TIPO_SOLICITUD_CONTENEDOR,
-          fechaIni, fechaFin,
-          TIPO_SOLICITUD_CARGA, TIPO_SOLICITUD_DEDUCIBLE,
-          TIPO_SOLICITUD_CONTENEDOR, CONTENEDOR_SECO, CONTENEDOR_REFRIGERADO, CONTENEDOR_ISOTANQUE,
-        ],
-      );
+      [
+        TIPO_SOLICITUD_CONTENEDOR,
+        TIPO_SOLICITUD_CONTENEDOR,
+        fechaIni,
+        fechaFin,
+        TIPO_SOLICITUD_CARGA,
+        TIPO_SOLICITUD_DEDUCIBLE,
+        TIPO_SOLICITUD_CONTENEDOR,
+        CONTENEDOR_SECO,
+        CONTENEDOR_REFRIGERADO,
+        CONTENEDOR_ISOTANQUE,
+      ],
+    );
 
     const porClave = new Map(filas.map((fila) => [fila.clave, fila]));
 
@@ -165,9 +189,17 @@ export class DashboardService {
     const anioAnterior = anioActual - 1;
 
     const filas: { anio: number; mes: number; total: string | null }[] =
-      await this.facturasRepository.query(sql, [`${anioAnterior}-01-01 00:00:00`, `${anioActual}-12-31 23:59:59`]);
+      await this.facturasRepository.query(sql, [
+        `${anioAnterior}-01-01 00:00:00`,
+        `${anioActual}-12-31 23:59:59`,
+      ]);
 
-    const totales = new Map(filas.map((fila) => [`${Number(fila.anio)}-${Number(fila.mes)}`, Number(fila.total ?? 0)]));
+    const totales = new Map(
+      filas.map((fila) => [
+        `${Number(fila.anio)}-${Number(fila.mes)}`,
+        Number(fila.total ?? 0),
+      ]),
+    );
 
     return meses.map((mes) => ({
       mes: mes.text,
@@ -227,9 +259,14 @@ export class DashboardService {
     const dias = await this.getDiasSinAsegurar();
     const hoy = this.getFechaHoy();
 
-    const clientes: { idCliente: number; nombre: string; rfc: string; ultimoCertificado: string; diasSinAsegurar: string }[] =
-      await this.clientesRepository.query(
-        `
+    const clientes: {
+      idCliente: number;
+      nombre: string;
+      rfc: string;
+      ultimoCertificado: string;
+      diasSinAsegurar: string;
+    }[] = await this.clientesRepository.query(
+      `
         SELECT
             c.idCliente,
             c.nomCliente AS nombre,
@@ -245,26 +282,32 @@ export class DashboardService {
         HAVING DATEDIFF(?, MAX(s.fechaCertificadoSeg)) >= ?
         ORDER BY diasSinAsegurar DESC, c.nomCliente ASC
         `,
-        [hoy, hoy, dias],
-      );
+      [hoy, hoy, dias],
+    );
 
     return {
       dias,
-      clientes: clientes.map((cliente): tipoDataClienteSinAsegurar => ({
-        idCliente: Number(cliente.idCliente),
-        nombre: cliente.nombre,
-        rfc: cliente.rfc,
-        ultimoCertificado: cliente.ultimoCertificado,
-        diasSinAsegurar: Number(cliente.diasSinAsegurar),
-      })),
+      clientes: clientes.map(
+        (cliente): tipoDataClienteSinAsegurar => ({
+          idCliente: Number(cliente.idCliente),
+          nombre: cliente.nombre,
+          rfc: cliente.rfc,
+          ultimoCertificado: cliente.ultimoCertificado,
+          diasSinAsegurar: Number(cliente.diasSinAsegurar),
+        }),
+      ),
     };
   }
 
   //CLIENTES BLOQUEADOS CON SUS FACTURAS PENDIENTES DE PAGO Y EL SALDO QUE ADEUDAN (CON IVA)
   async clientesBloqueados() {
-    const clientes: { idCliente: number; nombre: string; facturasPendientes: string; montoAdeudado: string }[] =
-      await this.clientesRepository.query(
-        `
+    const clientes: {
+      idCliente: number;
+      nombre: string;
+      facturasPendientes: string;
+      montoAdeudado: string;
+    }[] = await this.clientesRepository.query(
+      `
         SELECT
             c.idCliente,
             c.nomCliente AS nombre,
@@ -279,15 +322,17 @@ export class DashboardService {
         GROUP BY c.idCliente, c.nomCliente
         ORDER BY montoAdeudado DESC, c.nomCliente ASC
         `,
-        [ESTATUS_CLIENTE_BLOQUEADO],
-      );
+      [ESTATUS_CLIENTE_BLOQUEADO],
+    );
 
-    return clientes.map((cliente): tipoDataClienteBloqueado => ({
-      idCliente: Number(cliente.idCliente),
-      nombre: cliente.nombre,
-      facturasPendientes: Number(cliente.facturasPendientes),
-      montoAdeudado: Number(cliente.montoAdeudado),
-    }));
+    return clientes.map(
+      (cliente): tipoDataClienteBloqueado => ({
+        idCliente: Number(cliente.idCliente),
+        nombre: cliente.nombre,
+        facturasPendientes: Number(cliente.facturasPendientes),
+        montoAdeudado: Number(cliente.montoAdeudado),
+      }),
+    );
   }
 
   async mercanciaMayor(fechaIni: string, fechaFin: string) {
@@ -304,7 +349,6 @@ export class DashboardService {
   }
 
   async mercanciaMenor(fechaIni: string, fechaFin: string) {
-
     const top10MenorMonto: tipoDatoRegistro[] =
       await this.comoditiesRepository.query(
         `
@@ -332,7 +376,6 @@ export class DashboardService {
   }
 
   async facturasVencidas() {
-
     const facturas: tipoDataFacturaVencida[] =
       await this.facturasRepository.query(
         `
@@ -351,7 +394,7 @@ export class DashboardService {
         WHERE NOW() > DATE_ADD(f.fechaFacturaF, INTERVAL c.diasVencimientoC DAY)
           AND f.idTipoF=1 AND f.idEstatusF=2
         ORDER BY fechaVencimiento ASC
-        `
+        `,
       );
 
     return facturas.map((factura) => ({
@@ -363,7 +406,6 @@ export class DashboardService {
   }
 
   async solicitudesPendientes() {
-
     const solicitudes: tipoDataSolicitudesPendientes[] =
       await this.segurosRepository.query(
         `
@@ -376,7 +418,7 @@ export class DashboardService {
             ON b.idBeneficiario = s.idBeneficiarioSeg
         WHERE s.idEstatusSeg<2
         ORDER BY s.fechaAltaSeg ASC
-        `
+        `,
       );
 
     return solicitudes.map((solicitud) => ({
@@ -387,9 +429,14 @@ export class DashboardService {
   }
 
   private async getDiasSinAsegurar(): Promise<number> {
-    const empresa = await this.empresaRepository.findOne({ where: { idEmpresa: 1 }, select: { idEmpresa: true, diasSinAsegurarE: true } });
+    const empresa = await this.empresaRepository.findOne({
+      where: { idEmpresa: 1 },
+      select: { idEmpresa: true, diasSinAsegurarE: true },
+    });
     const dias = Number(empresa?.diasSinAsegurarE);
-    return Number.isInteger(dias) && dias > 0 ? dias : DIAS_SIN_ASEGURAR_DEFAULT;
+    return Number.isInteger(dias) && dias > 0
+      ? dias
+      : DIAS_SIN_ASEGURAR_DEFAULT;
   }
 
   getFechaHoy() {
@@ -397,8 +444,7 @@ export class DashboardService {
       timeZone: 'America/Mexico_City',
       year: 'numeric',
       month: '2-digit',
-      day: '2-digit'
+      day: '2-digit',
     }).format(new Date());
   }
-
 }

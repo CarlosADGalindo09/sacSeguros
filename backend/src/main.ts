@@ -9,6 +9,6 @@ async function bootstrap() {
   //SEGURIDAD, COOKIES, CORS, VALIDACION, ARCHIVOS ESTATICOS, PREFIJO, VERSIONES Y FORMATO DE ERRORES
   configurarAplicacion(app);
 
-  await app.listen(process.env.PORT ?? 4000);//await app.listen(3000,'ipServidor'); para quitar el localhost
+  await app.listen(process.env.PORT ?? 4000); //await app.listen(3000,'ipServidor'); para quitar el localhost
 }
 bootstrap();

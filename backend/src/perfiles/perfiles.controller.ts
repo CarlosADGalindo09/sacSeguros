@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Req,
+  ParseIntPipe,
+  HttpStatus,
+} from '@nestjs/common';
 import { PerfilesService } from './perfiles.service';
 import { CreatePerfilesDto } from './dto/create-perfiles.dto';
 import { UpdatePerfilesDto } from './dto/update-perfiles.dto';
@@ -32,14 +44,29 @@ export class PerfilesController {
 
   @RequierePermiso(PERMISO_ROLES)
   @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() perfil: UpdatePerfilesDto, @Req() req) {
+  update(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Body() perfil: UpdatePerfilesDto,
+    @Req() req,
+  ) {
     const { userId } = req.user;
     return this.perfilesService.update(id, perfil, userId);
   }
 
   @RequierePermiso(PERMISO_ROLES)
   @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
+  remove(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Req() req,
+  ) {
     const { userId } = req.user;
     return this.perfilesService.remove(id, userId);
   }

@@ -7,11 +7,12 @@ import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller('motivo-cancelacion')
 export class MotivoCancelacionController {
-  constructor(private readonly motivoCancelacionService: MotivoCancelacionService) {}
+  constructor(
+    private readonly motivoCancelacionService: MotivoCancelacionService,
+  ) {}
 
   @Get()
   findAll() {
     return this.motivoCancelacionService.findAll();
   }
-
 }

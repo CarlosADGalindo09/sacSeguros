@@ -1,12 +1,12 @@
-import { IsNotEmpty } from "class-validator"
+import { IsNotEmpty } from 'class-validator';
 
 export class CreateFacturasPagoDto {
-    @IsNotEmpty()
-    idFacturaFP!:number
+  @IsNotEmpty()
+  idFacturaFP!: number;
 
-    @IsNotEmpty()
-    idComplementoPagoFP!:number
+  @IsNotEmpty()
+  idComplementoPagoFP!: number;
 
-    @IsNotEmpty()
-    pagoFP!:number
+  @IsNotEmpty()
+  pagoFP!: number;
 }

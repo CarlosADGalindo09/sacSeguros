@@ -1,8 +1,10 @@
 //BD-08: synchronize DE TYPEORM. POR OMISION SIGUE ACTIVO PARA NO CAMBIAR EL COMPORTAMIENTO ACTUAL; CON
 //SINCRONIZAR_ESQUEMA=false EL BACKEND YA NO ALTERA LA BASE AL ARRANCAR
-export const sincronizarEsquema = (): boolean => process.env.SINCRONIZAR_ESQUEMA !== 'false';
+export const sincronizarEsquema = (): boolean =>
+  process.env.SINCRONIZAR_ESQUEMA !== 'false';
 
 //TIPO DE SERVIDOR DE BASE DE DATOS. POR OMISION 'mysql' (COMO HASTA AHORA). SI EL SERVIDOR ES MariaDB CONVIENE TIPO_DB=mariadb:
 //CON 'mysql' TYPEORM LEE MAL LOS VALORES POR OMISION DE MariaDB Y EN CADA ARRANQUE REPITE UN ALTER TABLE POR CADA COLUMNA
 //QUE ACEPTA NULL (137 EN LA BASE LOCAL), AUNQUE NO CAMBIE NADA
-export const tipoBaseDatos = (): 'mysql' => (process.env.TIPO_DB === 'mariadb' ? 'mariadb' : 'mysql') as 'mysql';
+export const tipoBaseDatos = (): 'mysql' =>
+  (process.env.TIPO_DB === 'mariadb' ? 'mariadb' : 'mysql') as 'mysql';

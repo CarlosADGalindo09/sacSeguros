@@ -8,57 +8,90 @@ import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Injectable()
 export class DistribuidorClienteService {
-
   constructor(
-    @InjectRepository(DistribuidorCliente) private distribuidorClienteRepository: Repository<DistribuidorCliente>,
+    @InjectRepository(DistribuidorCliente)
+    private distribuidorClienteRepository: Repository<DistribuidorCliente>,
     readonly bitacoraService: BitacoraService,
-  ){}
+  ) {}
 
-  async create(distribuidorCliente: CreateDistribuidorClienteDto,idUsuarioReq:number) {
-    
-    const distribuidorClienteFound=await this.distribuidorClienteRepository.findOne({
-      where:{
-        idDistribuidorDC:distribuidorCliente.idDistribuidorDC,
-        idClienteDC:distribuidorCliente.idClienteDC
-      } 
-    });
+  async create(
+    distribuidorCliente: CreateDistribuidorClienteDto,
+    idUsuarioReq: number,
+  ) {
+    const distribuidorClienteFound =
+      await this.distribuidorClienteRepository.findOne({
+        where: {
+          idDistribuidorDC: distribuidorCliente.idDistribuidorDC,
+          idClienteDC: distribuidorCliente.idClienteDC,
+        },
+      });
 
-    if(distribuidorClienteFound){
-      throw new HttpException('El distribuidor ya existe', HttpStatus.CONFLICT);//codigo 403
+    if (distribuidorClienteFound) {
+      throw new HttpException('El distribuidor ya existe', HttpStatus.CONFLICT); //codigo 403
     }
 
-    const newDistribuidorCliente= this.distribuidorClienteRepository.create(distribuidorCliente);
-    const distribuidorClienteSave=await this.distribuidorClienteRepository.save(newDistribuidorCliente);
+    const newDistribuidorCliente =
+      this.distribuidorClienteRepository.create(distribuidorCliente);
+    const distribuidorClienteSave =
+      await this.distribuidorClienteRepository.save(newDistribuidorCliente);
 
-    if(!distribuidorClienteSave){
-      throw new HttpException('Error al registrar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    if (!distribuidorClienteSave) {
+      throw new HttpException(
+        'Error al registrar el distribuidor',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      ); //codigo 503
     }
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'DISTRIBUIDORES CLIENTES',idAccionB:1,idRegistroB:distribuidorClienteSave.idDistribuidorCliente}
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'DISTRIBUIDORES CLIENTES',
+      idAccionB: 1,
+      idRegistroB: distribuidorClienteSave.idDistribuidorCliente,
+    };
 
     return this.bitacoraService.registerBitacora(bitacora);
   }
 
-  findAll(idClienteDC:number) {
-    return this.distribuidorClienteRepository.query(`SELECT *,nomDistribuidor,cuotaAsignadaD FROM distribuidor_cliente LEFT JOIN distribuidores ON distribuidor_cliente.idDistribuidorDC=distribuidores.idDistribuidor WHERE idClienteDC=?`, [idClienteDC]);
+  findAll(idClienteDC: number) {
+    return this.distribuidorClienteRepository.query(
+      `SELECT *,nomDistribuidor,cuotaAsignadaD FROM distribuidor_cliente LEFT JOIN distribuidores ON distribuidor_cliente.idDistribuidorDC=distribuidores.idDistribuidor WHERE idClienteDC=?`,
+      [idClienteDC],
+    );
   }
 
-  async remove(id: number,idUsuarioReq:number) {
-    const distribuidorClienteFound=await this.distribuidorClienteRepository.findOneBy({idDistribuidorCliente:id});
+  async remove(id: number, idUsuarioReq: number) {
+    const distribuidorClienteFound =
+      await this.distribuidorClienteRepository.findOneBy({
+        idDistribuidorCliente: id,
+      });
 
-    if(!distribuidorClienteFound){
-      throw new HttpException('El distribuidor no existe', HttpStatus.NOT_FOUND);//codigo 404
+    if (!distribuidorClienteFound) {
+      throw new HttpException(
+        'El distribuidor no existe',
+        HttpStatus.NOT_FOUND,
+      ); //codigo 404
     }
 
-    const distribuidorClienteSave= await this.distribuidorClienteRepository.query(`DELETE FROM distribuidor_cliente WHERE idDistribuidorCliente=?`, [id]);
+    const distribuidorClienteSave =
+      await this.distribuidorClienteRepository.query(
+        `DELETE FROM distribuidor_cliente WHERE idDistribuidorCliente=?`,
+        [id],
+      );
 
-    if(!distribuidorClienteSave){
-      throw new HttpException('Error al eliminar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    if (!distribuidorClienteSave) {
+      throw new HttpException(
+        'Error al eliminar el distribuidor',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      ); //codigo 503
     }
 
-    const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'DISTRIBUIDORES CLIENTES',idAccionB:5,idRegistroB:id}
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'DISTRIBUIDORES CLIENTES',
+      idAccionB: 5,
+      idRegistroB: id,
+    };
 
     return this.bitacoraService.registerBitacora(bitacora);
   }
-  
 }

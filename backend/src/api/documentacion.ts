@@ -10,7 +10,7 @@ export const crearDocumentoApi = (app: INestApplication): OpenAPIObject => {
     .setTitle('API de SAC Seguros')
     .setDescription(
       'Versión 1. Respuestas: { data, meta: { requestId } }. Errores: { error: { code, message, details?, requestId } }. ' +
-      'La sesión viaja en la cookie tokenCookieUser (web) o en el encabezado Authorization: Bearer (app).',
+        'La sesión viaja en la cookie tokenCookieUser (web) o en el encabezado Authorization: Bearer (app).',
     )
     .setVersion('1')
     .addCookieAuth('tokenCookieUser')
@@ -18,12 +18,22 @@ export const crearDocumentoApi = (app: INestApplication): OpenAPIObject => {
     .build();
 
   const documento = SwaggerModule.createDocument(app, configuracion);
-  documento.paths = Object.fromEntries(Object.entries(documento.paths).filter(([ruta]) => ruta.startsWith('/api/v1/')));
+  documento.paths = Object.fromEntries(
+    Object.entries(documento.paths).filter(([ruta]) =>
+      ruta.startsWith('/api/v1/'),
+    ),
+  );
   return documento;
 };
 
 //VISIBLE EN /api/docs FUERA DE PRODUCCION, O EN PRODUCCION SOLO SI SE ACTIVA CON DOCUMENTACION_API=true
 export const publicarDocumentacion = (app: INestApplication) => {
-  if (process.env.NODE_ENV === 'production' && process.env.DOCUMENTACION_API !== 'true') return;
-  SwaggerModule.setup('api/docs', app, () => crearDocumentoApi(app), { jsonDocumentUrl: 'api/docs/openapi.json' });
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.DOCUMENTACION_API !== 'true'
+  )
+    return;
+  SwaggerModule.setup('api/docs', app, () => crearDocumentoApi(app), {
+    jsonDocumentUrl: 'api/docs/openapi.json',
+  });
 };

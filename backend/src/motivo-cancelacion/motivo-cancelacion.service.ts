@@ -8,11 +8,11 @@ import { MotivoCancelacion } from './entities/motivo-cancelacion.entity';
 @Injectable()
 export class MotivoCancelacionService {
   constructor(
-      @InjectRepository(MotivoCancelacion) private motivoCancelacionRepository:Repository<MotivoCancelacion>,
-    ){}
+    @InjectRepository(MotivoCancelacion)
+    private motivoCancelacionRepository: Repository<MotivoCancelacion>,
+  ) {}
 
   findAll() {
     return this.motivoCancelacionRepository.find();
   }
-
 }

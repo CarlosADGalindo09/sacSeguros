@@ -18,7 +18,9 @@ errores.forEach((error) => console.log(`ERROR: ${error}`));
 avisos.forEach((aviso) => console.log(`AVISO: ${aviso}`));
 
 if (errores.length === 0) {
-  console.log('El .env tiene todas las variables obligatorias con un formato válido.');
+  console.log(
+    'El .env tiene todas las variables obligatorias con un formato válido.',
+  );
 }
 
 process.exit(errores.length > 0 ? 1 : 0);

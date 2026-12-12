@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Req, UseGuards, ParseIntPipe, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Req,
+  UseGuards,
+  ParseIntPipe,
+  HttpStatus,
+} from '@nestjs/common';
 import { ComisionistasService } from './comisionistas.service';
 import { CreateComisionistasDto } from './dto/create-comisionistas.dto';
 import { UpdateComisionistasDto } from './dto/update-comisionistas.dto';
@@ -12,9 +24,9 @@ export class ComisionistasController {
 
   @UseGuards(SoloPersonalGuard)
   @Post()
-  create(@Body() comisionista: CreateComisionistasDto,@Req() req) {
-    const { userId }=req.user;
-    return this.comisionistasService.create(comisionista,userId);
+  create(@Body() comisionista: CreateComisionistasDto, @Req() req) {
+    const { userId } = req.user;
+    return this.comisionistasService.create(comisionista, userId);
   }
 
   @Get()
@@ -29,15 +41,30 @@ export class ComisionistasController {
 
   @UseGuards(SoloPersonalGuard)
   @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() comisionista: UpdateComisionistasDto,@Req() req) {
-    const { userId }=req.user;
-    return this.comisionistasService.update(id, comisionista,userId);
+  update(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Body() comisionista: UpdateComisionistasDto,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.comisionistasService.update(id, comisionista, userId);
   }
 
   @UseGuards(SoloPersonalGuard)
   @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.comisionistasService.remove(id,userId);
+  remove(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.comisionistasService.remove(id, userId);
   }
 }

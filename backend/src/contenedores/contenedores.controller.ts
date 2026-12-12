@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { ContenedoresService } from './contenedores.service';
 import { CreateContenedoresDto } from './dto/create-contenedores.dto';
 import { UpdateContenedoresDto } from './dto/update-contenedores.dto';
@@ -13,5 +25,4 @@ export class ContenedoresController {
   findAll() {
     return this.contenedoresService.findAll();
   }
-
 }

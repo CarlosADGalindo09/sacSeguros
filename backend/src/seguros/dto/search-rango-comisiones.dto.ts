@@ -3,7 +3,7 @@ import {
   ArrayNotEmpty,
   IsDateString,
   ValidateNested,
-  IsInt
+  IsInt,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 

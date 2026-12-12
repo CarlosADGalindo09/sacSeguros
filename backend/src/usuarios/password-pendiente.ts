@@ -11,6 +11,9 @@ export const PREFIJO_PASSWORD_PENDIENTE = 'PENDIENTE:';
 
 const PATRON_MARCA = /^PENDIENTE:[0-9a-f]{48}$/;
 
-export const marcaPasswordPendiente = (): string => PREFIJO_PASSWORD_PENDIENTE + randomBytes(24).toString('hex');
+export const marcaPasswordPendiente = (): string =>
+  PREFIJO_PASSWORD_PENDIENTE + randomBytes(24).toString('hex');
 
-export const esPasswordPendiente = (valor: string | null | undefined): boolean => !!valor && PATRON_MARCA.test(valor);
+export const esPasswordPendiente = (
+  valor: string | null | undefined,
+): boolean => !!valor && PATRON_MARCA.test(valor);

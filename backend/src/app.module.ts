@@ -63,7 +63,7 @@ import { sincronizarEsquema, tipoBaseDatos } from './config/esquema';
       username: process.env.USERNAME_DB,
       password: process.env.PASSWORD_DB,
       database: process.env.DATABASE,
-      entities: [__dirname+'/**/*.entity{.ts,.js}'],
+      entities: [__dirname + '/**/*.entity{.ts,.js}'],
       //BD-08: SE MANTIENE ACTIVO POR OMISION (COMO HASTA AHORA). CON SINCRONIZAR_ESQUEMA=false EL ARRANQUE YA NO MODIFICA LA
       //BASE: LOS CAMBIOS SE REVISAN ANTES CON "npm run esquema:revisar" Y SE APLICAN A MANO DESPUES DEL RESPALDO
       synchronize: sincronizarEsquema(),
@@ -71,7 +71,7 @@ import { sincronizarEsquema, tipoBaseDatos } from './config/esquema';
       extra: {
         dateStrings: ['DATE'],
         connectionLimit: Number(process.env.CONEXIONES_DB) || 10,
-      }
+      },
     }),
     ScheduleModule.forRoot(),
     ContenedoresModule,
@@ -119,7 +119,8 @@ import { sincronizarEsquema, tipoBaseDatos } from './config/esquema';
     DashboardModule,
     ReportesModule,
     TransportistasModule,
-    SaludModule,],
+    SaludModule,
+  ],
   controllers: [],
   providers: [],
 })

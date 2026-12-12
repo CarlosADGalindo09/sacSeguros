@@ -9,7 +9,7 @@ import { PerfilesModule } from 'src/perfiles/perfiles.module';
 import { BitacoraInterceptor } from './bitacora.interceptor';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Bitacora]),PerfilesModule],
+  imports: [TypeOrmModule.forFeature([Bitacora]), PerfilesModule],
   controllers: [BitacoraController],
   providers: [
     BitacoraService,
@@ -17,6 +17,6 @@ import { BitacoraInterceptor } from './bitacora.interceptor';
     //INTERCEPTOR GLOBAL: AGREGA IP, NAVEGADOR Y DATOS ENVIADOS A TODOS LOS REGISTROS DE LA BITACORA
     { provide: APP_INTERCEPTOR, useClass: BitacoraInterceptor },
   ],
-  exports:[BitacoraService]
+  exports: [BitacoraService],
 })
 export class BitacoraModule {}

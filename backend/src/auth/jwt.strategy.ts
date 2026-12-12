@@ -11,7 +11,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private readonly dataSource: DataSource) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
-        (request: Request)=>request?.cookies?.tokenCookieUser,
+        (request: Request) => request?.cookies?.tokenCookieUser,
         ExtractJwt.fromAuthHeaderAsBearerToken(),
       ]),
       ignoreExpiration: false,
@@ -32,15 +32,26 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     );
 
     if (!usuario) {
-      throw new UnauthorizedException('Tu usuario fue desactivado o ya no existe');
+      throw new UnauthorizedException(
+        'Tu usuario fue desactivado o ya no existe',
+      );
     }
 
     //SEG-14: SI LA CONTRASEÑA CAMBIO DESPUES DE EMITIR EL TOKEN, LA SESION YA NO ES VALIDA. LOS TOKENS EMITIDOS ANTES DE
     //ESTE CAMBIO NO TRAEN HUELLA Y SE ACEPTAN HASTA QUE EXPIREN (24 H) PARA NO CERRAR TODAS LAS SESIONES AL PUBLICAR
-    if (payload.pv !== undefined && payload.pv !== huellaPassword(usuario.passwordU)) {
-      throw new UnauthorizedException('Tu contraseña cambió. Inicia sesión de nuevo');
+    if (
+      payload.pv !== undefined &&
+      payload.pv !== huellaPassword(usuario.passwordU)
+    ) {
+      throw new UnauthorizedException(
+        'Tu contraseña cambió. Inicia sesión de nuevo',
+      );
     }
 
-    return { userId: Number(usuario.idUsuario), username: usuario.nomUsuario, rol: Number(usuario.idPerfilU) };
+    return {
+      userId: Number(usuario.idUsuario),
+      username: usuario.nomUsuario,
+      rol: Number(usuario.idPerfilU),
+    };
   }
 }

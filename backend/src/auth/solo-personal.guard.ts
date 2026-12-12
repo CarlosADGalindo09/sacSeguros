@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { PERFIL_PERSONAL_CLIENTE } from 'src/perfiles/permisos.constants';
 
 /**
@@ -11,7 +16,9 @@ export class SoloPersonalGuard implements CanActivate {
     const { user } = context.switchToHttp().getRequest();
 
     if (!user || Number(user.rol) === PERFIL_PERSONAL_CLIENTE) {
-      throw new ForbiddenException('Tu perfil no tiene permiso para realizar esta acción');
+      throw new ForbiddenException(
+        'Tu perfil no tiene permiso para realizar esta acción',
+      );
     }
 
     return true;

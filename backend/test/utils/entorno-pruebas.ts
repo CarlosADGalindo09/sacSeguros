@@ -26,23 +26,44 @@ export const configurarEntorno = () => {
   env.DATABASE = env.DATABASE_PRUEBAS ?? 'sac_pruebas';
 
   if (!/^[A-Za-z0-9_]+_pruebas$/.test(env.DATABASE)) {
-    throw new Error(`Las pruebas se detuvieron: la base "${env.DATABASE}" no termina en _pruebas`);
+    throw new Error(
+      `Las pruebas se detuvieron: la base "${env.DATABASE}" no termina en _pruebas`,
+    );
   }
 
   if (!HOSTS_LOCALES.includes(env.HOST)) {
-    throw new Error('Las pruebas se detuvieron: solo se pueden ejecutar contra una base de datos local');
+    throw new Error(
+      'Las pruebas se detuvieron: solo se pueden ejecutar contra una base de datos local',
+    );
   }
 
   //VARIABLES FICTICIAS: CUALQUIER LLAMADA QUE NO ESTE SIMULADA FALLA EN EL PROPIO EQUIPO
   for (const nombre of Object.keys(archivo)) {
-    if (!['HOST', 'USERNAME_DB', 'PASSWORD_DB', 'DATABASE', 'CHROME_PATH'].includes(nombre)) {
+    if (
+      ![
+        'HOST',
+        'USERNAME_DB',
+        'PASSWORD_DB',
+        'DATABASE',
+        'CHROME_PATH',
+      ].includes(nombre)
+    ) {
       env[nombre] = 'valor-de-prueba';
     }
   }
 
   //INF-05: LAS OBLIGATORIAS QUE NO TRAIGA EL .env LOCAL (POR EJEMPLO EN LA VERIFICACION AUTOMATICA) SE LLENAN CON FICTICIAS
-  for (const nombre of ['API_KEY_SAFELINK', 'API_KEY_PRUEBAS_SAFELINK', 'EMAIL_SAFELINK', 'PASSWORD_SAFELINK', 'ID_CLIENTE_SAFELINK',
-    'ID_RAZON_SOCIAL_SAFELINK', 'ID_MY_SAFELINK', 'CORREO_SICOFI', 'PASSWORD_SICOFI']) {
+  for (const nombre of [
+    'API_KEY_SAFELINK',
+    'API_KEY_PRUEBAS_SAFELINK',
+    'EMAIL_SAFELINK',
+    'PASSWORD_SAFELINK',
+    'ID_CLIENTE_SAFELINK',
+    'ID_RAZON_SOCIAL_SAFELINK',
+    'ID_MY_SAFELINK',
+    'CORREO_SICOFI',
+    'PASSWORD_SICOFI',
+  ]) {
     env[nombre] ??= 'valor-de-prueba';
   }
   env.HOST_BACKEND_IMG_EMAIL = 'http://localhost:4000';
@@ -63,9 +84,13 @@ configurarEntorno();
 //SEGUNDO CANDADO: SE BLOQUEA CUALQUIER CONEXION QUE NO SEA LOCAL (EL CORREO SALE CON fetch)
 const fetchReal = globalThis.fetch;
 globalThis.fetch = ((entrada: any, opciones?: any) => {
-  const url = new URL(typeof entrada === 'string' ? entrada : entrada.url ?? String(entrada));
+  const url = new URL(
+    typeof entrada === 'string' ? entrada : (entrada.url ?? String(entrada)),
+  );
   if (!HOSTS_LOCALES.includes(url.hostname)) {
-    return Promise.reject(new Error(`Conexión externa bloqueada en las pruebas: ${url.hostname}`));
+    return Promise.reject(
+      new Error(`Conexión externa bloqueada en las pruebas: ${url.hostname}`),
+    );
   }
   return fetchReal(entrada, opciones);
 }) as typeof fetch;

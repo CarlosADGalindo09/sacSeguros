@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  UseGuards,
+} from '@nestjs/common';
 import { RegimenFiscalService } from './regimen-fiscal.service';
 import { CreateRegimenFiscalDto } from './dto/create-regimen-fiscal.dto';
 import { UpdateRegimenFiscalDto } from './dto/update-regimen-fiscal.dto';

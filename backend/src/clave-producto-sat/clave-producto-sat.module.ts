@@ -6,8 +6,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([ClaveProductoSat])],
+  imports: [TypeOrmModule.forFeature([ClaveProductoSat])],
   controllers: [ClaveProductoSatController],
-  providers: [ClaveProductoSatService,JwtStrategy],
+  providers: [ClaveProductoSatService, JwtStrategy],
 })
 export class ClaveProductoSatModule {}

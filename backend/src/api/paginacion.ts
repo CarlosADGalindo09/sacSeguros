@@ -1,5 +1,14 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { Repository, ObjectLiteral } from 'typeorm';
 import { ResultadoPaginado } from './v1/respuesta-v1.interceptor';
 
@@ -11,38 +20,54 @@ export const TAMANO_PAGINA_MAXIMO = 100;
  * LOS LISTADOS ANTERIORES (SIN PAGINAR) SIGUEN IGUAL; ESTOS SON RUTAS NUEVAS (/listado).
  */
 export class ConsultaPaginadaDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1)
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page: number = 1;
 
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(TAMANO_PAGINA_MAXIMO)
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(TAMANO_PAGINA_MAXIMO)
   pageSize: number = TAMANO_PAGINA_DEFAULT;
 
   /** TEXTO A BUSCAR (CONTIENE) EN LAS COLUMNAS DE BUSQUEDA DE CADA LISTADO */
-  @IsOptional() @IsString() @MaxLength(100)
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
   q?: string;
 
   /** ESTATUS EXACTO; SIN VALOR O -1 = TODOS */
-  @IsOptional() @Type(() => Number) @IsInt() @Min(-1)
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-1)
   estatus?: number;
 
   /** FECHA DE ALTA DESDE (INCLUSIVE), AAAA-MM-DD */
-  @IsOptional() @IsDateString({ strict: true })
+  @IsOptional()
+  @IsDateString({ strict: true })
   desde?: string;
 
   /** FECHA DE ALTA HASTA (INCLUSIVE), AAAA-MM-DD */
-  @IsOptional() @IsDateString({ strict: true })
+  @IsOptional()
+  @IsDateString({ strict: true })
   hasta?: string;
 }
 
 export class ConsultaSegurosDto extends ConsultaPaginadaDto {
   /** IGUAL QUE EL FILTRO DE LA PANTALLA: carga (17980, 18013), contenedor (18018); SIN VALOR = LOS TRES */
-  @IsOptional() @IsIn(['carga', 'contenedor'])
+  @IsOptional()
+  @IsIn(['carga', 'contenedor'])
   tipo?: 'carga' | 'contenedor';
 }
 
 export class ConsultaFacturasDto extends ConsultaPaginadaDto {
   /** IGUAL QUE EL FILTRO DE LA PANTALLA: SEGUROS O LIBRE (SOLO FACTURAS, SIN COMPLEMENTOS); SIN VALOR = TODO */
-  @IsOptional() @IsIn(['SEGUROS', 'LIBRE'])
+  @IsOptional()
+  @IsIn(['SEGUROS', 'LIBRE'])
   origen?: 'SEGUROS' | 'LIBRE';
 }
 
@@ -64,7 +89,8 @@ export interface DefinicionListado {
 }
 
 //EN LIKE, % Y _ SON COMODINES: SE ESCAPAN PARA QUE SE BUSQUEN COMO TEXTO
-export const escaparLike = (texto: string) => texto.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const escaparLike = (texto: string) =>
+  texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export async function consultarPaginado<T extends ObjectLiteral>(
   repositorio: Repository<T>,
@@ -76,10 +102,18 @@ export async function consultarPaginado<T extends ObjectLiteral>(
 
   const texto = consulta.q?.trim();
   if (texto && definicion.columnasBusqueda.length) {
-    condiciones.push(`(${definicion.columnasBusqueda.map((c) => `${c} LIKE ?`).join(' OR ')})`);
-    definicion.columnasBusqueda.forEach(() => parametros.push(`%${escaparLike(texto)}%`));
+    condiciones.push(
+      `(${definicion.columnasBusqueda.map((c) => `${c} LIKE ?`).join(' OR ')})`,
+    );
+    definicion.columnasBusqueda.forEach(() =>
+      parametros.push(`%${escaparLike(texto)}%`),
+    );
   }
-  if (definicion.columnaEstatus && consulta.estatus !== undefined && consulta.estatus !== -1) {
+  if (
+    definicion.columnaEstatus &&
+    consulta.estatus !== undefined &&
+    consulta.estatus !== -1
+  ) {
     condiciones.push(`${definicion.columnaEstatus} = ?`);
     parametros.push(consulta.estatus);
   }
@@ -93,13 +127,20 @@ export async function consultarPaginado<T extends ObjectLiteral>(
   }
 
   const where = condiciones.length ? ` WHERE ${condiciones.join(' AND ')}` : '';
-  const conteo = definicion.agruparPor ? `COUNT(DISTINCT ${definicion.agruparPor})` : 'COUNT(*)';
-  const agrupar = definicion.agruparPor ? ` GROUP BY ${definicion.agruparPor}` : '';
+  const conteo = definicion.agruparPor
+    ? `COUNT(DISTINCT ${definicion.agruparPor})`
+    : 'COUNT(*)';
+  const agrupar = definicion.agruparPor
+    ? ` GROUP BY ${definicion.agruparPor}`
+    : '';
   const page = consulta.page ?? 1;
   const pageSize = consulta.pageSize ?? TAMANO_PAGINA_DEFAULT;
 
   const [[{ total }], filas] = await Promise.all([
-    repositorio.query(`SELECT ${conteo} AS total FROM ${definicion.desde}${where}`, parametros),
+    repositorio.query(
+      `SELECT ${conteo} AS total FROM ${definicion.desde}${where}`,
+      parametros,
+    ),
     repositorio.query(
       `SELECT ${definicion.columnas} FROM ${definicion.desde}${where}${agrupar} ORDER BY ${definicion.ordenarPor} LIMIT ? OFFSET ?`,
       [...parametros, pageSize, (page - 1) * pageSize],

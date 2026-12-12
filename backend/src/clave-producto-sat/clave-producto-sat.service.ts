@@ -7,8 +7,10 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class ClaveProductoSatService {
-
-  constructor(@InjectRepository(ClaveProductoSat) private claveProductoSatRepository:Repository<ClaveProductoSat>){}
+  constructor(
+    @InjectRepository(ClaveProductoSat)
+    private claveProductoSatRepository: Repository<ClaveProductoSat>,
+  ) {}
 
   findAll() {
     return this.claveProductoSatRepository.find();

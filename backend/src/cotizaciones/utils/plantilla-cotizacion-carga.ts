@@ -4,123 +4,135 @@
 
 //DATOS VARIABLES DE LA PAGINA 1. LOS MONTOS Y LA FECHA LLEGAN YA FORMATEADOS
 export interface DatosCotizacionCarga {
-    folio: string;
-    fecha: string;
-    beneficiario: string;
-    mercancia: string;
-    transporte: string;
-    moneda: string;
-    valorMercancia: string;
-    estadoMercancia: string;
-    //null = NO MOSTRAR LA CUOTA
-    cuota: string | null;
-    sobredimensionada: string;
-    subtotal: string;
-    iva: string;
-    total: string;
+  folio: string;
+  fecha: string;
+  beneficiario: string;
+  mercancia: string;
+  transporte: string;
+  moneda: string;
+  valorMercancia: string;
+  estadoMercancia: string;
+  //null = NO MOSTRAR LA CUOTA
+  cuota: string | null;
+  sobredimensionada: string;
+  subtotal: string;
+  iva: string;
+  total: string;
 }
 
 export const ICONOS_CARGA = [
-    'ubicacion', 'telefono', 'whatsapp', 'correo', 'checklist',
-    'radiocomunicacion', 'pernocta', 'terrestre', 'sellos', 'operacion',
-    'rutas', 'refrigerados', 'maritimo', 'custodia-satelital', 'custodia-armada',
+  'ubicacion',
+  'telefono',
+  'whatsapp',
+  'correo',
+  'checklist',
+  'radiocomunicacion',
+  'pernocta',
+  'terrestre',
+  'sellos',
+  'operacion',
+  'rutas',
+  'refrigerados',
+  'maritimo',
+  'custodia-satelital',
+  'custodia-armada',
 ] as const;
 
-export type IconoCarga = typeof ICONOS_CARGA[number];
+export type IconoCarga = (typeof ICONOS_CARGA)[number];
 
 //RECURSOS EN BASE64 (data:...) PARA QUE PUPPETEER NO DEPENDA DE ACCESO HTTP NI DE FUENTES INSTALADAS EN EL SERVIDOR
 export interface RecursosCotizacionCarga {
-    logo: string;
-    qr: string;
-    fuenteRegular: string;
-    fuenteBold: string;
-    iconos: Record<IconoCarga, string>;
+  logo: string;
+  qr: string;
+  fuenteRegular: string;
+  fuenteBold: string;
+  iconos: Record<IconoCarga, string>;
 }
 
 //COSTO MINIMO DEL SEGURO DE CARGA (SIN IVA). SE IMPRIME EN LA COTIZACION DE CARGA Y EN LA INTEGRAL
 export const COSTO_MINIMO_POLIZA = '$990.00';
 
 const COBERTURAS = [
-    'Riesgos ordinarios de tránsito (R.O.T.)',
-    'Incendio, rayo y explosión',
-    'Caída de avión',
-    'Descarrilamiento de carro de ferrocarril',
-    'Colisión',
-    'Rotura o hundimiento de puentes',
-    'Hundimiento de embarcaciones',
-    'Auto ignición',
-    'Varadura',
-    'Maniobras de carga, transbordo o descarga',
-    'Sacrificio de avería gruesa',
-    'Ratería, pillería o rapiña a consecuencia de un R.O.T.',
-    'Dobladura, raspadura, abolladura, rayadura, a consecuencia de un R.O.T.',
-    'Rotura o rajadura',
-    'Robo y/o asalto con violencia',
-    'Sacrificio de avería gruesa',
-    'Mojadura',
-    'Oxidación',
-    'Bodega a bodega',
-    'Etiquetas y envolturas',
-    'Salvamentos y marcas de fábrica',
-    'Baratería',
-    'Hechazón',
-    'Barredura',
-    'Clasificación de buques del instituto',
-    'Estadía por 90 días',
-    'Devoluciones',
-    'Desempaque diferido (15 días) para mercancía en general',
-    'Desempaque diferido (7 días) para bienes perecederos',
-    'Bienes a granel',
-    'Productos refrigerados',
-    'Cambio de viaje',
-    'Captura, secuestro, embargo preventivo, restricción o detención',
-    'Cláusula de tránsito',
-    'Renuncia de subrogación en contra de filiales y/o subsidiarias',
-    'Huelgas y alborotos populares',
-    'Equipo crítico',
-    'Estadía en recintos no fiscales hasta por 72 hrs.',
-    'Cláusula de reemplazo del instituto',
-    'Disturbios laborales, botines o desórdenes civiles',
-    'Variaciones del transporte',
-    'Interrupción en el transporte',
-    'Percnota (8hrs.)',
-    'Errores u omisiones',
-    'Estadía en proceso de cruce fronterizo (8 días)',
-    'Interés contingente',
-    'Maniobras de alijo',
-    'Par y juego',
-    'Perdida de bultos enteros',
-    'Actos de autoridad',
-    'Volcadura o descarrilamiento',
-    'Robo total / Robo parcial',
+  'Riesgos ordinarios de tránsito (R.O.T.)',
+  'Incendio, rayo y explosión',
+  'Caída de avión',
+  'Descarrilamiento de carro de ferrocarril',
+  'Colisión',
+  'Rotura o hundimiento de puentes',
+  'Hundimiento de embarcaciones',
+  'Auto ignición',
+  'Varadura',
+  'Maniobras de carga, transbordo o descarga',
+  'Sacrificio de avería gruesa',
+  'Ratería, pillería o rapiña a consecuencia de un R.O.T.',
+  'Dobladura, raspadura, abolladura, rayadura, a consecuencia de un R.O.T.',
+  'Rotura o rajadura',
+  'Robo y/o asalto con violencia',
+  'Sacrificio de avería gruesa',
+  'Mojadura',
+  'Oxidación',
+  'Bodega a bodega',
+  'Etiquetas y envolturas',
+  'Salvamentos y marcas de fábrica',
+  'Baratería',
+  'Hechazón',
+  'Barredura',
+  'Clasificación de buques del instituto',
+  'Estadía por 90 días',
+  'Devoluciones',
+  'Desempaque diferido (15 días) para mercancía en general',
+  'Desempaque diferido (7 días) para bienes perecederos',
+  'Bienes a granel',
+  'Productos refrigerados',
+  'Cambio de viaje',
+  'Captura, secuestro, embargo preventivo, restricción o detención',
+  'Cláusula de tránsito',
+  'Renuncia de subrogación en contra de filiales y/o subsidiarias',
+  'Huelgas y alborotos populares',
+  'Equipo crítico',
+  'Estadía en recintos no fiscales hasta por 72 hrs.',
+  'Cláusula de reemplazo del instituto',
+  'Disturbios laborales, botines o desórdenes civiles',
+  'Variaciones del transporte',
+  'Interrupción en el transporte',
+  'Percnota (8hrs.)',
+  'Errores u omisiones',
+  'Estadía en proceso de cruce fronterizo (8 días)',
+  'Interés contingente',
+  'Maniobras de alijo',
+  'Par y juego',
+  'Perdida de bultos enteros',
+  'Actos de autoridad',
+  'Volcadura o descarrilamiento',
+  'Robo total / Robo parcial',
 ];
 
 const DEDUCIBLES = [
-    '<b>0% S.V.T.E.</b> Tránsitos internacionales marítimos y aéreos.',
-    '<b>0% S.V.T.E.</b> Robo cualquier modalidad, volcadura y fallas en el sistema de refrigeración<br>(validar commodities y sublímites que aplican), mercancía general hasta usd $1,000,000.00',
-    '<b>0% S.V.T.E.</b> Pescados y Mariscos/Alimentos frescos y/o Perecederos <b>hasta usd $500,000.00</b>',
-    '<b>0% S.V.T.E.</b> para los demás riesgos cubiertos.',
-    '<b>0% S.V.T.E.</b> al momento de ocurrencia del siniestro para toda y cada pérdida ocasionada por el riesgo de <b>fallas en el sistema de refrigeración</b>. <span class="rojo">Deducible temporal de 12 horas de interrupción continua en el Thermoking.</span>',
-    '<b>15% S.V.T.E.</b> Mercancia sensible a robo a partir de USD$200,001.00',
+  '<b>0% S.V.T.E.</b> Tránsitos internacionales marítimos y aéreos.',
+  '<b>0% S.V.T.E.</b> Robo cualquier modalidad, volcadura y fallas en el sistema de refrigeración<br>(validar commodities y sublímites que aplican), mercancía general hasta usd $1,000,000.00',
+  '<b>0% S.V.T.E.</b> Pescados y Mariscos/Alimentos frescos y/o Perecederos <b>hasta usd $500,000.00</b>',
+  '<b>0% S.V.T.E.</b> para los demás riesgos cubiertos.',
+  '<b>0% S.V.T.E.</b> al momento de ocurrencia del siniestro para toda y cada pérdida ocasionada por el riesgo de <b>fallas en el sistema de refrigeración</b>. <span class="rojo">Deducible temporal de 12 horas de interrupción continua en el Thermoking.</span>',
+  '<b>15% S.V.T.E.</b> Mercancia sensible a robo a partir de USD$200,001.00',
 ];
 
 const MERCANCIAS_DEDUCIBLE_15 = [
-    '<b>Cobre</b> (en cualquier presentación)',
-    '<b>Farmacéuticos</b>',
-    '<b>Equipos electrónicos de consumo</b>, enunciando pero no limitando como: <b>Equipos de cómputo</b>, laptops, desktops, tabletas electrónicas, televisores y/o pantallas, equipos de audio y/o video, cámaras fotográficas, videojuegos, consolas, ya sean los items en mención, sus refacciones y/o sus accesorios.',
-    '<b>Vehículos automotores</b>, en cualquier medio de transporte',
+  '<b>Cobre</b> (en cualquier presentación)',
+  '<b>Farmacéuticos</b>',
+  '<b>Equipos electrónicos de consumo</b>, enunciando pero no limitando como: <b>Equipos de cómputo</b>, laptops, desktops, tabletas electrónicas, televisores y/o pantallas, equipos de audio y/o video, cámaras fotográficas, videojuegos, consolas, ya sean los items en mención, sus refacciones y/o sus accesorios.',
+  '<b>Vehículos automotores</b>, en cualquier medio de transporte',
 ];
 
 const BIENES_SENSIBLES_ROBO = [
-    'Abarrotes, vinos y licores',
-    'Acero y Aluminio (cualquier presentación)',
-    'Electrodomésticos/Línea blanca y (refacciones/accesorios)',
-    'Material de construcción',
-    'Moda/Fashión: textiles (ropa, telas, tejidos, tapetes, alfombras, hilos, hilazas, listones, estambres), gorras/sombreros, calzado, bolsos/carteras y lentes/gafas y (accesorios)',
+  'Abarrotes, vinos y licores',
+  'Acero y Aluminio (cualquier presentación)',
+  'Electrodomésticos/Línea blanca y (refacciones/accesorios)',
+  'Material de construcción',
+  'Moda/Fashión: textiles (ropa, telas, tejidos, tapetes, alfombras, hilos, hilazas, listones, estambres), gorras/sombreros, calzado, bolsos/carteras y lentes/gafas y (accesorios)',
 ];
 
 const MONITOREO_SATELITAL = [
-    `<b>Monitoreo del GPS de la unidad transportadora</b> (tractocamión): Puede ser llevado a cabo por <b>el mismo
+  `<b>Monitoreo del GPS de la unidad transportadora</b> (tractocamión): Puede ser llevado a cabo por <b>el mismo
     Solicitante y/o Beneficiario</b> o en su defecto por una <b>empresa especializada en este servicio</b>,
     cualquiera de las opciones mencionadas que cuente con una Central de Seguridad para Monitoreo con operatividad
     <b>24/7</b> y aplica para todos y cada uno de los embarques que queden asegurados y que circulen en modalidad
@@ -128,13 +140,13 @@ const MONITOREO_SATELITAL = [
     arrastre) propias y/o de terceros, sin importar cuales son los bienes asegurados y cual es el valor de los mismos,
     dichas unidades deberán contar con la instalación de un dispositivo de geoposicionamiento satelital (GPS) operativo
     y funcional durante todo el trayecto.`,
-    `<b>Este GPS</b> además, <b>debe ser Monitoreado Satelitalmente y de manera activa (constante)</b> con el propósito
+  `<b>Este GPS</b> además, <b>debe ser Monitoreado Satelitalmente y de manera activa (constante)</b> con el propósito
     de asegurarse de que dicho dispositivo <b>esté reportando al menos cada 15 minutos</b> el posicionamiento de latitud
     y longitud del embarque, con el objetivo de que en caso de una incidencia (parada o desviación de ruta no programada
     o autorizadas, o falta de localización del operador) el monitorista que está ejecutando dicho monitoreo active un
     Protocolo de Reacción en el cual se incluya hacer un <b>aviso INMEDIATO</b> a las autoridades correspondientes y en
     caso de ser un tránsito terrestre mexicano, hacer el <b>reporte ante el 911</b>.`,
-    `Asi mismo la empresa encargada de esta actividad debe contemplar dentro del Monitoreo Satelital que se lleve a cabo
+  `Asi mismo la empresa encargada de esta actividad debe contemplar dentro del Monitoreo Satelital que se lleve a cabo
     el registro o bitácora del posicionamiento de la unidad sobre la ruta programada. Esta bitácora debe contemplar un
     listado que enuncie un registro al menos en cada 15 minutos en donde se muestre la hora con minutos y las coordenadas
     de latitud y longitud conforme la unidad se va posicionando en la ruta. Dicha bitácora debe contener los datos
@@ -143,23 +155,23 @@ const MONITOREO_SATELITAL = [
 ];
 
 interface Garantia {
-    icono: IconoCarga;
-    titulo: string;
-    texto: string;
-    destacada?: boolean;
+  icono: IconoCarga;
+  titulo: string;
+  texto: string;
+  destacada?: boolean;
 }
 
 const GARANTIAS_IZQUIERDA: Garantia[] = [
-    {
-        icono: 'radiocomunicacion',
-        titulo: 'EQUIPO DE RADIOCOMUNICACIÓN',
-        texto: `Los conductores deberán utilizar <b>equipos de radiocomunicación y/o teléfonos celulares para mantener
+  {
+    icono: 'radiocomunicacion',
+    titulo: 'EQUIPO DE RADIOCOMUNICACIÓN',
+    texto: `Los conductores deberán utilizar <b>equipos de radiocomunicación y/o teléfonos celulares para mantener
             contacto constante</b> con la central de rastreo y monitoreo, y aviso inmediato en caso de cualquier contingencia.`,
-    },
-    {
-        icono: 'pernocta',
-        titulo: 'PERNOCTA (Parada de descanso)',
-        texto: `Deberá realizarse en lugares debidamente cerrados.
+  },
+  {
+    icono: 'pernocta',
+    titulo: 'PERNOCTA (Parada de descanso)',
+    texto: `Deberá realizarse en lugares debidamente cerrados.
             <div class="subtitulo-garantia">Requisitos Patios y Bodegas de Terceros (Incluye Cruce Fronterizo)</div>
             <ul>
                 <li>Vigilancia física 24 horas.</li>
@@ -177,78 +189,81 @@ const GARANTIAS_IZQUIERDA: Garantia[] = [
             cuáles la iluminación sea insuficiente y/o no exista protección policial o privada a menos que se deba a una falla
             súbita e imprevista del medio de transporte. En cualquier caso, los vehículos no podrán abandonarse <b>por más de
             seis horas naturales.</b>`,
-    },
-    {
-        icono: 'terrestre',
-        titulo: 'TERRESTRE',
-        texto: `Para cualquier transporte terrestre, el Solicitante y/o el Beneficiario garantizará el uso de caminos de cuota
+  },
+  {
+    icono: 'terrestre',
+    titulo: 'TERRESTRE',
+    texto: `Para cualquier transporte terrestre, el Solicitante y/o el Beneficiario garantizará el uso de caminos de cuota
             cuando estén disponibles, no sobrepasar el límite de capacidad de carga y/o dimensiones máximas especificadas para
             el camión y/o el contenedor (establecidas por la S.C.T. y/o autoridad equivalente en el extranjero). Bienes tapados
             con lonas en vehículos abiertos.`,
-    },
-    {
-        icono: 'sellos',
-        titulo: 'SELLOS',
-        texto: `Cajas, contenedores y tráileres deberán estar cerrados con sellos de seguridad, candados de acero o naval locks.
+  },
+  {
+    icono: 'sellos',
+    titulo: 'SELLOS',
+    texto: `Cajas, contenedores y tráileres deberán estar cerrados con sellos de seguridad, candados de acero o naval locks.
             (Nota: se recomienda tomar una fotografía del sello o condado previo a su salida a ruta).`,
-    },
+  },
 ];
 
 const GARANTIAS_DERECHA: Garantia[] = [
-    {
-        icono: 'rutas',
-        titulo: 'RUTAS',
-        texto: `Programadas con control de tiempos sin permitir paradas por personales. Única y exclusivamente quedarán
+  {
+    icono: 'rutas',
+    titulo: 'RUTAS',
+    texto: `Programadas con control de tiempos sin permitir paradas por personales. Única y exclusivamente quedarán
             autorizadas las paradas en ruta de embarques terrestres en los siguientes casos y/o supuestos: En caso de que la
             ruta empleada en el transporte requiera realizar paradas por reabastecimiento de combustible, necesidades
             fisiológicas del chofer y/o alimentación, estas paradas deberán ser realizadas después de haber transcurrido los
             primeros 100 Km. desde el origen del embarque, cualquier otro tipo de parada ajena o no relacionada a la actividad
             comercial del Solicitante y/o Beneficiario está totalmente prohibida.`,
-    },
-    {
-        icono: 'refrigerados',
-        titulo: 'REFRIGERADOS',
-        texto: `Para que surta efecto la cobertura a consecuencia de fallas en sistema de refrigeración, se deberán utilizar
+  },
+  {
+    icono: 'refrigerados',
+    titulo: 'REFRIGERADOS',
+    texto: `Para que surta efecto la cobertura a consecuencia de fallas en sistema de refrigeración, se deberán utilizar
             cajas refrigeradas con una antigüedad máxima de 15 años y cumplir con lo establecido en la Cláusula de Productos
             Refrigerados.`,
-    },
-    {
-        icono: 'maritimo',
-        titulo: 'MARÍTIMO',
-        texto: `Para el transporte en buque, el Asegurado garantiza la transportación bajo cubierta a menos que la mercancía sea
+  },
+  {
+    icono: 'maritimo',
+    titulo: 'MARÍTIMO',
+    texto: `Para el transporte en buque, el Asegurado garantiza la transportación bajo cubierta a menos que la mercancía sea
             transportada dentro de contenedor cerrado en buque porta contenedores.`,
-    },
-    {
-        icono: 'custodia-satelital',
-        titulo: 'CUSTODIA SATELITAL*',
-        texto: `<b>Custodia satelital</b> Para mercancía general con valor desde <b>$300,000&nbsp;USD</b><br>
+  },
+  {
+    icono: 'custodia-satelital',
+    titulo: 'CUSTODIA SATELITAL*',
+    texto: `<b>Custodia satelital</b> Para mercancía general con valor desde <b>$300,000&nbsp;USD</b><br>
             Para mercancías <b>sensibles a robo</b> con valor desde <b>$80,000&nbsp;USD</b><br>
             Para alimentos frescos, pescados, mariscos, <b>perecederos</b> con valor desde <b>$140,001&nbsp;USD</b>`,
-    },
-    {
-        icono: 'custodia-armada',
-        titulo: 'CUSTODIA SATELITAL + CUSTODIA ARMADA',
-        texto: `Para las siguientes mercancías con valor <b>desde $150,000 USD:<br>•Farmacéuticos<br>•Cobre (en cualquier presentación)</b>`,
-        destacada: true,
-    },
-    {
-        icono: 'operacion',
-        titulo: 'OPERACIÓN',
-        texto: 'Prohibido descargar/recibir fuera de horario laboral (solo recepción y entrega programadas).',
-    },
+  },
+  {
+    icono: 'custodia-armada',
+    titulo: 'CUSTODIA SATELITAL + CUSTODIA ARMADA',
+    texto: `Para las siguientes mercancías con valor <b>desde $150,000 USD:<br>•Farmacéuticos<br>•Cobre (en cualquier presentación)</b>`,
+    destacada: true,
+  },
+  {
+    icono: 'operacion',
+    titulo: 'OPERACIÓN',
+    texto:
+      'Prohibido descargar/recibir fuera de horario laboral (solo recepción y entrega programadas).',
+  },
 ];
 
 //EL NOMBRE Y LA MERCANCIA LOS CAPTURA EL USUARIO: SE ESCAPAN PARA QUE UN '<' O '&' NO ROMPA EL DOCUMENTO
-export const escaparHtml = (valor: string): string => valor
+export const escaparHtml = (valor: string): string =>
+  valor
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
 const campo = (etiqueta: string, valor: string): string => {
-    //LOS CAMPOS ADMITEN HASTA 105 CARACTERES: LOS TEXTOS LARGOS SE REDUCEN PARA QUE QUEPAN EN LA TARJETA
-    const tamanio = valor.length > 64 ? 'muy-largo' : valor.length > 34 ? 'largo' : '';
-    return `<div class="tarjeta campo"><div class="etiqueta">${etiqueta}</div><div class="valor ${tamanio}">${escaparHtml(valor)}</div></div>`;
+  //LOS CAMPOS ADMITEN HASTA 105 CARACTERES: LOS TEXTOS LARGOS SE REDUCEN PARA QUE QUEPAN EN LA TARJETA
+  const tamanio =
+    valor.length > 64 ? 'muy-largo' : valor.length > 34 ? 'largo' : '';
+  return `<div class="tarjeta campo"><div class="etiqueta">${etiqueta}</div><div class="valor ${tamanio}">${escaparHtml(valor)}</div></div>`;
 };
 
 const encabezado = (logo: string, titulo: string, subtitulo = ''): string => `
@@ -274,13 +289,19 @@ const piePagina = ({ iconos, qr }: RecursosCotizacionCarga): string => `
         <img class="qr" src="${qr}" alt="WhatsApp SAC Seguros">
     </div>`;
 
-const tarjetaGarantia = (garantia: Garantia, recursos: RecursosCotizacionCarga): string => `
+const tarjetaGarantia = (
+  garantia: Garantia,
+  recursos: RecursosCotizacionCarga,
+): string => `
     <div class="tarjeta garantia ${garantia.destacada ? 'destacada' : ''}">
         <div class="garantia-titulo"><img src="${recursos.iconos[garantia.icono]}" alt=""><h4>${garantia.titulo}</h4></div>
         <div class="garantia-texto">${garantia.texto}</div>
     </div>`;
 
-const estilos = ({ fuenteRegular, fuenteBold }: RecursosCotizacionCarga): string => `
+const estilos = ({
+  fuenteRegular,
+  fuenteBold,
+}: RecursosCotizacionCarga): string => `
     @font-face { font-family: 'Poppins'; font-weight: 400; src: url('${fuenteRegular}') format('truetype'); }
     @font-face { font-family: 'Poppins'; font-weight: 700; src: url('${fuenteBold}') format('truetype'); }
 
@@ -412,10 +433,13 @@ const estilos = ({ fuenteRegular, fuenteBold }: RecursosCotizacionCarga): string
     .p5 .nota { padding: 7pt 9pt; font-size: 7.1pt; line-height: 9pt; }
 `;
 
-export function plantillaCotizacionCarga(datos: DatosCotizacionCarga, recursos: RecursosCotizacionCarga): string {
-    const { logo, iconos } = recursos;
+export function plantillaCotizacionCarga(
+  datos: DatosCotizacionCarga,
+  recursos: RecursosCotizacionCarga,
+): string {
+  const { logo, iconos } = recursos;
 
-    return `
+  return `
         <!DOCTYPE html>
         <html lang="es">
         <head>
@@ -505,7 +529,7 @@ export function plantillaCotizacionCarga(datos: DatosCotizacionCarga, recursos: 
                     <h3 class="seccion">Deducibles (S. V. T. E.: Sobre el Valor Total del Embarque)</h3>
                     <p style="margin-top: 4pt;">Términos y condiciones del Servicio de Asesoría para la contratación de seguro de transporte de carga.</p>
                     <div class="lista-tarjetas">
-                        ${DEDUCIBLES.map(texto => `<div class="tarjeta">${texto}</div>`).join('')}
+                        ${DEDUCIBLES.map((texto) => `<div class="tarjeta">${texto}</div>`).join('')}
                     </div>
 
                     <div class="nota">
@@ -526,13 +550,13 @@ export function plantillaCotizacionCarga(datos: DatosCotizacionCarga, recursos: 
                         encuentre en el listado de bienes excluídos:
                     </p>
                     <div class="lista-tarjetas">
-                        ${MERCANCIAS_DEDUCIBLE_15.map(texto => `<div class="tarjeta">${texto}</div>`).join('')}
+                        ${MERCANCIAS_DEDUCIBLE_15.map((texto) => `<div class="tarjeta">${texto}</div>`).join('')}
                     </div>
                 </div>
 
                 <div class="bloque sensibles">
                     <h4>Bienes<br>Sensibles a<br>Robo</h4>
-                    <ul>${BIENES_SENSIBLES_ROBO.map(bien => `<li>${bien}</li>`).join('')}</ul>
+                    <ul>${BIENES_SENSIBLES_ROBO.map((bien) => `<li>${bien}</li>`).join('')}</ul>
                 </div>
 
                 <div class="bloque lema">
@@ -549,7 +573,7 @@ export function plantillaCotizacionCarga(datos: DatosCotizacionCarga, recursos: 
                 <div class="bloque barra">Monitoreo Satelital</div>
 
                 <div class="bloque monitoreo">
-                    ${MONITOREO_SATELITAL.map(texto => `<div class="tarjeta"><div>${texto}</div></div>`).join('')}
+                    ${MONITOREO_SATELITAL.map((texto) => `<div class="tarjeta"><div>${texto}</div></div>`).join('')}
                     <div class="nota">
                         <b>Nota:</b> Es condición indispensable para la presente cobertura que se deberá cumplir con las siguientes
                         medidas de prevención con el objeto de evitar o minimizar las posibles pérdidas y/o daños en su carga y está de
@@ -566,11 +590,11 @@ export function plantillaCotizacionCarga(datos: DatosCotizacionCarga, recursos: 
                 ${encabezado(logo, 'Garantías de cobertura', 'Medidas de seguridad obligatorias')}
 
                 <div class="columna izquierda">
-                    ${GARANTIAS_IZQUIERDA.map(garantia => tarjetaGarantia(garantia, recursos)).join('')}
+                    ${GARANTIAS_IZQUIERDA.map((garantia) => tarjetaGarantia(garantia, recursos)).join('')}
                     <div class="nota"><b>*CUSTODIA SATELITAL:</b> Servicio proporcionado a través de Assist Cargo por tan solo $300 + IVA</div>
                 </div>
                 <div class="columna derecha">
-                    ${GARANTIAS_DERECHA.map(garantia => tarjetaGarantia(garantia, recursos)).join('')}
+                    ${GARANTIAS_DERECHA.map((garantia) => tarjetaGarantia(garantia, recursos)).join('')}
                 </div>
 
                 ${piePagina(recursos)}

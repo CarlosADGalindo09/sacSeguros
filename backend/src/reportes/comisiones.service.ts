@@ -1,7 +1,10 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
-import { ProcesarComisionesDto, ReporteComisionesDto } from './dto/reportes.dto';
+import {
+  ProcesarComisionesDto,
+  ReporteComisionesDto,
+} from './dto/reportes.dto';
 import { ComisionPagada } from './entities/comision-pagada.entity';
 
 const TIPO_SOLICITUD_CARGA = 17980;
@@ -69,7 +72,8 @@ export interface tipoDataSolicitudComision {
   comisiones: tipoDataComisionSeguro[];
 }
 
-export interface tipoDataResumenBeneficiario extends tipoDataBeneficiarioComision {
+export interface tipoDataResumenBeneficiario
+  extends tipoDataBeneficiarioComision {
   totalSolicitudes: number;
   totalComision: number;
 }
@@ -123,64 +127,106 @@ interface tipoAsignacion {
   cuotaAsignadaD?: number;
 }
 
-const redondear = (valor: number) => Math.round((valor + Number.EPSILON) * 100) / 100;
+const redondear = (valor: number) =>
+  Math.round((valor + Number.EPSILON) * 100) / 100;
 
-const validarFiltros = ({ fechaDesde, fechaHasta, idsDistribuidores, idsComisionistas }: ReporteComisionesDto) => {
+const validarFiltros = ({
+  fechaDesde,
+  fechaHasta,
+  idsDistribuidores,
+  idsComisionistas,
+}: ReporteComisionesDto) => {
   if (idsDistribuidores.length === 0 && idsComisionistas.length === 0) {
-    throw new HttpException('Selecciona al menos un distribuidor o comisionista', HttpStatus.BAD_REQUEST);
+    throw new HttpException(
+      'Selecciona al menos un distribuidor o comisionista',
+      HttpStatus.BAD_REQUEST,
+    );
   }
 
   if (fechaDesde > fechaHasta) {
-    throw new HttpException('La fecha inicial no puede ser mayor a la fecha final', HttpStatus.BAD_REQUEST);
+    throw new HttpException(
+      'La fecha inicial no puede ser mayor a la fecha final',
+      HttpStatus.BAD_REQUEST,
+    );
   }
 };
 
 @Injectable()
 export class ComisionesService {
-
   constructor(
     private readonly dataSource: DataSource,
-    @InjectRepository(ComisionPagada) private readonly comisionPagadaRepository: Repository<ComisionPagada>,
+    @InjectRepository(ComisionPagada)
+    private readonly comisionPagadaRepository: Repository<ComisionPagada>,
   ) {}
 
   //DISTRIBUIDORES Y COMISIONISTAS ACTIVOS PARA EL FILTRO DEL REPORTE
   async beneficiarios(): Promise<tipoDataBeneficiarioComision[]> {
-    const [distribuidores, comisionistas]: [{ id: number; nombre: string }[], { id: number; nombre: string }[]] = await Promise.all([
-      this.dataSource.query('SELECT idDistribuidor AS id, nomDistribuidor AS nombre FROM distribuidores WHERE idEstatusD = 1 ORDER BY nomDistribuidor ASC'),
-      this.dataSource.query('SELECT idComisionista AS id, nomComisionista AS nombre FROM comisionistas WHERE idEstatusC = 1 ORDER BY nomComisionista ASC'),
+    const [distribuidores, comisionistas]: [
+      { id: number; nombre: string }[],
+      { id: number; nombre: string }[],
+    ] = await Promise.all([
+      this.dataSource.query(
+        'SELECT idDistribuidor AS id, nomDistribuidor AS nombre FROM distribuidores WHERE idEstatusD = 1 ORDER BY nomDistribuidor ASC',
+      ),
+      this.dataSource.query(
+        'SELECT idComisionista AS id, nomComisionista AS nombre FROM comisionistas WHERE idEstatusC = 1 ORDER BY nomComisionista ASC',
+      ),
     ]);
 
     return [
-      ...distribuidores.map((fila): tipoDataBeneficiarioComision => ({ tipo: 'distribuidor', id: Number(fila.id), nombre: fila.nombre })),
-      ...comisionistas.map((fila): tipoDataBeneficiarioComision => ({ tipo: 'comisionista', id: Number(fila.id), nombre: fila.nombre })),
+      ...distribuidores.map(
+        (fila): tipoDataBeneficiarioComision => ({
+          tipo: 'distribuidor',
+          id: Number(fila.id),
+          nombre: fila.nombre,
+        }),
+      ),
+      ...comisionistas.map(
+        (fila): tipoDataBeneficiarioComision => ({
+          tipo: 'comisionista',
+          id: Number(fila.id),
+          nombre: fila.nombre,
+        }),
+      ),
     ];
   }
 
   //CALCULA LAS COMISIONES PENDIENTES DE LOS SEGUROS DE LOS CLIENTES ASIGNADOS A LOS DISTRIBUIDORES Y COMISIONISTAS SELECCIONADOS
-  async comisionesPagar(filtros: ReporteComisionesDto): Promise<tipoDataReporteComisiones> {
+  async comisionesPagar(
+    filtros: ReporteComisionesDto,
+  ): Promise<tipoDataReporteComisiones> {
     validarFiltros(filtros);
 
-    const { fechaDesde, fechaHasta, idsDistribuidores, idsComisionistas } = filtros;
+    const { fechaDesde, fechaHasta, idsDistribuidores, idsComisionistas } =
+      filtros;
 
-    const [asignacionesDistribuidor, asignacionesComisionista, empresas]: [tipoAsignacion[], tipoAsignacion[], any[]] = await Promise.all([
-      idsDistribuidores.length === 0 ? [] : this.dataSource.query(
-        `
+    const [asignacionesDistribuidor, asignacionesComisionista, empresas]: [
+      tipoAsignacion[],
+      tipoAsignacion[],
+      any[],
+    ] = await Promise.all([
+      idsDistribuidores.length === 0
+        ? []
+        : this.dataSource.query(
+            `
         SELECT DISTINCT d.idDistribuidor AS id, dc.idClienteDC AS idCliente, d.nomDistribuidor AS nombre, d.cuotaAsignadaD
         FROM distribuidor_cliente dc
         INNER JOIN distribuidores d ON dc.idDistribuidorDC = d.idDistribuidor
         WHERE dc.idDistribuidorDC IN (?)
         `,
-        [idsDistribuidores],
-      ),
-      idsComisionistas.length === 0 ? [] : this.dataSource.query(
-        `
+            [idsDistribuidores],
+          ),
+      idsComisionistas.length === 0
+        ? []
+        : this.dataSource.query(
+            `
         SELECT DISTINCT co.idComisionista AS id, cc.idClienteCC AS idCliente, co.nomComisionista AS nombre
         FROM comisionista_cliente cc
         INNER JOIN comisionistas co ON cc.idComisionistaCC = co.idComisionista
         WHERE cc.idComisionistaCC IN (?)
         `,
-        [idsComisionistas],
-      ),
+            [idsComisionistas],
+          ),
       this.dataSource.query(
         `
         SELECT porcentajeComisionComisionistaE, cuotaCuotaMinimaE,
@@ -193,21 +239,43 @@ export class ComisionesService {
     const empresa = empresas[0];
 
     if (!empresa) {
-      throw new HttpException('No se encontró la configuración de la empresa', HttpStatus.NOT_FOUND);
+      throw new HttpException(
+        'No se encontró la configuración de la empresa',
+        HttpStatus.NOT_FOUND,
+      );
     }
 
-    const porcentajeComisionista = Number(empresa.porcentajeComisionComisionistaE ?? 0);
-    const porcentajeCuotaMinimaComisionista = Number(empresa.cuotaCuotaMinimaE ?? 0);
+    const porcentajeComisionista = Number(
+      empresa.porcentajeComisionComisionistaE ?? 0,
+    );
+    const porcentajeCuotaMinimaComisionista = Number(
+      empresa.cuotaCuotaMinimaE ?? 0,
+    );
     const costoContenedorSac: Record<number, number> = {
       [TIPO_CONTENEDOR_SECO]: Number(empresa.costoContenedorSecoSafeSacE ?? 0),
-      [TIPO_CONTENEDOR_REFRIGERADO]: Number(empresa.costoContenedorRefrigeradoSafeSacE ?? 0),
-      [TIPO_CONTENEDOR_ISOTANQUE]: Number(empresa.costoContenedorIsotanqueSafeSacE ?? 0),
+      [TIPO_CONTENEDOR_REFRIGERADO]: Number(
+        empresa.costoContenedorRefrigeradoSafeSacE ?? 0,
+      ),
+      [TIPO_CONTENEDOR_ISOTANQUE]: Number(
+        empresa.costoContenedorIsotanqueSafeSacE ?? 0,
+      ),
     };
 
-    const idsClientes = [...new Set([...asignacionesDistribuidor, ...asignacionesComisionista].map((asignacion) => Number(asignacion.idCliente)))];
+    const idsClientes = [
+      ...new Set(
+        [...asignacionesDistribuidor, ...asignacionesComisionista].map(
+          (asignacion) => Number(asignacion.idCliente),
+        ),
+      ),
+    ];
 
     const vacio: tipoDataReporteComisiones = {
-      resumen: { totalSolicitudes: 0, totalComisiones: 0, totalProveedor: 0, utilidadSac: 0 },
+      resumen: {
+        totalSolicitudes: 0,
+        totalComisiones: 0,
+        totalProveedor: 0,
+        utilidadSac: 0,
+      },
       solicitudes: [],
       beneficiarios: [],
     };
@@ -241,18 +309,31 @@ export class ComisionesService {
         AND s.fechaCertificadoSeg BETWEEN ? AND ?
       ORDER BY s.fechaCertificadoSeg ASC, s.idSeguro ASC
       `,
-      [idsClientes, ESTATUS_MINIMO_SEGURO, `${fechaDesde} 00:00:00`, `${fechaHasta} 23:59:59`],
+      [
+        idsClientes,
+        ESTATUS_MINIMO_SEGURO,
+        `${fechaDesde} 00:00:00`,
+        `${fechaHasta} 23:59:59`,
+      ],
     );
 
     //COMISIONES YA PAGADAS DE ESTOS SEGUROS: NO SE VUELVEN A LISTAR, PERO SI SE RESTAN DE LA UTILIDAD DE SAC
-    const pagadas: { idSeguro: number; tipo: string; id: number; monto: string }[] = seguros.length === 0 ? [] : await this.dataSource.query(
-      `
+    const pagadas: {
+      idSeguro: number;
+      tipo: string;
+      id: number;
+      monto: string;
+    }[] =
+      seguros.length === 0
+        ? []
+        : await this.dataSource.query(
+            `
       SELECT idSeguroCP AS idSeguro, tipoBeneficiarioCP AS tipo, idBeneficiarioCP AS id, montoComisionCP AS monto
       FROM comision_pagada
       WHERE idSeguroCP IN (?)
       `,
-      [seguros.map((seguro: { idSeguro: number }) => seguro.idSeguro)],
-    );
+            [seguros.map((seguro: { idSeguro: number }) => seguro.idSeguro)],
+          );
 
     const pagadasPorSeguro = pagadas.reduce((mapa, pagada) => {
       const idSeguro = Number(pagada.idSeguro);
@@ -267,29 +348,46 @@ export class ComisionesService {
         return mapa;
       }, new Map<number, tipoAsignacion[]>());
 
-    const distribuidoresPorCliente = agruparPorCliente(asignacionesDistribuidor);
+    const distribuidoresPorCliente = agruparPorCliente(
+      asignacionesDistribuidor,
+    );
     const comisionistasPorCliente = agruparPorCliente(asignacionesComisionista);
 
     const solicitudes: tipoDataSolicitudComision[] = [];
 
     for (const seguro of seguros) {
       const idTipoSolicitud = Number(seguro.idTipoSolicitudSeg);
-      const idTipoContenedor = seguro.idTipoContenedorUnoSeg === null ? null : Number(seguro.idTipoContenedorUnoSeg);
+      const idTipoContenedor =
+        seguro.idTipoContenedorUnoSeg === null
+          ? null
+          : Number(seguro.idTipoContenedorUnoSeg);
       const costoMercancia = Number(seguro.costoMercanciaMxnSeg ?? 0);
       //EL MONITOREO SATELITAL NO GENERA COMISION: SE QUITA DEL SUBTOTAL COBRADO AL CLIENTE
-      const subtotalCliente = Number(seguro.subtotalClienteSeg ?? 0) - Number(seguro.costoMonitoreoSatelitalSeg ?? 0);
+      const subtotalCliente =
+        Number(seguro.subtotalClienteSeg ?? 0) -
+        Number(seguro.costoMonitoreoSatelitalSeg ?? 0);
       const subtotalProveedor = Number(seguro.subtotalProveedorSeg ?? 0);
       const isCuotaMinima = Boolean(Number(seguro.isCuotaMinimaSeg));
-      const esCarga = idTipoSolicitud === TIPO_SOLICITUD_CARGA || idTipoSolicitud === TIPO_SOLICITUD_DEDUCIBLE;
+      const esCarga =
+        idTipoSolicitud === TIPO_SOLICITUD_CARGA ||
+        idTipoSolicitud === TIPO_SOLICITUD_DEDUCIBLE;
       const esContenedor = idTipoSolicitud === TIPO_SOLICITUD_CONTENEDOR;
 
       const comisiones: tipoDataComisionSeguro[] = [];
 
       //DISTRIBUIDOR: subtotalCliente - (costoMercanciaMxn * cuotaDistribuidor / 100). NO APLICA EN CONTENEDORES
       if (!esContenedor) {
-        for (const distribuidor of distribuidoresPorCliente.get(Number(seguro.idClienteSeg)) ?? []) {
-          const costoDistribuidor = costoMercancia * (Number(distribuidor.cuotaAsignadaD ?? 0) / 100);
-          comisiones.push({ tipo: 'distribuidor', id: Number(distribuidor.id), nombre: distribuidor.nombre, comision: redondear(subtotalCliente - costoDistribuidor) });
+        for (const distribuidor of distribuidoresPorCliente.get(
+          Number(seguro.idClienteSeg),
+        ) ?? []) {
+          const costoDistribuidor =
+            costoMercancia * (Number(distribuidor.cuotaAsignadaD ?? 0) / 100);
+          comisiones.push({
+            tipo: 'distribuidor',
+            id: Number(distribuidor.id),
+            nombre: distribuidor.nombre,
+            comision: redondear(subtotalCliente - costoDistribuidor),
+          });
         }
       }
 
@@ -297,15 +395,30 @@ export class ComisionesService {
       let comisionComisionista: number | null = null;
 
       if (esCarga) {
-        const porcentaje = isCuotaMinima ? porcentajeCuotaMinimaComisionista : porcentajeComisionista;
-        comisionComisionista = (subtotalCliente - subtotalProveedor) * (porcentaje / 100);
-      } else if (esContenedor && idTipoContenedor !== null && costoContenedorSac[idTipoContenedor] !== undefined) {
-        comisionComisionista = subtotalCliente - costoContenedorSac[idTipoContenedor];
+        const porcentaje = isCuotaMinima
+          ? porcentajeCuotaMinimaComisionista
+          : porcentajeComisionista;
+        comisionComisionista =
+          (subtotalCliente - subtotalProveedor) * (porcentaje / 100);
+      } else if (
+        esContenedor &&
+        idTipoContenedor !== null &&
+        costoContenedorSac[idTipoContenedor] !== undefined
+      ) {
+        comisionComisionista =
+          subtotalCliente - costoContenedorSac[idTipoContenedor];
       }
 
       if (comisionComisionista !== null) {
-        for (const comisionista of comisionistasPorCliente.get(Number(seguro.idClienteSeg)) ?? []) {
-          comisiones.push({ tipo: 'comisionista', id: Number(comisionista.id), nombre: comisionista.nombre, comision: redondear(comisionComisionista) });
+        for (const comisionista of comisionistasPorCliente.get(
+          Number(seguro.idClienteSeg),
+        ) ?? []) {
+          comisiones.push({
+            tipo: 'comisionista',
+            id: Number(comisionista.id),
+            nombre: comisionista.nombre,
+            comision: redondear(comisionComisionista),
+          });
         }
       }
 
@@ -313,12 +426,26 @@ export class ComisionesService {
 
       //SOLO SE PAGAN LAS COMISIONES MAYORES A 0 QUE NO SE HAN PAGADO; SI EL SEGURO NO TIENE NINGUNA NO SE LISTA
       const comisionesPagar = comisiones.filter(
-        (comision) => comision.comision > 0 && !pagadasSeguro.some((pagada) => pagada.tipo === comision.tipo && Number(pagada.id) === comision.id),
+        (comision) =>
+          comision.comision > 0 &&
+          !pagadasSeguro.some(
+            (pagada) =>
+              pagada.tipo === comision.tipo &&
+              Number(pagada.id) === comision.id,
+          ),
       );
       if (comisionesPagar.length === 0) continue;
 
-      const comisionTotal = redondear(comisionesPagar.reduce((total, comision) => total + comision.comision, 0));
-      const comisionYaPagada = pagadasSeguro.reduce((total, pagada) => total + Number(pagada.monto), 0);
+      const comisionTotal = redondear(
+        comisionesPagar.reduce(
+          (total, comision) => total + comision.comision,
+          0,
+        ),
+      );
+      const comisionYaPagada = pagadasSeguro.reduce(
+        (total, pagada) => total + Number(pagada.monto),
+        0,
+      );
 
       solicitudes.push({
         idSeguro: Number(seguro.idSeguro),
@@ -330,7 +457,10 @@ export class ComisionesService {
         cuotaAsignadaClienteSeg: Number(seguro.cuotaAsignadaClienteSeg ?? 0),
         isCuotaMinimaSeg: isCuotaMinima,
         subtotalClienteSeg: subtotalCliente,
-        tipoContenedor: esContenedor && idTipoContenedor !== null ? NOMBRES_TIPO_CONTENEDOR[idTipoContenedor] ?? null : null,
+        tipoContenedor:
+          esContenedor && idTipoContenedor !== null
+            ? (NOMBRES_TIPO_CONTENEDOR[idTipoContenedor] ?? null)
+            : null,
         numOperacionSafelinkSeg: seguro.numOperacionSafelinkSeg,
         numSeguridadSafelinkSeg: seguro.numSeguridadSafelinkSeg,
         nomCliente: seguro.nomCliente,
@@ -338,7 +468,12 @@ export class ComisionesService {
         nomClienteBase: seguro.nomClienteBase,
         subtotalProveedorSeg: subtotalProveedor,
         comisionTotal,
-        utilidadSac: redondear(subtotalCliente - subtotalProveedor - comisionTotal - comisionYaPagada),
+        utilidadSac: redondear(
+          subtotalCliente -
+            subtotalProveedor -
+            comisionTotal -
+            comisionYaPagada,
+        ),
         comisiones: comisionesPagar,
       });
     }
@@ -348,9 +483,17 @@ export class ComisionesService {
     for (const solicitud of solicitudes) {
       for (const comision of solicitud.comisiones) {
         const clave = `${comision.tipo}-${comision.id}`;
-        const actual = beneficiarios.get(clave) ?? { tipo: comision.tipo, id: comision.id, nombre: comision.nombre, totalSolicitudes: 0, totalComision: 0 };
+        const actual = beneficiarios.get(clave) ?? {
+          tipo: comision.tipo,
+          id: comision.id,
+          nombre: comision.nombre,
+          totalSolicitudes: 0,
+          totalComision: 0,
+        };
         actual.totalSolicitudes += 1;
-        actual.totalComision = redondear(actual.totalComision + comision.comision);
+        actual.totalComision = redondear(
+          actual.totalComision + comision.comision,
+        );
         beneficiarios.set(clave, actual);
       }
     }
@@ -358,17 +501,38 @@ export class ComisionesService {
     return {
       resumen: {
         totalSolicitudes: solicitudes.length,
-        totalComisiones: redondear(solicitudes.reduce((total, solicitud) => total + solicitud.comisionTotal, 0)),
-        totalProveedor: redondear(solicitudes.reduce((total, solicitud) => total + solicitud.subtotalProveedorSeg, 0)),
-        utilidadSac: redondear(solicitudes.reduce((total, solicitud) => total + solicitud.utilidadSac, 0)),
+        totalComisiones: redondear(
+          solicitudes.reduce(
+            (total, solicitud) => total + solicitud.comisionTotal,
+            0,
+          ),
+        ),
+        totalProveedor: redondear(
+          solicitudes.reduce(
+            (total, solicitud) => total + solicitud.subtotalProveedorSeg,
+            0,
+          ),
+        ),
+        utilidadSac: redondear(
+          solicitudes.reduce(
+            (total, solicitud) => total + solicitud.utilidadSac,
+            0,
+          ),
+        ),
       },
       solicitudes,
-      beneficiarios: [...beneficiarios.values()].sort((a, b) => b.totalComision - a.totalComision || a.nombre.localeCompare(b.nombre)),
+      beneficiarios: [...beneficiarios.values()].sort(
+        (a, b) =>
+          b.totalComision - a.totalComision || a.nombre.localeCompare(b.nombre),
+      ),
     };
   }
 
   //MARCA COMO PAGADAS LAS COMISIONES PENDIENTES DEL REPORTE, SIEMPRE CON EL MONTO CALCULADO AQUI EN EL SERVIDOR
-  async procesarComisiones({ totalRegistros, totalComisiones, ...filtros }: ProcesarComisionesDto, idUsuario: number) {
+  async procesarComisiones(
+    { totalRegistros, totalComisiones, ...filtros }: ProcesarComisionesDto,
+    idUsuario: number,
+  ) {
     const { solicitudes, resumen } = await this.comisionesPagar(filtros);
 
     const fechaPagoCP = new Date();
@@ -399,26 +563,45 @@ export class ComisionesService {
     );
 
     //SI ALGO CAMBIO DESDE QUE EL USUARIO VIO EL REPORTE NO SE PROCESA: DEBE VER LO QUE VA A QUEDAR COMO PAGADO
-    if (registros.length !== totalRegistros || resumen.totalComisiones !== redondear(totalComisiones)) {
-      throw new HttpException('Las comisiones cambiaron desde que se calculó el reporte. Vuelve a calcular antes de procesar.', HttpStatus.CONFLICT);
+    if (
+      registros.length !== totalRegistros ||
+      resumen.totalComisiones !== redondear(totalComisiones)
+    ) {
+      throw new HttpException(
+        'Las comisiones cambiaron desde que se calculó el reporte. Vuelve a calcular antes de procesar.',
+        HttpStatus.CONFLICT,
+      );
     }
 
     try {
       //save CON UN ARREGLO USA UNA SOLA TRANSACCION: SE GUARDAN TODAS O NINGUNA
       await this.comisionPagadaRepository.save(registros, { chunk: 500 });
     } catch (error) {
-      if (error instanceof QueryFailedError && (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY') {
-        throw new HttpException('Algunas de estas comisiones ya se procesaron. Vuelve a calcular el reporte.', HttpStatus.CONFLICT);
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY'
+      ) {
+        throw new HttpException(
+          'Algunas de estas comisiones ya se procesaron. Vuelve a calcular el reporte.',
+          HttpStatus.CONFLICT,
+        );
       }
       throw error;
     }
 
-    return { totalRegistros: registros.length, totalComisiones: resumen.totalComisiones };
+    return {
+      totalRegistros: registros.length,
+      totalComisiones: resumen.totalComisiones,
+    };
   }
 
   //INCLUYE A LOS INACTIVOS: PUEDEN TENER PAGOS AUNQUE YA NO ESTEN EN EL CATALOGO
   async beneficiariosPagados(): Promise<tipoDataBeneficiarioComision[]> {
-    const filas: { tipo: tipoBeneficiarioComision; id: number; nombre: string }[] = await this.dataSource.query(
+    const filas: {
+      tipo: tipoBeneficiarioComision;
+      id: number;
+      nombre: string;
+    }[] = await this.dataSource.query(
       `
       SELECT tipoBeneficiarioCP AS tipo, idBeneficiarioCP AS id, MAX(nomBeneficiarioCP) AS nombre
       FROM comision_pagada
@@ -427,25 +610,39 @@ export class ComisionesService {
       `,
     );
 
-    return filas.map((fila) => ({ tipo: fila.tipo, id: Number(fila.id), nombre: fila.nombre }));
+    return filas.map((fila) => ({
+      tipo: fila.tipo,
+      id: Number(fila.id),
+      nombre: fila.nombre,
+    }));
   }
 
   //COMISIONES PAGADAS EN EL RANGO DE FECHA DE PAGO
-  async comisionesPagadas(filtros: ReporteComisionesDto): Promise<tipoDataReporteComisionesPagadas> {
+  async comisionesPagadas(
+    filtros: ReporteComisionesDto,
+  ): Promise<tipoDataReporteComisionesPagadas> {
     validarFiltros(filtros);
 
-    const { fechaDesde, fechaHasta, idsDistribuidores, idsComisionistas } = filtros;
+    const { fechaDesde, fechaHasta, idsDistribuidores, idsComisionistas } =
+      filtros;
 
     const condiciones: string[] = [];
-    const parametros: unknown[] = [`${fechaDesde} 00:00:00`, `${fechaHasta} 23:59:59`];
+    const parametros: unknown[] = [
+      `${fechaDesde} 00:00:00`,
+      `${fechaHasta} 23:59:59`,
+    ];
 
     if (idsDistribuidores.length > 0) {
-      condiciones.push(`(cp.tipoBeneficiarioCP = 'distribuidor' AND cp.idBeneficiarioCP IN (?))`);
+      condiciones.push(
+        `(cp.tipoBeneficiarioCP = 'distribuidor' AND cp.idBeneficiarioCP IN (?))`,
+      );
       parametros.push(idsDistribuidores);
     }
 
     if (idsComisionistas.length > 0) {
-      condiciones.push(`(cp.tipoBeneficiarioCP = 'comisionista' AND cp.idBeneficiarioCP IN (?))`);
+      condiciones.push(
+        `(cp.tipoBeneficiarioCP = 'comisionista' AND cp.idBeneficiarioCP IN (?))`,
+      );
       parametros.push(idsComisionistas);
     }
 
@@ -481,22 +678,28 @@ export class ComisionesService {
     );
 
     //LOS DECIMAL LLEGAN COMO TEXTO DESDE MYSQL
-    const pagos = filas.map((fila): tipoDataComisionPagada => ({
-      ...fila,
-      idComisionPagada: Number(fila.idComisionPagada),
-      idSeguro: Number(fila.idSeguro),
-      idBeneficiario: Number(fila.idBeneficiario),
-      comision: Number(fila.comision),
-      idTipoSolicitudSeg: Number(fila.idTipoSolicitudSeg),
-      subtotalClienteSeg: Number(fila.subtotalClienteSeg),
-      subtotalProveedorSeg: Number(fila.subtotalProveedorSeg),
-    }));
+    const pagos = filas.map(
+      (fila): tipoDataComisionPagada => ({
+        ...fila,
+        idComisionPagada: Number(fila.idComisionPagada),
+        idSeguro: Number(fila.idSeguro),
+        idBeneficiario: Number(fila.idBeneficiario),
+        comision: Number(fila.comision),
+        idTipoSolicitudSeg: Number(fila.idTipoSolicitudSeg),
+        subtotalClienteSeg: Number(fila.subtotalClienteSeg),
+        subtotalProveedorSeg: Number(fila.subtotalProveedorSeg),
+      }),
+    );
 
     return {
       resumen: {
         totalRegistros: pagos.length,
-        totalComisiones: redondear(pagos.reduce((total, pago) => total + pago.comision, 0)),
-        totalBeneficiarios: new Set(pagos.map((pago) => `${pago.tipo}-${pago.idBeneficiario}`)).size,
+        totalComisiones: redondear(
+          pagos.reduce((total, pago) => total + pago.comision, 0),
+        ),
+        totalBeneficiarios: new Set(
+          pagos.map((pago) => `${pago.tipo}-${pago.idBeneficiario}`),
+        ).size,
       },
       pagos,
     };

@@ -30,11 +30,17 @@ describe('SEG-21: consultas SQL sin valores interpolados', () => {
 
     for (const archivo of archivosTs(raiz)) {
       const texto = readFileSync(archivo, 'utf8');
-      for (const consulta of texto.matchAll(/\.query\(\s*`((?:[^`\\]|\\.)*)`/g)) {
+      for (const consulta of texto.matchAll(
+        /\.query\(\s*`((?:[^`\\]|\\.)*)`/g,
+      )) {
         for (const [, expresion] of consulta[1].matchAll(/\$\{([^}]*)\}/g)) {
-          if (!PERMITIDOS.some((permitido) => permitido.test(expresion.trim()))) {
+          if (
+            !PERMITIDOS.some((permitido) => permitido.test(expresion.trim()))
+          ) {
             const linea = texto.slice(0, consulta.index).split('\n').length;
-            encontrados.push(`${relative(raiz, archivo)}:${linea} \${${expresion}}`);
+            encontrados.push(
+              `${relative(raiz, archivo)}:${linea} \${${expresion}}`,
+            );
           }
         }
       }

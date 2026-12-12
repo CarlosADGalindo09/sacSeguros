@@ -7,14 +7,15 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class EstadosService {
-
-  constructor(@InjectRepository(Estados) private estadosRepository:Repository<Estados>){}
+  constructor(
+    @InjectRepository(Estados) private estadosRepository: Repository<Estados>,
+  ) {}
 
   findAll() {
     return this.estadosRepository.find();
   }
 
-  findAllId(idPais:number) {
-    return this.estadosRepository.find({where:{idPaisE:idPais}});
+  findAllId(idPais: number) {
+    return this.estadosRepository.find({ where: { idPaisE: idPais } });
   }
 }

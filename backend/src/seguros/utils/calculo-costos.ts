@@ -30,7 +30,11 @@ export interface EntradaContenedor {
 const MONEDA_MXN = 1;
 
 //COSTO MINIMO DEL SEGURO DE CARGA: DISTRIBUIDOR ASIGNADO AL CLIENTE -> CLIENTE -> EMPRESA
-export const obtenerCostoMinimoCarga = (distribuidor: unknown, cliente: unknown, empresa: unknown): number => {
+export const obtenerCostoMinimoCarga = (
+  distribuidor: unknown,
+  cliente: unknown,
+  empresa: unknown,
+): number => {
   if (Number(distribuidor ?? 0) > 0) return Number(distribuidor);
   if (Number(cliente ?? 0) > 0) return Number(cliente);
   return Number(empresa ?? 0);
@@ -38,28 +42,47 @@ export const obtenerCostoMinimoCarga = (distribuidor: unknown, cliente: unknown,
 
 const agregarIva = (subtotal: number, porcentajeIva: number) => {
   const iva = subtotal * (porcentajeIva / 100);
-  return { subtotalClienteSeg: subtotal, ivaTotalClienteSeg: iva, totalClienteSeg: iva + subtotal };
+  return {
+    subtotalClienteSeg: subtotal,
+    ivaTotalClienteSeg: iva,
+    totalClienteSeg: iva + subtotal,
+  };
 };
 
-export const calcularCostosCarga = (entrada: EntradaCarga): CostosCalculados => {
-  const { costoMercanciaMxn, cuota, primaNeta, costoMinimo, costoMonitoreo, porcentajeIva } = entrada;
+export const calcularCostosCarga = (
+  entrada: EntradaCarga,
+): CostosCalculados => {
+  const {
+    costoMercanciaMxn,
+    cuota,
+    primaNeta,
+    costoMinimo,
+    costoMonitoreo,
+    porcentajeIva,
+  } = entrada;
 
-  const primaCobrada = primaNeta > 0 ? primaNeta : costoMercanciaMxn * (cuota / 100);
+  const primaCobrada =
+    primaNeta > 0 ? primaNeta : costoMercanciaMxn * (cuota / 100);
 
   //SE COBRA CUOTA MINIMA CUANDO LA PRIMA NO SUPERA EL COSTO MINIMO
   const isCuotaMinimaSeg = primaCobrada <= costoMinimo;
   const primaCliente = isCuotaMinimaSeg ? costoMinimo : primaCobrada;
 
   return {
-    cuotaAsignadaClienteSeg: Number(((primaCliente / costoMercanciaMxn) * 100).toFixed(2)),
+    cuotaAsignadaClienteSeg: Number(
+      ((primaCliente / costoMercanciaMxn) * 100).toFixed(2),
+    ),
     isCuotaMinimaSeg,
     ...agregarIva(primaCliente + costoMonitoreo, porcentajeIva),
   };
 };
 
-export const calcularCostosContenedor = (entrada: EntradaContenedor): CostosCalculados => {
+export const calcularCostosContenedor = (
+  entrada: EntradaContenedor,
+): CostosCalculados => {
   const { costoContenedor, idMoneda, tipoCambio, porcentajeIva } = entrada;
-  const subtotal = idMoneda === MONEDA_MXN ? costoContenedor : costoContenedor * tipoCambio;
+  const subtotal =
+    idMoneda === MONEDA_MXN ? costoContenedor : costoContenedor * tipoCambio;
 
   return { isCuotaMinimaSeg: false, ...agregarIva(subtotal, porcentajeIva) };
 };

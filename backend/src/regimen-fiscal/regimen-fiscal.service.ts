@@ -7,8 +7,10 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class RegimenFiscalService {
-
-  constructor(@InjectRepository(RegimenFiscal) private regimenFiscalRepository:Repository<RegimenFiscal>){}
+  constructor(
+    @InjectRepository(RegimenFiscal)
+    private regimenFiscalRepository: Repository<RegimenFiscal>,
+  ) {}
 
   findAll() {
     return this.regimenFiscalRepository.find();

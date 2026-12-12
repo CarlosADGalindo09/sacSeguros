@@ -54,7 +54,14 @@ const ETIQUETAS = {
 
 type ClaveEtiqueta = keyof typeof ETIQUETAS;
 
-const VOCALES: Record<string, string> = { a: '[aá]', e: '[eé]', i: '[ií]', o: '[oó]', u: '[uúü]', n: '[nñ]' };
+const VOCALES: Record<string, string> = {
+  a: '[aá]',
+  e: '[eé]',
+  i: '[ií]',
+  o: '[oó]',
+  u: '[uúü]',
+  n: '[nñ]',
+};
 
 //CONVIERTE LA ETIQUETA EN UNA EXPRESION QUE ACEPTA ACENTOS O NO Y CUALQUIER CANTIDAD DE ESPACIOS
 const patronEtiqueta = (etiqueta: string) =>
@@ -83,14 +90,24 @@ const recortarValor = (valor: string) =>
  * UBICA TODAS LAS ETIQUETAS EN EL TEXTO Y TOMA COMO VALOR DE CADA UNA EL TEXTO HASTA LA SIGUIENTE ETIQUETA.
  * SOLO SE TOMA LA PRIMERA APARICION DE CADA ETIQUETA (LA CSF REPITE ALGUNAS EN OTRAS PAGINAS).
  */
-const extraerValores = (texto: string): Partial<Record<ClaveEtiqueta, string>> => {
-  const encontradas: { clave: ClaveEtiqueta; inicio: number; fin: number }[] = [];
+const extraerValores = (
+  texto: string,
+): Partial<Record<ClaveEtiqueta, string>> => {
+  const encontradas: { clave: ClaveEtiqueta; inicio: number; fin: number }[] =
+    [];
 
   (Object.keys(ETIQUETAS) as ClaveEtiqueta[]).forEach((clave) => {
     //"Número:" NO DEBE COINCIDIR CON "Número Exterior:" NI "Número Interior:" (ESAS LLEVAN TEXTO ANTES DEL ":")
-    const expresion = new RegExp(`(?<![A-Za-zÁÉÍÓÚÑáéíóúñ])${patronEtiqueta(ETIQUETAS[clave])}\\s*:`, 'gi');
+    const expresion = new RegExp(
+      `(?<![A-Za-zÁÉÍÓÚÑáéíóúñ])${patronEtiqueta(ETIQUETAS[clave])}\\s*:`,
+      'gi',
+    );
     for (const coincidencia of texto.matchAll(expresion)) {
-      encontradas.push({ clave, inicio: coincidencia.index, fin: coincidencia.index + coincidencia[0].length });
+      encontradas.push({
+        clave,
+        inicio: coincidencia.index,
+        fin: coincidencia.index + coincidencia[0].length,
+      });
     }
   });
 
@@ -98,7 +115,14 @@ const extraerValores = (texto: string): Partial<Record<ClaveEtiqueta, string>> =
 
   //SI UNA ETIQUETA CORTA QUEDA DENTRO DE UNA LARGA (EJ. "Número" DENTRO DE "Tel. Fijo Número") SE DESCARTA
   const sinTraslapes = encontradas.filter(
-    (actual) => !encontradas.some((otra) => otra !== actual && otra.inicio <= actual.inicio && otra.fin >= actual.fin && (otra.fin - otra.inicio) > (actual.fin - actual.inicio)),
+    (actual) =>
+      !encontradas.some(
+        (otra) =>
+          otra !== actual &&
+          otra.inicio <= actual.inicio &&
+          otra.fin >= actual.fin &&
+          otra.fin - otra.inicio > actual.fin - actual.inicio,
+      ),
   );
 
   const valores: Partial<Record<ClaveEtiqueta, string>> = {};
@@ -106,16 +130,21 @@ const extraerValores = (texto: string): Partial<Record<ClaveEtiqueta, string>> =
   sinTraslapes.forEach((actual, indice) => {
     if (valores[actual.clave] !== undefined) return;
     const siguiente = sinTraslapes[indice + 1];
-    valores[actual.clave] = recortarValor(texto.slice(actual.fin, siguiente ? siguiente.inicio : undefined));
+    valores[actual.clave] = recortarValor(
+      texto.slice(actual.fin, siguiente ? siguiente.inicio : undefined),
+    );
   });
 
   return valores;
 };
 
-const limitar = (valor: string | undefined, maximo: number) => (valor ?? '').slice(0, maximo).trim();
+const limitar = (valor: string | undefined, maximo: number) =>
+  (valor ?? '').slice(0, maximo).trim();
 
 //LEE EL PDF DE LA CSF Y REGRESA LOS DATOS PARA LLENAR LA CAPTURA DEL BENEFICIARIO
-export const leerConstanciaFiscal = async (archivo: Buffer): Promise<DatosConstanciaFiscal> => {
+export const leerConstanciaFiscal = async (
+  archivo: Buffer,
+): Promise<DatosConstanciaFiscal> => {
   const parser = new PDFParse({ data: new Uint8Array(archivo) });
 
   let texto = '';
@@ -123,16 +152,28 @@ export const leerConstanciaFiscal = async (archivo: Buffer): Promise<DatosConsta
     const resultado = await parser.getText();
     texto = resultado.text.replace(/\s+/g, ' ');
   } catch {
-    throw new HttpException('No se pudo leer el archivo PDF', HttpStatus.UNPROCESSABLE_ENTITY);
+    throw new HttpException(
+      'No se pudo leer el archivo PDF',
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
   } finally {
     await parser.destroy();
   }
 
   const valores = extraerValores(texto);
 
-  const rfc = (valores.rfc?.match(PATRON_RFC)?.[1] ?? texto.match(PATRON_RFC)?.[1] ?? '').toUpperCase();
+  const rfc = (
+    valores.rfc?.match(PATRON_RFC)?.[1] ??
+    texto.match(PATRON_RFC)?.[1] ??
+    ''
+  ).toUpperCase();
 
-  if (!rfc || !/CONSTANCIA\s+DE\s+SITUACI[OÓ]N\s+FISCAL|C[EÉ]DULA\s+DE\s+IDENTIFICACI[OÓ]N\s+FISCAL/i.test(texto)) {
+  if (
+    !rfc ||
+    !/CONSTANCIA\s+DE\s+SITUACI[OÓ]N\s+FISCAL|C[EÉ]DULA\s+DE\s+IDENTIFICACI[OÓ]N\s+FISCAL/i.test(
+      texto,
+    )
+  ) {
     throw new HttpException(
       'El archivo no parece ser una Constancia de Situación Fiscal. Si es una imagen escaneada, descarga la constancia original del SAT.',
       HttpStatus.UNPROCESSABLE_ENTITY,
@@ -140,12 +181,24 @@ export const leerConstanciaFiscal = async (archivo: Buffer): Promise<DatosConsta
   }
 
   //PERSONA MORAL: DENOMINACION. PERSONA FISICA: NOMBRE + APELLIDOS
-  const razonSocial = valores.razonSocial || [valores.nombre, valores.primerApellido, valores.segundoApellido].filter(Boolean).join(' ');
+  const razonSocial =
+    valores.razonSocial ||
+    [valores.nombre, valores.primerApellido, valores.segundoApellido]
+      .filter(Boolean)
+      .join(' ');
 
   //"CALLE" ES EL TIPO DE VIALIDAD POR DEFECTO; OTROS TIPOS (AVENIDA, BOULEVARD...) SE ANTEPONEN AL NOMBRE
   //EL SAT AGREGA LA ABREVIATURA ENTRE PARENTESIS: "AVENIDA (AV.)"
-  const tipoVialidad = (valores.tipoVialidad ?? '').replace(/\s*\(.*?\)/g, '').trim().toUpperCase();
-  const calle = [tipoVialidad && tipoVialidad !== 'CALLE' ? tipoVialidad : '', valores.nombreVialidad].filter(Boolean).join(' ');
+  const tipoVialidad = (valores.tipoVialidad ?? '')
+    .replace(/\s*\(.*?\)/g, '')
+    .trim()
+    .toUpperCase();
+  const calle = [
+    tipoVialidad && tipoVialidad !== 'CALLE' ? tipoVialidad : '',
+    valores.nombreVialidad,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return {
     nomBeneficiario: limitar(razonSocial, 60),
@@ -162,13 +215,21 @@ export const leerConstanciaFiscal = async (archivo: Buffer): Promise<DatosConsta
 };
 
 //VERIFICA QUE EL ARCHIVO SEA REALMENTE UN PDF (NO SOLO POR LA EXTENSION)
-export const validarArchivoPdf = (archivo: Express.Multer.File | undefined): Express.Multer.File => {
+export const validarArchivoPdf = (
+  archivo: Express.Multer.File | undefined,
+): Express.Multer.File => {
   if (!archivo) {
-    throw new HttpException('Selecciona el archivo PDF de la constancia', HttpStatus.BAD_REQUEST);
+    throw new HttpException(
+      'Selecciona el archivo PDF de la constancia',
+      HttpStatus.BAD_REQUEST,
+    );
   }
 
   if (archivo.buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
-    throw new HttpException('El archivo debe ser un PDF', HttpStatus.UNPROCESSABLE_ENTITY);
+    throw new HttpException(
+      'El archivo debe ser un PDF',
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
   }
 
   return archivo;

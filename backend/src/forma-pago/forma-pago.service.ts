@@ -7,8 +7,10 @@ import { FormaPago } from './entities/forma-pago.entity';
 
 @Injectable()
 export class FormaPagoService {
-
-  constructor(@InjectRepository(FormaPago) private formaPagoRepository:Repository<FormaPago>){}
+  constructor(
+    @InjectRepository(FormaPago)
+    private formaPagoRepository: Repository<FormaPago>,
+  ) {}
 
   findAll() {
     return this.formaPagoRepository.find();

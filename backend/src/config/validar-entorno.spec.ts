@@ -1,8 +1,21 @@
-import { VARIABLES_OBLIGATORIAS, avisosDeEntorno, erroresDeEntorno, validarEntorno } from './validar-entorno';
+import {
+  VARIABLES_OBLIGATORIAS,
+  avisosDeEntorno,
+  erroresDeEntorno,
+  validarEntorno,
+} from './validar-entorno';
 
 const completo = (): Record<string, string> => {
-  const entorno: Record<string, string> = Object.fromEntries(VARIABLES_OBLIGATORIAS.map((nombre) => [nombre, 'valor']));
-  for (const nombre of ['HOST_FRONTEND', 'HOST_BACKEND_IMG_EMAIL', 'URL_LOGIN_API_SAFELINK', 'URL_API_SAFELINK', 'URL_SICOFI']) {
+  const entorno: Record<string, string> = Object.fromEntries(
+    VARIABLES_OBLIGATORIAS.map((nombre) => [nombre, 'valor']),
+  );
+  for (const nombre of [
+    'HOST_FRONTEND',
+    'HOST_BACKEND_IMG_EMAIL',
+    'URL_LOGIN_API_SAFELINK',
+    'URL_API_SAFELINK',
+    'URL_SICOFI',
+  ]) {
     entorno[nombre] = 'https://ejemplo.com';
   }
   entorno.NODE_ENV = 'production';
@@ -20,11 +33,21 @@ describe('INF-05: validación del .env al arrancar', () => {
     const entorno = completo();
     delete entorno.URL_SICOFI;
     entorno.RESEND_API_KEY = '  ';
-    expect(() => validarEntorno(entorno)).toThrow(/Faltan variables obligatorias en el \.env: RESEND_API_KEY, URL_SICOFI/);
+    expect(() => validarEntorno(entorno)).toThrow(
+      /Faltan variables obligatorias en el \.env: RESEND_API_KEY, URL_SICOFI/,
+    );
   });
 
   it('revisa direcciones, números, ambiente, tipo de base y sincronización', () => {
-    const entorno = { ...completo(), HOST_FRONTEND: 'sacseguros.cloud', PORT: 'abc', PUERTO_DB: '70000', NODE_ENV: 'prod', TIPO_DB: 'postgres', SINCRONIZAR_ESQUEMA: 'si' };
+    const entorno = {
+      ...completo(),
+      HOST_FRONTEND: 'sacseguros.cloud',
+      PORT: 'abc',
+      PUERTO_DB: '70000',
+      NODE_ENV: 'prod',
+      TIPO_DB: 'postgres',
+      SINCRONIZAR_ESQUEMA: 'si',
+    };
     const errores = erroresDeEntorno(entorno).join('\n');
     expect(errores).toMatch(/HOST_FRONTEND debe ser una dirección/);
     expect(errores).toMatch(/PORT debe ser un número entero/);

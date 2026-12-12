@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { EmpaquesService } from './empaques.service';
 import { CreateEmpaquesDto } from './dto/create-empaques.dto';
 import { UpdateEmpaquesDto } from './dto/update-empaques.dto';
@@ -12,9 +24,9 @@ export class EmpaquesController {
 
   @UseGuards(SoloPersonalGuard)
   @Post()
-  create(@Body() empaque: CreateEmpaquesDto,@Req() req) {
-    const { userId }=req.user;
-    return this.empaquesService.create(empaque,userId);
+  create(@Body() empaque: CreateEmpaquesDto, @Req() req) {
+    const { userId } = req.user;
+    return this.empaquesService.create(empaque, userId);
   }
 
   @Get()
@@ -22,18 +34,32 @@ export class EmpaquesController {
     return this.empaquesService.findAll();
   }
 
-  
   @UseGuards(SoloPersonalGuard)
   @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() empaque: UpdateEmpaquesDto,@Req() req) {
-    const { userId }=req.user;
-    return this.empaquesService.update(id, empaque,userId);
+  update(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Body() empaque: UpdateEmpaquesDto,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.empaquesService.update(id, empaque, userId);
   }
 
   @UseGuards(SoloPersonalGuard)
   @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.empaquesService.remove(id,userId);
+  remove(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.empaquesService.remove(id, userId);
   }
 }

@@ -11,8 +11,14 @@ import { RecuperarPasswordService } from './recuperar-password.service';
 import { PerfilesModule } from 'src/perfiles/perfiles.module';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Usuarios,Bitacora]),PerfilesModule],
+  imports: [TypeOrmModule.forFeature([Usuarios, Bitacora]), PerfilesModule],
   controllers: [UsuariosController],
-  providers: [UsuariosService,JwtStrategy,MailService,BitacoraService,RecuperarPasswordService],
+  providers: [
+    UsuariosService,
+    JwtStrategy,
+    MailService,
+    BitacoraService,
+    RecuperarPasswordService,
+  ],
 })
 export class UsuariosModule {}

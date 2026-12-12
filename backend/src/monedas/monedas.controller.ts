@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { MonedasService } from './monedas.service';
 import { CreateMonedasDto } from './dto/create-monedas.dto';
 import { UpdateMonedasDto } from './dto/update-monedas.dto';
@@ -13,5 +25,4 @@ export class MonedasController {
   findAll() {
     return this.monedasService.findAll();
   }
-
 }

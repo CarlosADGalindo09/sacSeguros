@@ -7,48 +7,44 @@ import { Between, LessThan, Repository } from 'typeorm';
 
 @Injectable()
 export class UbicacionesBienesService {
-
-  constructor(@InjectRepository(UbicacionesBienes) private ubicacionBienesRepository:Repository<UbicacionesBienes>){}
+  constructor(
+    @InjectRepository(UbicacionesBienes)
+    private ubicacionBienesRepository: Repository<UbicacionesBienes>,
+  ) {}
 
   findAll() {
     return this.ubicacionBienesRepository.find();
   }
 
   findAllId(idTransporte: number) {
-
     //MARITIMO
-    if(idTransporte===1){
-      return this.ubicacionBienesRepository.find({where:{idUbicacionBien:LessThan(6)}});
-    //FERROVIARIO
-    }else if(idTransporte===2){
-      return this.ubicacionBienesRepository.find(
-        {
-          where:{
-            idUbicacionBien:
-              Between(7,13)
-          }
-        });
-    //AEREO
-    }else if(idTransporte===3){
-      return this.ubicacionBienesRepository.find(
-        {
-          where:[
-            { idUbicacionBien: 1 },
-            { idUbicacionBien: 8 },
-            { idUbicacionBien: Between(14,16) }
-          ]
-        });
-    //TERRESTRE
-    }else if(idTransporte===4){
-      return this.ubicacionBienesRepository.find(
-        {
-          where:{
-            idUbicacionBien:
-              Between(7,10)
-          }
-        });
+    if (idTransporte === 1) {
+      return this.ubicacionBienesRepository.find({
+        where: { idUbicacionBien: LessThan(6) },
+      });
+      //FERROVIARIO
+    } else if (idTransporte === 2) {
+      return this.ubicacionBienesRepository.find({
+        where: {
+          idUbicacionBien: Between(7, 13),
+        },
+      });
+      //AEREO
+    } else if (idTransporte === 3) {
+      return this.ubicacionBienesRepository.find({
+        where: [
+          { idUbicacionBien: 1 },
+          { idUbicacionBien: 8 },
+          { idUbicacionBien: Between(14, 16) },
+        ],
+      });
+      //TERRESTRE
+    } else if (idTransporte === 4) {
+      return this.ubicacionBienesRepository.find({
+        where: {
+          idUbicacionBien: Between(7, 10),
+        },
+      });
     }
-
-    
   }
 }

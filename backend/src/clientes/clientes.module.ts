@@ -10,8 +10,10 @@ import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Clientes,Bitacora,DomicilioCliente,Usuarios])],
+  imports: [
+    TypeOrmModule.forFeature([Clientes, Bitacora, DomicilioCliente, Usuarios]),
+  ],
   controllers: [ClientesController],
-  providers: [ClientesService,JwtStrategy,BitacoraService],
+  providers: [ClientesService, JwtStrategy, BitacoraService],
 })
 export class ClientesModule {}

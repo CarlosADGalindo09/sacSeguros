@@ -8,8 +8,8 @@ import { Bitacora } from 'src/bitacora/entities/bitacora.entity';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transportistas,Bitacora])],
+  imports: [TypeOrmModule.forFeature([Transportistas, Bitacora])],
   controllers: [TransportistasController],
-  providers: [TransportistasService,JwtStrategy,BitacoraService]
+  providers: [TransportistasService, JwtStrategy, BitacoraService],
 })
 export class TransportistasModule {}

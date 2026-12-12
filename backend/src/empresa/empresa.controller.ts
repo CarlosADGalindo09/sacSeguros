@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { EmpresaService } from './empresa.service';
 import { CreateEmpresaDto } from './dto/create-empresa.dto';
 import { UpdateEmpresaDto } from './dto/update-empresa.dto';
@@ -10,7 +22,6 @@ import { SoloPersonalGuard } from 'src/auth/solo-personal.guard';
 export class EmpresaController {
   constructor(private readonly empresaService: EmpresaService) {}
 
-  
   @Get()
   findOne() {
     return this.empresaService.findOne();
@@ -18,9 +29,16 @@ export class EmpresaController {
 
   @UseGuards(SoloPersonalGuard)
   @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() empresa: UpdateEmpresaDto,@Req() req) {
-    const { userId }=req.user;
+  update(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Body() empresa: UpdateEmpresaDto,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
     return this.empresaService.update(id, empresa, userId);
   }
-
 }

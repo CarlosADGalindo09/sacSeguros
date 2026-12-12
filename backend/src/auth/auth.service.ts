@@ -3,7 +3,7 @@ import { LoginAuthDto } from './dto/login-auth.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { getSaltRounds, Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { Repository } from 'typeorm';
-import { compare, hashSync } from 'bcrypt'
+import { compare, hashSync } from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { TipoCambioService } from 'src/utils/tipo-cambio.service';
@@ -17,7 +17,8 @@ const TABLA_SESION = 'SESION';
 //SEG-22: SI EL CORREO NO EXISTE SE COMPARA CONTRA ESTE HASH (MISMO COSTO QUE LOS REALES) PARA QUE LA RESPUESTA TARDE LO MISMO
 //Y NO SE PUEDA SABER, MIDIENDO EL TIEMPO, QUE CORREOS ESTAN REGISTRADOS. SE CALCULA UNA VEZ, LA PRIMERA VEZ QUE SE USA
 let hashFicticio: string | null = null;
-const getHashFicticio = () => (hashFicticio ??= hashSync(randomBytes(16).toString('hex'), getSaltRounds()));
+const getHashFicticio = () =>
+  (hashFicticio ??= hashSync(randomBytes(16).toString('hex'), getSaltRounds()));
 
 export interface UsuarioSesion {
   idUsuario: number;
@@ -32,35 +33,40 @@ export interface UsuarioSesion {
 
 @Injectable()
 export class AuthService {
-
   constructor(
-    @InjectRepository(Usuarios) private usuarioRepository:Repository<Usuarios>,
-    private jwtService:JwtService,
+    @InjectRepository(Usuarios) private usuarioRepository: Repository<Usuarios>,
+    private jwtService: JwtService,
     private readonly tipoCambioService: TipoCambioService,
     private readonly perfilesService: PerfilesService,
     private readonly bitacoraService: BitacoraService,
-  ){}
+  ) {}
 
   async login(usuario: LoginAuthDto) {
-
-    const usuarioFound= await this.usuarioRepository.findOne({
-      where:{
-        correoU:usuario.correoU,
-        idEstatusU:1
-      }
+    const usuarioFound = await this.usuarioRepository.findOne({
+      where: {
+        correoU: usuario.correoU,
+        idEstatusU: 1,
+      },
     });
 
     //MISMO MENSAJE PARA CORREO Y CONTRASEÑA PARA NO REVELAR QUE CORREOS EXISTEN
     //SIN USUARIO SE HACE LA MISMA COMPARACION CONTRA UN HASH FICTICIO (SEG-22) Y SE TOMA COMO INVALIDA
-    const passwordCorrecta = await compare(usuario.passwordU, usuarioFound?.passwordU ?? getHashFicticio());
+    const passwordCorrecta = await compare(
+      usuario.passwordU,
+      usuarioFound?.passwordU ?? getHashFicticio(),
+    );
     const passwordValid = !!usuarioFound && passwordCorrecta;
 
-    if(!usuarioFound || !passwordValid){
-      await this.registrarIntentoFallido(usuario.correoU, usuarioFound, passwordValid);
-      throw new UnauthorizedException('Correo o contraseña incorrectos');//codigo 401
+    if (!usuarioFound || !passwordValid) {
+      await this.registrarIntentoFallido(
+        usuario.correoU,
+        usuarioFound,
+        passwordValid,
+      );
+      throw new UnauthorizedException('Correo o contraseña incorrectos'); //codigo 401
     }
 
-    const token=this.firmarToken(usuarioFound);
+    const token = this.firmarToken(usuarioFound);
 
     await this.bitacoraService.registrarEvento({
       idUsuario: usuarioFound.idUsuario,
@@ -93,9 +99,21 @@ export class AuthService {
   }
 
   //EL MOTIVO SOLO QUEDA EN LA BITACORA; AL USUARIO SIEMPRE SE LE RESPONDE EL MISMO MENSAJE
-  private async registrarIntentoFallido(correo: string, usuarioActivo: Usuarios | null, passwordValid: boolean) {
-    const usuario = usuarioActivo ?? await this.usuarioRepository.findOne({ where: { correoU: correo } });
-    const motivo = !usuario ? 'CORREO NO REGISTRADO' : !usuarioActivo ? 'USUARIO DESACTIVADO' : !passwordValid ? 'CONTRASEÑA INCORRECTA' : 'DESCONOCIDO';
+  private async registrarIntentoFallido(
+    correo: string,
+    usuarioActivo: Usuarios | null,
+    passwordValid: boolean,
+  ) {
+    const usuario =
+      usuarioActivo ??
+      (await this.usuarioRepository.findOne({ where: { correoU: correo } }));
+    const motivo = !usuario
+      ? 'CORREO NO REGISTRADO'
+      : !usuarioActivo
+        ? 'USUARIO DESACTIVADO'
+        : !passwordValid
+          ? 'CONTRASEÑA INCORRECTA'
+          : 'DESCONOCIDO';
 
     await this.bitacoraService.registrarEvento({
       idUsuario: usuario?.idUsuario ?? 0,
@@ -154,5 +172,4 @@ export class AuthService {
       tipoCambio,
     };
   }
-
 }

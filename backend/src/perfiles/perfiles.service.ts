@@ -1,4 +1,10 @@
-import { HttpException, HttpStatus, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
 import { CreatePerfilesDto } from './dto/create-perfiles.dto';
@@ -16,12 +22,13 @@ import {
 
 @Injectable()
 export class PerfilesService implements OnModuleInit {
-
   private readonly logger = new Logger(PerfilesService.name);
 
   constructor(
-    @InjectRepository(Perfiles) private perfilesRepository: Repository<Perfiles>,
-    @InjectRepository(Usuarios) private usuariosRepository: Repository<Usuarios>,
+    @InjectRepository(Perfiles)
+    private perfilesRepository: Repository<Perfiles>,
+    @InjectRepository(Usuarios)
+    private usuariosRepository: Repository<Usuarios>,
     readonly bitacoraService: BitacoraService,
   ) {}
 
@@ -31,31 +38,46 @@ export class PerfilesService implements OnModuleInit {
       await this.sembrarPerfilesSistema();
     } catch (error) {
       //NO SE DETIENE EL SERVIDOR, PERO QUEDA REGISTRADO PARA REVISARLO
-      this.logger.error(`No fue posible sembrar los perfiles del sistema: ${(error as Error).message}`, (error as Error).stack);
+      this.logger.error(
+        `No fue posible sembrar los perfiles del sistema: ${(error as Error).message}`,
+        (error as Error).stack,
+      );
     }
   }
 
   private async sembrarPerfilesSistema() {
     for (const perfilBase of PERFILES_SISTEMA) {
-      const perfilFound = await this.perfilesRepository.findOneBy({ idPerfil: perfilBase.idPerfil });
+      const perfilFound = await this.perfilesRepository.findOneBy({
+        idPerfil: perfilBase.idPerfil,
+      });
 
       if (!perfilFound) {
-        await this.perfilesRepository.save(this.perfilesRepository.create({ ...perfilBase, esSistemaPerfil: true, idEstatusPerfil: 1 }));
+        await this.perfilesRepository.save(
+          this.perfilesRepository.create({
+            ...perfilBase,
+            esSistemaPerfil: true,
+            idEstatusPerfil: 1,
+          }),
+        );
         this.logger.log(`Perfil del sistema creado: ${perfilBase.nomPerfil}`);
         continue;
       }
 
       //SOLO SE LLENAN LOS PERMISOS LA PRIMERA VEZ PARA NO PISAR LO QUE CONFIGURE EL ADMINISTRADOR
       const permisosActuales = perfilFound.permisosPerfil ?? [];
-      const permisos = perfilBase.idPerfil === PERFIL_ADMINISTRADOR
-        ? [...CLAVES_MODULOS] //EL ADMINISTRADOR SIEMPRE TIENE ACCESO TOTAL
-        : (perfilFound.permisosPerfil ? permisosActuales : perfilBase.permisosPerfil);
+      const permisos =
+        perfilBase.idPerfil === PERFIL_ADMINISTRADOR
+          ? [...CLAVES_MODULOS] //EL ADMINISTRADOR SIEMPRE TIENE ACCESO TOTAL
+          : perfilFound.permisosPerfil
+            ? permisosActuales
+            : perfilBase.permisosPerfil;
 
       await this.perfilesRepository.update(
         { idPerfil: perfilBase.idPerfil },
         {
           nomPerfil: perfilBase.nomPerfil,
-          descripcionPerfil: perfilFound.descripcionPerfil ?? perfilBase.descripcionPerfil,
+          descripcionPerfil:
+            perfilFound.descripcionPerfil ?? perfilBase.descripcionPerfil,
           permisosPerfil: permisos,
           esSistemaPerfil: true,
           idEstatusPerfil: 1,
@@ -70,8 +92,12 @@ export class PerfilesService implements OnModuleInit {
   //SOLO SE APLICA SI EL ID 4 NO EXISTE O ES EL SUPER ADMINISTRADOR ORIGINAL, PARA NO AFECTAR
   //A UN PERFIL CREADO DESDE EL MODULO DE ROLES QUE LLEGUE A TENER ESE ID
   private async migrarSuperAdministrador() {
-    const perfil4 = await this.perfilesRepository.findOneBy({ idPerfil: PERFIL_SUPER_ADMINISTRADOR_LEGACY });
-    const esLegacy = !perfil4 || perfil4.nomPerfil.trim().toUpperCase() === 'SUPER ADMINISTRADOR';
+    const perfil4 = await this.perfilesRepository.findOneBy({
+      idPerfil: PERFIL_SUPER_ADMINISTRADOR_LEGACY,
+    });
+    const esLegacy =
+      !perfil4 ||
+      perfil4.nomPerfil.trim().toUpperCase() === 'SUPER ADMINISTRADOR';
 
     if (!esLegacy) {
       return;
@@ -83,11 +109,15 @@ export class PerfilesService implements OnModuleInit {
     );
 
     if (usuariosLegacy.affected) {
-      this.logger.log(`${usuariosLegacy.affected} usuario(s) del perfil SUPER ADMINISTRADOR se movieron a ADMINISTRADOR`);
+      this.logger.log(
+        `${usuariosLegacy.affected} usuario(s) del perfil SUPER ADMINISTRADOR se movieron a ADMINISTRADOR`,
+      );
     }
 
     if (perfil4) {
-      await this.perfilesRepository.delete({ idPerfil: PERFIL_SUPER_ADMINISTRADOR_LEGACY });
+      await this.perfilesRepository.delete({
+        idPerfil: PERFIL_SUPER_ADMINISTRADOR_LEGACY,
+      });
       this.logger.log('Perfil SUPER ADMINISTRADOR eliminado');
     }
   }
@@ -104,10 +134,13 @@ export class PerfilesService implements OnModuleInit {
   }
 
   async findOne(idPerfil: number) {
-    const perfilFound = await this.perfilesRepository.findOneBy({ idPerfil, idEstatusPerfil: 1 });
+    const perfilFound = await this.perfilesRepository.findOneBy({
+      idPerfil,
+      idEstatusPerfil: 1,
+    });
 
     if (!perfilFound) {
-      throw new HttpException('El perfil no existe', HttpStatus.NOT_FOUND);//codigo 404
+      throw new HttpException('El perfil no existe', HttpStatus.NOT_FOUND); //codigo 404
     }
 
     return perfilFound;
@@ -119,17 +152,28 @@ export class PerfilesService implements OnModuleInit {
       return [...CLAVES_MODULOS];
     }
 
-    const perfilFound = await this.perfilesRepository.findOneBy({ idPerfil, idEstatusPerfil: 1 });
+    const perfilFound = await this.perfilesRepository.findOneBy({
+      idPerfil,
+      idEstatusPerfil: 1,
+    });
     return perfilFound?.permisosPerfil ?? [];
   }
 
   //DATOS DEL PERFIL QUE SE MANDAN AL FRONTEND EN LA SESION
-  async getPerfilSesion(idPerfil: number): Promise<{ nomPerfil: string; permisos: string[] }> {
-    const perfilFound = await this.perfilesRepository.findOneBy({ idPerfil, idEstatusPerfil: 1 });
+  async getPerfilSesion(
+    idPerfil: number,
+  ): Promise<{ nomPerfil: string; permisos: string[] }> {
+    const perfilFound = await this.perfilesRepository.findOneBy({
+      idPerfil,
+      idEstatusPerfil: 1,
+    });
 
     return {
       nomPerfil: perfilFound?.nomPerfil ?? '',
-      permisos: idPerfil === PERFIL_ADMINISTRADOR ? [...CLAVES_MODULOS] : (perfilFound?.permisosPerfil ?? []),
+      permisos:
+        idPerfil === PERFIL_ADMINISTRADOR
+          ? [...CLAVES_MODULOS]
+          : (perfilFound?.permisosPerfil ?? []),
     };
   }
 
@@ -137,22 +181,45 @@ export class PerfilesService implements OnModuleInit {
     await this.validarNombreUnico(perfil.nomPerfil);
 
     const perfilSave = await this.perfilesRepository.save(
-      this.perfilesRepository.create({ ...perfil, esSistemaPerfil: false, idEstatusPerfil: 1 }),
+      this.perfilesRepository.create({
+        ...perfil,
+        esSistemaPerfil: false,
+        idEstatusPerfil: 1,
+      }),
     );
 
-    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'PERFILES', idAccionB: 1, idRegistroB: perfilSave.idPerfil };
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'PERFILES',
+      idAccionB: 1,
+      idRegistroB: perfilSave.idPerfil,
+    };
     return this.bitacoraService.registerBitacora(bitacora);
   }
 
-  async update(idPerfil: number, perfil: UpdatePerfilesDto, idUsuarioReq: number) {
+  async update(
+    idPerfil: number,
+    perfil: UpdatePerfilesDto,
+    idUsuarioReq: number,
+  ) {
     const perfilFound = await this.findOne(idPerfil);
 
-    if (perfilFound.esSistemaPerfil && perfil.nomPerfil && perfil.nomPerfil !== perfilFound.nomPerfil) {
-      throw new HttpException('No se puede renombrar un perfil del sistema', HttpStatus.FORBIDDEN);//codigo 403
+    if (
+      perfilFound.esSistemaPerfil &&
+      perfil.nomPerfil &&
+      perfil.nomPerfil !== perfilFound.nomPerfil
+    ) {
+      throw new HttpException(
+        'No se puede renombrar un perfil del sistema',
+        HttpStatus.FORBIDDEN,
+      ); //codigo 403
     }
 
     if (idPerfil === PERFIL_ADMINISTRADOR && perfil.permisosPerfil) {
-      throw new HttpException('El perfil ADMINISTRADOR siempre tiene acceso total, no se pueden modificar sus permisos', HttpStatus.FORBIDDEN);//codigo 403
+      throw new HttpException(
+        'El perfil ADMINISTRADOR siempre tiene acceso total, no se pueden modificar sus permisos',
+        HttpStatus.FORBIDDEN,
+      ); //codigo 403
     }
 
     if (perfil.nomPerfil) {
@@ -161,7 +228,12 @@ export class PerfilesService implements OnModuleInit {
 
     await this.perfilesRepository.save(Object.assign(perfilFound, perfil));
 
-    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'PERFILES', idAccionB: 2, idRegistroB: idPerfil };
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'PERFILES',
+      idAccionB: 2,
+      idRegistroB: idPerfil,
+    };
     return this.bitacoraService.registerBitacora(bitacora);
   }
 
@@ -169,25 +241,38 @@ export class PerfilesService implements OnModuleInit {
     const perfilFound = await this.findOne(idPerfil);
 
     if (perfilFound.esSistemaPerfil) {
-      throw new HttpException('No se puede eliminar un perfil del sistema', HttpStatus.FORBIDDEN);//codigo 403
+      throw new HttpException(
+        'No se puede eliminar un perfil del sistema',
+        HttpStatus.FORBIDDEN,
+      ); //codigo 403
     }
 
-    const usuariosConPerfil = await this.usuariosRepository.count({ where: { idPerfilU: idPerfil, idEstatusU: 1 } });
+    const usuariosConPerfil = await this.usuariosRepository.count({
+      where: { idPerfilU: idPerfil, idEstatusU: 1 },
+    });
 
     if (usuariosConPerfil > 0) {
       throw new HttpException(
         `No se puede eliminar el perfil porque tiene ${usuariosConPerfil} usuario(s) asignado(s)`,
         HttpStatus.CONFLICT,
-      );//codigo 409
+      ); //codigo 409
     }
 
     await this.perfilesRepository.update({ idPerfil }, { idEstatusPerfil: 0 });
 
-    const bitacora = { idUsuarioB: idUsuarioReq, nomTablaB: 'PERFILES', idAccionB: 5, idRegistroB: idPerfil };
+    const bitacora = {
+      idUsuarioB: idUsuarioReq,
+      nomTablaB: 'PERFILES',
+      idAccionB: 5,
+      idRegistroB: idPerfil,
+    };
     return this.bitacoraService.registerBitacora(bitacora);
   }
 
-  private async validarNombreUnico(nomPerfil: string, idPerfilExcluir?: number) {
+  private async validarNombreUnico(
+    nomPerfil: string,
+    idPerfilExcluir?: number,
+  ) {
     const perfilFound = await this.perfilesRepository.findOneBy({
       nomPerfil,
       idEstatusPerfil: 1,
@@ -195,7 +280,10 @@ export class PerfilesService implements OnModuleInit {
     });
 
     if (perfilFound) {
-      throw new HttpException('Ya existe un perfil con ese nombre', HttpStatus.CONFLICT);//codigo 409
+      throw new HttpException(
+        'Ya existe un perfil con ese nombre',
+        HttpStatus.CONFLICT,
+      ); //codigo 409
     }
   }
 }

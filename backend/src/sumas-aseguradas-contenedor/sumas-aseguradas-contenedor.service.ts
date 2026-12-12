@@ -7,13 +7,12 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class SumasAseguradasContenedorService {
-
   constructor(
-    @InjectRepository(SumasAseguradasContenedor) private sumasAseguradasContenedorRepository:Repository<SumasAseguradasContenedor>
-  ){}
+    @InjectRepository(SumasAseguradasContenedor)
+    private sumasAseguradasContenedorRepository: Repository<SumasAseguradasContenedor>,
+  ) {}
 
   findAll() {
     return this.sumasAseguradasContenedorRepository.find();
-  } 
-  
+  }
 }

@@ -1,13 +1,13 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity()
 export class MotivoCancelacion {
-    @PrimaryGeneratedColumn()
-    idMotivoCancelacion!:number
+  @PrimaryGeneratedColumn()
+  idMotivoCancelacion!: number;
 
-    @Column({type: "varchar", length: 10})
-    codigoMC!:string
+  @Column({ type: 'varchar', length: 10 })
+  codigoMC!: string;
 
-    @Column({type: "varchar", length: 100})
-    motivoCancelacion!:string
+  @Column({ type: 'varchar', length: 100 })
+  motivoCancelacion!: string;
 }

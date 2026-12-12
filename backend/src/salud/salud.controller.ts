@@ -35,7 +35,12 @@ export class SaludController {
     try {
       await Promise.race([
         this.dataSource.query('SELECT 1'),
-        new Promise((_, rechazar) => { temporizador = setTimeout(() => rechazar(new Error('tiempo agotado')), TIEMPO_LIMITE_BD_MS); }),
+        new Promise((_, rechazar) => {
+          temporizador = setTimeout(
+            () => rechazar(new Error('tiempo agotado')),
+            TIEMPO_LIMITE_BD_MS,
+          );
+        }),
       ]);
       return true;
     } catch {

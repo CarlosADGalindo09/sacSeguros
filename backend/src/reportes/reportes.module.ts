@@ -9,8 +9,13 @@ import { PerfilesModule } from 'src/perfiles/perfiles.module';
 import { SendMailCuentasVencidad } from 'src/utils/send-mail-cuentas-vencidas.service';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([ComisionPagada]),PerfilesModule],
+  imports: [TypeOrmModule.forFeature([ComisionPagada]), PerfilesModule],
   controllers: [ReportesController],
-  providers: [ReportesService,ComisionesService,JwtStrategy,SendMailCuentasVencidad],
+  providers: [
+    ReportesService,
+    ComisionesService,
+    JwtStrategy,
+    SendMailCuentasVencidad,
+  ],
 })
 export class ReportesModule {}

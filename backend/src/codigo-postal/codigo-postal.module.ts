@@ -6,8 +6,8 @@ import { CodigoPostal } from './entities/codigo-postal.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([CodigoPostal])],
+  imports: [TypeOrmModule.forFeature([CodigoPostal])],
   controllers: [CodigoPostalController],
-  providers: [CodigoPostalService,JwtStrategy]
+  providers: [CodigoPostalService, JwtStrategy],
 })
 export class CodigoPostalModule {}

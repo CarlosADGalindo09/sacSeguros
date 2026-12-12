@@ -1,4 +1,4 @@
-import { Index, Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
+import { Index, Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 //BD-10: INDICES RESPALDADOS POR CONSULTAS REALES (06_AUDITORIA_BASE_DE_DATOS.md). synchronize: false = INDICE MANUAL: TYPEORM NO LO CREA NI LO
 //BORRA AL ARRANCAR. SE CREA CON backend/sql/fase3/02_indices.sql (AHI ESTAN SUS COLUMNAS) DESPUES DE REVISAR EXPLAIN CON VOLUMEN REAL.
@@ -7,20 +7,18 @@ import { Index, Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
 @Index('IDX_facturas_pagos_complemento', { synchronize: false }) //COLUMNAS: 'idComplementoPagoFP'
 @Entity()
 export class FacturasPagos {
-    
-    @PrimaryGeneratedColumn()
-    idFacturasPagos!:number
+  @PrimaryGeneratedColumn()
+  idFacturasPagos!: number;
 
-    @Column({type:'int'})
-    idFacturaFP!:number
+  @Column({ type: 'int' })
+  idFacturaFP!: number;
 
-    @Column({type:'int'})
-    idComplementoPagoFP!:number
+  @Column({ type: 'int' })
+  idComplementoPagoFP!: number;
 
-    @Column({ type:'decimal',precision: 15,scale: 2})
-    pagoFP!:number
+  @Column({ type: 'decimal', precision: 15, scale: 2 })
+  pagoFP!: number;
 
-    @Column({ type: 'datetime', default: () => '(CURRENT_TIMESTAMP)' })
-    fechaAltaFP!:string
-
+  @Column({ type: 'datetime', default: () => '(CURRENT_TIMESTAMP)' })
+  fechaAltaFP!: string;
 }

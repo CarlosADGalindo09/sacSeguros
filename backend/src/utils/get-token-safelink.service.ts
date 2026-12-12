@@ -1,8 +1,4 @@
-import {
-  HttpException,
-  HttpStatus,
-  Injectable,
-} from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { httpProveedor } from './http-proveedores';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { ThrowErrorService } from './throw-error.service';
@@ -32,7 +28,9 @@ export const vencimientoDelToken = (token: unknown): number | null => {
   const partes = token.split('.');
   if (partes.length !== 3) return null;
   try {
-    const { exp } = JSON.parse(Buffer.from(partes[1], 'base64url').toString('utf8'));
+    const { exp } = JSON.parse(
+      Buffer.from(partes[1], 'base64url').toString('utf8'),
+    );
     return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 : null;
   } catch {
     return null;
@@ -46,30 +44,28 @@ export const limpiarCacheTokenSafelink = () => {
 
 @Injectable()
 export class GetTokenSafeLinkService {
+  constructor(private readonly throwErrorService: ThrowErrorService) {}
 
-    constructor(
-        private readonly throwErrorService: ThrowErrorService,
-      ){}
-
-    //OBTENEMOS EL TOKEN DE SAFELINK
-  async getTokenSafeLink(usuario:Usuarios){
-    
-    let formLogin:any
-    if(usuario.idPerfilU!=3){
+  //OBTENEMOS EL TOKEN DE SAFELINK
+  async getTokenSafeLink(usuario: Usuarios) {
+    let formLogin: any;
+    if (usuario.idPerfilU != 3) {
       //SI EL USUARIO ES PERSONAL DE SAC Y NO A LLENADO SU CONTRASEÑA DE SAFELINK NO LE VA A PERMITIR CONTINUAR
-      if(!usuario.contrasenaSafelinkU?.trim()){
-        throw new HttpException('El usuario no tiene una contraseña definida para Safelink', HttpStatus.NOT_FOUND);//codigo 404
+      if (!usuario.contrasenaSafelinkU?.trim()) {
+        throw new HttpException(
+          'El usuario no tiene una contraseña definida para Safelink',
+          HttpStatus.NOT_FOUND,
+        ); //codigo 404
       }
 
       formLogin = {
-          email:usuario.correoU,
-          password:usuario.contrasenaSafelinkU,
+        email: usuario.correoU,
+        password: usuario.contrasenaSafelinkU,
       };
-
-    }else{
+    } else {
       formLogin = {
-          email:process.env.EMAIL_SAFELINK,
-          password:process.env.PASSWORD_SAFELINK,
+        email: process.env.EMAIL_SAFELINK,
+        password: process.env.PASSWORD_SAFELINK,
       };
     }
 
@@ -91,34 +87,44 @@ export class GetTokenSafeLinkService {
     }
   }
 
-  private async iniciarSesion(formLogin: { email?: string; password?: string }, llave: string) {
-    try { 
-
+  private async iniciarSesion(
+    formLogin: { email?: string; password?: string },
+    llave: string,
+  ) {
+    try {
       //INICIAMOS SESION EN SAFELINK
-      const responseLoginSafeLink = await httpProveedor.post(`${process.env.URL_LOGIN_API_SAFELINK}/login`,formLogin,{headers:{'Content-Type':'application/json','x-api-key':process.env.API_KEY_SAFELINK}});
+      const responseLoginSafeLink = await httpProveedor.post(
+        `${process.env.URL_LOGIN_API_SAFELINK}/login`,
+        formLogin,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': process.env.API_KEY_SAFELINK,
+          },
+        },
+      );
 
       const token = responseLoginSafeLink.data.token;
       const exp = vencimientoDelToken(token);
       const maximo = segundosMaximos() * 1000;
       if (exp && maximo > 0) {
-        const vence = Math.min(exp - MARGEN_VENCIMIENTO_MS, Date.now() + maximo);
+        const vence = Math.min(
+          exp - MARGEN_VENCIMIENTO_MS,
+          Date.now() + maximo,
+        );
         if (vence > Date.now()) {
-          if (tokens.size >= MAXIMO_CUENTAS) tokens.delete(tokens.keys().next().value as string);
+          if (tokens.size >= MAXIMO_CUENTAS)
+            tokens.delete(tokens.keys().next().value as string);
           tokens.set(llave, { token, vence });
         }
       }
-      return token
-
-    } catch (error) { 
-
-      this.throwErrorService.throwErrorService( 
-        'la obtención del token de SafeLink', 
-        error, 
-        HttpStatus.UNAUTHORIZED 
-      ); 
-
+      return token;
+    } catch (error) {
+      this.throwErrorService.throwErrorService(
+        'la obtención del token de SafeLink',
+        error,
+        HttpStatus.UNAUTHORIZED,
+      );
     }
-    
   }
-    
 }

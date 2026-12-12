@@ -10,8 +10,16 @@ import { Facturas } from 'src/facturas/entities/facturas.entity';
 import { Empresa } from 'src/empresa/entities/empresa.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Seguros,Clientes,Comodities,Facturas,Empresa])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Seguros,
+      Clientes,
+      Comodities,
+      Facturas,
+      Empresa,
+    ]),
+  ],
   controllers: [DashboardController],
-  providers: [DashboardService,JwtStrategy],
+  providers: [DashboardService, JwtStrategy],
 })
 export class DashboardModule {}

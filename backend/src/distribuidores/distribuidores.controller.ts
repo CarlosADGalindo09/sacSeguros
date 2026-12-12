@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Req,
+  ParseIntPipe,
+  HttpStatus,
+} from '@nestjs/common';
 import { DistribuidoresService } from './distribuidores.service';
 import { CreateDistribuidoresDto } from './dto/create-distribuidores.dto';
 import { UpdateDistribuidoresDto } from './dto/update-distribuidores.dto';
@@ -12,9 +24,9 @@ export class DistribuidoresController {
 
   @UseGuards(SoloPersonalGuard)
   @Post()
-  create(@Body() distribuidor: CreateDistribuidoresDto,@Req() req) {
-    const { userId }=req.user;
-    return this.distribuidoresService.create(distribuidor,userId);
+  create(@Body() distribuidor: CreateDistribuidoresDto, @Req() req) {
+    const { userId } = req.user;
+    return this.distribuidoresService.create(distribuidor, userId);
   }
 
   @Get()
@@ -29,15 +41,30 @@ export class DistribuidoresController {
 
   @UseGuards(SoloPersonalGuard)
   @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() distribuidor: UpdateDistribuidoresDto,@Req() req) {
-    const { userId }=req.user;
-    return this.distribuidoresService.update(id, distribuidor,userId);
+  update(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Body() distribuidor: UpdateDistribuidoresDto,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.distribuidoresService.update(id, distribuidor, userId);
   }
 
   @UseGuards(SoloPersonalGuard)
   @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.distribuidoresService.remove(id,userId);
+  remove(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.distribuidoresService.remove(id, userId);
   }
 }

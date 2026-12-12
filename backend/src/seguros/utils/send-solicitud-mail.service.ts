@@ -8,19 +8,18 @@ export class SendSolicitudMailService {
   private resend: Resend;
 
   constructor() {
-    this.resend = new Resend(process.env.RESEND_API_KEY)
+    this.resend = new Resend(process.env.RESEND_API_KEY);
   }
 
-  async sendSolicitudMail(seguro:any) {
-
-    let tipoSolicitud
-    if(seguro.idTipoSolicitudSeg==18018){
-        tipoSolicitud='Contenedor'
-    }else{
-        tipoSolicitud='Carga'
+  async sendSolicitudMail(seguro: any) {
+    let tipoSolicitud;
+    if (seguro.idTipoSolicitudSeg == 18018) {
+      tipoSolicitud = 'Contenedor';
+    } else {
+      tipoSolicitud = 'Carga';
     }
 
-    const htmlTemplate=`
+    const htmlTemplate = `
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -143,7 +142,7 @@ export class SendSolicitudMailService {
 
 </body>
 </html>
-`
+`;
 
     try {
       const response = await this.resend.emails.send({
@@ -165,5 +164,4 @@ export class SendSolicitudMailService {
       throw errorDeEnvio(error);
     }
   }
-
 }

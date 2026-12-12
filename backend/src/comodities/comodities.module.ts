@@ -9,8 +9,13 @@ import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { ThrowErrorService } from 'src/utils/throw-error.service';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Comodities,Usuarios])],
+  imports: [TypeOrmModule.forFeature([Comodities, Usuarios])],
   controllers: [ComoditiesController],
-  providers: [ComoditiesService,JwtStrategy,GetTokenSafeLinkService,ThrowErrorService],
+  providers: [
+    ComoditiesService,
+    JwtStrategy,
+    GetTokenSafeLinkService,
+    ThrowErrorService,
+  ],
 })
 export class ComoditiesModule {}

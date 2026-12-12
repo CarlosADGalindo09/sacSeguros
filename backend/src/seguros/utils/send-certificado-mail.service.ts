@@ -4,14 +4,18 @@ import { Resend } from 'resend';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Seguros } from '../entities/seguros.entity';
-import { getTerminosCondiciones, SeguroTyc, TerminosCondiciones } from './terminos-condiciones';
+import {
+  getTerminosCondiciones,
+  SeguroTyc,
+  TerminosCondiciones,
+} from './terminos-condiciones';
 
 @Injectable()
 export class SendMailService {
   private resend: Resend;
 
   constructor() {
-    this.resend = new Resend(process.env.RESEND_API_KEY)
+    this.resend = new Resend(process.env.RESEND_API_KEY);
   }
 
   async sendPdfMail(
@@ -20,12 +24,13 @@ export class SendMailService {
     filename: string,
     seguro: Seguros & SeguroTyc,
   ) {
-
     //OBTENEMOS LOS TERMINOS Y CONDICIONES A ENVIAR (LAS REGLAS ESTAN EN terminos-condiciones.ts)
-    let tyc: TerminosCondiciones, tycBuffer: Buffer
+    let tyc: TerminosCondiciones, tycBuffer: Buffer;
     try {
       tyc = getTerminosCondiciones(seguro);
-      tycBuffer = fs.readFileSync(path.join(process.cwd(), 'public', 'files', tyc.archivo));
+      tycBuffer = fs.readFileSync(
+        path.join(process.cwd(), 'public', 'files', tyc.archivo),
+      );
     } catch (error) {
       console.error(error);
 
@@ -35,12 +40,12 @@ export class SendMailService {
     }
 
     //LOGO SAC
-    const logoSac = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/logoSac.png'
+    const logoSac =
+      process.env.HOST_BACKEND_IMG_EMAIL + '/public/images/logoSac.png';
 
-    let htmlTemplate
-    if(seguro.idTipoSolicitudSeg==18018){
-            
-        htmlTemplate=`
+    let htmlTemplate;
+    if (seguro.idTipoSolicitudSeg == 18018) {
+      htmlTemplate = `
             <!DOCTYPE html>
 
           <html lang="es">
@@ -1207,11 +1212,9 @@ export class SendMailService {
           </body>
 
           </html>
-        `
-
-    }else{
-        
-        htmlTemplate=`
+        `;
+    } else {
+      htmlTemplate = `
         <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1802,33 +1805,35 @@ table{border-spacing:0;border-collapse:collapse;}
                               </tr>
 </table></td></tr></table>
 </body></html>
-        `
+        `;
     }
 
     try {
       const response = await this.resend.emails.send({
         from: 'SAC - Seguros <no-reply@sacseguros.cloud>',
-        to:email,
+        to: email,
         subject: `Envio de certificado || ${seguro.numOperacionSafelinkSeg} || ${seguro.numGuiaSeg}`,
         html: htmlTemplate,
         attachments: [
-        {
-          filename: filename,
-          content: pdfBuffer,
-          contentType: 'application/pdf',
-        },
-        {
-        filename: tyc.nombre,
-        content: tycBuffer,
-        contentType: 'application/pdf',
-        }
-      ],
+          {
+            filename: filename,
+            content: pdfBuffer,
+            contentType: 'application/pdf',
+          },
+          {
+            filename: tyc.nombre,
+            content: tycBuffer,
+            contentType: 'application/pdf',
+          },
+        ],
       });
 
-      return exigirEnvio(response, `el certificado del seguro ${seguro.idSeguro}`);
+      return exigirEnvio(
+        response,
+        `el certificado del seguro ${seguro.idSeguro}`,
+      );
     } catch (error) {
       throw errorDeEnvio(error);
     }
   }
-
 }

@@ -7,11 +7,11 @@ import { Buques } from './entities/buque.entity';
 
 @Injectable()
 export class BuquesService {
-
-  constructor(@InjectRepository(Buques) private buqueRepository:Repository<Buques>){}
+  constructor(
+    @InjectRepository(Buques) private buqueRepository: Repository<Buques>,
+  ) {}
 
   findAll() {
     return this.buqueRepository.find();
   }
-
 }

@@ -1,4 +1,10 @@
-import { ConflictException, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { Repository } from 'typeorm';
@@ -7,7 +13,10 @@ import { MailService } from './utils/mail.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
 import { jwtConstants } from 'src/auth/jwt.constants';
 import { CONCEPTOS } from 'src/bitacora/registro-bitacora';
-import { esPasswordPendiente, marcaPasswordPendiente } from './password-pendiente';
+import {
+  esPasswordPendiente,
+  marcaPasswordPendiente,
+} from './password-pendiente';
 
 const TIPO_TOKEN = 'recuperar-password';
 const MINUTOS_VIGENCIA = 30;
@@ -17,8 +26,10 @@ export const HORAS_VIGENCIA_CUENTA_NUEVA = 72;
 //TIEMPO MINIMO ENTRE DOS CORREOS AL MISMO USUARIO (EVITA QUE SE USE PARA LLENARLE EL BUZON)
 const ESPERA_ENTRE_CORREOS_MS = 60 * 1000;
 
-const MENSAJE_SOLICITUD = 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.';
-const MENSAJE_ENLACE_INVALIDO = 'El enlace no es válido, expiró o ya fue utilizado. Solicita uno nuevo.';
+const MENSAJE_SOLICITUD =
+  'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.';
+const MENSAJE_ENLACE_INVALIDO =
+  'El enlace no es válido, expiró o ya fue utilizado. Solicita uno nuevo.';
 
 interface PayloadRecuperacion {
   sub: number;
@@ -48,7 +59,10 @@ export class RecuperarPasswordService {
 
   //SIEMPRE RESPONDE LO MISMO PARA NO REVELAR QUE CORREOS ESTAN REGISTRADOS
   async solicitar(correoU: string) {
-    const usuario = await this.usuarioRepository.findOneBy({ correoU, idEstatusU: 1 });
+    const usuario = await this.usuarioRepository.findOneBy({
+      correoU,
+      idEstatusU: 1,
+    });
 
     if (!usuario) {
       return { message: MENSAJE_SOLICITUD };
@@ -61,9 +75,17 @@ export class RecuperarPasswordService {
       return { message: MENSAJE_SOLICITUD };
     }
 
-    const enlace = await this.crearEnlace(usuario, TIPO_TOKEN, `${MINUTOS_VIGENCIA}m`);
+    const enlace = await this.crearEnlace(
+      usuario,
+      TIPO_TOKEN,
+      `${MINUTOS_VIGENCIA}m`,
+    );
 
-    await this.mailService.sendEnlaceRecuperacion(usuario.correoU, enlace, MINUTOS_VIGENCIA);
+    await this.mailService.sendEnlaceRecuperacion(
+      usuario.correoU,
+      enlace,
+      MINUTOS_VIGENCIA,
+    );
 
     this.ultimosEnvios.set(usuario.idUsuario, ahora);
     this.limpiarEnvios(ahora);
@@ -82,29 +104,50 @@ export class RecuperarPasswordService {
 
   //SEG-17: CORREO DE CUENTA NUEVA CON EL ENLACE PARA DEFINIR LA CONTRASEÑA. EL USUARIO YA DEBE TENER LA MARCA DE PENDIENTE
   async enviarEnlaceCuentaNueva(usuario: Usuarios) {
-    const enlace = await this.crearEnlace(usuario, TIPO_TOKEN_CUENTA_NUEVA, `${HORAS_VIGENCIA_CUENTA_NUEVA}h`);
-    await this.mailService.sendEnlaceCuentaNueva(usuario.correoU, enlace, HORAS_VIGENCIA_CUENTA_NUEVA);
+    const enlace = await this.crearEnlace(
+      usuario,
+      TIPO_TOKEN_CUENTA_NUEVA,
+      `${HORAS_VIGENCIA_CUENTA_NUEVA}h`,
+    );
+    await this.mailService.sendEnlaceCuentaNueva(
+      usuario.correoU,
+      enlace,
+      HORAS_VIGENCIA_CUENTA_NUEVA,
+    );
   }
 
   //SEG-17: REENVIO DESDE EL MODULO DE USUARIOS, SOLO A QUIEN NO HA DEFINIDO SU CONTRASEÑA. SE RENUEVA LA MARCA PARA QUE EL
   //ENLACE ANTERIOR DEJE DE SERVIR Y SOLO FUNCIONE EL MAS RECIENTE
   async reenviarEnlaceCuentaNueva(usuario: Usuarios, idUsuarioSesion: number) {
     if (Number(usuario.idEstatusU) !== 1) {
-      throw new ConflictException('El usuario está inactivo. Actívalo antes de reenviar el correo');
+      throw new ConflictException(
+        'El usuario está inactivo. Actívalo antes de reenviar el correo',
+      );
     }
 
     if (!esPasswordPendiente(usuario.passwordU)) {
-      throw new ConflictException('El usuario ya definió su contraseña. Si la olvidó, puede recuperarla desde el inicio de sesión');
+      throw new ConflictException(
+        'El usuario ya definió su contraseña. Si la olvidó, puede recuperarla desde el inicio de sesión',
+      );
     }
 
     //EVITA DOS CORREOS SEGUIDOS (DOBLE CLIC): EL SEGUNDO INVALIDARIA EL ENLACE DEL PRIMERO
     const ahora = Date.now();
-    if (ahora - (this.ultimosEnvios.get(usuario.idUsuario) ?? 0) < ESPERA_ENTRE_CORREOS_MS) {
-      throw new HttpException('El correo se envió hace menos de un minuto. Espera un momento antes de reenviarlo', HttpStatus.TOO_MANY_REQUESTS);
+    if (
+      ahora - (this.ultimosEnvios.get(usuario.idUsuario) ?? 0) <
+      ESPERA_ENTRE_CORREOS_MS
+    ) {
+      throw new HttpException(
+        'El correo se envió hace menos de un minuto. Espera un momento antes de reenviarlo',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     usuario.passwordU = marcaPasswordPendiente();
-    await this.usuarioRepository.update({ idUsuario: usuario.idUsuario }, { passwordU: usuario.passwordU });
+    await this.usuarioRepository.update(
+      { idUsuario: usuario.idUsuario },
+      { passwordU: usuario.passwordU },
+    );
 
     await this.enviarEnlaceCuentaNueva(usuario);
     this.ultimosEnvios.set(usuario.idUsuario, ahora);
@@ -118,7 +161,9 @@ export class RecuperarPasswordService {
       detalle: { correo: usuario.correoU },
     });
 
-    return { message: `Se reenvió el correo a ${usuario.correoU}. El enlace vence en ${HORAS_VIGENCIA_CUENTA_NUEVA} horas` };
+    return {
+      message: `Se reenvió el correo a ${usuario.correoU}. El enlace vence en ${HORAS_VIGENCIA_CUENTA_NUEVA} horas`,
+    };
   }
 
   //EL TOKEN SE FIRMA CON passwordU: AL GUARDAR LA CONTRASEÑA (O AL RENOVAR LA MARCA) EL ENLACE DEJA DE SERVIR
@@ -160,28 +205,39 @@ export class RecuperarPasswordService {
       detalle: { correo: usuario.correoU },
     });
 
-    return { message: 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.' };
+    return {
+      message:
+        'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.',
+    };
   }
 
   private async obtenerUsuario(token: string): Promise<Usuarios> {
     const payload = this.jwtService.decode<PayloadRecuperacion | null>(token);
 
-    const tipoValido = payload?.tipo === TIPO_TOKEN || payload?.tipo === TIPO_TOKEN_CUENTA_NUEVA;
+    const tipoValido =
+      payload?.tipo === TIPO_TOKEN || payload?.tipo === TIPO_TOKEN_CUENTA_NUEVA;
 
     if (!payload || !tipoValido || !Number.isInteger(payload.sub)) {
       throw new HttpException(MENSAJE_ENLACE_INVALIDO, HttpStatus.BAD_REQUEST);
     }
 
-    const usuario = await this.usuarioRepository.findOneBy({ idUsuario: payload.sub, idEstatusU: 1 });
+    const usuario = await this.usuarioRepository.findOneBy({
+      idUsuario: payload.sub,
+      idEstatusU: 1,
+    });
 
     if (!usuario) {
       throw new HttpException(MENSAJE_ENLACE_INVALIDO, HttpStatus.BAD_REQUEST);
     }
 
     try {
-      await this.jwtService.verifyAsync(token, { secret: this.secretoUsuario(usuario) });
+      await this.jwtService.verifyAsync(token, {
+        secret: this.secretoUsuario(usuario),
+      });
     } catch (error) {
-      this.logger.warn(`Enlace de recuperacion rechazado para el usuario ${usuario.idUsuario}: ${(error as Error).message}`);
+      this.logger.warn(
+        `Enlace de recuperacion rechazado para el usuario ${usuario.idUsuario}: ${(error as Error).message}`,
+      );
       throw new HttpException(MENSAJE_ENLACE_INVALIDO, HttpStatus.BAD_REQUEST);
     }
 

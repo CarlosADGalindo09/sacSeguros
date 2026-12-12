@@ -1,4 +1,8 @@
-import { BadRequestException, ValidationError, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ValidationError,
+  ValidationPipe,
+} from '@nestjs/common';
 import { DetalleCampo } from './v1/formato-v1';
 
 /**
@@ -22,9 +26,15 @@ export class ValidacionSac extends ValidationPipe {
   }
 }
 
-const detallesPorCampo = (errores: ValidationError[], ruta = ''): DetalleCampo[] =>
+const detallesPorCampo = (
+  errores: ValidationError[],
+  ruta = '',
+): DetalleCampo[] =>
   errores.flatMap((error) => {
     const campo = ruta ? `${ruta}.${error.property}` : error.property;
-    const propios = Object.values(error.constraints ?? {}).map((message) => ({ field: campo, message }));
+    const propios = Object.values(error.constraints ?? {}).map((message) => ({
+      field: campo,
+      message,
+    }));
     return [...propios, ...detallesPorCampo(error.children ?? [], campo)];
   });

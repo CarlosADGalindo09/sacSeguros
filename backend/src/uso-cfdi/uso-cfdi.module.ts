@@ -6,8 +6,8 @@ import { UsoCfdi } from './entities/uso-cfdi.entity';
 import { JwtStrategy } from 'src/auth/jwt.strategy';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([UsoCfdi])],
+  imports: [TypeOrmModule.forFeature([UsoCfdi])],
   controllers: [UsoCfdiController],
-  providers: [UsoCfdiService,JwtStrategy],
+  providers: [UsoCfdiService, JwtStrategy],
 })
 export class UsoCfdiModule {}

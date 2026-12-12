@@ -7,11 +7,12 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class TransportesService {
-
-  constructor(@InjectRepository(Transportes) private transportesRepository:Repository<Transportes>){}
+  constructor(
+    @InjectRepository(Transportes)
+    private transportesRepository: Repository<Transportes>,
+  ) {}
 
   findAll() {
     return this.transportesRepository.find();
   }
-
 }

@@ -1,13 +1,13 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity()
 export class SumasAseguradasContenedor {
-    @PrimaryGeneratedColumn()
-    idSumaAseguradaContenedor!:number
+  @PrimaryGeneratedColumn()
+  idSumaAseguradaContenedor!: number;
 
-    @Column({type: "int"})
-    idTipoContenedorSAC!:number;
+  @Column({ type: 'int' })
+  idTipoContenedorSAC!: number;
 
-    @Column({type: "float"})
-    sumaAseguradaSAC!:number;
+  @Column({ type: 'float' })
+  sumaAseguradaSAC!: number;
 }

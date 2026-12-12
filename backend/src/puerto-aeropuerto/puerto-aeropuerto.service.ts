@@ -7,11 +7,14 @@ import { PuertoAeropuerto } from './entities/puerto-aeropuerto.entity';
 
 @Injectable()
 export class PuertoAeropuertoService {
+  constructor(
+    @InjectRepository(PuertoAeropuerto)
+    private puertoAeropuertoRepository: Repository<PuertoAeropuerto>,
+  ) {}
 
-  constructor(@InjectRepository(PuertoAeropuerto) private puertoAeropuertoRepository:Repository<PuertoAeropuerto>){}
-
-  findAllId(idTransporte:number) {
-    return this.puertoAeropuertoRepository.find({where:{idModalidadPA:idTransporte}});
+  findAllId(idTransporte: number) {
+    return this.puertoAeropuertoRepository.find({
+      where: { idModalidadPA: idTransporte },
+    });
   }
-
 }

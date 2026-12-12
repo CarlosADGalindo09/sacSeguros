@@ -1,4 +1,10 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor, StreamableFile } from '@nestjs/common';
+import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  NestInterceptor,
+  StreamableFile,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Observable, map } from 'rxjs';
 import { esRutaV1, MetaV1 } from './formato-v1';
@@ -17,15 +23,25 @@ export class ResultadoPaginado<T> {
  */
 @Injectable()
 export class RespuestaV1Interceptor implements NestInterceptor {
-  intercept(contexto: ExecutionContext, siguiente: CallHandler): Observable<unknown> {
+  intercept(
+    contexto: ExecutionContext,
+    siguiente: CallHandler,
+  ): Observable<unknown> {
     if (contexto.getType() !== 'http') return siguiente.handle();
-    const req = contexto.switchToHttp().getRequest<Request & { requestId?: string }>();
+    const req = contexto
+      .switchToHttp()
+      .getRequest<Request & { requestId?: string }>();
     if (!esRutaV1(req.originalUrl)) return siguiente.handle();
     const res = contexto.switchToHttp().getResponse<Response>();
 
     return siguiente.handle().pipe(
       map((valor) => {
-        if (res.headersSent || valor instanceof StreamableFile || Buffer.isBuffer(valor)) return valor;
+        if (
+          res.headersSent ||
+          valor instanceof StreamableFile ||
+          Buffer.isBuffer(valor)
+        )
+          return valor;
         const tipo = String(res.getHeader('Content-Type') ?? '');
         if (tipo && !tipo.includes('json')) return valor;
 

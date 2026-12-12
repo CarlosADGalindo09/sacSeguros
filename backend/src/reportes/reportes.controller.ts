@@ -1,9 +1,27 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { PermisoGuard, RequierePermiso } from 'src/perfiles/permiso.guard';
 import { ReportesService } from './reportes.service';
 import { ComisionesService } from './comisiones.service';
-import { EnviarEstadoCuentaDto, ProcesarComisionesDto, ReporteAnualDto, ReporteClientesDto, ReporteComisionesDto } from './dto/reportes.dto';
+import {
+  EnviarEstadoCuentaDto,
+  ProcesarComisionesDto,
+  ReporteAnualDto,
+  ReporteClientesDto,
+  ReporteComisionesDto,
+} from './dto/reportes.dto';
 
 const PERMISO_CUENTAS_COBRAR = '/reportes/rep-cuentas-cobrar';
 const PERMISO_CLIENTES_FACTURAS = '/reportes/rep-clientes-facturas';
@@ -28,7 +46,13 @@ export class ReportesController {
 
   @RequierePermiso(PERMISO_CUENTAS_COBRAR)
   @Get('cuentas-cobrar/:idCliente/facturas') //FACTURAS PENDIENTES DE PAGO DEL CLIENTE
-  facturasPendientesCliente(@Param('idCliente', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCliente: number) {
+  facturasPendientesCliente(
+    @Param(
+      'idCliente',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    idCliente: number,
+  ) {
     return this.reportesService.facturasPendientesCliente(idCliente);
   }
 
@@ -36,10 +60,17 @@ export class ReportesController {
   @HttpCode(HttpStatus.OK)
   @Post('cuentas-cobrar/:idCliente/enviar') //MANDA EL ESTADO DE CUENTA POR CORREO
   enviarEstadoCuenta(
-    @Param('idCliente', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCliente: number,
+    @Param(
+      'idCliente',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    idCliente: number,
     @Body() { correosAdicionales }: EnviarEstadoCuentaDto,
   ) {
-    return this.reportesService.enviarEstadoCuenta(idCliente, correosAdicionales);
+    return this.reportesService.enviarEstadoCuenta(
+      idCliente,
+      correosAdicionales,
+    );
   }
 
   @RequierePermiso(PERMISO_CLIENTES_FACTURAS)
@@ -71,7 +102,10 @@ export class ReportesController {
   @HttpCode(HttpStatus.OK)
   @Post('comisiones-pagar/procesar') //MARCA COMO PAGADAS LAS COMISIONES DEL REPORTE
   procesarComisiones(@Body() proceso: ProcesarComisionesDto, @Req() req) {
-    return this.comisionesService.procesarComisiones(proceso, Number(req.user.userId));
+    return this.comisionesService.procesarComisiones(
+      proceso,
+      Number(req.user.userId),
+    );
   }
 
   @RequierePermiso(PERMISO_COMISIONES_PAGADAS)

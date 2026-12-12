@@ -32,7 +32,8 @@ export interface ContextoBitacora {
 
 export const almacenBitacora = new AsyncLocalStorage<ContextoBitacora>();
 
-const CLAVES_OCULTAS = /pass|token|secret|contrase|firma|sello|cadena|xml|base64|cookie/i;
+const CLAVES_OCULTAS =
+  /pass|token|secret|contrase|firma|sello|cadena|xml|base64|cookie/i;
 const LARGO_MAXIMO_TEXTO = 300;
 const LARGO_MAXIMO_DETALLE = 20000;
 
@@ -40,18 +41,27 @@ const LARGO_MAXIMO_DETALLE = 20000;
 export const limpiarDatos = (valor: unknown, profundidad = 0): unknown => {
   if (valor === null || valor === undefined) return valor;
   if (profundidad > 4) return '[...]';
-  if (typeof valor === 'string') return valor.length > LARGO_MAXIMO_TEXTO ? `${valor.slice(0, LARGO_MAXIMO_TEXTO)}...` : valor;
+  if (typeof valor === 'string')
+    return valor.length > LARGO_MAXIMO_TEXTO
+      ? `${valor.slice(0, LARGO_MAXIMO_TEXTO)}...`
+      : valor;
   if (typeof valor !== 'object') return valor;
   if (Buffer.isBuffer(valor)) return '[ARCHIVO]';
   if (Array.isArray(valor)) {
-    const lista = valor.slice(0, 50).map((item) => limpiarDatos(item, profundidad + 1));
-    return valor.length > 50 ? [...lista, `... ${valor.length - 50} mas`] : lista;
+    const lista = valor
+      .slice(0, 50)
+      .map((item) => limpiarDatos(item, profundidad + 1));
+    return valor.length > 50
+      ? [...lista, `... ${valor.length - 50} mas`]
+      : lista;
   }
 
   return Object.fromEntries(
     Object.entries(valor as Record<string, unknown>).map(([clave, dato]) => [
       clave,
-      CLAVES_OCULTAS.test(clave) ? '[OCULTO]' : limpiarDatos(dato, profundidad + 1),
+      CLAVES_OCULTAS.test(clave)
+        ? '[OCULTO]'
+        : limpiarDatos(dato, profundidad + 1),
     ]),
   );
 };
@@ -63,7 +73,9 @@ export const obtenerIp = (req: Request): string | null => {
   return ip ? ip.replace(/^::ffff:/, '').slice(0, 60) : null;
 };
 
-export const describirNavegador = (userAgent: string | undefined): string | null => {
+export const describirNavegador = (
+  userAgent: string | undefined,
+): string | null => {
   if (!userAgent) return null;
 
   const version = (patron: RegExp) => userAgent.match(patron)?.[1];
@@ -72,7 +84,8 @@ export const describirNavegador = (userAgent: string | undefined): string | null
     (version(/OPR\/(\d+)/) && `Opera ${version(/OPR\/(\d+)/)}`) ||
     (version(/Firefox\/(\d+)/) && `Firefox ${version(/Firefox\/(\d+)/)}`) ||
     (version(/Chrome\/(\d+)/) && `Chrome ${version(/Chrome\/(\d+)/)}`) ||
-    (version(/Version\/(\d+)[\d.]* .*Safari/) && `Safari ${version(/Version\/(\d+)[\d.]* .*Safari/)}`) ||
+    (version(/Version\/(\d+)[\d.]* .*Safari/) &&
+      `Safari ${version(/Version\/(\d+)[\d.]* .*Safari/)}`) ||
     'Otro navegador';
 
   const sistema =
@@ -87,10 +100,15 @@ export const describirNavegador = (userAgent: string | undefined): string | null
 };
 
 //NOMBRE DEL REGISTRO TOMADO DE LOS DATOS ENVIADOS (nomCliente, nomBeneficiario, ETC.) PARA LA DESCRIPCION
-export const nombreDelRegistro = (detalle: Record<string, unknown> | undefined): string | null => {
+export const nombreDelRegistro = (
+  detalle: Record<string, unknown> | undefined,
+): string | null => {
   const cuerpo = detalle?.body;
   if (!cuerpo || typeof cuerpo !== 'object') return null;
-  const nombre = Object.entries(cuerpo as Record<string, unknown>).find(([clave, valor]) => /^nom[A-Z]/.test(clave) && typeof valor === 'string' && valor.trim());
+  const nombre = Object.entries(cuerpo as Record<string, unknown>).find(
+    ([clave, valor]) =>
+      /^nom[A-Z]/.test(clave) && typeof valor === 'string' && valor.trim(),
+  );
   return nombre ? String(nombre[1]).trim().slice(0, 120) : null;
 };
 
@@ -98,12 +116,21 @@ const cacheConceptos = new Map<string, Promise<number>>();
 const cacheNombres = new Map<number, Promise<string>>();
 
 //ID DEL CONCEPTO POR SU NOMBRE; SI NO EXISTE SE CREA (ASI NO HACE FALTA UNA MIGRACION NI CHOCAR CON IDS DE PRODUCCION)
-export const idConcepto = (manager: EntityManager, nombre: string): Promise<number> => {
+export const idConcepto = (
+  manager: EntityManager,
+  nombre: string,
+): Promise<number> => {
   if (!cacheConceptos.has(nombre)) {
     const consulta = (async () => {
-      const [existente] = await manager.query('SELECT idConceptoBitacora FROM conceptos_bitacora WHERE nomConceptoBitacora = ? LIMIT 1', [nombre]);
+      const [existente] = await manager.query(
+        'SELECT idConceptoBitacora FROM conceptos_bitacora WHERE nomConceptoBitacora = ? LIMIT 1',
+        [nombre],
+      );
       if (existente) return Number(existente.idConceptoBitacora);
-      const resultado = await manager.query('INSERT INTO conceptos_bitacora (nomConceptoBitacora) VALUES (?)', [nombre]);
+      const resultado = await manager.query(
+        'INSERT INTO conceptos_bitacora (nomConceptoBitacora) VALUES (?)',
+        [nombre],
+      );
       return Number(resultado.insertId);
     })();
     //SI FALLA SE QUITA DEL CACHE PARA REINTENTAR LA SIGUIENTE VEZ
@@ -113,10 +140,16 @@ export const idConcepto = (manager: EntityManager, nombre: string): Promise<numb
   return cacheConceptos.get(nombre)!;
 };
 
-export const nombreConcepto = (manager: EntityManager, id: number): Promise<string> => {
+export const nombreConcepto = (
+  manager: EntityManager,
+  id: number,
+): Promise<string> => {
   if (!cacheNombres.has(id)) {
     const consulta = manager
-      .query('SELECT nomConceptoBitacora FROM conceptos_bitacora WHERE idConceptoBitacora = ? LIMIT 1', [id])
+      .query(
+        'SELECT nomConceptoBitacora FROM conceptos_bitacora WHERE idConceptoBitacora = ? LIMIT 1',
+        [id],
+      )
       .then(([fila]) => fila?.nomConceptoBitacora ?? 'REALIZO UNA ACCION');
     consulta.catch(() => cacheNombres.delete(id));
     cacheNombres.set(id, consulta);
@@ -125,12 +158,17 @@ export const nombreConcepto = (manager: EntityManager, id: number): Promise<stri
 };
 
 //CAMPOS QUE SE TOMAN DE LA PETICION EN CURSO (IP, NAVEGADOR, RUTA Y DATOS ENVIADOS)
-export const datosDeLaPeticion = (contexto: ContextoBitacora | undefined): Partial<Bitacora> => {
+export const datosDeLaPeticion = (
+  contexto: ContextoBitacora | undefined,
+): Partial<Bitacora> => {
   if (!contexto) return {};
 
   let detalle = JSON.stringify(contexto.obtenerDetalle());
   if (detalle.length > LARGO_MAXIMO_DETALLE) {
-    detalle = JSON.stringify({ aviso: 'El detalle era demasiado grande y se recortó', inicio: detalle.slice(0, LARGO_MAXIMO_DETALLE) });
+    detalle = JSON.stringify({
+      aviso: 'El detalle era demasiado grande y se recortó',
+      inicio: detalle.slice(0, LARGO_MAXIMO_DETALLE),
+    });
   }
 
   return {

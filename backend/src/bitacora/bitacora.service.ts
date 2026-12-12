@@ -3,7 +3,14 @@ import { CreateBitacoraDto } from './dto/create-bitacora.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Bitacora } from './entities/bitacora.entity';
 import { Repository } from 'typeorm';
-import { RESULTADO_EXITO, almacenBitacora, datosDeLaPeticion, idConcepto, nombreConcepto, nombreDelRegistro } from './registro-bitacora';
+import {
+  RESULTADO_EXITO,
+  almacenBitacora,
+  datosDeLaPeticion,
+  idConcepto,
+  nombreConcepto,
+  nombreDelRegistro,
+} from './registro-bitacora';
 
 //EVENTO QUE NO SALE DE UN CRUD (INICIO DE SESION, DESCARGAS, CORREOS...)
 export interface EventoBitacora {
@@ -22,26 +29,39 @@ export interface EventoBitacora {
 export class BitacoraService {
   private readonly logger = new Logger(BitacoraService.name);
 
-  constructor(@InjectRepository(Bitacora) private bitacoraRepository:Repository<Bitacora>){}
+  constructor(
+    @InjectRepository(Bitacora)
+    private bitacoraRepository: Repository<Bitacora>,
+  ) {}
 
   //LO USAN LOS CRUD DE CADA MODULO. AHORA ADEMAS GUARDA LA DESCRIPCION, IP, NAVEGADOR, RUTA Y DATOS ENVIADOS
-  async registerBitacora(bitacora:CreateBitacoraDto){
+  async registerBitacora(bitacora: CreateBitacoraDto) {
     const contexto = almacenBitacora.getStore();
     if (contexto) contexto.registrado = true;
 
-    const concepto = await nombreConcepto(this.bitacoraRepository.manager, bitacora.idAccionB).catch(() => 'REALIZO UNA ACCION');
+    const concepto = await nombreConcepto(
+      this.bitacoraRepository.manager,
+      bitacora.idAccionB,
+    ).catch(() => 'REALIZO UNA ACCION');
     const nombre = nombreDelRegistro(contexto?.obtenerDetalle());
 
-    const newBitacora= this.bitacoraRepository.create({
+    const newBitacora = this.bitacoraRepository.create({
       ...bitacora,
       ...datosDeLaPeticion(contexto),
-      descripcionB: `${concepto} EN ${bitacora.nomTablaB}${nombre ? `: ${nombre}` : ''} (ID ${bitacora.idRegistroB})`.slice(0, 500),
+      descripcionB:
+        `${concepto} EN ${bitacora.nomTablaB}${nombre ? `: ${nombre}` : ''} (ID ${bitacora.idRegistroB})`.slice(
+          0,
+          500,
+        ),
       resultadoB: RESULTADO_EXITO,
     });
     const bitacoraSave = await this.bitacoraRepository.save(newBitacora);
 
-    if(!bitacoraSave){
-      throw new HttpException('Error al registrar en la bitacora', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
+    if (!bitacoraSave) {
+      throw new HttpException(
+        'Error al registrar en la bitacora',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      ); //codigo 503
     }
 
     return bitacoraSave;
@@ -55,18 +75,27 @@ export class BitacoraService {
 
       const datosPeticion = datosDeLaPeticion(contexto);
 
-      await this.bitacoraRepository.save(this.bitacoraRepository.create({
-        idUsuarioB: evento.idUsuario,
-        nomTablaB: evento.nomTabla.slice(0, 55),
-        idAccionB: await idConcepto(this.bitacoraRepository.manager, evento.concepto),
-        idRegistroB: evento.idRegistro ?? 0,
-        ...datosPeticion,
-        detalleB: evento.detalle ? JSON.stringify(evento.detalle) : datosPeticion.detalleB ?? null,
-        descripcionB: evento.descripcion.slice(0, 500),
-        resultadoB: evento.resultado ?? RESULTADO_EXITO,
-      }));
+      await this.bitacoraRepository.save(
+        this.bitacoraRepository.create({
+          idUsuarioB: evento.idUsuario,
+          nomTablaB: evento.nomTabla.slice(0, 55),
+          idAccionB: await idConcepto(
+            this.bitacoraRepository.manager,
+            evento.concepto,
+          ),
+          idRegistroB: evento.idRegistro ?? 0,
+          ...datosPeticion,
+          detalleB: evento.detalle
+            ? JSON.stringify(evento.detalle)
+            : (datosPeticion.detalleB ?? null),
+          descripcionB: evento.descripcion.slice(0, 500),
+          resultadoB: evento.resultado ?? RESULTADO_EXITO,
+        }),
+      );
     } catch (error) {
-      this.logger.warn(`No se pudo registrar en la bitacora: ${(error as Error).message}`);
+      this.logger.warn(
+        `No se pudo registrar en la bitacora: ${(error as Error).message}`,
+      );
     }
   }
 
@@ -103,5 +132,4 @@ export class BitacoraService {
       parametros,
     );
   }
-
 }

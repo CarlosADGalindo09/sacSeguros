@@ -6,40 +6,61 @@ export class MailService {
   private resend: Resend;
 
   constructor() {
-    this.resend = new Resend(process.env.RESEND_API_KEY)
+    this.resend = new Resend(process.env.RESEND_API_KEY);
   }
 
   //MANDA EL ENLACE PARA QUE EL USUARIO CAPTURE UNA NUEVA CONTRASEÑA (YA NO SE MANDA LA CONTRASEÑA POR CORREO)
-  async sendEnlaceRecuperacion(email: string, enlace: string, minutosVigencia: number) {
+  async sendEnlaceRecuperacion(
+    email: string,
+    enlace: string,
+    minutosVigencia: number,
+  ) {
     return this.enviarEnlacePassword(email, enlace, {
       asunto: 'Restablecer contraseña',
       titulo: 'Recuperación de contraseña',
-      introduccion: 'Recibimos una solicitud para restablecer la contraseña de tu cuenta. Da clic en el siguiente botón para crear una nueva contraseña.',
+      introduccion:
+        'Recibimos una solicitud para restablecer la contraseña de tu cuenta. Da clic en el siguiente botón para crear una nueva contraseña.',
       boton: 'Restablecer contraseña',
       vigencia: `El enlace es válido por ${minutosVigencia} minutos y solo se puede usar una vez. Si no solicitaste este cambio, ignora este correo: tu contraseña no cambiará.`,
     });
   }
 
   //SEG-17: CUENTA NUEVA. YA NO SE MANDA LA CONTRASEÑA: EL USUARIO LA DEFINE CON EL ENLACE (ANTES sendCuentaCliente)
-  async sendEnlaceCuentaNueva(email: string, enlace: string, horasVigencia: number) {
+  async sendEnlaceCuentaNueva(
+    email: string,
+    enlace: string,
+    horasVigencia: number,
+  ) {
     return this.enviarEnlacePassword(email, enlace, {
       asunto: 'Bienvenido a SAC Seguros',
       titulo: 'Tu cuenta está lista',
-      introduccion: 'Se creó una cuenta para ti en el sistema de SAC Seguros. Da clic en el siguiente botón para definir tu contraseña; después podrás iniciar sesión con este correo.',
+      introduccion:
+        'Se creó una cuenta para ti en el sistema de SAC Seguros. Da clic en el siguiente botón para definir tu contraseña; después podrás iniciar sesión con este correo.',
       boton: 'Definir mi contraseña',
       vigencia: `El enlace es válido por ${horasVigencia} horas y solo se puede usar una vez. Si vence, pide al personal de SAC que te lo reenvíe.`,
     });
   }
 
-  private async enviarEnlacePassword(email: string, enlace: string, textos: { asunto: string; titulo: string; introduccion: string; boton: string; vigencia: string }) {
-    const imgLogoSac = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/logoSac.png'
+  private async enviarEnlacePassword(
+    email: string,
+    enlace: string,
+    textos: {
+      asunto: string;
+      titulo: string;
+      introduccion: string;
+      boton: string;
+      vigencia: string;
+    },
+  ) {
+    const imgLogoSac =
+      process.env.HOST_BACKEND_IMG_EMAIL + '/public/images/logoSac.png';
 
     try {
       const response = await this.resend.emails.send({
         from: 'SAC - Seguros <no-reply@sacseguros.cloud>',
-        to:email,
+        to: email,
         subject: textos.asunto,
-        html:`
+        html: `
         <!DOCTYPE html>
         <html lang="es">
         <head>
@@ -361,8 +382,8 @@ export class MailService {
           </table>
         </body>
         </html>
-        ` 
-        });
+        `,
+      });
 
       //RESEND NO LANZA EXCEPCION CUANDO RECHAZA EL CORREO, REGRESA EL ERROR EN LA RESPUESTA
       if (response.error) {
@@ -373,9 +394,7 @@ export class MailService {
     } catch (error) {
       console.error(error);
 
-      throw new InternalServerErrorException(
-        'Error enviando correo',
-      );
+      throw new InternalServerErrorException('Error enviando correo');
     }
   }
 }

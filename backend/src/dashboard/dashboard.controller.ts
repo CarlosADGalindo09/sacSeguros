@@ -22,7 +22,10 @@ export class DashboardController {
 
   @Get('cliente-mayor') //CLIENTE MAS CONSUMEN
   clienteMayor(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
-    return this.dashboardService.clienteMayor(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
+    return this.dashboardService.clienteMayor(
+      fechaIni + ' 00:00:00',
+      fechaFin + ' 23:59:59',
+    );
   }
 
   @Get('cliente-no-asegura') //CLIENTES QUE NO HAN ASEGURADO EN LOS ULTIMOS N DIAS
@@ -42,12 +45,18 @@ export class DashboardController {
 
   @Get('mercancia-mayor') //MERCANCIA MAS CONSUMEN
   mercanciaMayor(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
-    return this.dashboardService.mercanciaMayor(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
+    return this.dashboardService.mercanciaMayor(
+      fechaIni + ' 00:00:00',
+      fechaFin + ' 23:59:59',
+    );
   }
 
   @Get('mercancia-menor') //MERCANCIA MENOS CONSUMEN
   mercanciaMenor(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
-    return this.dashboardService.mercanciaMenor(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
+    return this.dashboardService.mercanciaMenor(
+      fechaIni + ' 00:00:00',
+      fechaFin + ' 23:59:59',
+    );
   }
 
   @Get('facturas-vencidas') //LISTA DE FACTURAS VENCIDAS
@@ -62,7 +71,9 @@ export class DashboardController {
 
   @Get('categorias') //MONTOS POR CATEGORIA (SECO, REFRIGERADO, ISOTANQUE, CARGA, DEDUCIBLE)
   getCategorias(@Query() { fechaIni, fechaFin }: RangoFechasDto) {
-    return this.dashboardService.getCategorias(fechaIni+' 00:00:00',fechaFin+' 23:59:59');
+    return this.dashboardService.getCategorias(
+      fechaIni + ' 00:00:00',
+      fechaFin + ' 23:59:59',
+    );
   }
-
 }

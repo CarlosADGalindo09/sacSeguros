@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, HttpStatus, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  HttpStatus,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AseguradosService } from './asegurados.service';
 import { CreateAseguradosDto } from './dto/create-asegurados.dto';
 import { UpdateAseguradosDto } from './dto/update-asegurados.dto';
@@ -12,9 +24,9 @@ export class AseguradosController {
 
   @UseGuards(SoloPersonalGuard)
   @Post()
-  create(@Body() asegurado: CreateAseguradosDto,@Req() req) {
-    const { userId }=req.user;
-    return this.aseguradosService.create(asegurado,userId);
+  create(@Body() asegurado: CreateAseguradosDto, @Req() req) {
+    const { userId } = req.user;
+    return this.aseguradosService.create(asegurado, userId);
   }
 
   @Get()
@@ -24,15 +36,30 @@ export class AseguradosController {
 
   @UseGuards(SoloPersonalGuard)
   @Patch(':id')
-  update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() asegurado: UpdateAseguradosDto,@Req() req) {
-    const { userId }=req.user;
-    return this.aseguradosService.update(id, asegurado,userId);
+  update(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Body() asegurado: UpdateAseguradosDto,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.aseguradosService.update(id, asegurado, userId);
   }
 
   @UseGuards(SoloPersonalGuard)
   @Delete(':id')
-  remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
-    const { userId }=req.user;
-    return this.aseguradosService.remove(id,userId);
+  remove(
+    @Param(
+      'id',
+      new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }),
+    )
+    id: number,
+    @Req() req,
+  ) {
+    const { userId } = req.user;
+    return this.aseguradosService.remove(id, userId);
   }
 }

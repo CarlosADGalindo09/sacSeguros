@@ -24,9 +24,34 @@ import { GetTokenSafeLinkService } from 'src/utils/get-token-safelink.service';
 import { ThrowErrorService } from 'src/utils/throw-error.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Seguros, Bitacora, Usuarios, Asegurados, Clientes, Beneficiarios, ComisionistaCliente, DistribuidorCliente, Paises, Empresa, Cotizaciones])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Seguros,
+      Bitacora,
+      Usuarios,
+      Asegurados,
+      Clientes,
+      Beneficiarios,
+      ComisionistaCliente,
+      DistribuidorCliente,
+      Paises,
+      Empresa,
+      Cotizaciones,
+    ]),
+  ],
   controllers: [SegurosController],
-  providers: [SegurosService, JwtStrategy, ExcelSolicitudClienteService, UsuariosService, SendMailService, MailService, SendSolicitudMailService,BitacoraService,GetTokenSafeLinkService,ThrowErrorService],
-  exports:[SegurosService]
+  providers: [
+    SegurosService,
+    JwtStrategy,
+    ExcelSolicitudClienteService,
+    UsuariosService,
+    SendMailService,
+    MailService,
+    SendSolicitudMailService,
+    BitacoraService,
+    GetTokenSafeLinkService,
+    ThrowErrorService,
+  ],
+  exports: [SegurosService],
 })
-export class SegurosModule { }
+export class SegurosModule {}

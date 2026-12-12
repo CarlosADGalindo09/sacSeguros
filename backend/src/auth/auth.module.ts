@@ -11,7 +11,8 @@ import { PerfilesModule } from 'src/perfiles/perfiles.module';
 import { BitacoraModule } from 'src/bitacora/bitacora.module';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Usuarios]),
+  imports: [
+    TypeOrmModule.forFeature([Usuarios]),
     PerfilesModule,
     BitacoraModule,
     //SE USA registerAsync PARA QUE EL SECRETO SE LEA DESPUES DE QUE ConfigModule CARGUE EL .env
@@ -19,10 +20,10 @@ import { BitacoraModule } from 'src/bitacora/bitacora.module';
       useFactory: () => ({
         secret: jwtConstants.secret,
         signOptions: opcionesFirmaSesion(),
-      })
-    })
+      }),
+    }),
   ],
   controllers: [AuthController],
-  providers: [AuthService,JwtStrategy,TipoCambioService],
+  providers: [AuthService, JwtStrategy, TipoCambioService],
 })
 export class AuthModule {}

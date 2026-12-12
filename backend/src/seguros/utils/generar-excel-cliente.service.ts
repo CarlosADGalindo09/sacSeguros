@@ -7,16 +7,14 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class ExcelSolicitudClienteService {
-
-  constructor(){}
+  constructor() {}
 
   async generateClientExcel(seguro: any): Promise<Buffer> {
-
     const templatePath = path.join(
       process.cwd(),
       'public/files',
-      seguro.idTipoSolicitudSeg==18018 
-        ? 'solicitud_contenedor_cliente.xlsx' 
+      seguro.idTipoSolicitudSeg == 18018
+        ? 'solicitud_contenedor_cliente.xlsx'
         : 'solicitud_carga_cliente.xlsx',
     );
 
@@ -26,21 +24,21 @@ export class ExcelSolicitudClienteService {
     const sheet = workbook.getWorksheet('hoja'); // o usa el nombre: workbook.getWorksheet('Hoja1')
 
     if (!sheet) {
-      throw new ErrorParaUsuario('No se encontró ninguna hoja en el archivo Excel');
+      throw new ErrorParaUsuario(
+        'No se encontró ninguna hoja en el archivo Excel',
+      );
     }
 
     //VERIFICAMOS QUE TIPO DE SOLICITUD ES PARA AGREGAR LOS DATOS CORRECTO
     //CONTENEDOR
-    if(seguro.idTipoSolicitudSeg==18018){
-
-
-      let nomTipoContenedor
-      if(seguro.idTipoContenedorUnoSeg==1){
-        nomTipoContenedor='SECO'
-      }else if(seguro.idTipoContenedorUnoSeg==4){
-        nomTipoContenedor='REFRIGERADO'
-      }else{
-        nomTipoContenedor='ISOTANQUE'
+    if (seguro.idTipoSolicitudSeg == 18018) {
+      let nomTipoContenedor;
+      if (seguro.idTipoContenedorUnoSeg == 1) {
+        nomTipoContenedor = 'SECO';
+      } else if (seguro.idTipoContenedorUnoSeg == 4) {
+        nomTipoContenedor = 'REFRIGERADO';
+      } else {
+        nomTipoContenedor = 'ISOTANQUE';
       }
 
       //BENEFICIARIOS
@@ -55,7 +53,12 @@ export class ExcelSolicitudClienteService {
       sheet.getCell('H11').value = seguro.estadoB;
       //CLIENTE
       sheet.getCell('B13').value = seguro.nomCliente;
-      sheet.getCell('B14').value = seguro.calleDC+', '+seguro.numExteriorDC+', '+seguro.numInteriorDC;
+      sheet.getCell('B14').value =
+        seguro.calleDC +
+        ', ' +
+        seguro.numExteriorDC +
+        ', ' +
+        seguro.numInteriorDC;
       sheet.getCell('B15').value = seguro.coloniaDC;
       sheet.getCell('B16').value = seguro.municipioDC;
       sheet.getCell('B17').value = seguro.codigoPostalDC;
@@ -78,37 +81,44 @@ export class ExcelSolicitudClienteService {
       sheet.getCell('L25').value = seguro.fechaLlegadaSeg;
       sheet.getCell('M25').value = seguro.referenciaSeg;
       sheet.getCell('N25').value = seguro.rutaViajeSeg;
-      sheet.getCell('O25').value = Boolean(seguro.isRedondoSeg) ? 'SÍ' : 'NO';  //REDONDO SI O NO
-      sheet.getCell('P25').value = Boolean(seguro.isRedondoSeg) ? seguro.nomEstadoDestinoRedondo+', '+seguro.municipioDestinoRedondoSeg : '';  //DOMICILIO DE ENTREGA CONTENEDOR VACIO
+      sheet.getCell('O25').value = Boolean(seguro.isRedondoSeg) ? 'SÍ' : 'NO'; //REDONDO SI O NO
+      sheet.getCell('P25').value = Boolean(seguro.isRedondoSeg)
+        ? seguro.nomEstadoDestinoRedondo +
+          ', ' +
+          seguro.municipioDestinoRedondoSeg
+        : ''; //DOMICILIO DE ENTREGA CONTENEDOR VACIO
       sheet.getCell('Q25').value = seguro.observacionSeg;
 
-    //CARGA
-    }else{
-
-      let cargaViajaVar
-      if(seguro.idTipoContenedorUnoSeg==1){
-        cargaViajaVar='SECO'
-      }else if(seguro.idTipoContenedorUnoSeg==4){
-        cargaViajaVar='REFRIGERADO'
-      }else{
-        cargaViajaVar='ISOTANQUE'
+      //CARGA
+    } else {
+      let cargaViajaVar;
+      if (seguro.idTipoContenedorUnoSeg == 1) {
+        cargaViajaVar = 'SECO';
+      } else if (seguro.idTipoContenedorUnoSeg == 4) {
+        cargaViajaVar = 'REFRIGERADO';
+      } else {
+        cargaViajaVar = 'ISOTANQUE';
       }
-      
+
       //BENEFICIARIO
       sheet.getCell('F25').value = seguro.nomBeneficiario;
       sheet.getCell('F26').value = seguro.rfcB;
-      sheet.getCell('F27').value = seguro.calleB +' '+ seguro.numExteriorB +' '+ seguro.numInteriorB;
+      sheet.getCell('F27').value =
+        seguro.calleB + ' ' + seguro.numExteriorB + ' ' + seguro.numInteriorB;
       sheet.getCell('F28').value = seguro.coloniaB;
       sheet.getCell('F29').value = seguro.codigoPostalB;
       sheet.getCell('F30').value = seguro.municipioB;
       sheet.getCell('F31').value = seguro.estadoB;
       sheet.getCell('F32').value = seguro.nomBeneficiarioDosSeg;
-      
+
       //CONTENEDOR
       sheet.getCell('F37').value = seguro.numGuiaSeg;
       sheet.getCell('F38').value = cargaViajaVar;
-      sheet.getCell('L38').value = Boolean(seguro.aseguraContenedorSeg) ? 'SI' : 'NO';
-      sheet.getCell('F39').value = seguro.numContenedorUnoSeg || seguro.numCajaSeg;
+      sheet.getCell('L38').value = Boolean(seguro.aseguraContenedorSeg)
+        ? 'SI'
+        : 'NO';
+      sheet.getCell('F39').value =
+        seguro.numContenedorUnoSeg || seguro.numCajaSeg;
       sheet.getCell('K39').value = seguro.nomTamanoContenedorUno;
       sheet.getCell('F40').value = seguro.numContenedorDosSeg;
       sheet.getCell('K40').value = seguro.nomTamanoContenedorDos;
@@ -133,17 +143,26 @@ export class ExcelSolicitudClienteService {
       sheet.getCell('F64').value = seguro.nomBuque;
       sheet.getCell('F65').value = seguro.numViajeBuqueSeg;
       sheet.getCell('F66').value = seguro.nomEmbarque;
-      sheet.getCell('F67').value = Boolean(seguro.isMalEstadoMercanciaSeg) ? 'SI' : 'NO';
+      sheet.getCell('F67').value = Boolean(seguro.isMalEstadoMercanciaSeg)
+        ? 'SI'
+        : 'NO';
       sheet.getCell('F68').value = seguro.nomTraslado;
       sheet.getCell('F69').value = seguro.nomPaisOrigen;
       sheet.getCell('F70').value = seguro.nomPaisOrigenCobertura;
       sheet.getCell('F71').value = seguro.nomUbicacionBien;
       sheet.getCell('F72').value = seguro.nomPuertoCargaSeg;
       sheet.getCell('L72').value = seguro.nomPuertoDescargaSeg;
-      sheet.getCell('F73').value = seguro.nomPaisDestinoCobertura +' / ' +seguro.nomEstadoDestinoCobertura +' / ' +seguro.municipioDestinoCoberturaSeg;
+      sheet.getCell('F73').value =
+        seguro.nomPaisDestinoCobertura +
+        ' / ' +
+        seguro.nomEstadoDestinoCobertura +
+        ' / ' +
+        seguro.municipioDestinoCoberturaSeg;
       sheet.getCell('F74').value = seguro.rutaViajeSeg;
       sheet.getCell('F75').value = seguro.nomComodity;
-      sheet.getCell('F76').value = Boolean(seguro.isCargaSobredimensionadaSeg) ? 'SI' : 'NO';
+      sheet.getCell('F76').value = Boolean(seguro.isCargaSobredimensionadaSeg)
+        ? 'SI'
+        : 'NO';
       sheet.getCell('F77').value = seguro.nomEmpaque;
       sheet.getCell('F78').value = seguro.costoMercanciaMxnSeg;
       sheet.getCell('F79').value = 'MXN';
@@ -153,7 +172,12 @@ export class ExcelSolicitudClienteService {
       sheet.getCell('F85').value = seguro.nomCliente;
       sheet.getCell('F86').value = seguro.nomRegimenFiscal;
       sheet.getCell('F87').value = seguro.rfcC;
-      sheet.getCell('F88').value = seguro.calleDC+' '+seguro.numExteriorDC+' '+seguro.numInteriorDC;
+      sheet.getCell('F88').value =
+        seguro.calleDC +
+        ' ' +
+        seguro.numExteriorDC +
+        ' ' +
+        seguro.numInteriorDC;
       sheet.getCell('F89').value = seguro.coloniaDC;
       sheet.getCell('F90').value = seguro.codigoPostalDC;
       sheet.getCell('F91').value = seguro.municipioDC; //CUIDAD
@@ -162,7 +186,7 @@ export class ExcelSolicitudClienteService {
       sheet.getCell('F94').value = seguro.nomFormaPago;
       sheet.getCell('F95').value = ''; //CFDI
       sheet.getCell('F96').value = seguro.correoC;
-      sheet.getCell('F97').value = '';  //CONTEACTO Y TELEFONO
+      sheet.getCell('F97').value = ''; //CONTEACTO Y TELEFONO
     }
 
     return Buffer.from(await workbook.xlsx.writeBuffer());
