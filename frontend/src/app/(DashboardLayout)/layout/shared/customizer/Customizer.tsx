@@ -1,7 +1,7 @@
 "use client";
 import React, { useContext } from "react";
 import { Button, Drawer, RangeSlider, Tooltip } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 
 
 import { useState } from "react";

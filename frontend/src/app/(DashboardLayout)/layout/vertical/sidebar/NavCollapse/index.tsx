@@ -4,8 +4,7 @@ import { Sidebar } from "flowbite-react";
 import React from "react";
 import { ChildItem } from "../Sidebaritems";
 import NavItems from "../NavItems";
-import { Icon } from "@iconify/react";
-import { HiOutlineChevronDown } from "react-icons/hi";
+import { Icon } from "@/lib/iconos";
 import { twMerge } from "tailwind-merge";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
@@ -26,11 +25,9 @@ const NavCollapse: React.FC<NavCollapseProps> = ({ item }: any) => {
         icon={() => <Icon icon={item.icon} height={18} />}
         className={`${activeDD ? '!text-primary bg-lightprimary ' : ''} collapse-menu`}
         renderChevronIcon={(theme, open) => {
-          const IconComponent = open
-            ? HiOutlineChevronDown
-            : HiOutlineChevronDown;
           return (
-            <IconComponent
+            <Icon
+              icon="tabler:chevron-down"
               aria-hidden
               className={`${twMerge(theme.label.icon.open[open ? "on" : "off"])} drop-icon`}
             />

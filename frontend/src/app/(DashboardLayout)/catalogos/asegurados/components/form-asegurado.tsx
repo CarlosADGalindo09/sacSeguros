@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   Modal,
@@ -9,7 +10,7 @@ import {
 import { useAseguradoStore } from "../context"; 
 import { tipoDataAsegurado } from "../type/type-asegurado";
 import { Omit } from "lodash";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -30,7 +31,7 @@ const errorMessage: ErrorMessage = {
 const FormAsegurado:React.FC<AseguradoFormProp> = ({onClose,aseguradoToEdit}) => {
   const [nomAsegurado,setNomAsegurado]=useState(aseguradoToEdit?.nomAsegurado || '')
   const [isDefaultA,setIsDefaultA]=useState(aseguradoToEdit?.isDefaultA || false)
-  const {addAsegurado,updateAsegurado}=useAseguradoStore();
+  const { addAsegurado, updateAsegurado } = useAseguradoStore(useShallow((s) => ({ addAsegurado: s.addAsegurado, updateAsegurado: s.updateAsegurado })));
   const [errorMessages, setErrorMessages] = useState(errorMessage);
   //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
   useEnfocarError(errorMessages);

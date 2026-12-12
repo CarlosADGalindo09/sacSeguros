@@ -312,7 +312,8 @@ export class SendMailCuentasVencidad {
     //RESEND NO LANZA EXCEPCION CUANDO RECHAZA EL CORREO, REGRESA EL ERROR EN LA RESPUESTA
     if (response.error) {
       console.error(response.error);
-      throw new InternalServerErrorException(`Error enviando correo: ${response.error.message}`);
+      //SEG-20: EL TEXTO DE RESEND QUEDA EN EL REGISTRO, NO EN LA RESPUESTA
+      throw new InternalServerErrorException('Error enviando correo');
     }
 
     return response.data;

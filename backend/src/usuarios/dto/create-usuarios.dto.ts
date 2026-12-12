@@ -1,4 +1,4 @@
-import { PasswordSegura } from "./password.rules";
+import { CorreoNormalizado } from 'src/utils/validadores';
 import { Transform } from "class-transformer";
 import { IsBoolean, IsEmail, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator";
 
@@ -13,13 +13,10 @@ export class CreateUsuariosDto {
     @IsNotEmpty()
     @MinLength(1,{message: 'El correo debe tener minimo 1 caracteres'})
     @MaxLength(50,{message: 'El correo debe tener maximo 50 caracteres'})
-    @IsEmail({},{message: 'El correo no es valido'})
-    @Transform(({ value }) => value.toLowerCase())
+    @CorreoNormalizado()
     correoU!:string
 
-    @IsNotEmpty()
-    @PasswordSegura()
-    passwordU!:string
+    //SEG-17: YA NO SE CAPTURA LA CONTRASEÑA AL CREAR EL USUARIO; LA DEFINE EL USUARIO CON EL ENLACE QUE LE LLEGA POR CORREO
 
     @IsNotEmpty()
     @IsNumber()

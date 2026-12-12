@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useUsuarioStore } from "./context";
 import {tipoDataUsuario} from './type/type-usuario'
 import FormUsuario from "./components/form-usuario";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import { PERFIL_ADMINISTRADOR, useSessionStore } from "@/app/auth/context";
 import { useRolStore } from "../roles/context";
@@ -40,16 +41,16 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {usuarios,getUsuario,deleteUsuario}=useUsuarioStore();
+  const { usuarios, getUsuario, deleteUsuario, reenviarAcceso } = useUsuarioStore(useShallow((s) => ({ usuarios: s.usuarios, getUsuario: s.getUsuario, deleteUsuario: s.deleteUsuario, reenviarAcceso: s.reenviarAcceso })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingUsuario,setEditingUsuario]=useState<Omit<tipoDataUsuario,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [usuarioToDelete,setUsuarioToDelete]=useState<number | null>(null);
   const [isModalOpen,setIsModalOpen]=useState(false);
   const [columnFilters, setColumnFilters] = React.useState([]);
-  const {user}=useSessionStore();
+  const user = useSessionStore((s) => s.user);
   
   const [filters, setFilters] = useState({
           busquedaRapida: '',
@@ -57,7 +58,7 @@ function page() {
       });
 
   //PERFILES PARA EL FILTRO (VIENEN DEL MODULO DE ROLES)
-  const { roles, getRoles } = useRolStore();
+  const { roles, getRoles } = useRolStore(useShallow((s) => ({ roles: s.roles, getRoles: s.getRoles })));
 
   useEffect(() => {
     getRoles(false);
@@ -91,12 +92,18 @@ function page() {
     }),
     columnasUsuarios.accessor("idEstatusU", {
       cell: (info:any) => (
-        <Badge
-          color={`light${statusColorMapping[info.getValue()]}`}
-          className="capitalize"
-        >
-          {`${statusOptions[info.getValue()]}`} 
-        </Badge>
+        <div className="flex flex-col items-start gap-1">
+          <Badge
+            color={`light${statusColorMapping[info.getValue()]}`}
+            className="capitalize"
+          >
+            {`${statusOptions[info.getValue()]}`} 
+          </Badge>
+          {/* SEG-17: AUN NO DEFINE SU CONTRASEÑA CON EL ENLACE DEL CORREO */}
+          {Number(info.row.original.passwordPendienteU) === 1 && (
+            <Badge color="lightwarning">Sin contraseña</Badge>
+          )}
+        </div>
       ),
       header: () => <span>Estatus</span>,
     }),
@@ -122,6 +129,17 @@ function page() {
               <Icon icon='ic:baseline-border-color' className="text-base me-1" width={24} />
             </button>
 
+            {/* SEG-17: SOLO A QUIEN NO HA DEFINIDO SU CONTRASEÑA (Y ESTA ACTIVO) */}
+            {Number(info.row.original.passwordPendienteU) === 1 && info.row.original.idEstatusU==1 && (
+              <button
+                onClick={() => reenviarAcceso(info.getValue())}
+                className="hover:text-primary mr-2"
+                title="Reenviar correo para definir contraseña"
+              >
+                <Icon icon='solar:letter-opened-linear' className="text-base me-1" width={24} />
+              </button>
+            )}
+
             {info.row.original.idEstatusU==1
               ? <button
                   onClick={() =>openDeleteModal(info.getValue())}
@@ -143,7 +161,7 @@ function page() {
       },
       header: () => <span>Acciones</span>,
     }),
-  ], [user]);
+  ], [user, reenviarAcceso]);
 
   //FILTROS PARA BUSCAR DATOS EN TABLA
   const filteredData = useMemo(() => {

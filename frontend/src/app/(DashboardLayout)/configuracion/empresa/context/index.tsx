@@ -2,7 +2,6 @@ import  { create } from 'zustand';
 import { tipoDataEmpresa} from '../type/type-empresa';
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
-import { tipoDataCodigoPostal } from '@/app/(DashboardLayout)/types/codigo-postal/type-codigo-postal';
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
 import { getErrorMessage } from '@/lib/http';
 
@@ -13,8 +12,6 @@ export type EmpresaStore = {
     updateEmpresa:(id:number,formEmpresa: Omit<tipoDataEmpresa,'acciones'>) => Promise<boolean>;
 
     //EXTRAS    
-    getCodigosPostal:()=> Promise<void>;
-    codigosPostal:tipoDataCodigoPostal[];
 };
 
 
@@ -103,31 +100,4 @@ export const useEmpresaStore=create<EmpresaStore>((set,get)=>({
     },
 
     //EXTRAS
-    getCodigosPostal:async()=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/codigo-postal`,{withCredentials:true});
-
-            set({
-                codigosPostal:response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
-        }
-    },
-    codigosPostal:[],
 }))

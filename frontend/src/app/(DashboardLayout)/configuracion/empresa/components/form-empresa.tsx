@@ -1,4 +1,6 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
+import { useBusquedaCodigoPostal } from "@/hooks/useBusquedaCodigoPostal";
 import React, { useEffect, useState } from "react";
 import {
     TextInput,
@@ -12,7 +14,7 @@ import {
 } from "@headlessui/react";
 import { useEmpresaStore } from "../context";
 import { tipoDataEmpresa } from "../type/type-empresa";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import clsx from "clsx";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
@@ -72,7 +74,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
-    const { empresas, codigosPostal, getCodigosPostal, updateEmpresa } = useEmpresaStore();
+    const { empresas, updateEmpresa } = useEmpresaStore(useShallow((s) => ({ empresas: s.empresas, updateEmpresa: s.updateEmpresa })));
 
     const [razonSocialE, setRazonSocialE] = useState(empresas?.razonSocialE || '');
     const [rfcE, setRfcE] = useState(empresas?.rfcE || '');
@@ -96,12 +98,8 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
     const [costoMonitoreoSatelitalE, setCostoMonitoreoSatelitalE] = useState<number | string>(empresas?.costoMonitoreoSatelitalE ?? 0);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
 
-    const filterCodigoPostalE =
-        queryCodigoPostalE.length < 3
-            ? ''
-            : codigosPostal.filter((codigoPostal: any) => {
-                return codigoPostal.nomCodigoPostal.toUpperCase().includes(queryCodigoPostalE.toUpperCase());
-            });
+    //REN-01: LAS OPCIONES SE BUSCAN EN EL SERVIDOR (ANTES SE DESCARGABA EL CATALOGO COMPLETO DE CODIGOS POSTALES)
+    const filterCodigoPostalE = useBusquedaCodigoPostal(queryCodigoPostalE);
 
     //SE EJECUTA AL ESCRIBIR EN LA BUSQUEDA
     const searchCodigoPostalE = (valor: any) => {
@@ -279,7 +277,6 @@ const FormEmpresa: React.FC<ClienteFormProp> = ({ onClose, clienteToEdit }) => {
 
     useEffect(() => {
         /* CARGAMOS LA LISTA DE REGISTROS */
-        getCodigosPostal();
     }, []);
 
     return (

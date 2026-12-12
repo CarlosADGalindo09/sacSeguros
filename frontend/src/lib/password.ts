@@ -1,6 +1,7 @@
 //MISMA REGLA QUE EL BACKEND (backend/src/usuarios/dto/password.rules.ts)
 export const LONGITUD_MINIMA_PASSWORD = 8;
-export const LONGITUD_MAXIMA_PASSWORD = 15;
+//SEG-22: ANTES 15
+export const LONGITUD_MAXIMA_PASSWORD = 64;
 
 export const REQUISITOS_PASSWORD: { texto: string; cumple: (password: string) => boolean }[] = [
   { texto: `De ${LONGITUD_MINIMA_PASSWORD} a ${LONGITUD_MAXIMA_PASSWORD} caracteres`, cumple: (p) => p.length >= LONGITUD_MINIMA_PASSWORD && p.length <= LONGITUD_MAXIMA_PASSWORD },

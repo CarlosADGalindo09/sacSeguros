@@ -1,4 +1,7 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
+import { esRfcValido, MENSAJE_RFC_INVALIDO } from "@/lib/validaciones";
+import { useBusquedaCodigoPostal } from "@/hooks/useBusquedaCodigoPostal";
 import React, { useEffect, useMemo, useState } from "react";
 import {
     Modal,
@@ -14,7 +17,7 @@ import {
 } from "@headlessui/react";
 import { tipoDatosConstanciaFiscal, useBeneficiarioStore } from "../context";
 import { tipoDataBeneficiario } from "../type/type-beneficiario";
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from "@/lib/iconos";
 import { useSessionStore } from "@/app/auth/context";
 import FormClienteBase from "../../cliente-base/components/form-cliente-base";
 import clsx from "clsx";
@@ -105,11 +108,11 @@ const sinEstado: tipoDataEstado[] = [{
 }];
 
 const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiarioToEdit }) => {
-    const { beneficiarios, addBeneficiario, updateBeneficiario, estados, codigosPostal, getEstados, getCodigosPostal, leerConstancia } = useBeneficiarioStore();
+    const { beneficiarios, addBeneficiario, updateBeneficiario, estados, getEstados, leerConstancia } = useBeneficiarioStore(useShallow((s) => ({ beneficiarios: s.beneficiarios, addBeneficiario: s.addBeneficiario, updateBeneficiario: s.updateBeneficiario, estados: s.estados, getEstados: s.getEstados, leerConstancia: s.leerConstancia })));
 
-    const {getClienteBase,clientesBase} = useClienteBaseStore();
+    const { getClienteBase, clientesBase } = useClienteBaseStore(useShallow((s) => ({ getClienteBase: s.getClienteBase, clientesBase: s.clientesBase })));
 
-    const { paises, formasPago, regimenesFiscal } = useHomeStore();
+    const { paises, formasPago, regimenesFiscal } = useHomeStore(useShallow((s) => ({ paises: s.paises, formasPago: s.formasPago, regimenesFiscal: s.regimenesFiscal })));
 
     const [nomBeneficiario, setNomBeneficiario] = useState(beneficiarioToEdit?.nomBeneficiario || '');
     const [isDisabledNomBeneficiario, setIsDisabledNomBeneficiario] = useState(beneficiarioToEdit?.nomBeneficiario ? true : false);
@@ -160,7 +163,9 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
     const [queryIdFormaPagoC, setQueryIdFormaPagoC] = useState<string>("");
     const [queryIdRegimenFiscalC, setQueryIdRegimenFiscalC] = useState<string>("");
 
-    const { user } = useSessionStore();
+    const user = useSessionStore((s) => s.user);
+    //EL PERFIL 3 SOLO CONSULTA LAS CUOTAS Y COSTOS (EL SERVIDOR TAMBIEN LOS PROTEGE)
+    const soloConsultaPrecios = user?.idPerfilU === 3;
 
     const filterIdClienteBase = useMemo(() => {
         if (!queryIdClienteBase) return clientesBase.slice(0, 10);
@@ -262,12 +267,8 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
         setIsModalOpenClienteBase(true);
     };
 
-    const filterCodigoPostalB =
-        queryCodigoPostalB.length < 3
-            ? ''
-            : codigosPostal.filter((codigoPostal: any) => {
-                return codigoPostal.nomCodigoPostal.toUpperCase().includes(queryCodigoPostalB.toUpperCase());
-            });
+    //REN-01: LAS OPCIONES SE BUSCAN EN EL SERVIDOR (ANTES SE DESCARGABA EL CATALOGO COMPLETO DE CODIGOS POSTALES)
+    const filterCodigoPostalB = useBusquedaCodigoPostal(queryCodigoPostalB);
 
     //SE EJECUTA AL ESCRIBIR EN LA BUSQUEDA
     const searchCodigoPostalB = (valor: any) => {
@@ -439,6 +440,10 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
         } else if (rfcB.length < 12) {
             error.rfcBErr = "Faltan caracteres";
             setErrorMessages(error);
+        } else if (!beneficiarioToEdit && !esRfcValido(rfcB)) {
+            //AL EDITAR EL RFC NO SE PUEDE CAMBIAR NI SE ENVIA, POR ESO SOLO SE REVISA EN EL ALTA
+            error.rfcBErr = MENSAJE_RFC_INVALIDO;
+            setErrorMessages(error);
         } else if (verificarRfcBeneficiario(rfcB)) {
             error.rfcBErr = "Ya existe este RFC en otro beneficiario";
             setErrorMessages(error);
@@ -484,13 +489,13 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
         } else if (!diasVencimientoC && isCopyCliente) {
             error.diasVencimientoCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!cuotaAsignadaC && isCopyCliente) {
+        } else if (!cuotaAsignadaC && isCopyCliente && !soloConsultaPrecios) {
             error.cuotaAsignadaCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (!cuotaContenedorUnoC && isCopyCliente) {
+        } else if (!cuotaContenedorUnoC && isCopyCliente && !soloConsultaPrecios) {
             error.cuotaContenedorUnoCErr = "Campo obligatorio";
             setErrorMessages(error);
-        } else if (cuotaContenedorDosC == -1 && isCopyCliente) {
+        } else if (cuotaContenedorDosC == -1 && isCopyCliente && !soloConsultaPrecios) {
             error.cuotaContenedorDosCErr = "Campo obligatorio";
             setErrorMessages(error);
         } else {
@@ -535,7 +540,6 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
 
     useEffect(() => {
         /* CARGAMOS LA LISTA DE REGISTROS */
-        getCodigosPostal();
         getClienteBase();
     }, []);
 
@@ -1523,6 +1527,11 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
 
                                     </div>
 
+                                    {soloConsultaPrecios && (
+                                                    <p className="col-span-12 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+                                                        Las cuotas y costos los define el personal de SAC.
+                                                    </p>
+                                    )}
                                     {/* Cuota básica normal */}
                                     <div className="md:col-span-4 col-span-12">
 
@@ -1536,6 +1545,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                         <TextInput
                                             id="cuotaAsignadaC"
                                             name="cuotaAsignadaC"
+                                            disabled={soloConsultaPrecios}
                                             className="form-control"
                                             type="number"
                                             onChange={(e) =>
@@ -1564,6 +1574,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                         <TextInput
                                             id="cuotaContenedorUnoC"
                                             name="cuotaContenedorUnoC"
+                                            disabled={soloConsultaPrecios}
                                             className="form-control"
                                             type="number"
                                             onChange={(e) =>
@@ -1592,6 +1603,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                         <TextInput
                                             id="cuotaContenedorDosC"
                                             name="cuotaContenedorDosC"
+                                            disabled={soloConsultaPrecios}
                                             className="form-control"
                                             type="number"
                                             onChange={(e) =>
@@ -1620,6 +1632,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                         <TextInput
                                             id="costoContenedorSecoSafeC"
                                             name="costoContenedorSecoSafeC"
+                                            disabled={soloConsultaPrecios}
                                             className="form-control"
                                             type="number"
                                             onChange={(e) =>
@@ -1643,6 +1656,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                         <TextInput
                                             id="costoContenedorRefrigeradoSafeC"
                                             name="costoContenedorRefrigeradoSafeC"
+                                            disabled={soloConsultaPrecios}
                                             className="form-control"
                                             type="number"
                                             onChange={(e) =>
@@ -1666,6 +1680,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                         <TextInput
                                             id="costoContenedorIsotanqueSafeC"
                                             name="costoContenedorIsotanqueSafeC"
+                                            disabled={soloConsultaPrecios}
                                             className="form-control"
                                             type="number"
                                             onChange={(e) =>
@@ -1689,6 +1704,7 @@ const FormBeneficiario: React.FC<BeneficiarioFormProp> = ({ onClose, beneficiari
                                         <TextInput
                                             id="costoMinimoSafelinkC"
                                             name="costoMinimoSafelinkC"
+                                            disabled={soloConsultaPrecios}
                                             className="form-control"
                                             type="number"
                                             onChange={(e) =>

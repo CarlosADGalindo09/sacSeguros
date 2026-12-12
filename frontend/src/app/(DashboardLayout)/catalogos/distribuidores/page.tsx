@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useDistribuidorStore } from "./context";
 import {tipoDataDistribuidor} from './type/type-distribuidor'
 import FormDistribuidor from "./components/form-distribuidor";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
@@ -43,9 +44,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {distribuidores,getDistribuidor,deleteDistribuidor}=useDistribuidorStore();
+  const { distribuidores, getDistribuidor, deleteDistribuidor } = useDistribuidorStore(useShallow((s) => ({ distribuidores: s.distribuidores, getDistribuidor: s.getDistribuidor, deleteDistribuidor: s.deleteDistribuidor })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingDistribuidor,setEditingDistribuidor]=useState<Omit<tipoDataDistribuidor,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);

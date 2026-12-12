@@ -1,17 +1,23 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
-import { RegisterAuthDto } from './dto/register-auth.dto';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { LoginAuthDto } from './dto/login-auth.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
+import { getSaltRounds, Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { Repository } from 'typeorm';
-import { compare } from 'bcrypt'
+import { compare, hashSync } from 'bcrypt'
+import { randomBytes } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { TipoCambioService } from 'src/utils/tipo-cambio.service';
 import { PerfilesService } from 'src/perfiles/perfiles.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
 import { CONCEPTOS, RESULTADO_ERROR } from 'src/bitacora/registro-bitacora';
+import { payloadSesion } from './huella-sesion';
 
 const TABLA_SESION = 'SESION';
+
+//SEG-22: SI EL CORREO NO EXISTE SE COMPARA CONTRA ESTE HASH (MISMO COSTO QUE LOS REALES) PARA QUE LA RESPUESTA TARDE LO MISMO
+//Y NO SE PUEDA SABER, MIDIENDO EL TIEMPO, QUE CORREOS ESTAN REGISTRADOS. SE CALCULA UNA VEZ, LA PRIMERA VEZ QUE SE USA
+let hashFicticio: string | null = null;
+const getHashFicticio = () => (hashFicticio ??= hashSync(randomBytes(16).toString('hex'), getSaltRounds()));
 
 export interface UsuarioSesion {
   idUsuario: number;
@@ -35,31 +41,6 @@ export class AuthService {
     private readonly bitacoraService: BitacoraService,
   ){}
 
-  async register(usuario: RegisterAuthDto) {
-    const emailExist= await this.usuarioRepository.findOne({
-      where:{
-        correoU:usuario.correoU,
-        idEstatusU:1
-      }
-    });
-
-    if(emailExist){
-      throw new HttpException('El correo ya existe', HttpStatus.CONFLICT);//codigo 409
-    }
-
-    const newUsuario= this.usuarioRepository.create(usuario);
-    const usuarioSave= await this.usuarioRepository.save(newUsuario);
-
-    const token=this.firmarToken(usuarioSave);
-    const { passwordU, ...usuarioNew } = usuarioSave;
-    const data={
-      usuario:usuarioNew,
-      token:'Bearer '+token
-    }
-
-    return data;
-  }
-
   async login(usuario: LoginAuthDto) {
 
     const usuarioFound= await this.usuarioRepository.findOne({
@@ -70,7 +51,9 @@ export class AuthService {
     });
 
     //MISMO MENSAJE PARA CORREO Y CONTRASEÑA PARA NO REVELAR QUE CORREOS EXISTEN
-    const passwordValid = usuarioFound ? await compare(usuario.passwordU,usuarioFound.passwordU) : false;
+    //SIN USUARIO SE HACE LA MISMA COMPARACION CONTRA UN HASH FICTICIO (SEG-22) Y SE TOMA COMO INVALIDA
+    const passwordCorrecta = await compare(usuario.passwordU, usuarioFound?.passwordU ?? getHashFicticio());
+    const passwordValid = !!usuarioFound && passwordCorrecta;
 
     if(!usuarioFound || !passwordValid){
       await this.registrarIntentoFallido(usuario.correoU, usuarioFound, passwordValid);
@@ -148,11 +131,8 @@ export class AuthService {
   }
 
   private firmarToken(usuario: Usuarios) {
-    return this.jwtService.sign({
-      id:usuario.idUsuario,
-      nombre:usuario.nomUsuario,
-      rol:usuario.idPerfilU,
-    });
+    //SEG-14: EL TOKEN LLEVA LA HUELLA DE LA CONTRASEÑA; SI CAMBIA, EL TOKEN DEJA DE SERVIR
+    return this.jwtService.sign(payloadSesion(usuario));
   }
 
   //DATOS DEL USUARIO QUE SE MANDAN AL FRONTEND (NUNCA SE MANDA LA CONTRASEÑA)

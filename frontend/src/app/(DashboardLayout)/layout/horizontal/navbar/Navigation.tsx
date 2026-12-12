@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navbar } from 'flowbite-react';
 import { IconChevronDown } from '@tabler/icons-react';
 import ChildComponent from './ChildComponent';
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import Menuitems from '../MenuData';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';

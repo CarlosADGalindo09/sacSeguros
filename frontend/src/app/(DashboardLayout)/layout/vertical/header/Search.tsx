@@ -1,7 +1,7 @@
 "use client";
 import { Button, Modal, TextInput } from "flowbite-react";
 import React, { useState } from "react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import Link from "next/link";
 import * as SearchData from "./Data";
 import SimpleBar from "simplebar-react";

@@ -66,7 +66,7 @@ export class VehiculosService {
       throw new HttpException('El vehiculo no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const vehiculoSave=await this.vehiculoRepository.query(`UPDATE vehiculos SET idEstatusV=0 WHERE idVehiculo=${id}`);
+    const vehiculoSave=await this.vehiculoRepository.query(`UPDATE vehiculos SET idEstatusV=0 WHERE idVehiculo=?`, [id]);
 
     if(!vehiculoSave){
       throw new HttpException('Error al eliminar el vehiculo', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

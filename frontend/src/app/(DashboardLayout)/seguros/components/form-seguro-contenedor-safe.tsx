@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
     Modal,
@@ -22,7 +23,7 @@ import {
 } from "@headlessui/react";
 import { useSeguroStore } from "../context";
 import { tipoDataSeguro } from "../type/type-seguro";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import FormBeneficiario from "../../catalogos/beneficiarios/components/form-beneficiario";
 import FormCliente from "../../catalogos/clientes/components/form-cliente";
 import FormDomicilioCliente from "../../catalogos/clientes/components/form-domicilio-cliente-c";
@@ -165,15 +166,15 @@ interface InputNumContenedor {
 }
 
 const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroConToEdit, idTipoSolicitud }) => {
-    const { addSeguroContenedor, updateSeguro, clientes, getClientesClienteBase, getEstados, estadosOrigen, estadosDestino, estadosRedondo, arrayContenedores, getContenedores, arraySumasAseguradasContenedor, getSumasAseguradasContenedores, verifyNumContenedor, verifyGuiaExiste, getUbicacionesBienes, ubicacionesBienes, getBuques, buques, getPuertos, puertos, mensajeClienteBloqueado } = useSeguroStore();
+    const { addSeguroContenedor, updateSeguro, clientes, getClientesClienteBase, getEstados, estadosOrigen, estadosDestino, estadosRedondo, arrayContenedores, getContenedores, arraySumasAseguradasContenedor, getSumasAseguradasContenedores, verifyNumContenedor, verifyGuiaExiste, getUbicacionesBienes, ubicacionesBienes, getBuques, buques, getPuertos, puertos, mensajeClienteBloqueado } = useSeguroStore(useShallow((s) => ({ addSeguroContenedor: s.addSeguroContenedor, updateSeguro: s.updateSeguro, clientes: s.clientes, getClientesClienteBase: s.getClientesClienteBase, getEstados: s.getEstados, estadosOrigen: s.estadosOrigen, estadosDestino: s.estadosDestino, estadosRedondo: s.estadosRedondo, arrayContenedores: s.arrayContenedores, getContenedores: s.getContenedores, arraySumasAseguradasContenedor: s.arraySumasAseguradasContenedor, getSumasAseguradasContenedores: s.getSumasAseguradasContenedores, verifyNumContenedor: s.verifyNumContenedor, verifyGuiaExiste: s.verifyGuiaExiste, getUbicacionesBienes: s.getUbicacionesBienes, ubicacionesBienes: s.ubicacionesBienes, getBuques: s.getBuques, buques: s.buques, getPuertos: s.getPuertos, puertos: s.puertos, mensajeClienteBloqueado: s.mensajeClienteBloqueado })));
     
-    const { user } = useSessionStore();
+    const user = useSessionStore((s) => s.user);
 
-    const { beneficiarios, getBeneficiario, getMisBeneficiario } = useBeneficiarioStore();
+    const { beneficiarios, getBeneficiario, getMisBeneficiario } = useBeneficiarioStore(useShallow((s) => ({ beneficiarios: s.beneficiarios, getBeneficiario: s.getBeneficiario, getMisBeneficiario: s.getMisBeneficiario })));
 
-    const { domiciliosClientes, getDomicilioClienteC } = useClienteStore();
+    const { domiciliosClientes, getDomicilioClienteC } = useClienteStore(useShallow((s) => ({ domiciliosClientes: s.domiciliosClientes, getDomicilioClienteC: s.getDomicilioClienteC })));
 
-    const { loading, paises, transportes, carreteras } = useHomeStore();
+    const { loading, paises, transportes, carreteras } = useHomeStore(useShallow((s) => ({ loading: s.loading, paises: s.paises, transportes: s.transportes, carreteras: s.carreteras })));
 
     //VARIABLES DE SOLICITUD DE CONTENEDOR    
     const idTipoSolicitudSeg = Number(seguroConToEdit?.idTipoSolicitudSeg || idTipoSolicitud);
@@ -193,7 +194,7 @@ const FormSeguroSafeCon: React.FC<SeguroConSafeFormProp> = ({ onClose, seguroCon
     const [idPaisDestinoCoberturaSeg, setIdPaisDestinoCoberturaSeg] = useState(seguroConToEdit?.idPaisDestinoCoberturaSeg || null);
     const [idEstadoDestinoCoberturaSeg, setIdEstadoDestinoCoberturaSeg] = useState(seguroConToEdit?.idEstadoDestinoCoberturaSeg || null);
     const [municipioDestinoCoberturaSeg, setMunicipioDestinoCoberturaSeg] = useState(seguroConToEdit?.municipioDestinoCoberturaSeg || '');
-    const [isRedondoSeg, setIsRedondoSeg] = useState(seguroConToEdit?.isRedondoSeg || Boolean(1));
+    const [isRedondoSeg, setIsRedondoSeg] = useState(seguroConToEdit ? Boolean(Number(seguroConToEdit.isRedondoSeg)) : true); //AL EDITAR TOMA EL VALOR GUARDADO (ANTES SIEMPRE QUEDABA ACTIVADO)
     const [idPaisDestinoRedondoSeg, setIdPaisDestinoRedondoSeg] = useState(seguroConToEdit?.idPaisDestinoRedondoSeg || null);
     const [idEstadoDestinoRedondoSeg, setIdEstadoDestinoRedondoSeg] = useState(seguroConToEdit?.idEstadoDestinoRedondoSeg || null);
     const [municipioDestinoRedondoSeg, setMunicipioDestinoRedondoSeg] = useState(seguroConToEdit?.municipioDestinoRedondoSeg || '');

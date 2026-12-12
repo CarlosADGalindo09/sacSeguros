@@ -1,4 +1,5 @@
 import { ForbiddenException, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { consultarPaginado, ConsultaPaginadaDto } from 'src/api/paginacion';
 import { CreateCotizacionesDto } from './dto/create-cotizaciones.dto';
 import { UpdateCotizacionesDto } from './dto/update-cotizaciones.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -8,9 +9,13 @@ import { AgentesCotizacion } from './entities/agentes-cotizacion.entity';
 import { SendMailService } from './utils/send-cotizacion-mail.service';
 import { PdfCotizacionService } from './utils/generar-cotizacion.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
+import { Empresa } from 'src/empresa/entities/empresa.entity';
+import { redondear } from 'src/facturas/utils/cfdi-impuestos';
 
 //PERFIL DEL PERSONAL DEL CLIENTE: SOLO VE LOS CLIENTES DE SU CLIENTE BASE Y SUS PROPIOS AGENTES
 const PERFIL_PERSONAL_CLIENTE = 3;
+
+const COLUMNAS_COTIZACION = 'idCotizacion,idTipoCotizacionCot,idUsuarioCot,nomUsuario,folioCot,nomClienteCot,mercanciaCot,transporteCot,monedaCot,sumaAseguradaCot,estadoMercanciaCot,sobredimensionadaCot,contactoCot,telefonoContactoCot,correoContactoCot,cuotaSeguroCot,ivaSeguroCot,costoSeguroCot,costoTotalSeguroCot,costoContenedorSecoCot,costoContenedorRefrigeradoCot,costoContenedorIsotanqueCot,calcularContenedorSecoCot,calcularContenedorRefrigeradoCot,calcularContenedorIsotanqueCot,fechaAltaCot,idEstatusCot,isCuotaVisibleCot,idClienteCot';
 
 export interface UsuarioReq {
   userId: number;
@@ -33,6 +38,7 @@ export class CotizacionesService {
   constructor(
     @InjectRepository(Cotizaciones) private cotizacionRepository: Repository<Cotizaciones>,
     @InjectRepository(AgentesCotizacion) private agenteRepository: Repository<AgentesCotizacion>,
+    @InjectRepository(Empresa) private empresaRepository: Repository<Empresa>,
     private readonly mailService: SendMailService,
     private readonly generarPdfService: PdfCotizacionService,
     readonly bitacoraService: BitacoraService,
@@ -149,6 +155,26 @@ export class CotizacionesService {
     }
   }
 
+  //VAL-04: EL IVA DEL SEGURO DE CARGA SE CALCULA EN EL SERVIDOR CON EL IVA CONFIGURADO DE LA EMPRESA (ANTES 16 % FIJO EN LA PANTALLA)
+  private async aplicarIva(cotizacion: { costoSeguroCot?: number | null; ivaSeguroCot?: number | null; costoTotalSeguroCot?: number | null }) {
+    if (cotizacion.costoSeguroCot === null || cotizacion.costoSeguroCot === undefined || String(cotizacion.costoSeguroCot) === '') return;
+
+    const empresaFound = await this.empresaRepository.findOneBy({ idEmpresa: 1 });
+
+    if (!empresaFound) {
+      throw new HttpException('Empresa no encontrada', HttpStatus.NOT_FOUND);
+    }
+
+    const costo = Number(cotizacion.costoSeguroCot);
+    const iva = redondear(costo * Number(empresaFound.cuotaIvaE) / 100);
+    cotizacion.ivaSeguroCot = iva;
+    cotizacion.costoTotalSeguroCot = redondear(costo + iva);
+  }
+
+  static folioDe(idCotizacion: number) {
+    return 'COT-' + idCotizacion.toString().padStart(8, '0');
+  }
+
   async create(cotizacion: CreateCotizacionesDto,usuario: UsuarioReq) {
 
     const idUsuarioReq = usuario.userId;
@@ -164,28 +190,17 @@ export class CotizacionesService {
     //AGREGAMOS EL ID DEL USUARIO QUE AGREGO
     cotizacion.idUsuarioCot=idUsuarioReq
 
-    //OBTENEMOS EL ULTIMO ID AGREGADO
-    const [lastIdCotizacion] = await this.cotizacionRepository.find({
-      order: {
-        idCotizacion: 'DESC',
-      },
-      take: 1,
+    await this.aplicarIva(cotizacion);
+
+    //EL FOLIO SE DERIVA DEL ID QUE GENERA LA BASE, DENTRO DE LA MISMA TRANSACCION: DOS ALTAS AL MISMO TIEMPO YA NO
+    //RECIBEN EL MISMO FOLIO Y LA PRIMERA COTIZACION (TABLA VACIA) YA NO RESPONDE 404. ANTES ERA "ULTIMO ID + 1"
+    const cotizacionSave = await this.cotizacionRepository.manager.transaction(async (manager) => {
+      const nueva = manager.create(Cotizaciones, { ...cotizacion, folioCot: 'COT-PENDIENTE' });
+      const guardada = await manager.save(nueva);
+      guardada.folioCot = CotizacionesService.folioDe(guardada.idCotizacion);
+      await manager.update(Cotizaciones, { idCotizacion: guardada.idCotizacion }, { folioCot: guardada.folioCot });
+      return guardada;
     });
-
-    if(!lastIdCotizacion){
-      throw new HttpException('No se pudo obtener la ultima cotizacion', HttpStatus.NOT_FOUND);//codigo 503
-    }
-
-    const numFolio = lastIdCotizacion.idCotizacion + 1
-
-    cotizacion.folioCot='COT-'+numFolio.toString().padStart(8, '0')
-
-    const newCotizacion= this.cotizacionRepository.create(cotizacion);
-    const cotizacionSave=await this.cotizacionRepository.save(newCotizacion);
-
-    if(!cotizacionSave){
-      throw new HttpException('Error al registrar la cotizacion', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
-    }
 
     const bitacora={idUsuarioB:idUsuarioReq,nomTablaB:'COTIZACIONES',idAccionB:1,idRegistroB:cotizacionSave.idCotizacion}
 
@@ -196,24 +211,55 @@ export class CotizacionesService {
     return cotizacionSave;
   }
 
+  //REN-02: LISTADO PAGINADO. EL PERFIL 3 SOLO VE LAS SUYAS, IGUAL QUE findAllId
+  listado(consulta: ConsultaPaginadaDto, idUsuario: number, soloPropios: boolean) {
+    const condiciones = ['idEstatusCot != 0'];
+    const parametros: unknown[] = [];
+    if (soloPropios) { condiciones.push('idUsuarioCot = ?'); parametros.push(idUsuario); }
+    return consultarPaginado(this.cotizacionRepository, {
+      //MISMAS COLUMNAS QUE findAll: SON POCAS Y LA WEB EDITA CON EL REGISTRO DE LA FILA
+      columnas: COLUMNAS_COTIZACION,
+      desde: 'cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario',
+      condiciones, parametros,
+      columnasBusqueda: ['folioCot', 'nomClienteCot', 'contactoCot', 'correoContactoCot', 'mercanciaCot', 'nomUsuario'],
+      columnaEstatus: 'idEstatusCot', columnaFecha: 'fechaAltaCot',
+      ordenarPor: 'idCotizacion DESC',
+    }, consulta);
+  }
+
+  //REN-02: CUANTAS COTIZACIONES HAY POR ESTATUS (TARJETAS DE LA PANTALLA), CON EL MISMO ALCANCE QUE listado
+  async resumenEstatus(idUsuario: number, soloPropios: boolean) {
+    const filas: { idEstatusCot: number; total: string | number }[] = await this.cotizacionRepository.query(
+      `SELECT idEstatusCot, COUNT(*) AS total FROM cotizaciones WHERE idEstatusCot != 0${soloPropios ? ' AND idUsuarioCot = ?' : ''} GROUP BY idEstatusCot`,
+      soloPropios ? [idUsuario] : [],
+    );
+    const porEstatus = Object.fromEntries(filas.map((f) => [Number(f.idEstatusCot), Number(f.total)]));
+    return {
+      total: filas.reduce((suma, f) => suma + Number(f.total), 0),
+      pendientes: porEstatus[1] ?? 0,
+      enviadas: porEstatus[2] ?? 0,
+      procesadas: porEstatus[3] ?? 0,
+    };
+  }
+
   findAll() {
-    return this.cotizacionRepository.query(`SELECT idCotizacion,idTipoCotizacionCot,idUsuarioCot,nomUsuario,folioCot,nomClienteCot,mercanciaCot,transporteCot,monedaCot,sumaAseguradaCot,estadoMercanciaCot,sobredimensionadaCot,contactoCot,telefonoContactoCot,correoContactoCot,cuotaSeguroCot,ivaSeguroCot,costoSeguroCot,costoTotalSeguroCot,costoContenedorSecoCot,costoContenedorRefrigeradoCot,costoContenedorIsotanqueCot,calcularContenedorSecoCot,calcularContenedorRefrigeradoCot,calcularContenedorIsotanqueCot,fechaAltaCot,idEstatusCot,isCuotaVisibleCot,idClienteCot FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 ORDER BY idCotizacion DESC`);
+    return this.cotizacionRepository.query(`SELECT ${COLUMNAS_COTIZACION} FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 ORDER BY idCotizacion DESC`);
   }
 
   findAllId(idUsuario: number) {
-    return this.cotizacionRepository.query(`SELECT idCotizacion,idTipoCotizacionCot,idUsuarioCot,nomUsuario,folioCot,nomClienteCot,mercanciaCot,transporteCot,monedaCot,sumaAseguradaCot,estadoMercanciaCot,sobredimensionadaCot,contactoCot,telefonoContactoCot,correoContactoCot,cuotaSeguroCot,ivaSeguroCot,costoSeguroCot,costoTotalSeguroCot,costoContenedorSecoCot,costoContenedorRefrigeradoCot,costoContenedorIsotanqueCot,calcularContenedorSecoCot,calcularContenedorRefrigeradoCot,calcularContenedorIsotanqueCot,fechaAltaCot,idEstatusCot,isCuotaVisibleCot,idClienteCot FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 AND idUsuarioCot=${idUsuario} ORDER BY idCotizacion DESC`);
+    return this.cotizacionRepository.query(`SELECT ${COLUMNAS_COTIZACION} FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 AND idUsuarioCot=? ORDER BY idCotizacion DESC`, [idUsuario]);
   }
 
   findAllActivasMercancia() {
-    return this.cotizacionRepository.query(`SELECT idCotizacion,idTipoCotizacionCot,idUsuarioCot,nomUsuario,folioCot,nomClienteCot,mercanciaCot,transporteCot,monedaCot,sumaAseguradaCot,estadoMercanciaCot,sobredimensionadaCot,contactoCot,telefonoContactoCot,correoContactoCot,cuotaSeguroCot,ivaSeguroCot,costoSeguroCot,costoTotalSeguroCot,costoContenedorSecoCot,costoContenedorRefrigeradoCot,costoContenedorIsotanqueCot,calcularContenedorSecoCot,calcularContenedorRefrigeradoCot,calcularContenedorIsotanqueCot,fechaAltaCot,idEstatusCot,isCuotaVisibleCot,idClienteCot FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 AND idEstatusCot!=3 AND (idTipoCotizacionCot=1 OR idTipoCotizacionCot=3) ORDER BY idCotizacion DESC`);
+    return this.cotizacionRepository.query(`SELECT ${COLUMNAS_COTIZACION} FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 AND idEstatusCot!=3 AND (idTipoCotizacionCot=1 OR idTipoCotizacionCot=3) ORDER BY idCotizacion DESC`);
   }
 
   findAllActivasContenedor() {
-    return this.cotizacionRepository.query(`SELECT idCotizacion,idTipoCotizacionCot,idUsuarioCot,nomUsuario,folioCot,nomClienteCot,mercanciaCot,transporteCot,monedaCot,sumaAseguradaCot,estadoMercanciaCot,sobredimensionadaCot,contactoCot,telefonoContactoCot,correoContactoCot,cuotaSeguroCot,ivaSeguroCot,costoSeguroCot,costoTotalSeguroCot,costoContenedorSecoCot,costoContenedorRefrigeradoCot,costoContenedorIsotanqueCot,calcularContenedorSecoCot,calcularContenedorRefrigeradoCot,calcularContenedorIsotanqueCot,fechaAltaCot,idEstatusCot,isCuotaVisibleCot,idClienteCot FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 AND idEstatusCot!=3 AND (idTipoCotizacionCot=2 OR idTipoCotizacionCot=3) ORDER BY idCotizacion DESC`);
+    return this.cotizacionRepository.query(`SELECT ${COLUMNAS_COTIZACION} FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idEstatusCot!=0 AND idEstatusCot!=3 AND (idTipoCotizacionCot=2 OR idTipoCotizacionCot=3) ORDER BY idCotizacion DESC`);
   }
 
   async findOneName(idCotizacion: number) {
-    const cotizacionFound = await this.cotizacionRepository.query(`SELECT idCotizacion,idTipoCotizacionCot,idUsuarioCot,nomUsuario,folioCot,nomClienteCot,mercanciaCot,transporteCot,monedaCot,sumaAseguradaCot,estadoMercanciaCot,sobredimensionadaCot,contactoCot,telefonoContactoCot,correoContactoCot,cuotaSeguroCot,ivaSeguroCot,costoSeguroCot,costoTotalSeguroCot,costoContenedorSecoCot,costoContenedorRefrigeradoCot,costoContenedorIsotanqueCot,calcularContenedorSecoCot,calcularContenedorRefrigeradoCot,calcularContenedorIsotanqueCot,fechaAltaCot,idEstatusCot,isCuotaVisibleCot,idClienteCot FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idCotizacion=${idCotizacion}`);
+    const cotizacionFound = await this.cotizacionRepository.query(`SELECT ${COLUMNAS_COTIZACION} FROM cotizaciones LEFT JOIN usuarios ON cotizaciones.idUsuarioCot=usuarios.idUsuario WHERE idCotizacion=?`, [idCotizacion]);
 
     const cotizacion = cotizacionFound[0];
 
@@ -336,6 +382,8 @@ export class CotizacionesService {
     }
 
     const cotizacionUpdate=Object.assign(cotizacionFound,cotizacion);
+
+    await this.aplicarIva(cotizacionUpdate);
     const cotizacionSave= await this.cotizacionRepository.save(cotizacionUpdate);
 
     if(!cotizacionSave){
@@ -361,7 +409,7 @@ export class CotizacionesService {
       throw new HttpException('La cotizacion no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const cotizacionSave= await this.cotizacionRepository.query(`UPDATE cotizaciones SET idEstatusCot=0 WHERE idCotizacion=${id}`);
+    const cotizacionSave= await this.cotizacionRepository.query(`UPDATE cotizaciones SET idEstatusCot=0 WHERE idCotizacion=?`, [id]);
 
     if(!cotizacionSave){
       throw new HttpException('Error al eliminar la cotizacion', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

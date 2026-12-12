@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import clsx from "clsx";
 import { claseIcono, coincideBusqueda } from "@/app/components/tabla-sac/filtro-sac";
 import { tipoDataBeneficiarioComision } from "../type/type-comisiones-pagar";
@@ -95,7 +95,7 @@ export function ComboBeneficiarios({ beneficiarios, seleccionados, onChange, men
               value={OPCION_TODOS}
               className="flex cursor-pointer items-center gap-2 border-b border-gray-100 px-4 py-2.5 font-semibold text-gray-700 data-[focus]:bg-gray-50 data-[focus]:text-primary"
             >
-              <Icon icon={todosSeleccionados ? "solar:check-square-bold" : "solar:square-outline"} width={18} className="text-[rgb(244,114,36)]" />
+              <Icon icon={todosSeleccionados ? "solar:check-square-bold" : "mdi:checkbox-blank-outline"} width={18} className="text-[rgb(244,114,36)]" />
               Todos
             </ComboboxOption>
           )}
@@ -109,7 +109,7 @@ export function ComboBeneficiarios({ beneficiarios, seleccionados, onChange, men
                 value={clave}
                 className="flex cursor-pointer items-center gap-2 px-4 py-2 text-gray-700 data-[focus]:bg-gray-50 data-[focus]:text-primary"
               >
-                <Icon icon={marcado ? "solar:check-square-bold" : "solar:square-outline"} width={18} className="shrink-0 text-[rgb(244,114,36)]" />
+                <Icon icon={marcado ? "solar:check-square-bold" : "mdi:checkbox-blank-outline"} width={18} className="shrink-0 text-[rgb(244,114,36)]" />
                 <span className="min-w-0 flex-1 truncate">{beneficiario.nombre}</span>
                 <EtiquetaTipoBeneficiario tipo={beneficiario.tipo} />
               </ComboboxOption>

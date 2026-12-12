@@ -1,8 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus, Res, HttpException } from '@nestjs/common';
+import { validarArreglo } from 'src/utils/validar-arreglo.pipe';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus, Res, HttpException, HttpCode, Query } from '@nestjs/common';
+import { PERFIL_PERSONAL_CLIENTE } from 'src/perfiles/permisos.constants';
+import { ConsultaSegurosDto } from 'src/api/paginacion';
 import { SegurosService } from './seguros.service';
 import { CreateSegurosDto } from './dto/create-seguros.dto';
 import { UpdateSegurosDto } from './dto/update-seguros.dto';
+import { UpdateDatosComplementariosDto } from './dto/update-datos-complementarios.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { SoloPersonalGuard } from 'src/auth/solo-personal.guard';
 import { AccesoClienteGuard, ValidarAccesoCliente } from 'src/auth/acceso-cliente.guard';
 import { ExcelSolicitudClienteService } from './utils/generar-excel-cliente.service';
 import { Response } from 'express';
@@ -12,6 +17,14 @@ import { SendMailService } from './utils/send-certificado-mail.service';
 import { SendSolicitudMailService } from './utils/send-solicitud-mail.service';
 import { SearchRangoComisiones } from './dto/search-rango-comisiones.dto';
 import { SaveCalculoDto } from './dto/save-calculo.dto';
+
+//AL CAPTURAR UNA SOLICITUD, EL USUARIO DEL CLIENTE (PERFIL 3) SOLO PUEDE USAR SUS PROPIOS DATOS
+const ACCESO_SOLICITUD = [
+  { tipo: 'cliente', body: 'idClienteSeg' },
+  { tipo: 'domicilio', body: 'idDomicilioClienteSeg' },
+  { tipo: 'beneficiario', body: 'idBeneficiarioSeg' },
+  { tipo: 'clienteBase', body: 'idClienteBaseSeg' },
+] as const;
 
 //AccesoClienteGuard: LOS USUARIOS DEL CLIENTE (PERFIL 3) SOLO ACCEDEN A SUS PROPIOS DOCUMENTOS
 @UseGuards(JwtAuthGuard, AccesoClienteGuard)
@@ -26,6 +39,13 @@ export class SegurosController {
     private readonly sendSolicitudMailService: SendSolicitudMailService
   ) { }
 
+  //REN-02: LISTADO PAGINADO (?page, pageSize, q, estatus, desde, hasta, tipo). VA ANTES DE @Get(':id')
+  @Get('listado')
+  listado(@Query() consulta: ConsultaSegurosDto, @Req() req) {
+    return this.segurosService.listado(consulta, req.user.userId, Number(req.user.rol) === PERFIL_PERSONAL_CLIENTE);
+  }
+
+  @UseGuards(SoloPersonalGuard)
   @Get() //OBTENEMOS TODOS LOS SEGUROS
   findAll() {
     return this.segurosService.findAll();
@@ -79,14 +99,28 @@ export class SegurosController {
     res.end(buffer);
   }
 
+  //SEG-13: LAS ACCIONES QUE MODIFICAN DATOS SE HACEN CON PATCH/POST. EL GET SE MANTIENE POR COMPATIBILIDAD
+  //HASTA CONFIRMAR QUE NINGUN CLIENTE LO USA (VER docs/auditoria/20_EJECUCION_FASE_4.md)
   @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
-  @Get('fijar/:id') //FIJAMOS LA SOLICITUD
+  @Patch('fijar/:id') //FIJAMOS LA SOLICITUD
+  fijarSeguroPatch(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
+    return this.fijarSeguro(idSeguro);
+  }
+
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
+  @Get('fijar/:id') //OBSOLETO: USAR PATCH fijar/:id
   fijarSeguro(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number) {
     return this.segurosService.fijarSeguro(idSeguro);
   }
 
   @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
-  @Get('monitoreo-satelital/:id') //AGREGAMOS EL MONITOREO SATELITAL
+  @Patch('monitoreo-satelital/:id') //AGREGAMOS O QUITAMOS EL MONITOREO SATELITAL
+  monitoreoSatelitalPatch(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number, @Req() req) {
+    return this.monitoreoSatelital(idSeguro, req);
+  }
+
+  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
+  @Get('monitoreo-satelital/:id') //OBSOLETO: USAR PATCH monitoreo-satelital/:id
   monitoreoSatelital(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idSeguro: number, @Req() req) {
     //LOS USUARIOS DEL CLIENTE (PERFIL 3) NO PUEDEN AGREGAR NI QUITAR EL MONITOREO
     if (Number(req.user.rol) === 3) {
@@ -95,8 +129,15 @@ export class SegurosController {
     return this.segurosService.monitoreoSatelital(idSeguro);
   }
 
-  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
-  @Get('send-safelink/:id') //SE MANDAN LOS DATOS A SAFELINK PARA CERTIFICAR
+  @UseGuards(SoloPersonalGuard)
+  @Post('send-safelink/:id') //SE MANDAN LOS DATOS A SAFELINK PARA CERTIFICAR
+  @HttpCode(HttpStatus.OK)
+  sendSolicitudSafeLinkPost(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
+    return this.sendSolicitudSafeLink(id, req);
+  }
+
+  @UseGuards(SoloPersonalGuard)
+  @Get('send-safelink/:id') //OBSOLETO: USAR POST send-safelink/:id
   sendSolicitudSafeLink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
     const { userId } = req.user;
     return this.segurosService.sendSolicitudSafeLink(id, userId);
@@ -152,6 +193,7 @@ export class SegurosController {
     return await this.sendMailService.sendPdfMail(emails, bufferExcel, seguro.idTipoSolicitudSeg);
   } */
 
+  @ValidarAccesoCliente(...ACCESO_SOLICITUD)
   @Post('carga') //CREAMOS EL SEGURO DE CARGA
   async createCarga(@Body() seguro: CreateSegurosDto, @Req() req) {
     const { userId } = req.user;
@@ -163,8 +205,9 @@ export class SegurosController {
     return seguroFound
   }
 
+  @ValidarAccesoCliente(...ACCESO_SOLICITUD)
   @Post('contenedor') //CREAMOS EL SEGURO DE CONTENEDOR
-  async createContenedor(@Body() seguros: CreateSegurosDto[], @Req() req) {
+  async createContenedor(@Body(validarArreglo(CreateSegurosDto)) seguros: CreateSegurosDto[], @Req() req) {
     const { userId } = req.user;
 
     const response = await this.segurosService.createContenedor(seguros, userId);
@@ -199,7 +242,7 @@ export class SegurosController {
 
   }
 
-  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
+  @UseGuards(SoloPersonalGuard)
   @Patch(':id') //SE EDITA UN SEGURO
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto, @Req() req) {
     const { userId } = req.user;
@@ -207,21 +250,28 @@ export class SegurosController {
     return this.segurosService.update(id, seguro, userId);
   }
 
-  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
+  @UseGuards(SoloPersonalGuard)
+  @Patch('datos-complementarios/:id') //CORRIGE LOS DATOS QUE NO AFECTAN LA POLIZA NI EL CALCULO (SE PERMITE AUN CERTIFICADO)
+  updateDatosComplementarios(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() datos: UpdateDatosComplementariosDto, @Req() req) {
+    const { userId } = req.user;
+    return this.segurosService.updateDatosComplementarios(id, datos, userId);
+  }
+
+  @UseGuards(SoloPersonalGuard)
   @Patch('certificar/:id') //SE CERTIFICA UNA SOLICITUD YA MANDADA COMO DRAFT A SAFELINK
   certificarSafeLink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: UpdateSegurosDto, @Req() req) {
     const { userId } = req.user;
     return this.segurosService.certificarSafeLink(id, seguro, userId);
   }
 
-  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
+  @UseGuards(SoloPersonalGuard)
   @Patch('save-calculos/:id')
   saveCalculoCostos(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() seguro: SaveCalculoDto, @Req() req) {
     const { userId } = req.user;
     return this.segurosService.saveCalculoCostos(id, seguro, userId);
   }
 
-  @ValidarAccesoCliente({ tipo: 'seguro', param: 'id' })
+  @UseGuards(SoloPersonalGuard)
   @Delete(':id')//SE ELIMINA LA SOLICITUD DE SEGURO INICIO
   remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Req() req) {
     const { userId } = req.user;

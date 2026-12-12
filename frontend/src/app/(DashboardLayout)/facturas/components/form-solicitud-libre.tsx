@@ -1,9 +1,10 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import { Button, Modal, Select, TextInput, Textarea } from "flowbite-react";
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/react";
 import clsx from "clsx";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import { useHomeStore } from "../../home/context";
 import { useClienteStore } from "../../catalogos/clientes/context";
@@ -77,9 +78,9 @@ interface FormSolicitudLibreProps {
 
 //SOLICITUD DE FACTURA CON CONCEPTOS CAPTURADOS (SERVICIOS, PRODUCTOS, CARGOS VARIOS...). SOLO MXN
 export default function FormSolicitudLibre({ solicitud, onClose }: FormSolicitudLibreProps) {
-  const { guardarSolicitudLibre, getConceptosFactura, conceptosFactura } = useFacturaStore();
-  const { clientes, getCliente } = useClienteStore();
-  const { clavesServicios, loading } = useHomeStore();
+  const { guardarSolicitudLibre, getConceptosFactura, conceptosFactura } = useFacturaStore(useShallow((s) => ({ guardarSolicitudLibre: s.guardarSolicitudLibre, getConceptosFactura: s.getConceptosFactura, conceptosFactura: s.conceptosFactura })));
+  const { clientes, getCliente } = useClienteStore(useShallow((s) => ({ clientes: s.clientes, getCliente: s.getCliente })));
+  const { clavesServicios, loading } = useHomeStore(useShallow((s) => ({ clavesServicios: s.clavesServicios, loading: s.loading })));
 
   const [cliente, setCliente] = useState<tipoDataCliente | null>(null);
   const [queryCliente, setQueryCliente] = useState("");

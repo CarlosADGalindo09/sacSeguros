@@ -1,9 +1,11 @@
 import { Controller, Get, UseGuards, Query } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { SoloPersonalGuard } from 'src/auth/solo-personal.guard';
 import { RangoFechasDto } from './dto/rango-fechas.dto';
 
-@UseGuards(JwtAuthGuard)
+//DATOS GLOBALES DE SAC: LOS USUARIOS DEL CLIENTE (PERFIL 3) NO TIENEN ACCESO
+@UseGuards(JwtAuthGuard, SoloPersonalGuard)
 @Controller('dashboard')
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}

@@ -1,7 +1,8 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect } from "react";
 import { Button } from "flowbite-react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { redirect, usePathname } from "next/navigation";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
@@ -18,11 +19,11 @@ function page() {
     const idString = pathName.split("/").pop();
     const idFacturaDet = Number(idString);
 
-    const { getFacturaDetalles,facturaDetalles,listaFacturasSolicitudes,listarFacturaPagos,getConceptosFactura,conceptosFactura } = useFacturaStore();
+    const { getFacturaDetalles, facturaDetalles, listaFacturasSolicitudes, listarFacturaPagos, getConceptosFactura, conceptosFactura } = useFacturaStore(useShallow((s) => ({ getFacturaDetalles: s.getFacturaDetalles, facturaDetalles: s.facturaDetalles, listaFacturasSolicitudes: s.listaFacturasSolicitudes, listarFacturaPagos: s.listarFacturaPagos, getConceptosFactura: s.getConceptosFactura, conceptosFactura: s.conceptosFactura })));
 
     const esLibre = facturaDetalles?.idTipoF === 1 && facturaDetalles?.origenF === 'LIBRE';
 
-    const { loading } = useHomeStore();
+    const loading = useHomeStore((s) => s.loading);
 
     /* ABRIMOS LA VENTANA MODAL DE UPDATE */
     const returnFactura = () => {
@@ -31,6 +32,8 @@ function page() {
 
     useEffect(() => {
         getFacturaDetalles(idFacturaDet)
+        //MEM-02: AL SALIR SE CANCELA LA CONSULTA PENDIENTE
+        return () => useFacturaStore.getState().cancelarFacturaDetalles();
     }, []);
 
     useEffect(() => {

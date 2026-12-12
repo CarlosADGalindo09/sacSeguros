@@ -1,0 +1,48 @@
+# INF-01 · EJEMPLO DE NGINX PARA SAC (SIN SECRETOS). COMPARAR CON LA CONFIGURACION REAL DEL SERVIDOR Y GUARDAR AQUI LA REAL.
+# Supone: frontend (next start) en 127.0.0.1:3000, backend (Nest) en 127.0.0.1:4000, certificado de Let's Encrypt.
+# Las rutas /api y /api/uploads van al backend; todo lo demás al frontend (así lo describe backend/src/main.ts).
+
+server {
+    listen 80;
+    server_name sacseguros.cloud www.sacseguros.cloud;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name sacseguros.cloud www.sacseguros.cloud;
+
+    ssl_certificate     /etc/letsencrypt/live/sacseguros.cloud/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/sacseguros.cloud/privkey.pem;
+
+    # SEG-19: HSTS SE DEFINE AQUI (EL FRONTEND YA ENVIA LOS DEMAS ENCABEZADOS). EMPEZAR SIN includeSubDomains.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # ARCHIVOS: EL INICIO ACEPTA HASTA 6 MB Y LAS CONSTANCIAS 5 MB; SE DEJA MARGEN PARA EL RESTO DEL FORMULARIO
+    client_max_body_size 10m;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # SEG-15: EL BACKEND SOLO CREE ESTOS ENCABEZADOS SI LA PETICION VIENE DE ESTE PROXY (TRUST_PROXY)
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # SAFELINK Y SICOFI PUEDEN TARDAR HASTA TIEMPO_LIMITE_PROVEEDOR_MS (60 s POR OMISION)
+        proxy_read_timeout 90s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}

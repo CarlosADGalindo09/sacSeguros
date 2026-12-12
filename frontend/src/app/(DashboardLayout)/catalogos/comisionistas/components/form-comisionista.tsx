@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   Modal,
@@ -7,7 +8,7 @@ import {
 } from "flowbite-react";
 import { useComisionistaStore } from "../context"; 
 import { tipoDataComisionista } from "../type/type-comisionista";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -27,7 +28,7 @@ const errorMessage: ErrorMessage = {
 
 const FormComisionista:React.FC<ComisionistaFormProp> = ({onClose,comisionistaToEdit}) => {
   const [nomComisionista,setNomComisionista]=useState(comisionistaToEdit?.nomComisionista || '')
-  const {addComisionista,updateComisionista}=useComisionistaStore();
+  const { addComisionista, updateComisionista } = useComisionistaStore(useShallow((s) => ({ addComisionista: s.addComisionista, updateComisionista: s.updateComisionista })));
   const [errorMessages, setErrorMessages] = useState(errorMessage);
   //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
   useEnfocarError(errorMessages);

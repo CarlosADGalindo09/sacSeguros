@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 import { tipoDataSeguro } from "../type/type-seguro";
 

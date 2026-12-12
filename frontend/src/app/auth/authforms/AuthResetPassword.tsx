@@ -1,9 +1,10 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import { Alert, Button, Label, Spinner } from "flowbite-react";
 import PasswordInput from "@/app/components/password-input/password-input";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useForgotPassStore } from "../context/forgotPassIndex";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import RequisitosPassword from "@/app/components/requisitos-password/requisitos-password";
@@ -14,7 +15,7 @@ type EstadoEnlace = "validando" | "valido" | "invalido" | "actualizado";
 
 //FORMULARIO AL QUE LLEGA EL USUARIO DESDE EL ENLACE DEL CORREO DE RECUPERACION
 const AuthResetPassword = () => {
-  const { validarEnlace, restablecerPassword, alert, clearAlert, loading } = useForgotPassStore();
+  const { validarEnlace, restablecerPassword, alert, clearAlert, loading } = useForgotPassStore(useShallow((s) => ({ validarEnlace: s.validarEnlace, restablecerPassword: s.restablecerPassword, alert: s.alert, clearAlert: s.clearAlert, loading: s.loading })));
 
   const [token, setToken] = useState("");
   const [estado, setEstado] = useState<EstadoEnlace>("validando");

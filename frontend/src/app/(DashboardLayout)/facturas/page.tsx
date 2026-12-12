@@ -1,39 +1,38 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  createColumnHelper,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import dynamic from "next/dynamic";
+import CargandoModal from "@/app/components/modal-loading/cargando-modal";
+import { createColumnHelper } from "@tanstack/react-table";
 import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconInfoCircle,
   IconPlus,
 } from "@tabler/icons-react";
-import { Input } from '@headlessui/react'
-import { useFacturaStore } from "./context";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { useFacturaStore, useListadoFacturas } from "./context";
+import { Icon } from "@/lib/iconos";
 import { tipoDataFactura } from "./type/type-factura";
 import { formatearComoPesos, formatToDateMysql, formatToDateTime } from "@/app/api/globalFetcher";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useSessionStore } from "@/app/auth/context";
-import FormFactura from "./components/form-factura";
-import FormSolicitudLibre from "./components/form-solicitud-libre";
 import TableFactura from "./components/table-factura";
 import TableSolicitudes from "./components/table-solicitudes";
 import { useHomeStore } from "../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
-import FormMotivoCancelacion from "./components/form-motivo-cancelacion";
-import FormComplementoPago from "./components/form-complemento-pago";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import { redirect } from "next/navigation";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
 import SectionCard from "@/app/components/section-card-page/section-card";
-import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, SelectFiltroSac, coincideBusqueda, enRangoFechas } from "@/app/components/tabla-sac/filtro-sac";
+import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, SelectFiltroSac } from "@/app/components/tabla-sac/filtro-sac";
 import { RangoFechasSac } from "@/app/components/tabla-sac/rango-fechas-sac";
+import { useBusquedaServidor, useTablaServidor } from "@/app/components/tabla-sac/use-tabla-servidor";
+import { fechaParaConsulta } from "@/lib/listado-paginado";
+
+//REN-03: LOS FORMULARIOS Y VISTAS PREVIAS SOLO APARECEN AL ABRIR UN MODAL: SE DESCARGAN HASTA ENTONCES
+const FormFactura = dynamic(() => import("./components/form-factura"), { ssr: false, loading: CargandoModal });
+const FormSolicitudLibre = dynamic(() => import("./components/form-solicitud-libre"), { ssr: false, loading: CargandoModal });
+const FormMotivoCancelacion = dynamic(() => import("./components/form-motivo-cancelacion"), { ssr: false, loading: CargandoModal });
+const FormComplementoPago = dynamic(() => import("./components/form-complemento-pago"), { ssr: false, loading: CargandoModal });
 const columnasFacturas = createColumnHelper<tipoDataFactura>();
 
 const colorMap: Record<string, string> = {
@@ -64,11 +63,14 @@ const diasTranscurridos = (
 };
 
 function page() {
-  const {facturas,getFactura,getMisFactura,descargarFacturaZip,fijarFactura,sendFacturasProcesar,deleteSolicitudFactura,listaFacturasSolicitudes}=useFacturaStore();
+  const { descargarFacturaZip, fijarFactura, sendFacturasProcesar, deleteSolicitudFactura } = useFacturaStore(useShallow((s) => ({ descargarFacturaZip: s.descargarFacturaZip, fijarFactura: s.fijarFactura, sendFacturasProcesar: s.sendFacturasProcesar, deleteSolicitudFactura: s.deleteSolicitudFactura })));
+  //REN-02: SOLO LA PAGINA VISIBLE; EL SERVIDOR FILTRA, PAGINA Y APLICA EL ALCANCE DEL PERFIL
+  const listado = useListadoFacturas();
+  const facturas = listado.filas;
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
   
-  const {user}=useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [isMotivoCancelarModalOpen,setIsMotivoCancelarModalOpen]=useState(false);
@@ -83,14 +85,12 @@ function page() {
   const [origenFacturar,setOrigenFacturar]=useState<string | undefined>(undefined);
   //SOLICITUD DE CONCEPTOS LIBRES: null = NUEVA, undefined = MODAL CERRADO
   const [solicitudLibre,setSolicitudLibre]=useState<tipoDataFactura | null | undefined>(undefined);
-  const [columnFilters, setColumnFilters] = React.useState([]);
-  const [filters, setFilters] = useState({
-          busquedaRapida: '',
-          idEstatusF: '-1',
-          origenF: '-1',
-          fechaDesde: null as Date | null,
-          fechaHasta: null as Date | null,
-      }); 
+  //BUSQUEDA RAPIDA EN FOLIO, UUID, CERTIFICADO, CLIENTE BASE, CLIENTE Y RFC (EN EL SERVIDOR)
+  const [busquedaRapida, setBusquedaRapida] = useBusquedaServidor(listado.consultar);
+  //EL RANGO SE GUARDA COMO Date PARA EL CALENDARIO; AL SERVIDOR SE MANDA AAAA-MM-DD
+  const [rangoFechas, setRangoFechas] = useState<{ desde: Date | null; hasta: Date | null }>({ desde: null, hasta: null });
+  const idEstatusF = String(listado.consulta.estatus ?? -1);
+  const origenF = String(listado.consulta.origen ?? '-1');
   
   const [isOpenMotivoCancelacion,setIsOpenMotivoCancelacion]=useState(false);
   const [motivoCancelacion,setMotivoCancelacion]=useState<string | null>(null);
@@ -377,46 +377,14 @@ function page() {
     }),
   ], [user,facturas, selectedIds, idClienteFactura]);
 
-    //FILTROS PARA BUSCAR DATOS EN TABLA
-    const filteredData = useMemo(() => {
-        return facturas.filter((item: any) => {
-            //BUSQUEDA RAPIDA EN FOLIO, CERTIFICADO, CLIENTE BASE, CLIENTE Y RFC
-            //(EL BACKEND REGRESA numOperacionSafelinkSeg; ANTES SE BUSCABA numOperacionSafeLinkSeg Y NUNCA COINCIDIA)
-            const coincideTexto = coincideBusqueda(filters.busquedaRapida, [
-                item.folioLocalF,
-                `${item.serieLocalF ?? ''}-${item.folioLocalF ?? ''}`,
-                item.numOperacionSafelinkSeg ?? item.numOperacionSafeLinkSeg,
-                item.numSeguridadSafelinkSeg ?? item.numSeguridadSafeLinkSeg,
-                item.nomClienteBase,
-                item.nomCliente,
-                item.rfcC,
-            ]);
+    /* DEFINIMOS DATOS DE LA TABLA (PAGINADA EN EL SERVIDOR) */
+    const table = useTablaServidor(listado, columns);
 
-            const coincideEstatus = filters.idEstatusF === '-1' || Number(item.idEstatusF) === Number(filters.idEstatusF);
-            //LOS COMPLEMENTOS DE PAGO SOLO APARECEN EN "TODOS LOS ORIGENES"
-            const coincideOrigen = filters.origenF === '-1'
-                || (Number(item.idTipoF) === 1 && (filters.origenF === 'LIBRE' ? item.origenF === 'LIBRE' : item.origenF !== 'LIBRE'));
-            return coincideTexto && coincideEstatus && coincideOrigen && enRangoFechas(item.fechaAltaF, filters.fechaDesde, filters.fechaHasta);
-        });
-    }, [facturas, filters]); 
-
-    /* DEFINIMOS DATOS DE LA TABLA */
-    const table = useReactTable({
-        data:filteredData,
-        columns,
-        filterFns: {},
-        state: {
-        columnFilters,
-        },
-        onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        /* debugTable: true,
-        debugHeaders: true,
-        debugColumns: false, */
-    });
+    //IGUAL QUE ANTES: CON SOLO LA PRIMERA FECHA YA FILTRA "DESDE"; AL ELEGIR LA SEGUNDA SE COMPLETA EL RANGO
+    const cambiarRangoFechas = (desde: Date | null, hasta: Date | null) => {
+      setRangoFechas({ desde, hasta });
+      listado.consultar({ desde: fechaParaConsulta(desde), hasta: fechaParaConsulta(hasta) });
+    };
 
     /* ABRIMOS LA VENTANA DE DETALLES */
     const openModalDetalles = (id: any) => {
@@ -519,11 +487,11 @@ function page() {
     useEffect(() => {
       if (!user) return;
 
-        //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
-        user.idPerfilU===1
-         ? getFactura()
-         : getMisFactura(Number(user.idUsuario));
-    }, [user]);
+        //AL ENTRAR SE EMPIEZA SIN FILTROS EN LA PRIMERA PAGINA
+        listado.reiniciar();
+        listado.consultar({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.idUsuario]);
 
     if (!user) return null;
 
@@ -537,13 +505,13 @@ function page() {
         >
           <FiltrosSac>
             <ColumnaFiltro>
-              <BusquedaRapidaSac value={filters.busquedaRapida} onChange={(valor) => setFilters(prev => ({ ...prev, busquedaRapida: valor }))} />
+              <BusquedaRapidaSac value={busquedaRapida} onChange={setBusquedaRapida} />
             </ColumnaFiltro>
             <ColumnaFiltro>
               <SelectFiltroSac
                 id="idEstatusF"
-                value={filters.idEstatusF}
-                onChange={(valor) => setFilters(prev => ({ ...prev, idEstatusF: valor }))}
+                value={idEstatusF}
+                onChange={(valor) => listado.consultar({ estatus: Number(valor) })}
                 opciones={[
                   { valor: '-1', texto: 'ESTATUS: TODAS' },
                   { valor: '1', texto: 'ESTATUS: PENDIENTE DE FACTURAR' },
@@ -556,8 +524,8 @@ function page() {
             <ColumnaFiltro>
               <SelectFiltroSac
                 id="origenF"
-                value={filters.origenF}
-                onChange={(valor) => setFilters(prev => ({ ...prev, origenF: valor }))}
+                value={origenF}
+                onChange={(valor) => listado.consultar({ origen: valor === '-1' ? undefined : valor })}
                 opciones={[
                   { valor: '-1', texto: 'ORIGEN: TODOS' },
                   { valor: 'SEGUROS', texto: 'ORIGEN: SEGUROS' },
@@ -568,13 +536,13 @@ function page() {
             </ColumnaFiltro>
             <ColumnaFiltro>
               <RangoFechasSac
-                desde={filters.fechaDesde}
-                hasta={filters.fechaHasta}
-                onChange={(desde, hasta) => setFilters(prev => ({ ...prev, fechaDesde: desde, fechaHasta: hasta }))}
+                desde={rangoFechas.desde}
+                hasta={rangoFechas.hasta}
+                onChange={cambiarRangoFechas}
               />
             </ColumnaFiltro>
           </FiltrosSac>
-          <TablaSac table={table} columnaAcciones="idFactura" />
+          <TablaSac table={table} columnaAcciones="idFactura" cargando={listado.cargando} mensajeVacio={listado.cargado ? undefined : "Cargando..."} />
           <PaginacionSac table={table} />
         </SectionCard>
 

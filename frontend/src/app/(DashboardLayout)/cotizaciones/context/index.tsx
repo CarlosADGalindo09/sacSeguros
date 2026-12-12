@@ -4,19 +4,24 @@ import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { Omit } from 'lodash';
 
-import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '../../home/context';
 import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
+import { crearListadoPaginado } from '@/lib/listado-paginado';
+
+//REN-02: LA TABLA DE COTIZACIONES PIDE AL SERVIDOR SOLO LA PAGINA QUE MUESTRA (GET /cotizaciones/listado)
+export const useListadoCotizaciones = crearListadoPaginado<tipoDataCotizacion>('cotizaciones');
+
+//TOTALES DE LAS TARJETAS DE LA PANTALLA (TODAS LAS COTIZACIONES DEL ALCANCE DEL USUARIO, NO SOLO LA PAGINA)
+export type ResumenEstatusCotizaciones = { total:number; pendientes:number; enviadas:number; procesadas:number };
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type CotizacionStore = {
-    cotizaciones: tipoDataCotizacion[];
+    resumenEstatus: ResumenEstatusCotizaciones;
+    getResumenEstatus:() => Promise<void>;
     agentes: tipoDataAgenteCotizacion[];
     getAgentes:() => Promise<void>;
     //DEVUELVE EL PDF PARA LA VISTA PREVIA (null SI FALLO; EL ERROR SE MUESTRA COMO ALERTA)
     previewPdf:(idCotizacion:number) => Promise<Blob | null>;
-    getCotizacion:() => Promise<void>;
-    getMisCotizaciones:(idUsuario:number) => Promise<void>;
     addCotizacion: (formCotizacion: Omit<tipoDataCotizacion,'acciones'>) => Promise<boolean>;
     updateCotizacion:(id:number,formCotizacion: Omit<tipoDataCotizacion,'acciones'>) => Promise<boolean>;
     deleteCotizacion:(id:number) => Promise<boolean>;
@@ -27,7 +32,22 @@ export type CotizacionStore = {
 
 //CREAMOS EL STORE CON ZUSTAND
 export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
-    cotizaciones:[],
+    resumenEstatus:{ total:0, pendientes:0, enviadas:0, procesadas:0 },
+    getResumenEstatus:async()=>{
+        try {
+            const response = await axios.get<ResumenEstatusCotizaciones>(`${host.secret}/cotizaciones/resumen-estatus`,{withCredentials:true});
+            set({ resumenEstatus:response.data });
+        } catch (error:any) {
+            //LAS TARJETAS SON INFORMATIVAS: SOLO SE AVISA
+            useHomeStore.setState({
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
+        }
+    },
     agentes:[],
     getAgentes:async()=>{
         try {
@@ -69,59 +89,6 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
             });
 
             return null;
-        }
-    },
-    getCotizacion:async()=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataCotizacion[]>(`${host.secret}/cotizaciones`,{withCredentials:true});
-
-            set({
-                cotizaciones:response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
-        }
-    },
-    getMisCotizaciones:async(idUsuario)=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataCotizacion[]>(`${host.secret}/cotizaciones/${idUsuario}`,{withCredentials:true});
-
-            set({
-                cotizaciones:response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
         }
     },
     addCotizacion: async(formCotizacion)=>{
@@ -217,12 +184,10 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
             //EL BACKEND GUARDO EL AGENTE CON SU CONTACTO; SE RECARGA EL CATALOGO PARA LA SIGUIENTE CAPTURA
             get().getAgentes();
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getCotizacion()
-                : await get().getMisCotizaciones(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoCotizaciones.getState().recargar();
+            await get().getResumenEstatus();
 
             return false;
 
@@ -322,12 +287,10 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
 
             get().getAgentes();
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getCotizacion()
-                : await get().getMisCotizaciones(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoCotizaciones.getState().recargar();
+            await get().getResumenEstatus();
 
             return false;
 
@@ -357,12 +320,10 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getCotizacion()
-                : await get().getMisCotizaciones(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoCotizaciones.getState().recargar();
+            await get().getResumenEstatus();
 
             return false;
 
@@ -385,19 +346,17 @@ export const useCotizacionStore=create<CotizacionStore>((set,get)=>({
         });
 
         try {
-            const response = await axios.get<tipoDataCotizacion>(`${host.secret}/cotizaciones/send-mail/${idCotizacion}`,{withCredentials:true});
+            const response = await axios.post<tipoDataCotizacion>(`${host.secret}/cotizaciones/send-mail/${idCotizacion}`, null,{withCredentials:true});
 
             useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Correo enviado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getCotizacion()
-                : await get().getMisCotizaciones(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoCotizaciones.getState().recargar();
+            await get().getResumenEstatus();
 
         } catch (error:any) {
             useHomeStore.setState({

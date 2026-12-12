@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   Modal,
@@ -7,7 +8,7 @@ import {
 } from "flowbite-react";
 import { useEmpaqueStore } from "../context"; 
 import { tipoDataEmpaque } from "../type/type-empaque";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -27,7 +28,7 @@ const errorMessage: ErrorMessage = {
 
 const FormEmpaque:React.FC<EmpaqueFormProp> = ({onClose,empaqueToEdit}) => {
 
-  const {addEmpaque,updateEmpaque}=useEmpaqueStore();
+  const { addEmpaque, updateEmpaque } = useEmpaqueStore(useShallow((s) => ({ addEmpaque: s.addEmpaque, updateEmpaque: s.updateEmpaque })));
 
   const [nomEmpaque,setNomEmpaque]=useState(empaqueToEdit?.nomEmpaque || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);

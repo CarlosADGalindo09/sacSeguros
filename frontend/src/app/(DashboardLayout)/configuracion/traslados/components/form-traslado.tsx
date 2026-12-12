@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   Modal,
@@ -7,7 +8,7 @@ import {
 } from "flowbite-react";
 import { useTrasladoStore } from "../context"; 
 import { tipoDataTraslado } from "../type/type-traslado";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -26,7 +27,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormTraslado:React.FC<TrasladoFormProp> = ({onClose,trasladoToEdit}) => {
-  const {addTraslado,updateTraslado}=useTrasladoStore();
+  const { addTraslado, updateTraslado } = useTrasladoStore(useShallow((s) => ({ addTraslado: s.addTraslado, updateTraslado: s.updateTraslado })));
 
   const [nomTraslado,setNomTraslado]=useState(trasladoToEdit?.nomTraslado || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);

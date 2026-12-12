@@ -1,3 +1,4 @@
+import { CorreoNormalizado } from 'src/utils/validadores';
 import { Transform } from "class-transformer";
 import { IsDate, IsOptional, IsTimeZone, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength, IsEmail, IsBoolean, IsInt } from "class-validator";
 
@@ -44,7 +45,7 @@ export class UpdateCotizacionesDto {
     telefonoContactoCot!:string
 
     @IsOptional()
-    @Transform(({ value }) => value.toLowerCase())
+    @CorreoNormalizado({ permitirVacio: true })
     correoContactoCot!:string
 
     @IsOptional()   

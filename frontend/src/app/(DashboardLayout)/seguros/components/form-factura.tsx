@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
     Select,
@@ -17,7 +18,7 @@ import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { tipoDataUsoCfdi } from "../../types/uso-cfdi/type-uso-cfdi";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface FacturaFormProp {
@@ -39,9 +40,9 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormFactura: React.FC<FacturaFormProp> = ({onCloseFactura }) => {
-    const { seguroDetalle, facturarSeguro, getSeguroDetalle,getClienteDetalle,clienteDetalle } = useSeguroStore();
+    const { seguroDetalle, facturarSeguro, getSeguroDetalle, getClienteDetalle, clienteDetalle } = useSeguroStore(useShallow((s) => ({ seguroDetalle: s.seguroDetalle, facturarSeguro: s.facturarSeguro, getSeguroDetalle: s.getSeguroDetalle, getClienteDetalle: s.getClienteDetalle, clienteDetalle: s.clienteDetalle })));
 
-    const { formasPago, usoCfdi, clavesServicios } = useHomeStore();
+    const { formasPago, usoCfdi, clavesServicios } = useHomeStore(useShallow((s) => ({ formasPago: s.formasPago, usoCfdi: s.usoCfdi, clavesServicios: s.clavesServicios })));
 
     const [metodoPagoF, setMetodoPagoF] = useState('-1');
     const [idUsoCfdiF, setIdUsoCfdiF] = useState(-1);

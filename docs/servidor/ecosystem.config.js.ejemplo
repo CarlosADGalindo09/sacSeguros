@@ -1,0 +1,25 @@
+// INF-01 · EJEMPLO DE PM2 PARA SAC (SIN SECRETOS: CADA PROYECTO LEE SU PROPIO .env). COMPARAR CON EL DEL SERVIDOR.
+// Uso: pm2 start ecosystem.config.js && pm2 save && pm2 startup
+// UNA SOLA INSTANCIA DEL BACKEND: el límite de intentos (SEG-10) vive en memoria y los archivos están en el disco local.
+module.exports = {
+  apps: [
+    {
+      name: 'sac-backend',
+      cwd: '/ruta/a/sac/backend',
+      script: 'dist/main.js',
+      instances: 1,
+      exec_mode: 'fork',
+      max_memory_restart: '800M',
+      env: { NODE_ENV: 'production' },
+    },
+    {
+      name: 'sac-frontend',
+      cwd: '/ruta/a/sac/frontend',
+      script: 'node_modules/next/dist/bin/next',
+      args: 'start -p 3000',
+      instances: 1,
+      exec_mode: 'fork',
+      env: { NODE_ENV: 'production' },
+    },
+  ],
+};

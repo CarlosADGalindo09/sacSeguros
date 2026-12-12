@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -31,8 +32,8 @@ const aTextoFecha = (fecha: Date) =>
   `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
 
 function ReporteClientesPage() {
-  const { clientes, getReporteClientes } = useReporteClienteStore();
-  const { loading } = useHomeStore();
+  const { clientes, getReporteClientes } = useReporteClienteStore(useShallow((s) => ({ clientes: s.clientes, getReporteClientes: s.getReporteClientes })));
+  const loading = useHomeStore((s) => s.loading);
 
   const [estatus, setEstatus] = useState<tipoEstatusReporteCliente>("todas");
   const [fechaDesde, setFechaDesde] = useState<Date | null>(null);

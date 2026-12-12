@@ -65,7 +65,7 @@ export class TrasladosService {
       throw new HttpException('La forma de traslado no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const trasladoSave=await this.trasladoRepository.query(`UPDATE traslados SET idEstatusT=0 WHERE idTraslado=${id}`);
+    const trasladoSave=await this.trasladoRepository.query(`UPDATE traslados SET idEstatusT=0 WHERE idTraslado=?`, [id]);
 
     if(!trasladoSave){
       throw new HttpException('Error al eliminar el traslado', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   Modal,
@@ -7,7 +8,7 @@ import {
 } from "flowbite-react";
 import { useVehiculoStore } from "../context"; 
 import { tipoDataTipoVehiculo } from "../type/type-vehiculo";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -26,7 +27,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormVehiculo:React.FC<VehiculoFormProp> = ({onClose,vehiculoToEdit}) => {
-  const {addVehiculo,updateVehiculo}=useVehiculoStore();
+  const { addVehiculo, updateVehiculo } = useVehiculoStore(useShallow((s) => ({ addVehiculo: s.addVehiculo, updateVehiculo: s.updateVehiculo })));
 
   const [nomVehiculo,setNomVehiculo]=useState(vehiculoToEdit?.nomVehiculo || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);

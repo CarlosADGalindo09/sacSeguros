@@ -83,7 +83,7 @@ export class ClienteBaseService {
       throw new HttpException('El cliente base no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const clienteBaseSave= await this.clienteBaseRepository.query(`UPDATE cliente_base SET idEstatusCB=0 WHERE idClienteBase=${id}`);
+    const clienteBaseSave= await this.clienteBaseRepository.query(`UPDATE cliente_base SET idEstatusCB=0 WHERE idClienteBase=?`, [id]);
 
     if(!clienteBaseSave){
       throw new HttpException('Error al eliminar el cliente base', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

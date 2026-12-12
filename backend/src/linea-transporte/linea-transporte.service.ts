@@ -64,7 +64,7 @@ export class LineaTransporteService {
       throw new HttpException('La linea de transporte no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const lineaTransporteSave=await this.lineaTransporteRepository.query(`UPDATE linea_transporte SET idEstatusLT=0 WHERE idLineaTransporte=${id}`);
+    const lineaTransporteSave=await this.lineaTransporteRepository.query(`UPDATE linea_transporte SET idEstatusLT=0 WHERE idLineaTransporte=?`, [id]);
 
     if(!lineaTransporteSave){
       throw new HttpException('Error al eliminar la linea de transporte', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

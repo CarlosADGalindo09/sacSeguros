@@ -1,4 +1,5 @@
 'use client'
+import { useShallow } from 'zustand/react/shallow';
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -41,7 +42,7 @@ import TablaSolicitudesPendientes from "./components/tabla-solicitudes-pendiente
 import TablaClientesBloqueados from "./components/tabla-clientes-bloqueados";
 
 export default function Dashboard() {
-  const {getDatosMensualesPagosReales,datosMensualesPagosReales,getDatosMensualesFacturado,datosMensualesFacturado,getClienteMayor,clientesMayor,getClienteNoAsegura,clientesNoAsegura,getMercanciaMayor,mercanciasMayor,getMercanciaMenor,mercanciasMenor,getCategorias,categorias,getFacturasVencidas,facturasVencidas,getSolicitudesPendientes,solicitudesPendientes,getClientesBloqueados,clientesBloqueados} = useDashboardStore();
+  const { getDatosMensualesPagosReales, datosMensualesPagosReales, getDatosMensualesFacturado, datosMensualesFacturado, getClienteMayor, clientesMayor, getClienteNoAsegura, clientesNoAsegura, getMercanciaMayor, mercanciasMayor, getMercanciaMenor, mercanciasMenor, getCategorias, categorias, getFacturasVencidas, facturasVencidas, getSolicitudesPendientes, solicitudesPendientes, getClientesBloqueados, clientesBloqueados } = useDashboardStore(useShallow((s) => ({ getDatosMensualesPagosReales: s.getDatosMensualesPagosReales, datosMensualesPagosReales: s.datosMensualesPagosReales, getDatosMensualesFacturado: s.getDatosMensualesFacturado, datosMensualesFacturado: s.datosMensualesFacturado, getClienteMayor: s.getClienteMayor, clientesMayor: s.clientesMayor, getClienteNoAsegura: s.getClienteNoAsegura, clientesNoAsegura: s.clientesNoAsegura, getMercanciaMayor: s.getMercanciaMayor, mercanciasMayor: s.mercanciasMayor, getMercanciaMenor: s.getMercanciaMenor, mercanciasMenor: s.mercanciasMenor, getCategorias: s.getCategorias, categorias: s.categorias, getFacturasVencidas: s.getFacturasVencidas, facturasVencidas: s.facturasVencidas, getSolicitudesPendientes: s.getSolicitudesPendientes, solicitudesPendientes: s.solicitudesPendientes, getClientesBloqueados: s.getClientesBloqueados, clientesBloqueados: s.clientesBloqueados })));
 
   const fechaActual = new Date();
   const mes = fechaActual.getMonth();

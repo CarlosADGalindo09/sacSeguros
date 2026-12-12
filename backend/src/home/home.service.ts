@@ -76,7 +76,7 @@ export class HomeService {
       fs.unlinkSync(filePath);
     }
 
-    const imagenSave=await this.homeImgRepository.query(`DELETE FROM home_imagen WHERE idImagen=${id}`);
+    const imagenSave=await this.homeImgRepository.query(`DELETE FROM home_imagen WHERE idImagen=?`, [id]);
 
     if(!imagenSave){
       throw new HttpException('Error al eliminar la imagen', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
@@ -101,7 +101,7 @@ export class HomeService {
       fs.unlinkSync(filePath);
     }
 
-    const pdfSave=await this.homePdfRepository.query(`DELETE FROM home_pdf WHERE idPdf=${id}`);
+    const pdfSave=await this.homePdfRepository.query(`DELETE FROM home_pdf WHERE idPdf=?`, [id]);
 
     if(!pdfSave){
       throw new HttpException('Error al eliminar el PDF', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

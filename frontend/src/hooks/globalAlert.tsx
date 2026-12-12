@@ -1,11 +1,12 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import { useEffect } from "react";
 import { Alert } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 
 export default function GlobalAlert() {
-    const { alert, clearAlert} = useHomeStore();
+    const { alert, clearAlert } = useHomeStore(useShallow((s) => ({ alert: s.alert, clearAlert: s.clearAlert })));
 
     useEffect(() => {
 

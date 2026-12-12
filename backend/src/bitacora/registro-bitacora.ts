@@ -57,9 +57,9 @@ export const limpiarDatos = (valor: unknown, profundidad = 0): unknown => {
 };
 
 export const obtenerIp = (req: Request): string | null => {
-  //DETRAS DE NGINX/PROXY LA IP REAL VIENE EN x-forwarded-for
-  const reenviada = req.headers['x-forwarded-for'];
-  const ip = (Array.isArray(reenviada) ? reenviada[0] : reenviada)?.split(',')[0]?.trim() || req.ip || req.socket?.remoteAddress || null;
+  //SEG-15: req.ip YA TOMA LA IP REAL DE x-forwarded-for, PERO SOLO CUANDO LA PETICION LLEGA DE UN PROXY DE CONFIANZA
+  //(trust proxy EN main.ts). ANTES SE LEIA EL ENCABEZADO TAL COMO LLEGABA Y EL CLIENTE PODIA ELEGIR LA IP REGISTRADA
+  const ip = req.ip || req.socket?.remoteAddress || null;
   return ip ? ip.replace(/^::ffff:/, '').slice(0, 60) : null;
 };
 

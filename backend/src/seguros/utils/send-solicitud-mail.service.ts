@@ -1,4 +1,6 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { escaparHtml } from '../../cotizaciones/utils/plantilla-cotizacion-carga';
+import { registrarEnvio, errorDeEnvio } from '../../utils/respuesta-resend';
+import { Injectable } from '@nestjs/common';
 import { Resend } from 'resend';
 
 @Injectable()
@@ -69,7 +71,7 @@ export class SendSolicitudMailService {
                                         Cliente
                                     </td>
                                     <td style="padding:15px;border-bottom:1px solid #ececec;color:#333333;">
-                                        ${seguro.nomCliente}
+                                        ${escaparHtml(String(seguro.nomCliente ?? ''))}
                                     </td>
                                 </tr>
 
@@ -78,7 +80,7 @@ export class SendSolicitudMailService {
                                         Cliente Base
                                     </td>
                                     <td style="padding:15px;border-bottom:1px solid #ececec;color:#333333;">
-                                        ${seguro.nomClienteBase}
+                                        ${escaparHtml(String(seguro.nomClienteBase ?? ''))}
                                     </td>
                                 </tr>
 
@@ -87,7 +89,7 @@ export class SendSolicitudMailService {
                                         Documento
                                     </td>
                                     <td style="padding:15px;border-bottom:1px solid #ececec;color:#333333;">
-                                        ${seguro.numGuiaSeg}
+                                        ${escaparHtml(String(seguro.numGuiaSeg ?? ''))}
                                     </td>
                                 </tr>
 
@@ -96,7 +98,7 @@ export class SendSolicitudMailService {
                                         Beneficiario
                                     </td>
                                     <td style="padding:15px;color:#333333;">
-                                        ${seguro.nomBeneficiario}
+                                        ${escaparHtml(String(seguro.nomBeneficiario ?? ''))}
                                     </td>
                                 </tr>
 
@@ -158,13 +160,9 @@ export class SendSolicitudMailService {
       ], */
       });
 
-      return response;
+      return registrarEnvio(response, 'la notificación de solicitud');
     } catch (error) {
-      console.error(error);
-
-      throw new InternalServerErrorException(
-        'Error enviando correo',
-      );
+      throw errorDeEnvio(error);
     }
   }
 

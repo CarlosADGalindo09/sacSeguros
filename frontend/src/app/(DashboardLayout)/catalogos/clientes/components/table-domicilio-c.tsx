@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -15,7 +16,7 @@ import {
 import { useClienteStore } from "../context";
 import { tipoDataDomicilioCliente } from "@/app/(DashboardLayout)/types/domicilio-cliente/type-domicilio-cliente"; 
 import FormDomiiclioCliente from "../components/form-domicilio-cliente-c";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import { usePathname } from "next/navigation";
 import ModalHeader from "@/app/components/modal-header/modal-header";
@@ -39,7 +40,7 @@ function page() {
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
 
-  const {domiciliosClientes,getDomicilioClienteC,deleteDomicilioClienteC}=useClienteStore();
+  const { domiciliosClientes, getDomicilioClienteC, deleteDomicilioClienteC } = useClienteStore(useShallow((s) => ({ domiciliosClientes: s.domiciliosClientes, getDomicilioClienteC: s.getDomicilioClienteC, deleteDomicilioClienteC: s.deleteDomicilioClienteC })));
 
   const [editingDomicilioCliente,setEditingDomicilioCliente]=useState<Omit<tipoDataDomicilioCliente,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
@@ -177,7 +178,7 @@ function page() {
   /* CONFIRMAMOS EL ELIMINAR REGISTRO */
   const confirmDelete = async () => {
     if (domicilioClienteToDelete !== null) {
-      await deleteDomicilioClienteC(domicilioClienteToDelete);
+      await deleteDomicilioClienteC(domicilioClienteToDelete,idNum);
       closeDeleteModal();
     }
   };

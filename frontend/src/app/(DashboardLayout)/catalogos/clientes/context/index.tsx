@@ -3,20 +3,26 @@ import { tipoDataComisionistaCliente, tipoDataCliente, tipoDataDistribuidorClien
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { tipoDataEstado } from '@/app/(DashboardLayout)/types/estado/type-estado';
-import { tipoDataCodigoPostal } from '@/app/(DashboardLayout)/types/codigo-postal/type-codigo-postal';
 import { tipoDataDomicilioCliente } from '@/app/(DashboardLayout)/types/domicilio-cliente/type-domicilio-cliente';
 
-import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
-import { getErrorMessage } from '@/lib/http';
+import { crearPeticionCancelable, esCancelacion, getErrorMessage } from '@/lib/http';
+import { crearListadoPaginado } from '@/lib/listado-paginado';
+
+//REN-02: LA TABLA DE CLIENTES PIDE AL SERVIDOR SOLO LA PAGINA QUE MUESTRA (GET /clientes/listado)
+export const useListadoClientes = crearListadoPaginado<tipoDataCliente>('clientes');
+
+//MEM-02: SOLO EL DETALLE QUE SE ESTA VIENDO; EL ANTERIOR SE CANCELA
+const peticionDetalle = crearPeticionCancelable();
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type ClienteStore = {
     clientes: tipoDataCliente[];
     getClienteDetalles:(id:number) => Promise<void>;
+    //MEM-02: CANCELA LA CONSULTA DEL DETALLE AL SALIR DE LA PANTALLA
+    cancelarClienteDetalles:() => void;
     clienteDetalles:tipoDataCliente;
     getCliente:() => Promise<void>;
-    getMisCliente:(id:number) => Promise<void>;
     addCliente: (formCliente: Omit<tipoDataCliente,'acciones'>) => Promise<boolean>;
     updateCliente:(id:number,formCliente: Omit<tipoDataCliente,'acciones'>) => Promise<boolean>;
     deleteCliente:(id:number) => Promise<boolean>;
@@ -25,37 +31,36 @@ export type ClienteStore = {
     //EXTRAS    
     getComisionistaC:(id:number)=> Promise<void>;
     addComisionistaC: (formComisionista: Omit<tipoDataComisionistaCliente,'acciones'>) => Promise<boolean>;
-    deleteComisionistaC:(id:number) => Promise<boolean>;
+    deleteComisionistaC:(id:number,idCliente:number) => Promise<boolean>;
     comisionistasClientes:tipoDataComisionistaCliente[];
 
     getDistribuidorC:(id:number)=> Promise<void>;
     addDistribuidorC: (formDistribuidor: Omit<tipoDataDistribuidorCliente,'acciones'>) => Promise<boolean>;
-    deleteDistribuidorC:(id:number) => Promise<boolean>;
+    deleteDistribuidorC:(id:number,idCliente:number) => Promise<boolean>;
     distribuidoresClientes:tipoDataDistribuidorCliente[];
 
     getDomicilioClienteC:(id:number)=> Promise<void>;
     addDomicilioClienteC: (formDomicilioCliente: Omit<tipoDataDomicilioCliente,'acciones'>) => Promise<boolean>;
     updateDomicilioClienteC:(id:number,formDomicilioCliente: Omit<tipoDataDomicilioCliente,'acciones'>) => Promise<boolean>;
-    deleteDomicilioClienteC:(id:number) => Promise<boolean>;
+    deleteDomicilioClienteC:(id:number,idCliente:number) => Promise<boolean>;
     domiciliosClientes:tipoDataDomicilioCliente[];
 
     getEstados:(idPais:number)=> Promise<void>;
     estados:tipoDataEstado[];
-    getCodigosPostal:()=> Promise<void>;
-    codigosPostal:tipoDataCodigoPostal[];
 };
 
 
 //CREAMOS EL STORE CON ZUSTAND
 export const useClienteStore=create<ClienteStore>((set,get)=>({
     clientes:[],
+    cancelarClienteDetalles:()=>peticionDetalle.cancelar(),
     getClienteDetalles:async(id:number)=>{
         useHomeStore.setState({
             loading:true,
         });
         
         try {
-            const response = await axios.get<tipoDataCliente>(`${host.secret}/clientes/detalles/${id}`,{withCredentials:true});
+            const response = await axios.get<tipoDataCliente>(`${host.secret}/clientes/detalles/${id}`,{withCredentials:true, signal: peticionDetalle.nueva()});
 
             set({
                 clienteDetalles:response.data
@@ -65,7 +70,12 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 loading:false,
             });
 
-        } catch (error:any) {
+        } catch (error: any) {
+            //MEM-02: SE CANCELO PORQUE SE PIDIO OTRO DETALLE O SE SALIO DE LA PANTALLA: NO ES UN ERROR
+            if (esCancelacion(error)) {
+                useHomeStore.setState({ loading:false });
+                return;
+            }
             useHomeStore.setState({
                 loading:false,
                 alert:{
@@ -87,33 +97,6 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
 
             set({
                 clientes:response.data
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
-        }
-    },
-    getMisCliente:async(id:number)=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataCliente[]>(`${host.secret}/clientes/${id}`,{withCredentials:true});
-
-            set({
-                clientes:response.data,
             });
 
             useHomeStore.setState({
@@ -171,12 +154,9 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!==3
-                ? await get().getCliente()
-                : await get().getMisCliente(currentUser.idUsuario)
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoClientes.getState().recargar();
 
             return false;
 
@@ -231,12 +211,9 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!==3
-                ? await get().getCliente()
-                : await get().getMisCliente(currentUser.idUsuario)
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoClientes.getState().recargar();
 
             return false;
 
@@ -266,12 +243,9 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro elimnado con exito!'}
             }); 
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!==3
-                ? await get().getCliente()
-                : await get().getMisCliente(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoClientes.getState().recargar();
 
             return false;
 
@@ -295,7 +269,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
 
         try {
             
-            const response = await axios.get(`${host.secret}/clientes/bloqueo/${idCliente}`,{withCredentials:true});
+            const response = await axios.patch(`${host.secret}/clientes/bloqueo/${idCliente}`, null,{withCredentials:true});
 
             if(response.data==1){
                 
@@ -311,12 +285,9 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 });
             }
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!==3
-                ? await get().getCliente()
-                : await get().getMisCliente(currentUser.idUsuario)
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoClientes.getState().recargar();
             
         } catch (error:any) {
             useHomeStore.setState({
@@ -392,7 +363,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
             return true;
         }
     },
-    deleteComisionistaC: async(id)=>{
+    deleteComisionistaC: async(id,idCliente)=>{
         useHomeStore.setState({
             loading:true,
         });
@@ -405,7 +376,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             });
 
-            await get().getComisionistaC(id);
+            await get().getComisionistaC(idCliente);
 
             return false;
 
@@ -485,7 +456,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
             return true;
         }
     },
-    deleteDistribuidorC: async(id)=>{
+    deleteDistribuidorC: async(id,idCliente)=>{
         useHomeStore.setState({
             loading:true,
         });
@@ -498,7 +469,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             });
 
-            await get().getDistribuidorC(id);
+            await get().getDistribuidorC(idCliente);
 
             return false;
 
@@ -646,7 +617,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
             return true;
         }
     },
-    deleteDomicilioClienteC: async(id)=>{
+    deleteDomicilioClienteC: async(id,idCliente)=>{
         useHomeStore.setState({
             loading:true,
         });
@@ -659,7 +630,7 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             });
 
-            await get().getDomicilioClienteC(id);
+            await get().getDomicilioClienteC(idCliente);
 
             return false;
 
@@ -706,32 +677,4 @@ export const useClienteStore=create<ClienteStore>((set,get)=>({
         }
     },
     estados:[],
-    getCodigosPostal:async()=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/codigo-postal`,{withCredentials:true});
-
-            set({
-                codigosPostal:response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
-        }
-    },
-    codigosPostal:[],
 }))

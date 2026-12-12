@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { REQUISITOS_PASSWORD } from "@/lib/password";
 
 //LISTA DE REQUISITOS QUE SE VAN MARCANDO MIENTRAS SE ESCRIBE LA CONTRASEÑA

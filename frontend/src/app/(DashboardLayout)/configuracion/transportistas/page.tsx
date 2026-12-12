@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useTransportistaStore } from "./context";
 import {tipoDataTransportista} from './type/type-transportista'
 import FormTransportista from "./components/form-transportista";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
 import { useHomeStore } from "../../home/context";
@@ -41,9 +42,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {transportistas,getTransportista,deleteTransportista}=useTransportistaStore();
+  const { transportistas, getTransportista, deleteTransportista } = useTransportistaStore(useShallow((s) => ({ transportistas: s.transportistas, getTransportista: s.getTransportista, deleteTransportista: s.deleteTransportista })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingTransportista,setEditingTransportista]=useState<tipoDataTransportista | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);

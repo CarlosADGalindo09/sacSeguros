@@ -23,7 +23,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormImagen:React.FC<ImagenFormProp> = ({onClose,}) => {
-  const {addImagen}=useHomeStore();
+  const addImagen = useHomeStore((s) => s.addImagen);
   const [fileImagen,setFileImagen]=useState<File | null>(null);
   const [nomImagen,setNomImagen]=useState('');
   const [errorMessages, setErrorMessages] = useState(errorMessage);

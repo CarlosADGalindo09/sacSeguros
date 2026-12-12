@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
     Modal,
@@ -16,10 +17,9 @@ import {
     ComboboxOptions,
 } from "@headlessui/react";
 import { useSeguroStore } from "../context";
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from "@/lib/iconos";
 import clsx from "clsx";
 import { tipoDataSeguro } from "../type/type-seguro";
-import { HiInformationCircle } from "react-icons/hi";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import VistaPreviaMercancia from './vista-previa-mercancia';
 import { tipoDataCotizacion } from "../../cotizaciones/type/type-cotizacion";
@@ -40,9 +40,9 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, seguroDetalles }) => {
-    const { addCertificadoSeguro, clienteDetalle, getCotizacionesMercancia, cotizacionesMercancia,getSeguroDetalle } = useSeguroStore();
+    const { addCertificadoSeguro, clienteDetalle, getCotizacionesMercancia, cotizacionesMercancia, getSeguroDetalle } = useSeguroStore(useShallow((s) => ({ addCertificadoSeguro: s.addCertificadoSeguro, clienteDetalle: s.clienteDetalle, getCotizacionesMercancia: s.getCotizacionesMercancia, cotizacionesMercancia: s.cotizacionesMercancia, getSeguroDetalle: s.getSeguroDetalle })));
 
-    const { loading, empresa } = useHomeStore();
+    const { loading, empresa } = useHomeStore(useShallow((s) => ({ loading: s.loading, empresa: s.empresa })));
 
     const [cuotaAplicadaClienteCS, setCuotaAplicadaClienteCS] = useState(Number(clienteDetalle?.cuotaAsignadaC));
 
@@ -51,11 +51,11 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
 
     //VARIABLES A MANDAR AL ENDPOINT
     const idSeguroCS = Number(seguroDetalles?.idSeguro)
-    const [subtotalClienteCalculo, setSubtotalClienteCalculo] = useState(0);
+    //LO QUE SE CAPTURO EN EL ULTIMO CALCULO (EL CAMPO DE CUOTA SE SUSTITUYE DESPUES POR LA CUOTA RESULTANTE)
+    const [capturaCalculo, setCapturaCalculo] = useState({ cuotaCapturada: 0, primaNetaCapturada: 0 });
     const [ivaTotalClienteCalculo, setIvaTotalClienteCalculo] = useState(0);
     const [totalClienteCalculo, setTotalClienteCalculo] = useState(0);
     const [cotizacionCS, setCotizacionCS] = useState(0);
-    const [isCuotaMinimaSeg, setIsCuotaMinimaSeg] = useState(false);
     //PRIMA NETA COBRADA SIN EL MONITOREO SATELITAL (SOLO PARA MOSTRARLA EN EL RESULTADO)
     const [primaNetaClienteCalculo, setPrimaNetaClienteCalculo] = useState(0);
 
@@ -102,6 +102,8 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
 
     const funcionEjecutarCalculo = () => {
 
+        setCapturaCalculo({ cuotaCapturada: Number(cuotaAplicadaClienteCS) || 0, primaNetaCapturada: Math.max(Number(primaNetaCobradaForm) || 0, 0) })
+
         //SACAMOS LA PRIMA NETA COBRADA (CAPTURADA O CALCULADA CON LA CUOTA)
         const primaNetaCobrada = Number(primaNetaCobradaForm) > 0
             ? Number(primaNetaCobradaForm)
@@ -111,14 +113,12 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
 
         //SE COBRA CUOTA MINIMA CUANDO LA PRIMA NO SUPERA EL COSTO MINIMO
         const esCuotaMinima = primaNetaCobrada <= costoMinimoCarga
-        setIsCuotaMinimaSeg(esCuotaMinima)
 
         const primaNetaClienteVar = esCuotaMinima ? costoMinimoCarga : primaNetaCobrada
         setPrimaNetaClienteCalculo(primaNetaClienteVar)
 
         //EL SUBTOTAL DEL CLIENTE YA INCLUYE EL MONITOREO SATELITAL (SI LO LLEVA)
         const subtotalClienteCalculoVar = primaNetaClienteVar + costoMonitoreoSatelitalCS
-        setSubtotalClienteCalculo(subtotalClienteCalculoVar)
 
         //LA CUOTA SE SACA SOLO CON LA PRIMA, SIN EL MONITOREO
         const cuotaAplicadaCliente = (primaNetaClienteVar / Number(seguroDetalles?.costoMercanciaMxnSeg)) * 100
@@ -159,7 +159,7 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
         e.preventDefault();
         e.stopPropagation();
 
-        const formCertificado = { idSeguroCS, subtotalClienteCalculo, ivaTotalClienteCalculo, totalClienteCalculo, cuotaAplicadaClienteCS, cotizacionCS, isCuotaMinimaSeg, costoMonitoreoSatelitalCS }
+        const formCertificado = { idSeguroCS, ...capturaCalculo, totalClienteCalculo, cotizacionCS, costoMonitoreoSatelitalCS }
 
         await addCertificadoSeguro(formCertificado, 1);
 
@@ -435,7 +435,7 @@ const FormCertificadoSafe: React.FC<CertificadoMercanciaFormProp> = ({ onClose, 
                             <div className="md:col-span-12 col-span-12 pb-2 pt-2">
                                 <Alert
                                     color="primary"
-                                    icon={HiInformationCircle}
+                                    icon={({ className }) => <Icon icon="solar:info-circle-bold" className={className} />}
                                     className="rounded-md"
                                 >
                                     <span className="text-[20px] ">COBERTURA DE SEGURO</span>

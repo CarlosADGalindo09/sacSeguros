@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useBeneficiarioStore } from "./context";
 import {tipoDataBeneficiario} from './type/type-beneficiario'
 import FormBeneficiario from "./components/form-beneficiario";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import { useSessionStore } from "@/app/auth/context";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
@@ -44,9 +45,9 @@ const statusColorMapping: { [key: number]: string } = {
 
 
 function page() {
-  const {beneficiarios,getBeneficiario,getMisBeneficiario,deleteBeneficiario,deducibleBeneficiarioSafelink,descargarConstancia}=useBeneficiarioStore();
+  const { beneficiarios, getBeneficiario, getMisBeneficiario, deleteBeneficiario, deducibleBeneficiarioSafelink, descargarConstancia } = useBeneficiarioStore(useShallow((s) => ({ beneficiarios: s.beneficiarios, getBeneficiario: s.getBeneficiario, getMisBeneficiario: s.getMisBeneficiario, deleteBeneficiario: s.deleteBeneficiario, deducibleBeneficiarioSafelink: s.deducibleBeneficiarioSafelink, descargarConstancia: s.descargarConstancia })));
   
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingBeneficiario,setEditingBeneficiario]=useState<Omit<tipoDataBeneficiario,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
@@ -59,7 +60,7 @@ function page() {
           busquedaRapida: '',
       }); 
 
-  const {user}=useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   let columns:any=[]

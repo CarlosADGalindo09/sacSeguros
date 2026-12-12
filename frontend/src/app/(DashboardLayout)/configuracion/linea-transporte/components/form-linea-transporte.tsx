@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   Modal,
@@ -7,7 +8,7 @@ import {
 } from "flowbite-react";
 import { useLineaTransporteStore } from "../context"; 
 import { tipoDataLineaTransporte } from "../type/type-linea-transporte";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -26,7 +27,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormLineaTransporte:React.FC<LineaTransporteFormProp> = ({onClose,lineaTransporteToEdit}) => {
-  const {addLineaTransporte,updateLineaTransporte}=useLineaTransporteStore();
+  const { addLineaTransporte, updateLineaTransporte } = useLineaTransporteStore(useShallow((s) => ({ addLineaTransporte: s.addLineaTransporte, updateLineaTransporte: s.updateLineaTransporte })));
 
   const [nomLineaTransporte,setNomLineaTransporte]=useState(lineaTransporteToEdit?.nomLineaTransporte || '')
   const [errorMessages, setErrorMessages] = useState(errorMessage);

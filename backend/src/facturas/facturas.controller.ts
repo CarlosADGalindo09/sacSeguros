@@ -1,8 +1,12 @@
-import { Controller, Get, Post, Body, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res, Query, Patch, ForbiddenException } from '@nestjs/common';
+import { validarArreglo } from 'src/utils/validar-arreglo.pipe';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, ParseIntPipe, HttpStatus, Req, Res, Query, Patch, ForbiddenException, HttpCode } from '@nestjs/common';
+import { PERFIL_PERSONAL_CLIENTE } from 'src/perfiles/permisos.constants';
+import { ConsultaFacturasDto } from 'src/api/paginacion';
 import { FacturasService } from './facturas.service';
 import { CreateFacturasDto } from './dto/create-facturas.dto';
 import { UpdateFacturasDto } from './dto/update-facturas.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { SoloPersonalGuard } from 'src/auth/solo-personal.guard';
 import { AccesoClienteGuard, ValidarAccesoCliente } from 'src/auth/acceso-cliente.guard';
 import { InicioFacturasSegurosDto } from './dto/inicio-factura-seguros.dto';
 import { Response } from 'express';
@@ -26,12 +30,14 @@ const validarPersonal = (req) => {
 export class FacturasController {
   constructor(private readonly facturasService: FacturasService) {}
 
+  @UseGuards(SoloPersonalGuard)
   @Post() //CREAMOS UNA FACTURA QUE FUE SOLICITUD EN MODULO FACTURA
   create(@Body() formFactura: CreateFacturasDto,@Req() req) {
     const { userId }=req.user;
     return this.facturasService.create(formFactura,userId);
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Post('seguros')  //CREAMOS UNA FACTURA DESDE EL MODULO DE SEGUROS
   createFacturaSeguros(@Body() dateIniciarFactura: InicioFacturasSegurosDto,@Req() req) {
     const { userId }=req.user;
@@ -56,22 +62,35 @@ export class FacturasController {
     return this.facturasService.getConceptos(idFactura);
   }
 
-  @ValidarAccesoCliente({ tipo: 'factura', body: 'idFactura' })
+  @UseGuards(SoloPersonalGuard)
   @Post('cancelar') //CANCELAMOS UNA FACTURA
   cancelarFactura(@Body() cancelarFactura: CancelFacturaDto,@Req() req) {
     const { userId }=req.user;
     return this.facturasService.cancelarFactura(cancelarFactura,userId);
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Post('complemento-pago')  //CREAMOS EL COMPLEMENTO DE PAGO FALTA MANDAR LOS ABONOS
-  crearComplementoPago(@Body() facturaAbonos: FacturaAbonoDto[],@Req() req) {
+  crearComplementoPago(@Body(validarArreglo(FacturaAbonoDto)) facturaAbonos: FacturaAbonoDto[],@Req() req) {
     const { userId }=req.user;
 
     return this.facturasService.createComplementoPago(facturaAbonos,userId);
   }
 
+  //POR AHORA SOLO EL PERSONAL SOLICITA FACTURAS. PARA PERMITIRLO AL PERFIL 3 BASTA CON QUITAR SoloPersonalGuard:
+  //ValidarAccesoCliente YA LIMITA LA SOLICITUD A SUS PROPIOS SEGUROS
+  //SEG-13: POST PARA LAS ACCIONES QUE MODIFICAN DATOS. EL GET SE MANTIENE POR COMPATIBILIDAD
+  @UseGuards(SoloPersonalGuard)
   @ValidarAccesoCliente({ tipo: 'seguro', query: 'ids' })
-  @Get('solicitar-factura') //CREAMOS LA SOLICITUD PARA FACTURAR
+  @Post('solicitar-factura') //CREAMOS LA SOLICITUD PARA FACTURAR
+  @HttpCode(HttpStatus.OK)
+  solicitarFacturaPost(@Query('ids') ids: string | string[]) {
+    return this.solicitarFactura(ids);
+  }
+
+  @UseGuards(SoloPersonalGuard)
+  @ValidarAccesoCliente({ tipo: 'seguro', query: 'ids' })
+  @Get('solicitar-factura') //OBSOLETO: USAR POST solicitar-factura
   solicitarFactura(@Query('ids') ids: string | string[]) {
     const idsArray = Array.isArray(ids) ? ids : [ids];
     const idsNumber = idsArray.map(Number);
@@ -79,8 +98,15 @@ export class FacturasController {
     return this.facturasService.solicitarFactura(idsNumber);
   }
 
-  @ValidarAccesoCliente({ tipo: 'factura', query: 'ids' })
-  @Get('procesar-facturas-pue') //PONEMOS COMO PAGADAS LAS FACTURAS PUE
+  @UseGuards(SoloPersonalGuard)
+  @Post('procesar-facturas-pue') //PONEMOS COMO PAGADAS LAS FACTURAS PUE
+  @HttpCode(HttpStatus.OK)
+  procesarFacturasPuePost(@Query('ids') ids: string | string[],@Req() req) {
+    return this.procesarFacturasPue(ids, req);
+  }
+
+  @UseGuards(SoloPersonalGuard)
+  @Get('procesar-facturas-pue') //OBSOLETO: USAR POST procesar-facturas-pue
   procesarFacturasPue(@Query('ids') ids: string | string[],@Req() req) {
     const idsArray = Array.isArray(ids) ? ids : [ids];
     const idsNumber = idsArray.map(Number);
@@ -99,6 +125,12 @@ export class FacturasController {
     return this.facturasService.facturasParaComplementosPago(idsNumber);
   }
 
+  //REN-02: LISTADO PAGINADO (?page, pageSize, q, estatus, desde, hasta, origen). VA ANTES DE @Get(':id')
+  @Get('listado')
+  listado(@Query() consulta: ConsultaFacturasDto, @Req() req) {
+    return this.facturasService.listado(consulta, req.user.userId, Number(req.user.rol) === PERFIL_PERSONAL_CLIENTE);
+  }
+
   //AVISO AL INICIAR SESION DEL PERSONAL DEL CLIENTE: FACTURAS PENDIENTES DE PAGO DE SUS CLIENTES
   //VA ANTES DE @Get(':id') PARA QUE NO LA TOME COMO UN ID
   @Get('adeudos-cliente')
@@ -110,6 +142,7 @@ export class FacturasController {
     return this.facturasService.adeudosCliente(req.user.userId);
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Get()
   findAll() {
     return this.facturasService.findAll();
@@ -159,7 +192,13 @@ export class FacturasController {
   }
 
   @ValidarAccesoCliente({ tipo: 'factura', param: 'id' })
-  @Get('fijar/:id') //FIJAMOS LA FACTURA
+  @Patch('fijar/:id') //FIJAMOS LA FACTURA
+  fijarFacturaPatch(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
+    return this.fijarFactura(idFactura);
+  }
+
+  @ValidarAccesoCliente({ tipo: 'factura', param: 'id' })
+  @Get('fijar/:id') //OBSOLETO: USAR PATCH fijar/:id
   fijarFactura(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idFactura: number) {
     return this.facturasService.fijarFactura(idFactura);
   }
@@ -176,7 +215,7 @@ export class FacturasController {
     return this.facturasService.pagosFacturas(idFactura);
   }
 
-  @ValidarAccesoCliente({ tipo: 'factura', param: 'id' })
+  @UseGuards(SoloPersonalGuard)
   @Delete('eliminar/:id') //ELIMINAMOS UNA SOLICITUD DE FACTURA
   eliminarSolicitud(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;

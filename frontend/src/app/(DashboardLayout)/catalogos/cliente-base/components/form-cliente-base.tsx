@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   Modal,
@@ -7,7 +8,7 @@ import {
 } from "flowbite-react";
 import { useClienteBaseStore } from "../context"; 
 import { tipoDataClienteBase } from "../type/type-cliente-base";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -25,7 +26,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormClienteBase:React.FC<ClienteBaseFormProp> = ({onClose,clienteBaseToEdit}) => {
-  const {addClienteBase,updateClienteBase}=useClienteBaseStore();
+  const { addClienteBase, updateClienteBase } = useClienteBaseStore(useShallow((s) => ({ addClienteBase: s.addClienteBase, updateClienteBase: s.updateClienteBase })));
   const [nomClienteBase,setNomClienteBase]=useState(clienteBaseToEdit?.nomClienteBase || '');
   const [errorMessages, setErrorMessages] = useState(errorMessage);  
   //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO

@@ -1,12 +1,19 @@
+"use client";
 import { Loader2 } from "lucide-react";
+import { instalarIndicadorCarga, useIndicadorCarga } from "@/lib/indicador-carga";
 
 interface LoadingProp{
   loading:Boolean | undefined;
 }
 
-export default function LoadingModal({loading=false}:LoadingProp) {
+//REN-05: SE INSTALA UNA SOLA VEZ AL CARGAR EL PRIMER MODAL DE CARGA
+instalarIndicadorCarga();
 
-  if (!loading) return null;
+export default function LoadingModal({loading=false}:LoadingProp) {
+  //SIGUE VISIBLE MIENTRAS QUEDEN PETICIONES QUE EMPEZARON CON EL INDICADOR ENCENDIDO
+  const pendientes = useIndicadorCarga((estado) => estado.pendientes);
+
+  if (!loading && pendientes === 0) return null;
 
   return (
     <>

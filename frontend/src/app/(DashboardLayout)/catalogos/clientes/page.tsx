@@ -1,22 +1,16 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  createColumnHelper,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { createColumnHelper } from "@tanstack/react-table";
 import { Badge, Button, Modal } from "flowbite-react";
 import {
   IconInfoCircle,
   IconPlus,
 } from "@tabler/icons-react";
-import { useClienteStore } from "./context";
+import { useClienteStore, useListadoClientes } from "./context";
 import {tipoDataCliente} from './type/type-cliente'
 import FormCliente from "./components/form-cliente";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import { redirect } from "next/navigation";
 import { PERFIL_CLIENTE, useSessionStore } from "@/app/auth/context";
@@ -27,7 +21,8 @@ import GlobalAlert from "@/hooks/globalAlert";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
 import SectionCard from "@/app/components/section-card-page/section-card";
-import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, SelectFiltroSac, coincideBusqueda } from "@/app/components/tabla-sac/filtro-sac";
+import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, SelectFiltroSac } from "@/app/components/tabla-sac/filtro-sac";
+import { useBusquedaServidor, useTablaServidor } from "@/app/components/tabla-sac/use-tabla-servidor";
 
 const statusOptions:{ [key: number]: string } = {
    1: "Activo",
@@ -44,23 +39,24 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {clientes,getCliente,deleteCliente,getMisCliente,bloquearCliente}=useClienteStore();
+  const { deleteCliente, bloquearCliente } = useClienteStore(useShallow((s) => ({ deleteCliente: s.deleteCliente, bloquearCliente: s.bloquearCliente })));
+  //REN-02: SOLO LA PAGINA VISIBLE; EL SERVIDOR FILTRA, PAGINA Y APLICA EL ALCANCE DEL PERFIL
+  const listado = useListadoClientes();
+  const clientes = listado.filas;
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingCliente,setEditingCliente]=useState<Omit<tipoDataCliente,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [clienteToDelete,setClienteToDelete]=useState<number | null>(null);
   const [tipoPregunta,setTipoPregunta]=useState<number>(0);
   const [isModalOpenCliente,setIsModalOpenCliente]=useState(false);
-  const [columnFilters, setColumnFilters] = React.useState([]);
-  const [filters, setFilters] = useState({
-          busquedaRapida: '',
-          //-1 TODOS, 1 ACTIVOS, 2 BLOQUEADOS (SOLO LO VE EL PERSONAL INTERNO)
-          idEstatusC: '-1',
-      }); 
+  //BUSQUEDA RAPIDA EN CLIENTE BASE, CLIENTE, RFC Y CORREO (EN EL SERVIDOR)
+  const [busquedaRapida, setBusquedaRapida] = useBusquedaServidor(listado.consultar);
+  //-1 TODOS, 1 ACTIVOS, 2 BLOQUEADOS (SOLO LO VE EL PERSONAL INTERNO)
+  const idEstatusC = String(listado.consulta.estatus ?? -1);
   
-  const {user}=useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
   const columns = useMemo(() => [
@@ -169,40 +165,8 @@ function page() {
     }),
   ], [user,clientes]);
 
-  //FILTROS PARA BUSCAR DATOS EN TABLA
-  const filteredData = useMemo(() => {
-      return clientes.filter(item => {
-          //BUSQUEDA RAPIDA EN CLIENTE BASE, CLIENTE, RFC Y CORREO
-          const coincideTexto = coincideBusqueda(filters.busquedaRapida, [
-              item.nomClienteBase,
-              item.nomCliente,
-              item.rfcC,
-              item.correoC,
-          ]);
-
-          const coincideEstatus = filters.idEstatusC === '-1' || Number(item.idEstatusC) === Number(filters.idEstatusC);
-
-          return coincideTexto && coincideEstatus;
-      });
-  }, [clientes, filters]); 
-
-  /* DEFINIMOS DATOS DE LA TABLA */
-  const table = useReactTable({
-    data:filteredData,
-    columns,
-    filterFns: {},
-    state: {
-      columnFilters,
-    },
-    onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    /* debugTable: true,
-    debugHeaders: true,
-    debugColumns: false, */
-  });
+  /* DEFINIMOS DATOS DE LA TABLA (PAGINADA EN EL SERVIDOR) */
+  const table = useTablaServidor(listado, columns);
 
   /* ABRIMOS LA VENTANA MODAL DE ADD */
   const openAddModal = () => {
@@ -262,13 +226,12 @@ function page() {
 
     if (!user) return;
 
-    if(user.idPerfilU!==3){
-      getCliente();
-    }else{
-      getMisCliente(Number(user.idUsuario));
-    }
+    //AL ENTRAR SE EMPIEZA SIN FILTROS EN LA PRIMERA PAGINA
+    listado.reiniciar();
+    listado.consultar({});
 
-  },[user]); 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[user?.idUsuario]); 
 
   if (!user) return null;
 
@@ -282,14 +245,14 @@ function page() {
         >
           <FiltrosSac>
             <ColumnaFiltro>
-              <BusquedaRapidaSac value={filters.busquedaRapida} onChange={(valor) => setFilters(prev => ({ ...prev, busquedaRapida: valor }))} />
+              <BusquedaRapidaSac value={busquedaRapida} onChange={setBusquedaRapida} />
             </ColumnaFiltro>
             {user.idPerfilU !== PERFIL_CLIENTE && (
               <ColumnaFiltro>
                 <SelectFiltroSac
                   id="idEstatusC"
-                  value={filters.idEstatusC}
-                  onChange={(valor) => setFilters(prev => ({ ...prev, idEstatusC: valor }))}
+                  value={idEstatusC}
+                  onChange={(valor) => listado.consultar({ estatus: Number(valor) })}
                   opciones={[
                     { valor: '-1', texto: 'CLIENTES: TODOS' },
                     { valor: '1', texto: 'CLIENTES: ACTIVOS' },
@@ -299,7 +262,7 @@ function page() {
               </ColumnaFiltro>
             )}
           </FiltrosSac>
-          <TablaSac table={table} columnaAcciones="idCliente" />
+          <TablaSac table={table} columnaAcciones="idCliente" cargando={listado.cargando} mensajeVacio={listado.cargado ? undefined : "Cargando..."} />
           <PaginacionSac table={table} />
         </SectionCard>
 

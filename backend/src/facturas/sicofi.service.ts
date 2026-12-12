@@ -1,7 +1,8 @@
+import { ErrorParaUsuario } from '../utils/error-para-usuario';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import axios from 'axios';
+import { httpProveedor } from 'src/utils/http-proveedores';
 import { Proceso } from 'src/proceso/entities/proceso.entity';
 import { ThrowErrorService } from 'src/utils/throw-error.service';
 
@@ -29,7 +30,7 @@ export class SicofiService {
     const token = await this.login();
 
     try {
-      const response = await axios.post(
+      const response = await httpProveedor.post(
         `${process.env.URL_SICOFI}/comprobante40/factura40`,
         { ...this.credenciales(), ...datos },
         { headers: { 'Authorization': `Bearer ${token}` }, responseType: 'text' },
@@ -45,7 +46,7 @@ export class SicofiService {
     const token = await this.login();
 
     try {
-      const response = await axios.post(
+      const response = await httpProveedor.post(
         `${process.env.URL_SICOFI}/comprobante40/pagos40`,
         { ...this.credenciales(), ...datos },
         { headers: { 'Authorization': `Bearer ${token}` }, responseType: 'text' },
@@ -60,7 +61,7 @@ export class SicofiService {
     const token = await this.login();
 
     try {
-      const response = await axios.post(
+      const response = await httpProveedor.post(
         `${process.env.URL_SICOFI}/cancela`,
         { ...this.credenciales(), UUID: uuid, Version: '4.0', MotivoCancelacion: motivoCancelacion },
         { headers: { 'Authorization': `Bearer ${token}` }, responseType: 'text' },
@@ -75,14 +76,14 @@ export class SicofiService {
     const token = await this.login();
 
     try {
-      const response = await axios.post(
+      const response = await httpProveedor.post(
         `${process.env.URL_SICOFI}/Comprobante33/PDF`,
         { ...this.credenciales(), UUID: uuid, Version: '4.0' },
         { headers: { 'Authorization': `Bearer ${token}` }, responseType: 'json' },
       );
 
       if (!response.data?.pdfB64) {
-        throw new Error('SICOFI no regresó el PDF de la factura');
+        throw new ErrorParaUsuario('SICOFI no regresó el PDF de la factura');
       }
 
       return Buffer.from(response.data.pdfB64, 'base64');
@@ -107,7 +108,7 @@ export class SicofiService {
 
     let tokenSicofi = '';
     try {
-      const responseLogin = await axios.post(
+      const responseLogin = await httpProveedor.post(
         `${process.env.URL_SICOFI}/auth/token`,
         {},
         {

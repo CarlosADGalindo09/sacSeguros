@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useTrasladoStore } from "./context";
 import {tipoDataTraslado} from './type/type-traslado'
 import FormTraslado from "./components/form-traslado";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
 import { useHomeStore } from "../../home/context";
@@ -41,9 +42,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {traslados,getTraslado,deleteTraslado}=useTrasladoStore();
+  const { traslados, getTraslado, deleteTraslado } = useTrasladoStore(useShallow((s) => ({ traslados: s.traslados, getTraslado: s.getTraslado, deleteTraslado: s.deleteTraslado })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingTraslado,setEditingTraslado]=useState<tipoDataTraslado | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);

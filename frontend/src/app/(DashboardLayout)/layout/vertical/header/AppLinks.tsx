@@ -1,5 +1,5 @@
 "use client";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import Image from "next/image";
 import React, { useState } from "react";
 import * as AppsData from "./Data";

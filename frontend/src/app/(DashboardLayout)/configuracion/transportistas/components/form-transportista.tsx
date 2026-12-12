@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
   TextInput,
@@ -24,7 +25,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormTransportista:React.FC<TransportistaFormProp> = ({onClose,transportistaToEdit}) => {
-  const {addTransportista,updateTransportista}=useTransportistaStore();
+  const { addTransportista, updateTransportista } = useTransportistaStore(useShallow((s) => ({ addTransportista: s.addTransportista, updateTransportista: s.updateTransportista })));
 
   const [nomTransportista,setNomTransportista]=useState(transportistaToEdit?.nomTransportista || '');
   const [isMonitoreoEspecializadoT,setIsMonitoreoEspecializadoT]=useState(Boolean(transportistaToEdit?.isMonitoreoEspecializadoT));

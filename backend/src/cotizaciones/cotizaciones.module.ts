@@ -9,9 +9,10 @@ import { JwtStrategy } from 'src/auth/jwt.strategy';
 import { SendMailService } from './utils/send-cotizacion-mail.service';
 import { PdfCotizacionService } from './utils/generar-cotizacion.service';
 import { BitacoraService } from 'src/bitacora/bitacora.service';
+import { Empresa } from 'src/empresa/entities/empresa.entity';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Cotizaciones,AgentesCotizacion,Bitacora])],
+  imports:[TypeOrmModule.forFeature([Cotizaciones,AgentesCotizacion,Bitacora,Empresa])],
   controllers: [CotizacionesController],
   providers: [CotizacionesService,JwtStrategy,SendMailService,PdfCotizacionService,BitacoraService],
 })

@@ -3,7 +3,6 @@ import {tipoDataBeneficiario} from '../type/type-beneficiario'
 import axios from 'axios';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { tipoDataEstado } from '@/app/(DashboardLayout)/types/estado/type-estado';
-import { tipoDataCodigoPostal } from '@/app/(DashboardLayout)/types/codigo-postal/type-codigo-postal';
 
 import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '@/app/(DashboardLayout)/home/context';
@@ -55,8 +54,6 @@ export type BeneficiarioStore = {
     //EXTRAS
     getEstados:(idPais:number)=> Promise<void>;
     estados:tipoDataEstado[];
-    getCodigosPostal:()=> Promise<void>;
-    codigosPostal:tipoDataCodigoPostal[];
 };
 
 
@@ -281,7 +278,7 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
 
         try {
 
-            const response = await axios.get(`${host.secret}/beneficiarios/deducible-safelink/${id}`,{withCredentials:true});
+            const response = await axios.patch(`${host.secret}/beneficiarios/deducible-safelink/${id}`, null,{withCredentials:true});
 
             if(response.data){
                 useHomeStore.setState({
@@ -404,32 +401,4 @@ export const useBeneficiarioStore=create<BeneficiarioStore>((set,get)=>({
         }
     },
     estados:[],
-    getCodigosPostal:async()=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataCodigoPostal[]>(`${host.secret}/codigo-postal`,{withCredentials:true});
-
-            set({
-                codigosPostal:response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
-        }
-    },
-    codigosPostal:[],
 }))

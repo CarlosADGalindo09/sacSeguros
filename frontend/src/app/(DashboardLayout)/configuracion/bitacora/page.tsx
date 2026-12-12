@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -8,7 +9,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { Badge, Modal } from "flowbite-react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useBitacoraStore } from "./context";
 import {tipoDataBitacora} from './type/type-bitacora'
 import { formatToDate } from "@/app/api/globalFetcher";
@@ -37,9 +38,9 @@ const rangoInicial = () => {
 };
 
 function page() {
-  const {bitacoras,getBitacora}=useBitacoraStore();
+  const { bitacoras, getBitacora } = useBitacoraStore(useShallow((s) => ({ bitacoras: s.bitacoras, getBitacora: s.getBitacora })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [registroDetalle, setRegistroDetalle] = useState<tipoDataBitacora | null>(null);
   const [filters, setFilters] = useState(() => {

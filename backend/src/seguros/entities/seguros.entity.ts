@@ -1,5 +1,12 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm"
+import { Index, Column, Entity, PrimaryGeneratedColumn } from "typeorm"
 
+//BD-10: INDICES RESPALDADOS POR CONSULTAS REALES (06_AUDITORIA_BASE_DE_DATOS.md). synchronize: false = INDICE MANUAL: TYPEORM NO LO CREA NI LO
+//BORRA AL ARRANCAR. SE CREA CON backend/sql/fase3/02_indices.sql (AHI ESTAN SUS COLUMNAS) DESPUES DE REVISAR EXPLAIN CON VOLUMEN REAL.
+//SIN DECLARARLOS AQUI, UN INDICE CREADO A MANO SE BORRARIA EN EL SIGUIENTE ARRANQUE.
+@Index('IDX_seguros_factura', { synchronize: false }) //COLUMNAS: 'idFacturaSeg'
+@Index('IDX_seguros_cliente', { synchronize: false }) //COLUMNAS: 'idClienteSeg'
+@Index('IDX_seguros_guia', { synchronize: false }) //COLUMNAS: 'numGuiaSeg'
+@Index('IDX_seguros_usuario', { synchronize: false }) //COLUMNAS: 'idUsuarioSeg'
 @Entity()
 export class Seguros {
     @PrimaryGeneratedColumn()

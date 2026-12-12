@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -15,11 +16,12 @@ import {
 import { useClienteStore } from "../context";
 import { tipoDataDistribuidorCliente } from "../type/type-cliente"; 
 import FormDistribuidorCliente from "../components/form-distribuidor-cliente-c";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { usePathname } from "next/navigation";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import { useSessionStore } from "@/app/auth/context";
 const columnasDistribuidorClientes = createColumnHelper<tipoDataDistribuidorCliente>();
 
 
@@ -27,8 +29,11 @@ function page() {
   const pathName = usePathname();
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
+  const user = useSessionStore((s) => s.user);
+  //EL DISTRIBUIDOR FIJA EL COSTO MINIMO DEL CLIENTE: EL PERFIL 3 SOLO LO CONSULTA
+  const soloConsulta = user?.idPerfilU === 3;
 
-  const {distribuidoresClientes,getDistribuidorC,deleteDistribuidorC}=useClienteStore();
+  const { distribuidoresClientes, getDistribuidorC, deleteDistribuidorC } = useClienteStore(useShallow((s) => ({ distribuidoresClientes: s.distribuidoresClientes, getDistribuidorC: s.getDistribuidorC, deleteDistribuidorC: s.deleteDistribuidorC })));
 
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [distribuidorToDelete,setDistribuidorToDelete]=useState<number | null>(null);
@@ -67,6 +72,7 @@ function page() {
     columnasDistribuidorClientes.accessor("idDistribuidorCliente", {
       cell: (info:any) => (
         <>
+          {!soloConsulta && (
           <button
             onClick={() =>openDeleteModalDistribuidor(info.getValue())}
             className="hover:text-error"
@@ -74,6 +80,7 @@ function page() {
           >
             <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
           </button>
+          )}
         </>
       ),
       header: () => <span>Acciones</span>,
@@ -133,7 +140,7 @@ function page() {
   /* CONFIRMAMOS EL ELIMINAR REGISTRO */
   const confirmDelete = async () => {
     if (distribuidorToDelete !== null) {
-      await deleteDistribuidorC(distribuidorToDelete);
+      await deleteDistribuidorC(distribuidorToDelete,idNum);
       closeDeleteModal();
     }
   };
@@ -171,9 +178,11 @@ function page() {
   
 
       {/* BOTON AGREGAR REGISTRO */}
+      {!soloConsulta && (
       <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
         <Icon icon="mdi:arrow-expand-all" height={20} />
       </Button>
+      )}
 
       {/* MODAL PARA AGREGAR O EDITAR CLIENTE */}
       <Modal show={isModalOpenDistribuidor} onClose={closeModalDistribuidor} >

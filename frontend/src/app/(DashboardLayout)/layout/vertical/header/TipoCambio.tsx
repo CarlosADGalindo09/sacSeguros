@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 
 interface TipoCambioProps {
   //null CUANDO SAFELINK NO RESPONDIO; YA NO SE BLOQUEA LA SESION POR ESO

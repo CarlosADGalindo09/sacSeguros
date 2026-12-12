@@ -24,7 +24,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormPdf:React.FC<PdfFormProp> = ({onClose,}) => {
-  const {addPdf}=useHomeStore();
+  const addPdf = useHomeStore((s) => s.addPdf);
   const [filePdf,setFilePdf]=useState<File | null>(null);
   const [nomPdf,setNomPdf]=useState('');
   const [errorMessages, setErrorMessages] = useState(errorMessage);

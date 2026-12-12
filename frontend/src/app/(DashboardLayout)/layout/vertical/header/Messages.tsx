@@ -1,5 +1,5 @@
 
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import Link from "next/link";
 import * as MessagesData from "./Data";
 import React from "react";

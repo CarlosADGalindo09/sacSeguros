@@ -1,5 +1,5 @@
 
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { Badge, Button, Dropdown } from "flowbite-react";
 import React from "react";
 import * as Notification from "./Data";

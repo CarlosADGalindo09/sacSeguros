@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { Button, Modal } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import { formatearComoPesos, formatearComoPesosTipoCambio } from "@/app/api/globalFetcher";
 import { tipoDataSeguro } from "../type/type-seguro";

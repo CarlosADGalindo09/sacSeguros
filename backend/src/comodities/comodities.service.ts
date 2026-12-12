@@ -27,12 +27,6 @@ export class ComoditiesService {
 
   async findIdCommoditySafelink(mercancia:string, idUsuarioReq: number) {
 
-    const controller = new AbortController();
-
-    setTimeout(() => {
-        controller.abort();
-    }, 5000); // cancelar después de 5 segundos
-
     //OBTENEMOS LOS DATOS DEL USUARIO
     const usuarioFound = await this.usuarioRepository.findOneBy({ idUsuario: idUsuarioReq });
 
@@ -42,6 +36,11 @@ export class ComoditiesService {
 
     //OBTENEMOS EL TOKEN DE SAFELINK
     const tokenSafelink = await this.getTokenSafeLinkService.getTokenSafeLink(usuarioFound);
+
+    //MEM-02: SI SAFELINK NO RESPONDE EN 5 s SE CANCELA Y SE REGRESA 0 (LA CAPTURA SIGUE SIN COMMODITY SUGERIDO).
+    //EL TEMPORIZADOR SOLO CUENTA LA CONSULTA Y SE LIMPIA AL TERMINAR (ANTES SEGUIA VIVO AUNQUE LA RESPUESTA LLEGARA ANTES)
+    const controller = new AbortController();
+    const temporizador = setTimeout(() => controller.abort(), 5000);
 
     let getIdCommodity:any
     try {
@@ -72,6 +71,8 @@ export class ComoditiesService {
             HttpStatus.UNAUTHORIZED
           );
       }
+    } finally {
+      clearTimeout(temporizador);
     }
 
     

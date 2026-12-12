@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { Select } from "flowbite-react";
 
 export const claseIcono = "absolute left-3 top-1/2 -translate-y-1/2 text-lg text-blue-500 pointer-events-none z-[1]";

@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import { Button, Modal } from "flowbite-react";
 import {
@@ -7,7 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { useHomeStore } from "../../home/context";
 import FormImagen from "./components/form-img";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalHeader from "@/app/components/modal-header/modal-header";
@@ -16,7 +17,7 @@ import SectionCard from "@/app/components/section-card-page/section-card";
 import FloatingActionButton from "@/app/components/floating-action-button/floating-action-button";
 
 function page() {
-  const { imagenes, loading, getImagen, deleteImagen } = useHomeStore();
+  const { imagenes, loading, getImagen, deleteImagen } = useHomeStore(useShallow((s) => ({ imagenes: s.imagenes, loading: s.loading, getImagen: s.getImagen, deleteImagen: s.deleteImagen })));
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [imagenToDelete, setImagenToDelete] = useState<number | null>(null);

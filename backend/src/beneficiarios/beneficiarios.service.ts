@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { CreateBeneficiariosDto } from './dto/create-beneficiarios.dto';
 import { UpdateBeneficiariosDto } from './dto/update-beneficiarios.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import axios from 'axios';
+import { httpProveedor } from 'src/utils/http-proveedores';
 import { Repository } from 'typeorm';
 import { Beneficiarios } from './entities/beneficiarios.entity';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
@@ -80,7 +80,7 @@ export class BeneficiariosService {
     try {
 
       //MANDAMOS DATOS PARA AGREGAR EL BENEFICIARIO
-      responseSafeLinkBeneficiario = await axios.post(`${process.env.URL_API_SAFELINK}/genBeneficiario`, addBeneficiarioSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      responseSafeLinkBeneficiario = await httpProveedor.post(`${process.env.URL_API_SAFELINK}/genBeneficiario`, addBeneficiarioSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
 
     } catch (error) {
 
@@ -179,7 +179,7 @@ export class BeneficiariosService {
       throw new HttpException('Usuario no encontrado', HttpStatus.NOT_FOUND);
     }
 
-    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase,nomPais,nomEstado FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase LEFT JOIN paises ON beneficiarios.idPaisB=paises.idPais INNER JOIN estados ON beneficiarios.idEstadoB=estados.idEstado WHERE idEstatusB=1 AND idClienteBaseB=${usuarioFound.idEmpresaU}`);
+    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase,nomPais,nomEstado FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase LEFT JOIN paises ON beneficiarios.idPaisB=paises.idPais INNER JOIN estados ON beneficiarios.idEstadoB=estados.idEstado WHERE idEstatusB=1 AND idClienteBaseB=?`, [usuarioFound.idEmpresaU]);
   }
 
   async deducibleSafelink(idBeneficiario: number, idUsuarioReq: number) {
@@ -216,7 +216,7 @@ export class BeneficiariosService {
   }
 
   /* async findAllIdSeguros(idClienteBase: number) {
-    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase,nomPais,nomEstado FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase LEFT JOIN paises ON beneficiarios.idPaisB=paises.idPais INNER JOIN estados ON beneficiarios.idEstadoB=estados.idEstado WHERE idEstatusB=1 AND idClienteBaseB=${idClienteBase}`);
+    return this.beneficiariosRepository.query(`SELECT *,nomClienteBase,nomPais,nomEstado FROM beneficiarios INNER JOIN cliente_base ON beneficiarios.idClienteBaseB=cliente_base.idClienteBase LEFT JOIN paises ON beneficiarios.idPaisB=paises.idPais INNER JOIN estados ON beneficiarios.idEstadoB=estados.idEstado WHERE idEstatusB=1 AND idClienteBaseB=?`, [idClienteBase]);
   } */
 
   async update(id: number, beneficiario: UpdateBeneficiariosDto, idUsuarioReq: number) {
@@ -262,7 +262,7 @@ export class BeneficiariosService {
     try {
 
       //MANDAMOS DATOS PARA EDITAR EL BENEFICIARIO
-      await axios.put(`${process.env.URL_API_SAFELINK}/updateBeneficiario/${beneficiarioFound.idBeneficiarioSafeLink}`, updateBeneficiarioSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      await httpProveedor.put(`${process.env.URL_API_SAFELINK}/updateBeneficiario/${beneficiarioFound.idBeneficiarioSafeLink}`, updateBeneficiarioSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
 
     } catch (error) {
 
@@ -309,7 +309,7 @@ export class BeneficiariosService {
     try {
 
       //MANDAMOS DATOS PARA EDITAR EL BENEFICIARIO
-      await axios.delete(`${process.env.URL_API_SAFELINK}/deleteBeneficiario/${beneficiarioFound.idBeneficiarioSafeLink}`, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      await httpProveedor.delete(`${process.env.URL_API_SAFELINK}/deleteBeneficiario/${beneficiarioFound.idBeneficiarioSafeLink}`, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
   
     } catch (error) {
 
@@ -321,7 +321,7 @@ export class BeneficiariosService {
 
     }
 
-    const beneficiarioSave = await this.beneficiariosRepository.query(`UPDATE beneficiarios SET idEstatusB=0 WHERE idBeneficiario=${id}`);
+    const beneficiarioSave = await this.beneficiariosRepository.query(`UPDATE beneficiarios SET idEstatusB=0 WHERE idBeneficiario=?`, [id]);
 
     if (!beneficiarioSave) {
       throw new HttpException('Error al eliminar', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
@@ -400,7 +400,7 @@ export class BeneficiariosService {
     try {
 
       //MANDAMOS SI ESTE BENEFICIARIO VA A TENER DEDUCIBLE EN TRUE O FALSE
-      await axios.post(`${process.env.URL_API_SAFELINK}/updateBeneficiarioDeducible/${idBeneficiarioSafelink}`, deducibleSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
+      await httpProveedor.post(`${process.env.URL_API_SAFELINK}/updateBeneficiarioDeducible/${idBeneficiarioSafelink}`, deducibleSafeLink, { headers: { 'Content-Type': 'application/json', 'x-api-key': `${process.env.API_KEY_SAFELINK}`, 'Authorization': `Bearer ${tokenSafelink}` } });
 
     } catch (error) {
 

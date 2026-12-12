@@ -3,7 +3,7 @@ import "flowbite";
 import React, { useState, useEffect, useContext } from "react";
 import { DarkThemeToggle, Navbar } from "flowbite-react";
 import Search from "./Search";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import AppLinks from "./AppLinks";
 import Messages from "./Messages";
 import Notifications from "./Notifications";
@@ -27,7 +27,7 @@ interface HeaderPropsType {
 const Header = ({ layoutType }: HeaderPropsType) => {
   const [isSticky, setIsSticky] = useState(false);
   const { loadingSession } = useSession();
-  const { user } = useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   useEffect(() => {
     const handleScroll = () => {

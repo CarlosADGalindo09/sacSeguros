@@ -31,6 +31,7 @@ const VIGENCIA_CATALOGOS_MS = 30 * 60 * 1000;
 
 //EVITA QUE DOS COMPONENTES QUE LLAMAN A cargarCatalogos AL MISMO TIEMPO DUPLIQUEN LAS PETICIONES
 let cargaCatalogosEnCurso: Promise<void> | null = null;
+let cargaEmpresaEnCurso: Promise<void> | null = null;
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type HomeStore = {
@@ -103,9 +104,18 @@ export const useHomeStore = create<HomeStore>()(
 
             cargarCatalogos: async (forzar = false) => {
                 const { catalogosCargadosEn, empresa } = get();
-                const vigentes = !!catalogosCargadosEn && !!empresa && Date.now() - catalogosCargadosEn < VIGENCIA_CATALOGOS_MS;
+                const vigentes = !!catalogosCargadosEn && Date.now() - catalogosCargadosEn < VIGENCIA_CATALOGOS_MS;
 
-                if (vigentes && !forzar) return;
+                if (vigentes && !forzar) {
+                    //ARQ-06: LA EMPRESA (COSTOS Y DATOS FISCALES) NO SE GUARDA EN EL NAVEGADOR: SE PIDE EN CADA CARGA COMPLETA DE LA PAGINA
+                    if (!empresa && !cargaCatalogosEnCurso) {
+                        cargaEmpresaEnCurso ??= get().getEmpresa().finally(() => {
+                            cargaEmpresaEnCurso = null;
+                        });
+                        return cargaEmpresaEnCurso;
+                    }
+                    return;
+                }
 
                 if (!cargaCatalogosEnCurso) {
                     cargaCatalogosEnCurso = (async () => {
@@ -828,10 +838,12 @@ export const useHomeStore = create<HomeStore>()(
 
         {
             name: 'home-store',
+            //UNA COPIA GUARDADA POR VERSIONES ANTERIORES PUEDE TRAER LA EMPRESA: SE IGNORA
+            merge: (guardado, actual) => ({ ...actual, ...(guardado as Partial<HomeStore>), empresa: actual.empresa }),
 
+            //ARQ-06: SOLO CATALOGOS GENERALES; LA EMPRESA SE QUEDA EN MEMORIA Y SE PIDE AL ENTRAR
             partialize: (state) => ({
                 catalogosCargadosEn: state.catalogosCargadosEn,
-                empresa: state.empresa,
                 paises: state.paises,
                 regimenesFiscal: state.regimenesFiscal,
                 formasPago: state.formasPago,

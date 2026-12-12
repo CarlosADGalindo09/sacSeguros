@@ -5,13 +5,13 @@ import NavItems from "./NavItems";
 import NavCollapse from "./NavCollapse";
 import SimpleBar from "simplebar-react";
 import FullLogo from "../../shared/logo/FullLogo";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { useSessionStore } from "@/app/auth/context";
 import { getMenuUsuario } from "./Sidebaritems";
 
 const MobileSidebar = () => {
 
-  const { user } = useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   //MISMO MENU QUE EL SIDEBAR DE ESCRITORIO, FILTRADO POR LOS PERMISOS DEL PERFIL
   const SidebarContent = useMemo(() => getMenuUsuario(user), [user]);

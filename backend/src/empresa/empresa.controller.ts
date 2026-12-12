@@ -3,6 +3,7 @@ import { EmpresaService } from './empresa.service';
 import { CreateEmpresaDto } from './dto/create-empresa.dto';
 import { UpdateEmpresaDto } from './dto/update-empresa.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { SoloPersonalGuard } from 'src/auth/solo-personal.guard';
 
 @UseGuards(JwtAuthGuard)
 @Controller('empresa')
@@ -15,6 +16,7 @@ export class EmpresaController {
     return this.empresaService.findOne();
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Patch(':id')
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() empresa: UpdateEmpresaDto,@Req() req) {
     const { userId }=req.user;

@@ -12,7 +12,7 @@ import { Button } from "flowbite-react";
 import {
 } from "@tabler/icons-react";
 import { useFacturaStore } from "../context";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { tipoDataSeguro } from "../../seguros/type/type-seguro";
 import { formatearComoPesos, formatToDate, formatToTime } from "@/app/api/globalFetcher";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
@@ -26,7 +26,7 @@ const tipoSeguro:{ [key: number]: string } = {
 };
 
 function page() {
-  const {facturasSolicitudes}=useFacturaStore();
+  const facturasSolicitudes = useFacturaStore((s) => s.facturasSolicitudes);
   const [columnFilters, setColumnFilters] = React.useState([]);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */

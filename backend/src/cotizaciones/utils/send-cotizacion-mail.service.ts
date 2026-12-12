@@ -1,4 +1,5 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { exigirEnvio, errorDeEnvio } from '../../utils/respuesta-resend';
+import { Injectable } from '@nestjs/common';
 import { Resend } from 'resend';
 
 @Injectable()
@@ -27,13 +28,9 @@ export class SendMailService {
       ],
       });
 
-      return response;
+      return exigirEnvio(response, `la cotización ${folio}`);
     } catch (error) {
-      console.error(error);
-
-      throw new InternalServerErrorException(
-        'Error enviando correo',
-      );
+      throw errorDeEnvio(error);
     }
   }
 }

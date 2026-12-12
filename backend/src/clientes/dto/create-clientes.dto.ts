@@ -1,3 +1,4 @@
+import { CorreoNormalizado, EsRfc } from 'src/utils/validadores';
 import { Transform } from "class-transformer"
 import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
@@ -13,7 +14,7 @@ export class CreateClientesDto {
     nomCliente!:string
 
     @IsNotEmpty()
-    @IsString()
+    @EsRfc()
     @MinLength(12,{message: 'El RFC debe tener minimo 12 caracteres'})
     @MaxLength(13,{message: 'El RFC debe tener maximo 13 caracteres'})
     rfcC!:string
@@ -32,7 +33,7 @@ export class CreateClientesDto {
     @IsString()
     @MinLength(1,{message: 'El correo debe tener minimo 1 caracteres'})
     @MaxLength(50,{message: 'El correo debe tener maximo 50 caracteres'})
-    @Transform(({ value }) => value.toLowerCase())
+    @CorreoNormalizado()
     correoC!:string
 
     @IsNotEmpty()

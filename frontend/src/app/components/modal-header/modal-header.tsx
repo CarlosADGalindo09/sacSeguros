@@ -1,4 +1,4 @@
-import { Icon } from '@iconify/react';
+import { Icon } from "@/lib/iconos";
 import { Modal } from 'flowbite-react';
 
 interface ModalHeaderProps {

@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect } from "react";
 import { Button, Tabs } from "flowbite-react";
 import SectionCard from "@/app/components/section-card-page/section-card";
@@ -6,7 +7,7 @@ import { useClienteStore } from "../../context";
 import FormDomicilioCliente from "../../components/table-domicilio-c";
 import FormComisionistaCliente from "../../components/table-comisionista-c";
 import FormDistribuidorCliente from "../../components/table-distribuidor-c";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { redirect, usePathname } from "next/navigation";
 import GlobalAlert from "@/hooks/globalAlert";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
@@ -17,9 +18,9 @@ function page() {
     const idString = pathName.split("/").pop();
     const idNum=Number(idString);
 
-    const {clienteDetalles,getClienteDetalles}=useClienteStore();
+    const { clienteDetalles, getClienteDetalles } = useClienteStore(useShallow((s) => ({ clienteDetalles: s.clienteDetalles, getClienteDetalles: s.getClienteDetalles })));
 
-    const { loading } = useHomeStore();
+    const loading = useHomeStore((s) => s.loading);
 
     /* ABRIMOS LA VENTANA MODAL DE UPDATE */
     const returnCliente = () => {
@@ -29,6 +30,8 @@ function page() {
     useEffect(()=>{
         /* CARGAMOS LA LISTA DE REGISTROS */
         getClienteDetalles(idNum);
+        //MEM-02: AL SALIR SE CANCELA LA CONSULTA PENDIENTE
+        return () => useClienteStore.getState().cancelarClienteDetalles();
     },[]);
 
   return (

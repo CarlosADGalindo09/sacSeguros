@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import {
   Modal,
@@ -6,7 +7,7 @@ import {
   Select,
 } from "flowbite-react";
 import { useClienteStore } from "../context"; 
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { usePathname } from "next/navigation";
 import FormComisionista from "../../comisionistas/components/form-comisionista";
 import GlobalAlert from "@/hooks/globalAlert";
@@ -35,11 +36,11 @@ const FormDistribuidorCliente:React.FC<DomicilioClienteFormProp> = ({onClose,}) 
     const idString = pathName.split("/").pop();
     const idClienteCC=Number(idString);
 
-    const {addComisionistaC,getComisionistaC}=useClienteStore();
+    const { addComisionistaC, getComisionistaC } = useClienteStore(useShallow((s) => ({ addComisionistaC: s.addComisionistaC, getComisionistaC: s.getComisionistaC })));
 
-    const {getComisionista,comisionistas} = useComisionistaStore();
+    const { getComisionista, comisionistas } = useComisionistaStore(useShallow((s) => ({ getComisionista: s.getComisionista, comisionistas: s.comisionistas })));
 
-    const { loading } = useHomeStore();
+    const loading = useHomeStore((s) => s.loading);
 
     const [idComisionistaCC,setIdComisionistaCC]=useState(-1);
     const [idEsquemaComisionCC,setIdEsquemaComisionCC]=useState(-1);

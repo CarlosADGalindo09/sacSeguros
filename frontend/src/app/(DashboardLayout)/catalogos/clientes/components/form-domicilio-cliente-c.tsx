@@ -1,4 +1,6 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
+import { useBusquedaCodigoPostal } from "@/hooks/useBusquedaCodigoPostal";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
@@ -15,7 +17,7 @@ import {
 } from "@headlessui/react";
 import { useClienteStore } from "../context"; 
 import { tipoDataDomicilioCliente } from "@/app/(DashboardLayout)/types/domicilio-cliente/type-domicilio-cliente";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { tipoDataEstado } from "@/app/(DashboardLayout)/types/estado/type-estado";
@@ -67,11 +69,9 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
     const idString = pathName.split("/").pop();
     const idClienteDC:number=idClienteDCSeguro ?? Number(idString);
 
-    const {updateDomicilioClienteC,addDomicilioClienteC,codigosPostal,getCodigosPostal,getEstados,estados}=useClienteStore();
+    const { updateDomicilioClienteC, addDomicilioClienteC, getEstados, estados } = useClienteStore(useShallow((s) => ({ updateDomicilioClienteC: s.updateDomicilioClienteC, addDomicilioClienteC: s.addDomicilioClienteC, getEstados: s.getEstados, estados: s.estados })));
 
-    const {paises} = useHomeStore()
-
-    const [codigoPostalDC,setCodigoPostalDC]=useState(domicilioClienteToEdit?.codigoPostalDC || '');
+    const paises = useHomeStore((s) => s.paises);const [codigoPostalDC,setCodigoPostalDC]=useState(domicilioClienteToEdit?.codigoPostalDC || '');
     const [queryCodigoPostalDC, setQueryCodigoPostalDC] = useState<string>(domicilioClienteToEdit?.codigoPostalDC || '');
     const [idPaisDC,setIdPaisDC]=useState(domicilioClienteToEdit?.idPaisDC || null);
     const [paisInfo, setPaisInfo] = useState<tipoDataPais | null>(null);
@@ -130,12 +130,8 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
         }
     }; 
   
-    const filterCodigoPostalDC =
-        queryCodigoPostalDC.length<3
-            ? ''
-            : codigosPostal.filter((codigoPostal:any) => {
-                return codigoPostal.nomCodigoPostal.toUpperCase().includes(queryCodigoPostalDC.toUpperCase());
-            });     
+    //REN-01: LAS OPCIONES SE BUSCAN EN EL SERVIDOR (ANTES SE DESCARGABA EL CATALOGO COMPLETO DE CODIGOS POSTALES)
+    const filterCodigoPostalDC = useBusquedaCodigoPostal(queryCodigoPostalDC);     
 
     //SE EJECUTA AL ESCRIBIR EN LA BUSQUEDA
     const searchCodigoPostalDC = (valor:any) => {
@@ -240,7 +236,6 @@ const FormDomicilioCliente:React.FC<DomicilioClienteFormProp> = ({onClose,idClie
 
     useEffect(()=>{
         /* CARGAMOS LA LISTA DE REGISTROS */
-        getCodigosPostal();
     },[]);
 
     //SE BUSCA EL PAIS Y EL ESTADO SI SE VA A EDITAR

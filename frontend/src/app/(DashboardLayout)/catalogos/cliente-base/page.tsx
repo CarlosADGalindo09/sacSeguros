@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useClienteBaseStore } from "./context";
 import {tipoDataClienteBase} from './type/type-cliente-base'
 import FormClienteBase from "./components/form-cliente-base";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
@@ -42,9 +43,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {clientesBase,getClienteBase,deleteClienteBase}=useClienteBaseStore();
+  const { clientesBase, getClienteBase, deleteClienteBase } = useClienteBaseStore(useShallow((s) => ({ clientesBase: s.clientesBase, getClienteBase: s.getClienteBase, deleteClienteBase: s.deleteClienteBase })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingClienteBase,setEditingClienteBase]=useState<Omit<tipoDataClienteBase,'acciones'> | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);

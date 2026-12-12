@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import {
   Modal,
@@ -12,13 +13,13 @@ import { IconEdit } from "@tabler/icons-react";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
 import { useHomeStore } from "../../home/context";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 
 function page() {
-  const {empresas,getEmpresa}=useEmpresaStore();
+  const { empresas, getEmpresa } = useEmpresaStore(useShallow((s) => ({ empresas: s.empresas, getEmpresa: s.getEmpresa })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [isModalOpen,setIsModalOpen]=useState(false);
 

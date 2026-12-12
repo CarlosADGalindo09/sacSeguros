@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { Button, Modal } from "flowbite-react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import DestinatariosCorreo from "@/app/components/destinatarios-correo/destinatarios-correo";
@@ -15,8 +15,8 @@ interface FormEnviarEstadoCuentaProps {
 
 //MANDA EL ESTADO DE CUENTA AL CORREO DEL CLIENTE Y A LOS CORREOS QUE SE AGREGUEN
 export default function FormEnviarEstadoCuenta({ cuenta, onClose }: FormEnviarEstadoCuentaProps) {
-  const { enviarEstadoCuenta } = useCuentaCobrarStore();
-  const { loading } = useHomeStore();
+  const enviarEstadoCuenta = useCuentaCobrarStore((s) => s.enviarEstadoCuenta);
+  const loading = useHomeStore((s) => s.loading);
 
   const [correosAdicionales, setCorreosAdicionales] = useState<string[]>([]);
   const [pendiente, setPendiente] = useState("");

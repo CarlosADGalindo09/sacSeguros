@@ -40,7 +40,7 @@ export class ComisionistaClienteService {
   }
 
   findAll(idClienteCC:number) {
-    return this.comisionistaClienteRepository.query(`SELECT idComisionistaCliente,idClienteCC,idComisionistaCC,nomComisionista FROM comisionista_cliente LEFT JOIN comisionistas ON comisionista_cliente.idComisionistaCC=comisionistas.idComisionista WHERE idClienteCC=${idClienteCC}`);
+    return this.comisionistaClienteRepository.query(`SELECT idComisionistaCliente,idClienteCC,idComisionistaCC,nomComisionista FROM comisionista_cliente LEFT JOIN comisionistas ON comisionista_cliente.idComisionistaCC=comisionistas.idComisionista WHERE idClienteCC=?`, [idClienteCC]);
   }
 
   async remove(id: number,idUsuarioReq:number) {
@@ -50,7 +50,7 @@ export class ComisionistaClienteService {
       throw new HttpException('El comisionista no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const comisionistaClienteSave= await this.comisionistaClienteRepository.query(`DELETE FROM comisionista_cliente WHERE idComisionistaCliente=${id}`);
+    const comisionistaClienteSave= await this.comisionistaClienteRepository.query(`DELETE FROM comisionista_cliente WHERE idComisionistaCliente=?`, [id]);
 
     if(!comisionistaClienteSave){
       throw new HttpException('Error al eliminar el comisionista', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

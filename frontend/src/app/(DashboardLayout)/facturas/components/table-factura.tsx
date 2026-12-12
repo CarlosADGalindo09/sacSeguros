@@ -19,7 +19,7 @@ import SectionCard from "@/app/components/section-card-page/section-card";
 const columnasFacturas = createColumnHelper<tipoDataFacturaPagos>();
 
 function page() {
-  const {facturasSolicitudes}=useFacturaStore();
+  const facturasSolicitudes = useFacturaStore((s) => s.facturasSolicitudes);
   const [columnFilters, setColumnFilters] = React.useState([]);
 
   /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */

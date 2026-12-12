@@ -1,7 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { Button, TextInput } from "flowbite-react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 export const MAXIMO_CORREOS_ADICIONALES = 20;

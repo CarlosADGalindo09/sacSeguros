@@ -37,7 +37,6 @@ import { ComoditiesModule } from './comodities/comodities.module';
 import { BuquesModule } from './buques/buques.module';
 import { PuertoAeropuertoModule } from './puerto-aeropuerto/puerto-aeropuerto.module';
 import { CotizacionesModule } from './cotizaciones/cotizaciones.module';
-import { ProcesoModule } from './proceso/proceso.module';
 import { FacturasModule } from './facturas/facturas.module';
 import { ClaveProductoSatModule } from './clave-producto-sat/clave-producto-sat.module';
 import { UsoCfdiModule } from './uso-cfdi/uso-cfdi.module';
@@ -48,22 +47,30 @@ import { SumasAseguradasContenedorModule } from './sumas-aseguradas-contenedor/s
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ReportesModule } from './reportes/reportes.module';
 import { TransportistasModule } from './transportistas/transportistas.module';
+import { validarEntorno } from './config/validar-entorno';
+import { SaludModule } from './salud/salud.module';
+import { sincronizarEsquema, tipoBaseDatos } from './config/esquema';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ cache: true }),
+    //INF-05: SI FALTA UNA VARIABLE OBLIGATORIA EL BACKEND NO ARRANCA Y DICE CUAL ES
+    ConfigModule.forRoot({ cache: true, validate: validarEntorno }),
     TypeOrmModule.forRoot({
-      type: 'mysql',
+      type: tipoBaseDatos(),
       host: process.env.HOST,
-      port: 3306,
+      //INF-05: PUERTO Y NUMERO DE CONEXIONES CONFIGURABLES (ANTES FIJOS: 3306 Y EL VALOR DEL DRIVER, 10)
+      port: Number(process.env.PUERTO_DB) || 3306,
       username: process.env.USERNAME_DB,
       password: process.env.PASSWORD_DB,
       database: process.env.DATABASE,
       entities: [__dirname+'/**/*.entity{.ts,.js}'],
-      synchronize: true,
+      //BD-08: SE MANTIENE ACTIVO POR OMISION (COMO HASTA AHORA). CON SINCRONIZAR_ESQUEMA=false EL ARRANQUE YA NO MODIFICA LA
+      //BASE: LOS CAMBIOS SE REVISAN ANTES CON "npm run esquema:revisar" Y SE APLICAN A MANO DESPUES DEL RESPALDO
+      synchronize: sincronizarEsquema(),
 
       extra: {
         dateStrings: ['DATE'],
+        connectionLimit: Number(process.env.CONEXIONES_DB) || 10,
       }
     }),
     ScheduleModule.forRoot(),
@@ -103,7 +110,6 @@ import { TransportistasModule } from './transportistas/transportistas.module';
     BuquesModule,
     PuertoAeropuertoModule,
     CotizacionesModule,
-    ProcesoModule,
     FacturasModule,
     ClaveProductoSatModule,
     UsoCfdiModule,
@@ -112,7 +118,8 @@ import { TransportistasModule } from './transportistas/transportistas.module';
     SumasAseguradasContenedorModule,
     DashboardModule,
     ReportesModule,
-    TransportistasModule,],
+    TransportistasModule,
+    SaludModule,],
   controllers: [],
   providers: [],
 })

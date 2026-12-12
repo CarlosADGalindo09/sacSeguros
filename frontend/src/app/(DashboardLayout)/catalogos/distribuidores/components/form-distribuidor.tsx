@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {TextInput} from "flowbite-react";
 import { useDistribuidorStore } from "../context"; 
@@ -25,7 +26,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormDistribuidor:React.FC<DistruibuidorFormProp> = ({onClose,distribuidorToEdit}) => {
-    const {addDistribuidor,updateDistribuidor}=useDistribuidorStore();
+    const { addDistribuidor, updateDistribuidor } = useDistribuidorStore(useShallow((s) => ({ addDistribuidor: s.addDistribuidor, updateDistribuidor: s.updateDistribuidor })));
     const [nomDistribuidor,setNomDistribuidor]=useState(distribuidorToEdit?.nomDistribuidor || '');
     const [cuotaAsignadaD,setCuotaAsignadaD]=useState(distribuidorToEdit?.cuotaAsignadaD || 0);
     const [costoMinimoSafelinkD,setCostoMinimoSafelinkD]=useState(distribuidorToEdit?.costoMinimoSafelinkD || 0);

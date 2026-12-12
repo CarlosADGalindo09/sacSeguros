@@ -9,6 +9,8 @@ export interface tipoDataUsuario {
   nomCliente?:string
   idEstatusU?:number
   primeraVezU?:number
+  //SEG-17: 1 SI EL USUARIO AUN NO DEFINE SU CONTRASEÑA CON EL ENLACE DEL CORREO
+  passwordPendienteU?:number | string
   contrasenaSafeLinkU?:string
   acciones?: any
 }

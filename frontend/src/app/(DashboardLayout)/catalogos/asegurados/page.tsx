@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useAseguradoStore } from "./context";
 import { tipoDataAsegurado } from './type/type-asegurado'
 import FormAsegurado from "./components/form-asegurado";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useHomeStore } from "../../home/context";
@@ -40,9 +41,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const { asegurados, getAsegurado, deleteAsegurado } = useAseguradoStore();
+  const { asegurados, getAsegurado, deleteAsegurado } = useAseguradoStore(useShallow((s) => ({ asegurados: s.asegurados, getAsegurado: s.getAsegurado, deleteAsegurado: s.deleteAsegurado })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingAsegurado, setEditingAsegurado] = useState<Omit<tipoDataAsegurado, 'acciones'> | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);

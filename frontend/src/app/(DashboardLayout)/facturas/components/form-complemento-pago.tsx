@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import {
     TextInput,
@@ -7,7 +8,7 @@ import { useFacturaStore } from "../context";
 import GlobalAlert from "@/hooks/globalAlert";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface FacturaFormProp {
@@ -39,7 +40,7 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormComplementoPago: React.FC<FacturaFormProp> = ({ idFacturas, onCloseComplementoPago }) => {
-    const { getFacturasParaComplementosPago, facturasParaComplementosPago, procesarComplementoPago, facturarSeguro, getClienteParaFacturar, dataCliente } = useFacturaStore();
+    const { getFacturasParaComplementosPago, facturasParaComplementosPago, procesarComplementoPago, facturarSeguro, getClienteParaFacturar, dataCliente } = useFacturaStore(useShallow((s) => ({ getFacturasParaComplementosPago: s.getFacturasParaComplementosPago, facturasParaComplementosPago: s.facturasParaComplementosPago, procesarComplementoPago: s.procesarComplementoPago, facturarSeguro: s.facturarSeguro, getClienteParaFacturar: s.getClienteParaFacturar, dataCliente: s.dataCliente })));
 
     const [arrayFacturas, setArrayFacturas] = useState<Factura[] | null>([]);
     const [errorMessages, setErrorMessages] = useState(errorMessage);

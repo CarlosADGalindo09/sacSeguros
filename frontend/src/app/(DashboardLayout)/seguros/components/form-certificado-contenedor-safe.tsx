@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
@@ -17,7 +18,7 @@ import {
 } from "@headlessui/react";
 import clsx from "clsx";
 import { useSeguroStore } from "../context"; 
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from "@/lib/iconos";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import VistaPreviaContenedor from "./vista-previa-contenedor";
 import { tipoDataCotizacion } from "../../cotizaciones/type/type-cotizacion";
@@ -39,9 +40,9 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose}) => {
-    const {addCertificadoSeguro,getCotizacionesContenedor,cotizacionesContenedor,arrayContenedores,getContenedores,clienteDetalle,seguroDetalle,getSeguroDetalle}=useSeguroStore();
+    const { addCertificadoSeguro, getCotizacionesContenedor, cotizacionesContenedor, arrayContenedores, getContenedores, clienteDetalle, seguroDetalle, getSeguroDetalle } = useSeguroStore(useShallow((s) => ({ addCertificadoSeguro: s.addCertificadoSeguro, getCotizacionesContenedor: s.getCotizacionesContenedor, cotizacionesContenedor: s.cotizacionesContenedor, arrayContenedores: s.arrayContenedores, getContenedores: s.getContenedores, clienteDetalle: s.clienteDetalle, seguroDetalle: s.seguroDetalle, getSeguroDetalle: s.getSeguroDetalle })));
 
-    const { loading, empresa, monedas,  } = useHomeStore();
+    const { loading, empresa, monedas } = useHomeStore(useShallow((s) => ({ loading: s.loading, empresa: s.empresa, monedas: s.monedas })));
 
     //VARIABLES QUE SOLO SE INICIAN
     const [costoContenedorSacForm,setCostoContenedorSacForm]=useState(0);
@@ -49,6 +50,8 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose}) => {
     //VARIABLES A MANDAR AL ENDPOINT
     const idSeguroCS=Number(seguroDetalle?.idSeguro)
     const [idMonedaCS,setIdMonedaCS]=useState(1);
+    //LO QUE SE CAPTURO EN EL ULTIMO CALCULO
+    const [capturaCalculo,setCapturaCalculo]=useState({costoContenedorCapturado:0,idMonedaCapturada:1});
     const [subtotalClienteCalculo,setSubtotalClienteCalculo]=useState(0);
     const [ivaTotalClienteCalculo,setIvaTotalClienteCalculo]=useState(0);
     const [totalClienteCalculo,setTotalClienteCalculo]=useState(0);
@@ -95,6 +98,8 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose}) => {
         //VERIFICAMOS SI EL COSTO DEL CONTENEDOR DE SAC CAMBIO
         if(Number(costoContenedorSacForm)>0){
 
+            setCapturaCalculo({costoContenedorCapturado:Number(costoContenedorSacForm),idMonedaCapturada:idMonedaCS});
+
             //PESO MEXICANO
             if(idMonedaCS===1){
                 importeContenedorSac=Number(costoContenedorSacForm)
@@ -133,7 +138,7 @@ const FormCertificado:React.FC<CertificadoContenedorFormProp> = ({onClose}) => {
         e.preventDefault();
         e.stopPropagation();
 
-        const formCertificado = {idSeguroCS,ivaTotalClienteCalculo,totalClienteCalculo,subtotalClienteCalculo,cotizacionCS}
+        const formCertificado = {idSeguroCS,...capturaCalculo,totalClienteCalculo,cotizacionCS}
             
         await addCertificadoSeguro(formCertificado,2);
 

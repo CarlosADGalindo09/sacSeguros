@@ -80,7 +80,7 @@ export class ComisionistasService {
       throw new HttpException('El comisionista no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const comisionistaSave= await this.comisionistaRepository.query(`UPDATE comisionistas SET idEstatusC=0 WHERE idComisionista=${id}`);
+    const comisionistaSave= await this.comisionistaRepository.query(`UPDATE comisionistas SET idEstatusC=0 WHERE idComisionista=?`, [id]);
 
     if(!comisionistaSave){
       throw new HttpException('Error al eliminar el comisionista', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

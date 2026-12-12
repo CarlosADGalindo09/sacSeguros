@@ -1,6 +1,6 @@
 import  { useState } from "react";
 import { IconChevronDown } from "@tabler/icons-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

@@ -1,8 +1,9 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import { Alert, Button, Label, TextInput } from "flowbite-react";
 import React, { useEffect, useState } from "react";
 import { useForgotPassStore } from "../context/forgotPassIndex";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
 
@@ -16,8 +17,7 @@ const errorMessage: ErrorMessage = {
 
 const AuthForgotPassword = () => {
   const [emailPass,setEmailPass]=useState('')
-  const {forgotPassword,alert,clearAlert,loading}=useForgotPassStore()
-  const [errorMessages, setErrorMessages] = useState(errorMessage)
+  const { forgotPassword, alert, clearAlert, loading } = useForgotPassStore(useShallow((s) => ({ forgotPassword: s.forgotPassword, alert: s.alert, clearAlert: s.clearAlert, loading: s.loading })));const [errorMessages, setErrorMessages] = useState(errorMessage)
   //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
   useEnfocarError(errorMessages);
 

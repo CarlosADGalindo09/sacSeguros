@@ -4,7 +4,7 @@ import { AuthController } from './auth.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Usuarios } from 'src/usuarios/entities/usuarios.entity';
 import { JwtModule } from '@nestjs/jwt';
-import { jwtConstants } from './jwt.constants';
+import { jwtConstants, opcionesFirmaSesion } from './jwt.constants';
 import { JwtStrategy } from './jwt.strategy';
 import { TipoCambioService } from 'src/utils/tipo-cambio.service';
 import { PerfilesModule } from 'src/perfiles/perfiles.module';
@@ -18,7 +18,7 @@ import { BitacoraModule } from 'src/bitacora/bitacora.module';
     JwtModule.registerAsync({
       useFactory: () => ({
         secret: jwtConstants.secret,
-        signOptions:{expiresIn:'1d'}
+        signOptions: opcionesFirmaSesion(),
       })
     })
   ],

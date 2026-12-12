@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -15,10 +16,11 @@ import {
 import { useClienteStore } from "../context";
 import { tipoDataComisionistaCliente } from "../type/type-cliente"; 
 import FormComisionistaCliente from "../components/form-comisionista-cliente-c";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { usePathname } from "next/navigation";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import { useSessionStore } from "@/app/auth/context";
 const columnasComisionistaClientes = createColumnHelper<tipoDataComisionistaCliente>();
 
 
@@ -26,8 +28,11 @@ function page() {
   const pathName = usePathname();
   const idString = pathName.split("/").pop();
   const idNum=Number(idString);
+  const user = useSessionStore((s) => s.user);
+  //SOLO EL PERSONAL DE SAC AGREGA O QUITA COMISIONISTAS: EL PERFIL 3 SOLO LOS CONSULTA
+  const soloConsulta = user?.idPerfilU === 3;
 
-  const {comisionistasClientes,getComisionistaC,deleteComisionistaC}=useClienteStore();
+  const { comisionistasClientes, getComisionistaC, deleteComisionistaC } = useClienteStore(useShallow((s) => ({ comisionistasClientes: s.comisionistasClientes, getComisionistaC: s.getComisionistaC, deleteComisionistaC: s.deleteComisionistaC })));
   
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
   const [comisionistaToDelete,setComisionistaToDelete]=useState<number | null>(null);
@@ -50,6 +55,7 @@ function page() {
     columnasComisionistaClientes.accessor("idComisionistaCliente", {
       cell: (info:any) => (
         <>
+          {!soloConsulta && (
           <button
             onClick={() =>openDeleteModalComisionista(info.getValue())}
             className="hover:text-error"
@@ -57,6 +63,7 @@ function page() {
           >
             <Icon icon='ic:baseline-delete-forever' className="text-base me-1" width={24} />
           </button>
+          )}
         </>
       ),
       header: () => <span>Acciones</span>,
@@ -116,7 +123,7 @@ function page() {
   /* CONFIRMAMOS EL ELIMINAR REGISTRO */
   const confirmDelete = async () => {
     if (comisionistaToDelete !== null) {
-      await deleteComisionistaC(comisionistaToDelete);
+      await deleteComisionistaC(comisionistaToDelete,idNum);
       closeDeleteModal();
     }
   };
@@ -153,9 +160,11 @@ function page() {
   
 
       {/* BOTON AGREGAR REGISTRO */}
+      {!soloConsulta && (
       <Button className="h-14 w-14 flex justify-center items-center fixed bottom-6 end-6 z-30 rounded-full hover:bg-primaryemphasis" color={"success"} onClick={openAddModal} >
         <Icon icon="ic:sharp-person" height={20} />
       </Button>
+      )}
 
       {/* MODAL PARA AGREGAR O EDITAR CLIENTE */}
       <Modal show={isModalOpenComisionista} onClose={closeModalComisionista} >

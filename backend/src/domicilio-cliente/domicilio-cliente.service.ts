@@ -35,7 +35,7 @@ export class DomicilioClienteService {
   }
 
   findAll(id: number) {
-    return this.domicilioClienteRepository.query(`SELECT *,nomPais,nomEstado FROM domicilio_cliente INNER JOIN paises ON domicilio_cliente.idPaisDC=paises.idPais INNER JOIN estados ON domicilio_cliente.idEstadoDC=estados.idEstado WHERE idClienteDC=${id} ORDER BY isDefaultDC DESC`);
+    return this.domicilioClienteRepository.query(`SELECT *,nomPais,nomEstado FROM domicilio_cliente INNER JOIN paises ON domicilio_cliente.idPaisDC=paises.idPais INNER JOIN estados ON domicilio_cliente.idEstadoDC=estados.idEstado WHERE idClienteDC=? ORDER BY isDefaultDC DESC`, [id]);
   }
 
   async update(id: number, domicilioCliente: UpdateDomicilioClienteDto,idUsuarioReq:number) {
@@ -46,18 +46,18 @@ export class DomicilioClienteService {
       throw new HttpException('El domicilio cliente no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    if(domicilioCliente.isDefaultDC===true){
-      this.domicilioClienteRepository.update(
-        { 
-          isDefaultDC:true,
-          idDomicilioCliente:Not(id)
-         }, // Criterio: donde el ID esté en la lista userIds
-        { isDefaultDC: false} // Valores a actualizar
-      );
-    }
-
     const domicilioClienteUpdate=Object.assign(domicilioClienteFound,domicilioCliente);
-    const domicilioClienteSave= await this.domicilioClienteRepository.save(domicilioClienteUpdate);
+
+    //EL PREDETERMINADO ES UNO POR CLIENTE: SOLO SE DESMARCAN LOS DOMICILIOS DE ESTE CLIENTE (ANTES SE DESMARCABAN LOS DE TODOS)
+    const domicilioClienteSave= await this.domicilioClienteRepository.manager.transaction(async(manager)=>{
+      if(domicilioCliente.isDefaultDC===true){
+        await manager.update(DomicilioCliente,
+          { idClienteDC:domicilioClienteUpdate.idClienteDC, isDefaultDC:true, idDomicilioCliente:Not(id) },
+          { isDefaultDC:false }
+        );
+      }
+      return manager.save(domicilioClienteUpdate);
+    });
 
     if(!domicilioClienteSave){
       throw new HttpException('Error al actualizar el domicilio del cliente', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503
@@ -78,7 +78,7 @@ export class DomicilioClienteService {
       throw new HttpException('Para eliminar este domicilio, primero haga otro predeterminado', HttpStatus.CONFLICT);//codigo 403
     }
 
-    const domicilioClienteSave= await this.domicilioClienteRepository.query(`DELETE FROM domicilio_cliente WHERE idDomicilioCliente=${id}`);
+    const domicilioClienteSave= await this.domicilioClienteRepository.query(`DELETE FROM domicilio_cliente WHERE idDomicilioCliente=?`, [id]);
 
     if(!domicilioClienteSave){
       throw new HttpException('Error al eliminar el domicilio del cliente', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

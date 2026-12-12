@@ -1,8 +1,9 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Button, Modal } from "flowbite-react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import ModalHeader from "@/app/components/modal-header/modal-header";
 import { host } from "@/app/(DashboardLayout)/host.constants";
 import { PERFIL_CLIENTE, useSessionStore } from "@/app/auth/context";
@@ -24,7 +25,7 @@ const formatoPesos = new Intl.NumberFormat("es-MX", { style: "currency", currenc
  * @param bloqueado MIENTRAS OTRO MODAL ESTE ABIERTO (EJ. TERMINOS Y CONDICIONES) NO SE MUESTRA
  */
 const ModalFacturasAdeudadas = ({ bloqueado = false }: { bloqueado?: boolean }) => {
-  const { user, avisoClientesPendiente, marcarAvisoClientesVisto } = useSessionStore();
+  const { user, avisoClientesPendiente, marcarAvisoClientesVisto } = useSessionStore(useShallow((s) => ({ user: s.user, avisoClientesPendiente: s.avisoClientesPendiente, marcarAvisoClientesVisto: s.marcarAvisoClientesVisto })));
   const [facturas, setFacturas] = useState<FacturaAdeudada[] | null>(null);
 
   const aplica = !!user && user.idPerfilU === PERFIL_CLIENTE && avisoClientesPendiente;

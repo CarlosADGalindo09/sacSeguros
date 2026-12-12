@@ -1,7 +1,8 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import Carousel from '@/app/(DashboardLayout)/home/components/Carousel'
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useHomeStore } from "./home/context";
 import { Button, Modal } from "flowbite-react";
 import { useSessionStore } from "../auth/context";
@@ -10,10 +11,10 @@ import ModalClientesSinAsegurar from "./home/components/modal-clientes-sin-asegu
 import ModalFacturasAdeudadas from "./home/components/modal-facturas-adeudadas";
 
 const page:any = () => {
-  const {imagenes,pdfs,loading,getImagen,getPdf,confirmTermino}=useHomeStore();
+  const { imagenes, pdfs, loading, getImagen, getPdf, confirmTermino } = useHomeStore(useShallow((s) => ({ imagenes: s.imagenes, pdfs: s.pdfs, loading: s.loading, getImagen: s.getImagen, getPdf: s.getPdf, confirmTermino: s.confirmTermino })));
 
   const [isModalOpen,setIsModalOpen]=useState(false);
-  const {user}=useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   //IMAGENES Y PDFS DEL INICIO. LOS CATALOGOS GENERALES LOS CARGA EL LAYOUT (cargarCatalogos)
   useEffect(()=>{

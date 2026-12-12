@@ -1,7 +1,6 @@
 
 import React from "react";
 import Logo from "@/app/(DashboardLayout)/layout/shared/logo/Logo";
-import SocialButtons from "../authforms/SocialButtons";
 import AuthLogin from "../authforms/AuthLogin";
 import LeftSidebarPart from "../LeftSidebarPart";
 import type { Metadata } from "next";
@@ -10,7 +9,6 @@ export const metadata: Metadata = {
   description: "Asesores en materia de Seguros y Fianzas.",
 };
 
-import Link from "next/link";
 const Login = () => {
   return (
     <>
@@ -24,20 +22,7 @@ const Login = () => {
               <div className="max-w-[420px] w-full mx-auto">
                 <Logo />
                 <h3 className="text-2xl font-bold my-3">Iniciar sesión</h3>
-                {/* <p className="text-darklink text-sm font-medium">
-                  Your Admin Dashboard
-                </p>
-                <SocialButtons title="or sign in with" /> */}
                 <AuthLogin />
-                {/* <div className="flex gap-2 text-base text-ld font-medium mt-6 items-center justify-center">
-                  <p>New to MaterialM?</p>
-                  <Link
-                    href={"/auth/auth1/register"}
-                    className="text-primary text-sm font-medium"
-                  >
-                    Create an account
-                  </Link>
-                </div> */}
               </div>
             </div>
           </div>

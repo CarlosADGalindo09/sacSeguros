@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import PasswordInput from "@/app/components/password-input/password-input";
 import { useContrasenasStore } from "../context";
@@ -15,7 +16,7 @@ type Errores = { passwordActual?: string; passwordNueva?: string; confirmacion?:
 
 //CAMBIO DE LA CONTRASEÑA DEL USUARIO DE LA SESION: PIDE LA ACTUAL Y LA CONFIRMACION DE LA NUEVA
 const FormContrasenaSac:React.FC<ContrasenaSacFormProp> = ({onClose}) => {
-  const {updateContrasenaSac,loading}=useContrasenasStore();
+  const { updateContrasenaSac, loading } = useContrasenasStore(useShallow((s) => ({ updateContrasenaSac: s.updateContrasenaSac, loading: s.loading })));
   const [passwordActual,setPasswordActual]=useState('');
   const [passwordNueva,setPasswordNueva]=useState('');
   const [confirmacion,setConfirmacion]=useState('');

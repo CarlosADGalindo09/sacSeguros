@@ -1,4 +1,4 @@
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { Alert, Button, Dropdown, Modal } from "flowbite-react";
 import React, { useState } from "react";
 import Image from "next/image";
@@ -15,7 +15,7 @@ const Profile = () => {
   const [isUpdateContrasenaSafeModalOpen, setIsUpdateContrasenaSafeModalOpen] = useState(false);
   const [cerrandoSesion, setCerrandoSesion] = useState(false);
   const { loadingSession } = useSession();
-  const { user } = useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   const openDeleteModal = () => {
     setIsDeleteModalOpen(true);

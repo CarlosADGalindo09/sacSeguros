@@ -8,7 +8,8 @@ const METODOS_MODIFICAN = ['POST', 'PUT', 'PATCH', 'DELETE'];
 const RUTA_DESCARGA = /download|descargar|constancia$/i;
 const RUTA_CORREO = /mail|enviar/i;
 //ESTAS RUTAS REGISTRAN SUS PROPIOS EVENTOS (SESION Y RECUPERACION DE CONTRASEÑA) O SOLO CONSULTAN
-const RUTAS_EXCLUIDAS = /^\/api\/(auth\/|usuarios\/(forgotPassword|reset-password))|\/leer$/i;
+//ARQ-01: TAMBIEN CON EL PREFIJO /api/v1
+const RUTAS_EXCLUIDAS = /^\/api\/(v1\/)?(auth\/|usuarios\/(forgotPassword|reset-password))|\/leer$/i;
 
 /**
  * GUARDA LOS DATOS DE CADA PETICION (IP, NAVEGADOR, RUTA Y DATOS ENVIADOS) PARA QUE TODOS LOS REGISTROS

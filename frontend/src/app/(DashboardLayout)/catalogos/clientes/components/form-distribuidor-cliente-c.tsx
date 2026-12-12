@@ -1,11 +1,12 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import {
     Modal,
     Select,
 } from "flowbite-react";
 import { useClienteStore } from "../context";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { usePathname } from "next/navigation";
 import FormDistribuidor from "../../distribuidores/components/form-distribuidor";
 import GlobalAlert from "@/hooks/globalAlert";
@@ -32,11 +33,11 @@ const FormDistribuidorCliente: React.FC<DomicilioClienteFormProp> = ({ onClose, 
     const idString = pathName.split("/").pop();
     const idClienteDC = Number(idString);
 
-    const { addDistribuidorC } = useClienteStore();
+    const addDistribuidorC = useClienteStore((s) => s.addDistribuidorC);
 
-    const { getDistribuidor, distribuidores } = useDistribuidorStore();
+    const { getDistribuidor, distribuidores } = useDistribuidorStore(useShallow((s) => ({ getDistribuidor: s.getDistribuidor, distribuidores: s.distribuidores })));
 
-    const { loading } = useHomeStore();
+    const loading = useHomeStore((s) => s.loading);
 
     const [idDistribuidorDC, setIdDistribuidorDC] = useState(-1);
     const [errorMessages, setErrorMessages] = useState(errorMessage);

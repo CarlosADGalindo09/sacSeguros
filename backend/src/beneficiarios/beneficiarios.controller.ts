@@ -5,6 +5,9 @@ import { BeneficiariosService } from './beneficiarios.service';
 import { CreateBeneficiariosDto } from './dto/create-beneficiarios.dto';
 import { UpdateBeneficiariosDto } from './dto/update-beneficiarios.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { AccesoClienteGuard, ValidarAccesoCliente } from 'src/auth/acceso-cliente.guard';
+import { SoloPersonalGuard } from 'src/auth/solo-personal.guard';
+import { PERFIL_PERSONAL_CLIENTE } from 'src/perfiles/permisos.constants';
 import { leerConstanciaFiscal, validarArchivoPdf } from './utils/constancia-fiscal';
 
 const TAMANO_MAXIMO_CONSTANCIA = 5 * 1024 * 1024;
@@ -16,7 +19,8 @@ const validarConstancia = () => new ParseFilePipe({
   validators: [new MaxFileSizeValidator({ maxSize: TAMANO_MAXIMO_CONSTANCIA, message: 'La constancia debe pesar máximo 5 MB' })],
 });
 
-@UseGuards(JwtAuthGuard)
+//AccesoClienteGuard: LOS USUARIOS DEL CLIENTE (PERFIL 3) SOLO ACCEDEN A LO DE SU CLIENTE BASE
+@UseGuards(JwtAuthGuard, AccesoClienteGuard)
 @Controller('beneficiarios')
 export class BeneficiariosController {
   constructor(private readonly beneficiariosService: BeneficiariosService) {}
@@ -56,17 +60,28 @@ export class BeneficiariosController {
     res.end(archivo.buffer);
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Get()  //OBTENEMOS TODOS LOS BENEFICIARIOS
   findAll() {
     return this.beneficiariosService.findAll();
   }
 
-  @Get(':id') //OBTENEMOS TODOS LOS BENEFICIARIOS DE CIERTO CLIENTE
-  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number) {
-    return this.beneficiariosService.findAllId(id);
+  //OBTENEMOS TODOS LOS BENEFICIARIOS DE CIERTO CLIENTE. EL USUARIO DEL CLIENTE SOLO CONSULTA LOS SUYOS:
+  //SE USA EL USUARIO DE LA SESION, NO EL DE LA URL
+  @Get(':id')
+  findAllId(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
+    return this.beneficiariosService.findAllId(Number(req.user.rol) === PERFIL_PERSONAL_CLIENTE ? req.user.userId : id);
   } 
 
-  @Get('deducible-safelink/:id')  //ACTIVAMOS O DESACTIVAMOS EL DEDUCIBLE 
+  //SEG-13: PATCH PARA ACTIVAR/DESACTIVAR. EL GET SE MANTIENE POR COMPATIBILIDAD
+  @UseGuards(SoloPersonalGuard)
+  @Patch('deducible-safelink/:id')  //ACTIVAMOS O DESACTIVAMOS EL DEDUCIBLE
+  deducibleSafelinkPatch(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
+    return this.deducibleSafelink(id, req);
+  }
+
+  @UseGuards(SoloPersonalGuard)
+  @Get('deducible-safelink/:id')  //OBSOLETO: USAR PATCH deducible-safelink/:id
   deducibleSafelink(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;
     return this.beneficiariosService.deducibleSafelink(id,userId);
@@ -77,12 +92,14 @@ export class BeneficiariosController {
     return this.beneficiariosService.findAllIdSeguros(id);
   } */
 
+  @ValidarAccesoCliente({ tipo: 'beneficiario', param: 'id' })
   @Patch(':id') //ACTUALIZAMOS DATOS DEL BENEFICIARIO
   update(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number, @Body() beneficiario: UpdateBeneficiariosDto,@Req() req) {
     const { userId }=req.user;
     return this.beneficiariosService.update(id, beneficiario,userId);
   }
 
+  @ValidarAccesoCliente({ tipo: 'beneficiario', param: 'id' })
   @Delete(':id')  //ELIMINAMOS EL BENAFICIARIO
   remove(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) id: number,@Req() req) {
     const { userId }=req.user;

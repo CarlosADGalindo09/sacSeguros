@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useState } from "react";
 import {
     Select,
@@ -22,9 +23,9 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormMotivoCancelacion: React.FC<FacturaFormProp> = ({ idFactura, onCloseMotivoCancelacion }) => {
-    const { cancelFactura } = useFacturaStore();
+    const cancelFactura = useFacturaStore((s) => s.cancelFactura);
 
-    const { loading,motivosCancelacion } = useHomeStore();
+    const { loading, motivosCancelacion } = useHomeStore(useShallow((s) => ({ loading: s.loading, motivosCancelacion: s.motivosCancelacion })));
 
     const [idMotivoCancelacionF, setIdMotivoCancelacionF] = useState(-1);
     const [errorMessages, setErrorMessages] = useState(errorMessage);

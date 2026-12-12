@@ -1,8 +1,9 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import { Button, Modal } from "flowbite-react";
 import { useSeguroStore } from "../../context";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { redirect, usePathname } from "next/navigation";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
 import FormCertificadoMercanciaSafe from "../../components/form-certificado-mercancia-safe";
@@ -36,9 +37,9 @@ function page() {
     const idString = pathName.split("/").pop();
     const idSeguroDet = Number(idString);
 
-    const { seguroDetalle, getClienteDetalle, getSeguroDetalle, descargarFacturaZip } = useSeguroStore();
+    const { seguroDetalle, getClienteDetalle, getSeguroDetalle, descargarFacturaZip } = useSeguroStore(useShallow((s) => ({ seguroDetalle: s.seguroDetalle, getClienteDetalle: s.getClienteDetalle, getSeguroDetalle: s.getSeguroDetalle, descargarFacturaZip: s.descargarFacturaZip })));
 
-    const { loading, empresa } = useHomeStore();
+    const { loading, empresa } = useHomeStore(useShallow((s) => ({ loading: s.loading, empresa: s.empresa })));
 
     const [isModalOpenCertificadoMercancia, setIsModalOpenCertificadoMercancia] = useState(false);
     const [isModalOpenCertificadoContenedor, setIsModalOpenCertificadoContenedor] = useState(false);
@@ -81,6 +82,8 @@ function page() {
 
     useEffect(() => {
         getSeguroDetalle(idSeguroDet)
+        //MEM-02: AL SALIR SE CANCELA LA CONSULTA PENDIENTE
+        return () => useSeguroStore.getState().cancelarSeguroDetalle();
     }, []);
 
     useEffect(() => {

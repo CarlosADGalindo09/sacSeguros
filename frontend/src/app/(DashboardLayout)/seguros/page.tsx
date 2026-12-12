@@ -1,43 +1,40 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  createColumnHelper,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import dynamic from "next/dynamic";
+import CargandoModal from "@/app/components/modal-loading/cargando-modal";
+import { createColumnHelper } from "@tanstack/react-table";
 import { Button, Modal, Select } from "flowbite-react";
-import {
-  IconChevronDown,
-  IconChevronUp,
-  IconInfoCircle,
-  IconSelector,
-} from "@tabler/icons-react";
+import { IconInfoCircle } from "@tabler/icons-react";
 import { Input, Transition, TransitionChild } from '@headlessui/react';
 import DatePicker from 'react-datepicker';
 import { registerLocale } from "react-datepicker";
 import { es } from "date-fns/locale";
-import { useSeguroStore } from "./context";
+import { useListadoSeguros, useSeguroStore } from "./context";
 import { tipoDataSeguro } from './type/type-seguro'
-import FormSeguroMercanciaSafe from "./components/form-seguro-mercancia-safe";
-import FormSeguroContenedorSafe from "./components/form-seguro-contenedor-safe";
-import VistaPreviaMercancia from "./components/vista-previa-mercancia";
-import VistaPreviaContenedor from "./components/vista-previa-contenedor";
 import ModalMonitoreoEspecializado from "./components/modal-monitoreo-especializado";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { Omit } from "lodash";
 import { redirect } from "next/navigation";
 import { formatearComoPesos, formatToDate, formatToTime } from "@/app/api/globalFetcher";
 import { useSessionStore } from "@/app/auth/context";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
-import FormEnviarCertificado from "./components/form-enviar-certificado";
 import GlobalAlert from "@/hooks/globalAlert";
 import { useHomeStore } from "../home/context";
 import ModalHeader from '../../components/modal-header/modal-header';
 import SectionCard from "@/app/components/section-card-page/section-card";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
+import { useBusquedaServidor, useTablaServidor } from "@/app/components/tabla-sac/use-tabla-servidor";
+import { fechaParaConsulta } from "@/lib/listado-paginado";
+
+//REN-03: LOS FORMULARIOS Y VISTAS PREVIAS SOLO APARECEN AL ABRIR UN MODAL: SE DESCARGAN HASTA ENTONCES
+const FormSeguroMercanciaSafe = dynamic(() => import("./components/form-seguro-mercancia-safe"), { ssr: false, loading: CargandoModal });
+const FormSeguroContenedorSafe = dynamic(() => import("./components/form-seguro-contenedor-safe"), { ssr: false, loading: CargandoModal });
+const VistaPreviaMercancia = dynamic(() => import("./components/vista-previa-mercancia"), { ssr: false, loading: CargandoModal });
+const VistaPreviaContenedor = dynamic(() => import("./components/vista-previa-contenedor"), { ssr: false, loading: CargandoModal });
+const FormEnviarCertificado = dynamic(() => import("./components/form-enviar-certificado"), { ssr: false, loading: CargandoModal });
+const FormDatosComplementarios = dynamic(() => import("./components/form-datos-complementarios"), { ssr: false, loading: CargandoModal });
+
 const columnasSeguros = createColumnHelper<tipoDataSeguro>();
 
 const colorMap: Record<string, string> = {
@@ -70,12 +67,15 @@ const tipoSeguroSac: { [key: number]: string } = {
 registerLocale("es", es);
 
 function page() {
-  const { seguros, getSeguro, getMisSeguro, deleteSeguro, descargarCertificadoPdfSafelink, enviarCertificadoPdfMailSafelink, fijarSeguro, descargarFormatoExcelCliente, enviarSeguroCertificarSafelink, certificarDraftSafelink, enviarSolicitudFactura, monitoreoSatelital } = useSeguroStore();
-  const { seguroMonitoreoEspecializado, setSeguroMonitoreoEspecializado } = useSeguroStore();
+  const { obtenerSeguroCompleto, deleteSeguro, descargarCertificadoPdfSafelink, fijarSeguro, descargarFormatoExcelCliente, enviarSeguroCertificarSafelink, certificarDraftSafelink, enviarSolicitudFactura, monitoreoSatelital } = useSeguroStore(useShallow((s) => ({ obtenerSeguroCompleto: s.obtenerSeguroCompleto, deleteSeguro: s.deleteSeguro, descargarCertificadoPdfSafelink: s.descargarCertificadoPdfSafelink, fijarSeguro: s.fijarSeguro, descargarFormatoExcelCliente: s.descargarFormatoExcelCliente, enviarSeguroCertificarSafelink: s.enviarSeguroCertificarSafelink, certificarDraftSafelink: s.certificarDraftSafelink, enviarSolicitudFactura: s.enviarSolicitudFactura, monitoreoSatelital: s.monitoreoSatelital })));
+  //REN-02: SOLO LA PAGINA VISIBLE, CON LAS COLUMNAS DE LA TABLA; EL SERVIDOR FILTRA, PAGINA Y APLICA EL ALCANCE DEL PERFIL
+  const listado = useListadoSeguros();
+  const seguros = listado.filas;
+  const { seguroMonitoreoEspecializado, setSeguroMonitoreoEspecializado } = useSeguroStore(useShallow((s) => ({ seguroMonitoreoEspecializado: s.seguroMonitoreoEspecializado, setSeguroMonitoreoEspecializado: s.setSeguroMonitoreoEspecializado })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
-  const { user } = useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   const [editingSeguro, setEditingSeguro] = useState<Omit<tipoDataSeguro, 'acciones'> | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -87,20 +87,20 @@ function page() {
   const [openVistaRepContenedor, setOpenVistaRepContenedor] = useState(false)
   const [openVistaRepMercancia, setOpenVistaRepMercancia] = useState(false)
   const [seguroDetalle, setSeguroDetalle] = useState<tipoDataSeguro | null>(null);
-  const [columnFilters, setColumnFilters] = React.useState([]);
-  const [filters, setFilters] = useState<{ [key: string]: any }>({
-    busquedaRapida: '',
-    tipoSolicitud: '',
-    idEstatus: -1,
-    fechaDesde: null as Date | null,
-    fechaHasta: null as Date | null,
-    fechaAltaSeg: '',
-  });
+  //BUSQUEDA RAPIDA EN CERTIFICADO, BENEFICIARIO, GUIA, CONTENEDORES Y USUARIO (EN EL SERVIDOR)
+  const [busquedaRapida, setBusquedaRapida] = useBusquedaServidor(listado.consultar);
+  //EL RANGO SE GUARDA COMO Date PARA EL CALENDARIO; AL SERVIDOR SE MANDA AAAA-MM-DD
+  const [rangoFechas, setRangoFechas] = useState<{ desde: Date | null; hasta: Date | null }>({ desde: null, hasta: null });
+  //'' = CARGA Y CONTENEDOR, 'carga' (17980 Y 18013) O 'contenedor' (18018)
+  const tipoSolicitud = String(listado.consulta.tipo ?? '');
+  const idEstatus = String(listado.consulta.estatus ?? -1);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [idClienteFactura, setIdClienteFactura] = useState<number | null>(null);
   //SEGURO CUYO CERTIFICADO SE VA A MANDAR POR CORREO (null = MODAL CERRADO)
   const [seguroCorreo, setSeguroCorreo] = useState<tipoDataSeguro | null>(null);
+  //SEGURO CERTIFICADO DEL QUE SOLO SE CORRIGEN LOS DATOS QUE NO AFECTAN LA POLIZA NI EL CALCULO
+  const [seguroComplementos, setSeguroComplementos] = useState<tipoDataSeguro | null>(null);
 
   const toggleSelected = (id: number) => {
     setSelectedIds((prev) =>{
@@ -176,19 +176,11 @@ function page() {
         </div>
       ),
 
-      header: ({ column }) => (
+      header: () => (
         <div
           className="w-full min-w-[230px] flex items-center justify-between gap-2 text-[11px] font-semibold text-white uppercase tracking-wide px-1"
         >
           <span>Beneficiario</span>
-
-          {column.getIsSorted() === "asc" ? (
-            <IconChevronUp size={16} className="text-white" />
-          ) : column.getIsSorted() === "desc" ? (
-            <IconChevronDown size={16} className="text-white" />
-          ) : (
-            <IconSelector size={16} className="text-white" />
-          )}
         </div>
       ),
     }),
@@ -216,19 +208,11 @@ function page() {
           )
       ),
 
-      header: ({ column }) => (
+      header: () => (
         <div
           className="w-full min-w-[100px] flex items-center justify-center gap-2 text-[11px] font-semibold text-white uppercase tracking-wide"
         >
           <span>Certificado</span>
-
-          {column.getIsSorted() === "asc" ? (
-            <IconChevronUp size={16} className="text-white" />
-          ) : column.getIsSorted()  === "desc" ? (
-            <IconChevronDown size={16} className="text-white" />
-          ) : (
-            <IconSelector size={16} className="text-white" />
-          )}
         </div>
       ),
     }),
@@ -248,19 +232,11 @@ function page() {
         </div>
       ),
 
-      header: ({ column }) => (
+      header: () => (
         <div
           className="w-full min-w-[150px] flex items-center justify-center gap-2 text-[11px] font-semibold text-white uppercase tracking-wide"
         >
           <span>Documento | Contenedor</span>
-
-          {column.getIsSorted() === "asc" ? (
-            <IconChevronUp size={16} className="text-white" />
-          ) : column.getIsSorted() === "desc" ? (
-            <IconChevronDown size={16} className="text-white" />
-          ) : (
-            <IconSelector size={16} className="text-white" />
-          )}
         </div>
       ),
     }),
@@ -281,19 +257,11 @@ function page() {
         </div>
       ),
 
-      header: ({ column }) => (
+      header: () => (
         <div
           className="w-full min-w-[100px] flex items-center justify-between gap-2 text-[11px] font-semibold text-white uppercase tracking-wide"
         >
           <span>Suma asegurada</span>
-
-          {column.getIsSorted() === "asc" ? (
-            <IconChevronUp size={16} className="text-white" />
-          ) : column.getIsSorted() === "desc" ? (
-            <IconChevronDown size={16} className="text-white" />
-          ) : (
-            <IconSelector size={16} className="text-white" />
-          )}
         </div>
       ),
     }),
@@ -311,19 +279,11 @@ function page() {
         </div>
       ),
 
-      header: ({ column }) => (
+      header: () => (
         <div
           className="w-full min-w-[200px] flex items-center justify-between gap-2 text-[11px] font-semibold text-white uppercase tracking-wide"
         >
           <span>Cliente base | Usuario</span>
-
-          {column.getIsSorted() === "asc" ? (
-            <IconChevronUp size={16} className="text-white" />
-          ) : column.getIsSorted() === "desc" ? (
-            <IconChevronDown size={16} className="text-white" />
-          ) : (
-            <IconSelector size={16} className="text-white" />
-          )}
         </div>
       ),
     }),
@@ -341,19 +301,11 @@ function page() {
         </div>
       ),
 
-      header: ({ column }) => (
+      header: () => (
         <div
           className="w-full min-w-[80px] flex items-center justify-center gap-2 text-[11px] font-semibold text-white uppercase tracking-wide"
         >
           <span>Creación</span>
-
-          {column.getIsSorted() === "asc" ? (
-            <IconChevronUp size={16} className="text-white" />
-          ) : column.getIsSorted() === "desc" ? (
-            <IconChevronDown size={16} className="text-white" />
-          ) : (
-            <IconSelector size={16} className="text-white" />
-          )}
         </div>
       ),
     }),
@@ -371,19 +323,11 @@ function page() {
         </div>
       ),
 
-      header: ({ column }) => (
+      header: () => (
         <div
           className="w-full min-w-[80px] flex items-center justify-center gap-2 text-[11px] font-semibold text-white uppercase tracking-wide"
         >
           <span>Salida</span>
-
-          {column.getIsSorted() === "asc" ? (
-            <IconChevronUp size={16} className="text-white" />
-          ) : column.getIsSorted() === "desc" ? (
-            <IconChevronDown size={16} className="text-white" />
-          ) : (
-            <IconSelector size={16} className="text-white" />
-          )}
         </div>
       ),
     }),
@@ -425,7 +369,7 @@ function page() {
 
             {/* MONITOREO ESPECIALIZADO (SOLO SE ACTIVA SI LA SOLICITUD LO NECESITA) */}
             <button
-              onClick={() => setSeguroMonitoreoEspecializado(info.row.original)}
+              onClick={() => conSeguroCompleto(info.row.original.idSeguro, setSeguroMonitoreoEspecializado)}
               className={
                 Boolean(Number(info.row.original.isMonitoreoEspecializadoSeg))
                   ? "text-red-500 hover:text-red-600 p-1"
@@ -573,7 +517,7 @@ function page() {
 
                     {/* REENVIAR CORREO */}
                     <button
-                      onClick={() => setSeguroCorreo(info.row.original)}
+                      onClick={() => conSeguroCompleto(info.row.original.idSeguro, setSeguroCorreo)}
                       className="text-gray-500 hover:text-green-600 transition-colors p-1"
                       title="Enviar certificado por correo"
                       disabled={
@@ -612,10 +556,13 @@ function page() {
                     {/* EDITAR */}
                     <button
                       onClick={() => {
-                        openEditModal(info.getValue());
+                        //CERTIFICADO EN ADELANTE SOLO SE CORRIGEN VEHICULO, CHOFER Y SEGUNDO BENEFICIARIO
+                        info.row.original.idEstatusSeg >= 2
+                          ? conSeguroCompleto(info.row.original.idSeguro, setSeguroComplementos)
+                          : openEditModal(info.getValue());
                       }}
                       className="text-gray-500 hover:text-primary transition-colors p-1"
-                      title="Editar"
+                      title={info.row.original.idEstatusSeg >= 2 ? "Editar datos que no afectan la póliza" : "Editar"}
                     >
                       <Icon
                         icon="ic:baseline-border-color"
@@ -784,155 +731,32 @@ function page() {
 
   ], [user,seguros, selectedIds, idClienteFactura]);
 
-  //FILTROS PARA BUSCAR DATOS EN TABLA
-  const filteredData = useMemo(() => {
+  /* DEFINIMOS DATOS DE LA TABLA (PAGINADA EN EL SERVIDOR) */
+  const table = useTablaServidor(listado, columns);
 
-    return seguros.filter(item => {
+  //IGUAL QUE ANTES: CON SOLO LA PRIMERA FECHA YA FILTRA "DESDE"; AL ELEGIR LA SEGUNDA SE COMPLETA EL RANGO
+  const cambiarRangoFechas = (desde: Date | null, hasta: Date | null) => {
+    setRangoFechas({ desde, hasta });
+    listado.consultar({ desde: fechaParaConsulta(desde), hasta: fechaParaConsulta(hasta) });
+  };
 
-      // ==========================================
-      // FILTRO GENERAL
-      // ==========================================
-
-      const filtroGeneral = filters.busquedaRapida
-        ?.toLowerCase()
-        .trim();
-
-      if (filtroGeneral) {
-
-        const coincide = (
-          item.numOperacionSafelinkSeg?.toLowerCase().includes(filtroGeneral) ||
-          item.numSeguridadSafelinkSeg?.toLowerCase().includes(filtroGeneral) ||
-          item.nomBeneficiario?.toLowerCase().includes(filtroGeneral) ||
-          item.numGuiaSeg?.toLowerCase().includes(filtroGeneral) ||
-          item.numContenedorUnoSeg?.toLowerCase().includes(filtroGeneral) ||
-          item.numContenedorDosSeg?.toLowerCase().includes(filtroGeneral) ||
-          item.nomUsuario?.toLowerCase().includes(filtroGeneral)
-        );
-
-        if (!coincide) {
-          return false;
-        }
-      }
-
-      const filtroSolicitud = filters.tipoSolicitud
-        ?.toLowerCase()
-        .trim();
-
-      if (filtroSolicitud === 'carga') {
-
-        const coincide =
-          String(item.idTipoSolicitudSeg)?.toLowerCase().includes('17980') ||
-          String(item.idTipoSolicitudSeg)?.toLowerCase().includes('18013')
-
-        if (!coincide) {
-          return false;
-        }
-      } else if (filtroSolicitud === 'contenedor') {
-
-        const coincide =
-          String(item.idTipoSolicitudSeg)?.toLowerCase().includes('18018')
-
-        if (!coincide) {
-          return false;
-        }
-      } else {
-        const coincide =
-          String(item.idTipoSolicitudSeg)?.toLowerCase().includes('18018') || 
-          String(item.idTipoSolicitudSeg)?.toLowerCase().includes('17980') ||
-          String(item.idTipoSolicitudSeg)?.toLowerCase().includes('18013')
-
-        if (!coincide) {
-          return false;
-        }
-      }
-
-      const filtroEstatus = String(filters.idEstatus)
-
-      if (filtroEstatus) {
-
-        let coincide = false;
-
-        if (filtroEstatus != '-1') {
-          coincide =
-            String(item.idEstatusSeg)?.toLowerCase().includes(filtroEstatus);
-        } else {
-          return true;
-        }
-
-
-        if (!coincide) {
-          return false;
-        }
-      }
-
-      // ==========================================
-      // FILTRO DESDE
-      // ==========================================
-
-      if (filters.fechaDesde) {
-
-        const fechaItem = new Date(String(item.fechaAltaSeg));
-
-        const fechaDesde = new Date(filters.fechaDesde);
-        fechaDesde.setHours(0, 0, 0, 0);
-
-        if (fechaItem < fechaDesde) {
-          return false;
-        }
-      }
-
-      // ==========================================
-      // FILTRO HASTA
-      // ==========================================
-
-      if (filters.fechaHasta) {
-
-        const fechaItem = new Date(String(item.fechaAltaSeg));
-
-        const fechaHasta = new Date(filters.fechaHasta);
-        fechaHasta.setHours(23, 59, 59, 999);
-
-        if (fechaItem > fechaHasta) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-
-  }, [seguros, filters]);
-
-  /* DEFINIMOS DATOS DE LA TABLA */
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    filterFns: {},
-    state: {
-      columnFilters,
-    },
-    onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    /* debugTable: true,
-    debugHeaders: true,
-    debugColumns: false, */
-  });
+  //LA FILA DEL LISTADO SOLO TRAE LAS COLUMNAS DE LA TABLA: EDITAR, VISTA PREVIA, CORREO, CERTIFICAR Y LOS AVISOS USAN EL REGISTRO COMPLETO
+  const conSeguroCompleto = async (idSeguro: number, accion: (seguro: tipoDataSeguro) => void | Promise<void>) => {
+    const seguro = await obtenerSeguroCompleto(idSeguro);
+    if (seguro) await accion(seguro);
+  };
 
   /* ABRIMOS LA PANTALLA DE VISTA PREVIO Y OBTENEMOS LOS DATOS DEL SEGURO CONTENEDOR*/
-  const openVistaPrevioSeguroContenedor = async (idSeguro: number) => {
-    const seguroFind: any = seguros.find(p => p.idSeguro === idSeguro);
-    setSeguroDetalle(seguroFind);
+  const openVistaPrevioSeguroContenedor = (idSeguro: number) => conSeguroCompleto(idSeguro, (seguro) => {
+    setSeguroDetalle(seguro);
     setOpenVistaRepContenedor(true);
-  };
+  });
 
   /* ABRIMOS LA PANTALLA DE VISTA PREVIO Y OBTENEMOS LOS DATOS DEL SEGURO MERCANCIA*/
-  const openVistaPrevioSeguroMercancia = async (idSeguro: number) => {
-    const seguroFind: any = seguros?.find(p => p.idSeguro === idSeguro);
-    setSeguroDetalle(seguroFind);
+  const openVistaPrevioSeguroMercancia = (idSeguro: number) => conSeguroCompleto(idSeguro, (seguro) => {
+    setSeguroDetalle(seguro);
     setOpenVistaRepMercancia(true);
-  };
+  });
 
   /* ABRIMOS EL MODAL DE SELECCION DE PROVEEDOR */
   const openModalSeleccion = async (valor: number) => {
@@ -946,20 +770,17 @@ function page() {
   };
 
   /* CERRAMOS LA VENTANA MODAL DE UPDATE */
-  const openEditModal = (id: number) => {
-    const seguroEdit: any = seguros.find((seguro) => (seguro.idSeguro === id));
-    //getSeguroEditar(seguroEdit)
+  const openEditModal = (id: number) => conSeguroCompleto(id, (seguroEdit) => {
     setEditingSeguro(seguroEdit)
 
-    //MERCANCIA
+    //CONTENEDOR
     if (seguroEdit.idTipoSolicitudSeg == 18018) {
       setIsModalOpenContenedor(true);
-      //CONTENEDOR
+      //MERCANCIA
     } else {
       setIsModalOpenMercancia(true);
     }
-
-  };
+  });
 
   /* ABRIMOS LA VENTANA DE DETALLES */
   const openModalDetalles = (id: any) => {
@@ -1014,8 +835,8 @@ function page() {
   /* CONFIRMAMOS CERTIFICAR LA SOLICUTUD CON SAFELINK*/
   const confirmCertificarSolicitud = async () => {
     if (seguroToDelete !== null) {
-      const seguroFind: any = seguros?.find(p => p.idSeguro === seguroToDelete);
-      await certificarDraftSafelink(seguroFind);
+      //SE MANDA EL REGISTRO COMPLETO, COMO ANTES
+      await conSeguroCompleto(seguroToDelete, async (seguro) => { await certificarDraftSafelink(seguro); });
       closeDeleteModal();
     }
   };
@@ -1038,30 +859,17 @@ function page() {
     }
   };
 
-  //ACTUALIZAMOS LA TABLA DE SOLICITUDES
-  const handleActualizarTablaSolicitudes = async () => {
-
-    if (!user) return;
-
-    //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
-    if (user.idPerfilU !== 3) {
-      getSeguro();
-    } else {
-      getMisSeguro(Number(user.idUsuario));
-    }
-  }
-
+  //ACTUALIZAMOS LA TABLA DE SOLICITUDES (LA MISMA PAGINA CON LOS MISMOS FILTROS)
+  const handleActualizarTablaSolicitudes = () => listado.recargar();
 
   useEffect(() => {
     if (!user) return;
 
-    //ACTIVAN LAS ALERTAS DE MENSAJES DE ACCION 
-    if (user.idPerfilU !== 3) {
-      getSeguro();
-    } else {
-      getMisSeguro(user!.idUsuario);
-    }
-  }, [user]);
+    //AL ENTRAR SE EMPIEZA SIN FILTROS EN LA PRIMERA PAGINA
+    listado.reiniciar();
+    listado.consultar({});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.idUsuario]);
 
   if (!user) return null;
 
@@ -1092,13 +900,8 @@ function page() {
                   type="text"
                   name="busquedaRapida"
                   placeholder="Busqueda rápida"
-                  value={filters.busquedaRapida}
-                  onChange={(e) =>
-                    setFilters(prev => ({
-                      ...prev,
-                      busquedaRapida: e.target.value
-                    }))
-                  }
+                  value={busquedaRapida}
+                  onChange={(e) => setBusquedaRapida(e.target.value)}
                   className="form-control-input !pl-10"
                 />
               </div>
@@ -1111,14 +914,9 @@ function page() {
                 <button
                   type="button"
                   title="Carga"
-                  onClick={
-                    (e) => setFilters(prev => ({
-                      ...prev,
-                      tipoSolicitud: prev.tipoSolicitud === 'carga' ? '' : 'carga'
-                    }))
-                  }
+                  onClick={() => listado.consultar({ tipo: tipoSolicitud === 'carga' ? undefined : 'carga' })}
                   className={`px-5 py-1.5 min-w-20 text-sm font-medium transition-colors flex items-center justify-center
-      ${filters.tipoSolicitud === "carga"
+      ${tipoSolicitud === "carga"
                       ? "bg-primary text-white"
                       : "bg-white text-gray-600 hover:bg-blue-100"
                     }
@@ -1127,7 +925,7 @@ function page() {
                   <Icon
                     icon='ic:baseline-local-shipping'
                     className={
-                      filters.tipoSolicitud === "carga"
+                      tipoSolicitud === "carga"
                         ? "text-white"
                         : "text-blue-500"
                     }
@@ -1138,14 +936,9 @@ function page() {
                 <button
                   type="button"
                   title="Contenedor"
-                  onClick={
-                    () => setFilters(prev => ({
-                      ...prev,
-                      tipoSolicitud: prev.tipoSolicitud === 'contenedor' ? '' : 'contenedor'
-                    }))
-                  }
+                  onClick={() => listado.consultar({ tipo: tipoSolicitud === 'contenedor' ? undefined : 'contenedor' })}
                   className={`px-5 py-1.5 min-w-20 text-sm font-medium border-l border-gray-300 transition-colors flex items-center justify-center
-      ${filters.tipoSolicitud === "contenedor"
+      ${tipoSolicitud === "contenedor"
                       ? "bg-primary text-white"
                       : "bg-white text-gray-600 hover:bg-blue-100"
                     }
@@ -1154,7 +947,7 @@ function page() {
                   <Icon
                     icon='ph:shipping-container-fill'
                     className={
-                      filters.tipoSolicitud === "contenedor"
+                      tipoSolicitud === "contenedor"
                         ? "text-white"
                         : "text-blue-500"
                     }
@@ -1178,13 +971,8 @@ function page() {
                   id="idEstatus"
                   className="select-md"
                   name="idEstatus"
-                  value={filters.idEstatus}
-                  onChange={(e: any) =>
-                    setFilters(prev => ({
-                      ...prev,
-                      idEstatus: e.target.value
-                    }))
-                  }
+                  value={idEstatus}
+                  onChange={(e) => listado.consultar({ estatus: Number(e.target.value) })}
                 >
 
                   <option className="text-center" value="-1">ESTATUS: TODOS</option>
@@ -1207,17 +995,9 @@ function page() {
 
                 <DatePicker
                   selectsRange
-                  startDate={filters.fechaDesde}
-                  endDate={filters.fechaHasta}
-                  onChange={(dates) => {
-                    const [start, end] = dates;
-
-                    setFilters(prev => ({
-                      ...prev,
-                      fechaDesde: start,
-                      fechaHasta: end,
-                    }));
-                  }}
+                  startDate={rangoFechas.desde}
+                  endDate={rangoFechas.hasta}
+                  onChange={([desde, hasta]) => cambiarRangoFechas(desde, hasta)}
                   dateFormat="dd/MM/yyyy"
                   placeholderText="Rango de fechas"
                   className="form-control-input !pl-10 w-full"
@@ -1230,7 +1010,7 @@ function page() {
         </div>
 
 
-        <TablaSac table={table} columnaAcciones="idSeguro" mostrarIconosOrden={false} />
+        <TablaSac table={table} columnaAcciones="idSeguro" mostrarIconosOrden={false} cargando={listado.cargando} mensajeVacio={listado.cargado ? undefined : "Cargando..."} />
 
         <PaginacionSac table={table} onRefresh={() => handleActualizarTablaSolicitudes()} />
 
@@ -1346,6 +1126,20 @@ function page() {
           {seguroCorreo && (
             //key: REINICIA LOS CORREOS AGREGADOS AL CAMBIAR DE SEGURO
             <FormEnviarCertificado key={seguroCorreo.idSeguro} seguro={seguroCorreo} onClose={() => setSeguroCorreo(null)} />
+          )}
+        </Modal.Body>
+      </Modal>
+
+      {/* MODAL PARA CORREGIR DATOS DE UN SEGURO CERTIFICADO */}
+      <Modal show={!!seguroComplementos} size="3xl" onClose={() => setSeguroComplementos(null)}>
+        <ModalHeader
+          icon="ic:baseline-border-color"
+          title="Editar datos del seguro certificado"
+          description={Number(seguroComplementos?.idTipoSolicitudSeg) === 18018 ? "Segundo beneficiario." : "Vehículo, chofer y segundo beneficiario."}
+        />
+        <Modal.Body>
+          {seguroComplementos && (
+            <FormDatosComplementarios key={seguroComplementos.idSeguro} seguro={seguroComplementos} onClose={() => setSeguroComplementos(null)} />
           )}
         </Modal.Body>
       </Modal>

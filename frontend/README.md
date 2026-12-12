@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# SAC · Frontend
 
-## Getting Started
+Web de SAC hecha con Next.js 15, React 19, Flowbite y Tailwind. Consume el API de `../backend`.
 
-First, run the development server:
+## Requisitos
+
+- Node 22
+- El backend corriendo (por omisión en `http://localhost:4000`)
+
+## Puesta en marcha
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+cp .env.example .env   # NEXT_PUBLIC_API_URL apunta al API
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Comandos
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Comando | Para qué |
+| --- | --- |
+| `npm run dev` | Desarrollo con recarga |
+| `npm run build` y `npm start` | Compilar y arrancar en producción |
+| `npm run iconos` | Vuelve a generar `src/lib/iconos/iconos-sac.json` con los iconos que usa el código |
+| `npm run iconos:revisar` | Avisa si algún icono usado no está en la colección local |
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## Iconos
 
-## Learn More
+Los iconos se importan siempre desde `@/lib/iconos` (no desde `@iconify/react`): se sirven desde el
+propio bundle, sin pedirlos a internet. Al usar un icono nuevo hay que correr `npm run iconos`;
+si no, el icono no se dibuja.
 
-To learn more about Next.js, take a look at the following resources:
+## Dónde está cada cosa
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- `src/app/(DashboardLayout)/<módulo>/`: pantallas y su store de zustand en `context/`
+- `src/app/auth/`: inicio de sesión, recuperación de contraseña y sesión (`SessionProvider`)
+- `src/app/components/tabla-sac/`: tabla común, paginación y filtros
+- `src/lib/`: utilidades compartidas (http, listados paginados, contraseña, iconos)
+- `../docs/auditoria/`: auditoría, reglas de negocio y bitácora de cada fase

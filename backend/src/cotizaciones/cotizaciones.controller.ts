@@ -1,8 +1,11 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus, Res } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, ParseIntPipe, HttpStatus, Res, HttpCode, Query } from '@nestjs/common';
+import { PERFIL_PERSONAL_CLIENTE } from 'src/perfiles/permisos.constants';
+import { ConsultaPaginadaDto } from 'src/api/paginacion';
 import { CotizacionesService } from './cotizaciones.service';
 import { CreateCotizacionesDto } from './dto/create-cotizaciones.dto';
 import { UpdateCotizacionesDto } from './dto/update-cotizaciones.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { SoloPersonalGuard } from 'src/auth/solo-personal.guard';
 import { AccesoClienteGuard, ValidarAccesoCliente } from 'src/auth/acceso-cliente.guard';
 import { Response } from 'express';
 
@@ -23,19 +26,34 @@ export class CotizacionesController {
     return this.cotizacionesService.findAgentes(req.user);
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Get()  //TODAS LAS COTIZACIONES
   findAll() {
     return this.cotizacionesService.findAll();
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Get('activas-mercancia') //LAS ACTIVAS PARA UTILIZAR EN CALCULO DE SEGURO EN MERCANCIAS
   findAllActivasMercancia() {
     return this.cotizacionesService.findAllActivasMercancia();
   }
 
+  @UseGuards(SoloPersonalGuard)
   @Get('activas-contenedor') //LAS ACTIVAS PARA UTILIZAR EN CALCULO DE SEGURO EN CONTENEDOR
   findAllActivasContenedor() {
     return this.cotizacionesService.findAllActivasContenedor();
+  }
+
+  //REN-02: LISTADO PAGINADO (?page, pageSize, q, estatus, desde, hasta). VA ANTES DE @Get(':id')
+  @Get('listado')
+  listado(@Query() consulta: ConsultaPaginadaDto, @Req() req) {
+    return this.cotizacionesService.listado(consulta, req.user.userId, Number(req.user.rol) === PERFIL_PERSONAL_CLIENTE);
+  }
+
+  //REN-02: TOTALES POR ESTATUS PARA LAS TARJETAS DE LA PANTALLA. VA ANTES DE @Get(':id')
+  @Get('resumen-estatus')
+  resumenEstatus(@Req() req) {
+    return this.cotizacionesService.resumenEstatus(req.user.userId, Number(req.user.rol) === PERFIL_PERSONAL_CLIENTE);
   }
 
   //LAS COTIZACIONES DEL USUARIO DEL TOKEN (NO EL DE LA URL, PARA QUE NADIE CONSULTE LAS DE OTRO USUARIO)
@@ -44,8 +62,16 @@ export class CotizacionesController {
     return this.cotizacionesService.findAllId(req.user.userId);
   }
 
+  //SEG-13: POST PARA ENVIAR EL CORREO. EL GET SE MANTIENE POR COMPATIBILIDAD
   @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })
-  @Get('send-mail/:id') //MANDAR CORREO A CLIENTE CON LA COTIZACION EN PDF
+  @Post('send-mail/:id') //MANDAR CORREO A CLIENTE CON LA COTIZACION EN PDF
+  @HttpCode(HttpStatus.OK)
+  sendMailPost(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCotizacion: number,@Req() req) {
+    return this.sendMail(idCotizacion, req);
+  }
+
+  @ValidarAccesoCliente({ tipo: 'cotizacion', param: 'id' })
+  @Get('send-mail/:id') //OBSOLETO: USAR POST send-mail/:id
   sendMail(@Param('id', new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE })) idCotizacion: number,@Req() req) {
     const { userId }=req.user;
     return this.cotizacionesService.sendMail(idCotizacion,userId);

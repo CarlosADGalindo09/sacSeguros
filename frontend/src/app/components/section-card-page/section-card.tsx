@@ -1,5 +1,5 @@
 import React from "react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 
 interface SectionCardProps {
     title: string;

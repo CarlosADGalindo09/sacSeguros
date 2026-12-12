@@ -1,3 +1,4 @@
+import { CorreoNormalizado } from 'src/utils/validadores';
 import { Transform } from "class-transformer";
 import { IsBoolean, IsEmail, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength, MinLength } from "class-validator"
 
@@ -21,8 +22,7 @@ export class UpdateBeneficiariosDto{
     @IsNotEmpty()
     @MinLength(1,{message: 'El correo debe tener minimo 1 caracteres'})
     @MaxLength(50,{message: 'El correo debe tener maximo 50 caracteres'})
-    @IsEmail({},{message: 'El correo no es valido'})
-    @Transform(({ value }) => value.toLowerCase())
+    @CorreoNormalizado()
     correoB!:string
 
     @IsNotEmpty()

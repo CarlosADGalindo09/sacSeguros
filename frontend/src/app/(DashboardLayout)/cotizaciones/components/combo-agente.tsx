@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from "@headlessui/react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import clsx from "clsx";
 import { claseIcono, coincideBusqueda } from "@/app/components/tabla-sac/filtro-sac";
 import { formatearComoPesos } from "@/app/api/globalFetcher";

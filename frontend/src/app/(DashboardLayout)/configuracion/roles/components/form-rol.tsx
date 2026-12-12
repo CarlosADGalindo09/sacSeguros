@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useMemo, useState } from "react";
 import { Checkbox, Label, TextInput } from "flowbite-react";
 import { useRolStore } from "../context";
@@ -30,7 +31,7 @@ const agruparModulos = (modulos: tipoDataModulo[]) =>
   }, {});
 
 const FormRol: React.FC<RolFormProp> = ({ onClose, rolToEdit }) => {
-  const { addRol, updateRol, modulos } = useRolStore();
+  const { addRol, updateRol, modulos } = useRolStore(useShallow((s) => ({ addRol: s.addRol, updateRol: s.updateRol, modulos: s.modulos })));
 
   const esAdministrador = rolToEdit?.idPerfil === PERFIL_ADMINISTRADOR;
   const esSistema = !!rolToEdit?.esSistemaPerfil;

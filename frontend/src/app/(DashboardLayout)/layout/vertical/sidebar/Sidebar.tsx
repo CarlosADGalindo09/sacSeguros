@@ -5,7 +5,7 @@ import { Sidebar } from "flowbite-react";
 import NavItems from "./NavItems";
 import NavCollapse from "./NavCollapse";
 import SimpleBar from "simplebar-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { useSessionStore } from "@/app/auth/context";
 import Logo from "/public/images/logos/logoSacIconoLogin.png";
 import Image from "next/image";
@@ -13,7 +13,7 @@ import { getMenuUsuario } from "./Sidebaritems";
 
 const SidebarLayout = () => {
 
-  const { user } = useSessionStore();
+  const user = useSessionStore((s) => s.user);
 
   //EL MENU SE ARMA CON LOS PERMISOS DEL PERFIL (MODULO DE ROLES); ANTES ESTABA FIJO POR idPerfilU
   const SidebarContent = useMemo(() => getMenuUsuario(user), [user]);

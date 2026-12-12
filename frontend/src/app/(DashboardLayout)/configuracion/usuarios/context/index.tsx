@@ -13,6 +13,7 @@ export type UsuarioStore = {
     addUsuario: (formUsuario: Omit<tipoDataUsuario,'acciones'>) => Promise<boolean>;
     updateUsuario:(id:number,formUsuario: Omit<tipoDataUsuario,'acciones'>) => Promise<boolean>;
     deleteUsuario:(id:number) => Promise<boolean>;
+    reenviarAcceso:(id:number) => Promise<void>;
 };
 
 
@@ -54,16 +55,19 @@ export const useUsuarioStore=create<UsuarioStore>((set,get)=>({
             const addUsuario={
                 nomUsuario:formUsuario.nomUsuario?.trim(),
                 correoU:formUsuario.correoU?.trim(),
-                passwordU:formUsuario.passwordU,
                 idPerfilU:formUsuario.idPerfilU,
                 idEmpresaU:formUsuario.idEmpresaU,
             };
 
-            const response = await axios.post<tipoDataUsuario>(`${host.secret}/usuarios`,addUsuario,{withCredentials:true});
+            const response = await axios.post<{ correoEnviado?: boolean; message?: string }>(`${host.secret}/usuarios`,addUsuario,{withCredentials:true});
 
+            //SEG-17: EL ALTA SE GUARDA AUNQUE FALLE EL CORREO; EN ESE CASO SE AVISA PARA REENVIARLO DESDE LA LISTA
+            const correoEnviado = response.data?.correoEnviado !== false;
             useHomeStore.setState({
                 loading:false,
-                alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
+                alert: correoEnviado
+                    ? {icon:'solar:verified-check-bold',type:'success',message:response.data?.message || 'Registro agregado con exito!'}
+                    : {icon:'solar:danger-triangle-outline',type:'info',message:response.data?.message || 'El usuario se creó, pero no se pudo enviar el correo'}
             });
 
             await get().getUsuario();
@@ -115,6 +119,31 @@ export const useUsuarioStore=create<UsuarioStore>((set,get)=>({
             });
 
             return true;
+        }
+    },
+    reenviarAcceso: async(id)=>{
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            const response = await axios.post<{ message: string }>(`${host.secret}/usuarios/${id}/reenviar-acceso`,{},{withCredentials:true});
+
+            useHomeStore.setState({
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:response.data.message}
+            });
+
+            await get().getUsuario();
+        } catch (error:any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
         }
     },
     deleteUsuario: async(id)=>{

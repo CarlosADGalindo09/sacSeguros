@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useLineaTransporteStore } from "./context";
 import { tipoDataLineaTransporte } from './type/type-linea-transporte'
 import FormLineaTransporte from "./components/form-linea-transporte";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
 import { useHomeStore } from "../../home/context";
@@ -41,10 +42,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const { lineasTransporte, getLineaTransporte, deleteLineaTransporte } = useLineaTransporteStore();
+  const { lineasTransporte, getLineaTransporte, deleteLineaTransporte } = useLineaTransporteStore(useShallow((s) => ({ lineasTransporte: s.lineasTransporte, getLineaTransporte: s.getLineaTransporte, deleteLineaTransporte: s.deleteLineaTransporte })));
 
-  const { loading } = useHomeStore()
-  const [editingLineaTransporte, setEditingLineaTransporte] = useState<tipoDataLineaTransporte | null>(null);
+  const loading = useHomeStore((s) => s.loading);const [editingLineaTransporte, setEditingLineaTransporte] = useState<tipoDataLineaTransporte | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [lineaTransporteToDelete, setLineaTransporteToDelete] = useState<number | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);

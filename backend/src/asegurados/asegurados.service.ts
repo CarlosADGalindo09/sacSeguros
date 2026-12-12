@@ -76,7 +76,7 @@ export class AseguradosService {
       throw new HttpException('Para eliminar este asegurado, primero haga otro predeterminado', HttpStatus.CONFLICT);//codigo 403
     }
 
-    const aseguradoSave= await this.aseguradoRepository.query(`DELETE FROM asegurados WHERE idAsegurado=${id}`);
+    const aseguradoSave= await this.aseguradoRepository.query(`DELETE FROM asegurados WHERE idAsegurado=?`, [id]);
 
     if(!aseguradoSave){
       throw new HttpException('Error al eliminar el asegurado', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

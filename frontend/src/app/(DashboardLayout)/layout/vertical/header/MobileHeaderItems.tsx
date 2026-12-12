@@ -1,5 +1,4 @@
-import { Icon } from "@iconify/react";
-import Messages from "./Messages";
+import { Icon } from "@/lib/iconos";
 import Notifications from "./Notifications";
 import Profile from "./Profile";
 import { Language } from "./Language";
@@ -61,8 +60,6 @@ const MobileHeaderItems = () => {
          {/* Notification Dropdown */}
             {/* <Notifications  /> */}
 
-           {/* Messages Dropdown */}
-          <Messages  />
 
           {/* App Link Dropwown   */}
           {/* <AppLinks  /> */}

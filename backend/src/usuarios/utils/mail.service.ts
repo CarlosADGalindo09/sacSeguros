@@ -11,13 +11,34 @@ export class MailService {
 
   //MANDA EL ENLACE PARA QUE EL USUARIO CAPTURE UNA NUEVA CONTRASEÑA (YA NO SE MANDA LA CONTRASEÑA POR CORREO)
   async sendEnlaceRecuperacion(email: string, enlace: string, minutosVigencia: number) {
+    return this.enviarEnlacePassword(email, enlace, {
+      asunto: 'Restablecer contraseña',
+      titulo: 'Recuperación de contraseña',
+      introduccion: 'Recibimos una solicitud para restablecer la contraseña de tu cuenta. Da clic en el siguiente botón para crear una nueva contraseña.',
+      boton: 'Restablecer contraseña',
+      vigencia: `El enlace es válido por ${minutosVigencia} minutos y solo se puede usar una vez. Si no solicitaste este cambio, ignora este correo: tu contraseña no cambiará.`,
+    });
+  }
+
+  //SEG-17: CUENTA NUEVA. YA NO SE MANDA LA CONTRASEÑA: EL USUARIO LA DEFINE CON EL ENLACE (ANTES sendCuentaCliente)
+  async sendEnlaceCuentaNueva(email: string, enlace: string, horasVigencia: number) {
+    return this.enviarEnlacePassword(email, enlace, {
+      asunto: 'Bienvenido a SAC Seguros',
+      titulo: 'Tu cuenta está lista',
+      introduccion: 'Se creó una cuenta para ti en el sistema de SAC Seguros. Da clic en el siguiente botón para definir tu contraseña; después podrás iniciar sesión con este correo.',
+      boton: 'Definir mi contraseña',
+      vigencia: `El enlace es válido por ${horasVigencia} horas y solo se puede usar una vez. Si vence, pide al personal de SAC que te lo reenvíe.`,
+    });
+  }
+
+  private async enviarEnlacePassword(email: string, enlace: string, textos: { asunto: string; titulo: string; introduccion: string; boton: string; vigencia: string }) {
     const imgLogoSac = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/logoSac.png'
 
     try {
       const response = await this.resend.emails.send({
         from: 'SAC - Seguros <no-reply@sacseguros.cloud>',
         to:email,
-        subject: 'Restablecer contraseña',
+        subject: textos.asunto,
         html:`
         <!DOCTYPE html>
         <html lang="es">
@@ -133,7 +154,7 @@ export class MailService {
                             font-weight:bold;
                           "
                         >
-                          Recuperación de contraseña
+                          ${textos.titulo}
                         </p>
 
                         <p
@@ -180,8 +201,7 @@ export class MailService {
                           margin:0 0 25px;
                         "
                       >
-                        Recibimos una solicitud para restablecer la contraseña de tu cuenta.
-                        Da clic en el siguiente botón para crear una nueva contraseña.
+                        ${textos.introduccion}
                       </p>
 
 
@@ -211,7 +231,7 @@ export class MailService {
                                 border-radius:10px;
                               "
                             >
-                              Restablecer contraseña
+                              ${textos.boton}
                             </a>
                           </td>
                         </tr>
@@ -226,8 +246,7 @@ export class MailService {
                           margin:0 0 15px;
                         "
                       >
-                        El enlace es válido por ${minutosVigencia} minutos y solo se puede usar una vez.
-                        Si no solicitaste este cambio, ignora este correo: tu contraseña no cambiará.
+                        ${textos.vigencia}
                       </p>
 
                       <p
@@ -349,197 +368,6 @@ export class MailService {
       if (response.error) {
         throw new Error(response.error.message);
       }
-
-      return response;
-    } catch (error) {
-      console.error(error);
-
-      throw new InternalServerErrorException(
-        'Error enviando correo',
-      );
-    }
-  }
-
-  async sendCuentaCliente(email: string, password: string) {
-    try {
-      const response = await this.resend.emails.send({
-        from: 'Credenciales SAC Seguros <no-reply@sacseguros.cloud>',
-        to:email,
-        subject: 'Credenciales',
-        html: `
-          <!DOCTYPE html>
-          <html lang="es">
-          <head>
-            <meta charset="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          </head>
-
-          <body
-            style="
-              margin:0;
-              padding:0;
-              background-color:#f4f6f9;
-              font-family:Arial, Helvetica, sans-serif;
-            "
-          >
-            <table
-              width="100%"
-              cellpadding="0"
-              cellspacing="0"
-              style="padding:40px 0;"
-            >
-              <tr>
-                <td align="center">
-
-                  <table
-                    width="600"
-                    cellpadding="0"
-                    cellspacing="0"
-                    style="
-                      background:#ffffff;
-                      border-radius:16px;
-                      overflow:hidden;
-                      box-shadow:0 4px 12px rgba(0,0,0,0.1);
-                    "
-                  >
-
-                    <!-- HEADER -->
-                    <tr>
-                      <td
-                        align="center"
-                        style="
-                          background:#0b5fa5;
-                          padding:30px 20px;
-                        "
-                      >
-                        <p
-                          style="
-                            color:#ffffff;
-                            margin:0;
-                            font-size:20px;
-                          "
-                        >
-                          SAC Seguros
-                        </p>
-                      </td>
-                    </tr>
-
-                    <!-- CONTENT -->
-                    <tr>
-                      <td style="padding:40px 35px;">
-
-                        <h1
-                          style="
-                            color:#0b5fa5;
-                            margin:0 0 20px;
-                            font-size:28px;
-                          "
-                        >
-                          Envio de cuenta SAC Seguros
-                        </h1>
-
-                        <p
-                          style="
-                            color:#555;
-                            font-size:16px;
-                            line-height:26px;
-                            margin-bottom:25px;
-                          "
-                        >
-                          Hola,
-                          hemos generado una contraseña temporal para tu cuenta.
-                        </p>
-
-                        <!-- PASSWORD BOX -->
-                        <div
-                          style="
-                            background:linear-gradient(135deg,#f9a825,#f57c00);
-                            padding:22px;
-                            border-radius:12px;
-                            text-align:center;
-                            margin:30px 0;
-                          "
-                        >
-                          <span
-                            style="
-                              color:#000;
-                              font-size:32px;
-                              font-weight:bold;
-                              letter-spacing:4px;
-                            "
-                          >
-                            ${password}
-                          </span>
-                        </div>
-
-                        <p
-                          style="
-                            color:#555;
-                            font-size:15px;
-                            line-height:24px;
-                          "
-                        >
-                          Por seguridad, te recomendamos cambiar esta contraseña
-                          después de iniciar sesión.
-                        </p>
-
-                        <!-- WARNING -->
-                        <div
-                          style="
-                            margin-top:35px;
-                            background:#fff4e5;
-                            border-left:5px solid #ff9800;
-                            padding:18px;
-                            border-radius:8px;
-                          "
-                        >
-                          <p
-                            style="
-                              margin:0;
-                              color:#8a5a00;
-                              font-size:14px;
-                              line-height:22px;
-                            "
-                          >
-                            ⚠️ Este correo fue generado automáticamente.
-                            Por favor NO respondas a este mensaje, ya que
-                            este buzón no es monitoreado.
-                          </p>
-                        </div>
-
-                      </td>
-                    </tr>
-
-                    <!-- FOOTER -->
-                    <tr>
-                      <td
-                        align="center"
-                        style="
-                          background:#0b5fa5;
-                          padding:20px;
-                        "
-                      >
-                        <p
-                          style="
-                            color:#ffffff;
-                            margin:0;
-                            font-size:13px;
-                          "
-                        >
-                          © ${new Date().getFullYear()} SAC Seguros y Asesoría al Comercio
-                        </p>
-                      </td>
-                    </tr>
-
-                  </table>
-
-                </td>
-              </tr>
-            </table>
-          </body>
-          </html>
-        `,
-      });
 
       return response;
     } catch (error) {

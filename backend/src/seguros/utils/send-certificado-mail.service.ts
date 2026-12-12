@@ -1,8 +1,10 @@
+import { exigirEnvio, errorDeEnvio } from '../../utils/respuesta-resend';
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { Resend } from 'resend';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Seguros } from '../entities/seguros.entity';
+import { getTerminosCondiciones, SeguroTyc, TerminosCondiciones } from './terminos-condiciones';
 
 @Injectable()
 export class SendMailService {
@@ -16,39 +18,22 @@ export class SendMailService {
     email: string[],
     pdfBuffer: Buffer,
     filename: string,
-    seguro: Seguros,
+    seguro: Seguros & SeguroTyc,
   ) {
 
-    let certificadoEnviar:any,nameFile:string='TYC PARA LA POLIZA.pdf'
+    //OBTENEMOS LOS TERMINOS Y CONDICIONES A ENVIAR (LAS REGLAS ESTAN EN terminos-condiciones.ts)
+    let tyc: TerminosCondiciones, tycBuffer: Buffer
+    try {
+      tyc = getTerminosCondiciones(seguro);
+      tycBuffer = fs.readFileSync(path.join(process.cwd(), 'public', 'files', tyc.archivo));
+    } catch (error) {
+      console.error(error);
 
-    //OBTENEMOS EL CERTIFICADO A ENVIAR DEPENDIENDO DE LAS CARACTERISTICAS DEL TIPO DE SEGURO
-    //CONTENEDOR
-    if(seguro.idTipoSolicitudSeg===18018){
-        certificadoEnviar = fs.readFileSync(
-            path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-28-1_tyc_hdi.pdf')
-        );
-        nameFile='DO-SL-RC-28-1 TYC HDI CONTENEDOR CF.pdf';
-    //PLANTAS VIVAS
-    } else if(seguro.idTipoSolicitudSeg===17980 && seguro.idComoditySeg===1653){
-        certificadoEnviar = fs.readFileSync(
-            path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-03_tyc_chubb.pdf')
-        );
-        nameFile='DO-SL-RC-03 TYC CHUBB CARGA CF.pdf';
-    //CARGA ESTANDAR
-    } else if(seguro.idTipoSolicitudSeg===17980 && seguro.idComoditySeg!==1653){
-        certificadoEnviar = fs.readFileSync(
-            path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-40_tyc_axa.pdf')
-        );
-        nameFile='DO-SL-RC-40 TYC AXA CARGA SF.pdf';
-    //DEDUCIBLE 0 AIG
-    } else if(seguro.idTipoSolicitudSeg===18013){
-        certificadoEnviar = fs.readFileSync(
-            path.join(process.cwd(), 'public', 'files', 'DO-SL-RC-36-1_tyc_aig_sf.pdf')
-        );
-        nameFile='DO-SL-RC-36-1 TYC AIG CARGA 0% SF.pdf';
-    } 
+      throw new InternalServerErrorException(
+        'No se pudieron obtener los términos y condiciones del seguro',
+      );
+    }
 
-    
     //LOGO SAC
     const logoSac = process.env.HOST_BACKEND_IMG_EMAIL+'/public/images/logoSac.png'
 
@@ -1833,20 +1818,16 @@ table{border-spacing:0;border-collapse:collapse;}
           contentType: 'application/pdf',
         },
         {
-        filename: nameFile,
-        content: certificadoEnviar,
+        filename: tyc.nombre,
+        content: tycBuffer,
         contentType: 'application/pdf',
         }
       ],
       });
 
-      return response;
+      return exigirEnvio(response, `el certificado del seguro ${seguro.idSeguro}`);
     } catch (error) {
-      console.error(error);
-
-      throw new InternalServerErrorException(
-        'Error enviando correo',
-      );
+      throw errorDeEnvio(error);
     }
   }
 

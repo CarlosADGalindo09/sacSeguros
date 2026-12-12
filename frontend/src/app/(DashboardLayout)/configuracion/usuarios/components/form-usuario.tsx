@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import {
     Modal,
@@ -7,17 +8,14 @@ import {
     Select,
     Checkbox,
 } from "flowbite-react";
-import PasswordInput from "@/app/components/password-input/password-input";
 import { useUsuarioStore } from "../context";
 import { tipoDataUsuario } from "../type/type-usuario";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { PERFIL_ADMINISTRADOR, useSessionStore } from "@/app/auth/context";
 import { useRolStore } from "@/app/(DashboardLayout)/configuracion/roles/context";
 import { useClienteBaseStore } from "@/app/(DashboardLayout)/catalogos/cliente-base/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
-import RequisitosPassword from "@/app/components/requisitos-password/requisitos-password";
-import { LONGITUD_MAXIMA_PASSWORD, generarPasswordSegura, validarPassword } from "@/lib/password";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
 
 interface UsuarioFormProp {
@@ -28,51 +26,41 @@ interface UsuarioFormProp {
 interface ErrorMessage {
     nomUsuarioErr: string;
     correoUErr: string;
-    passwordUErr: string;
     idPerfilUErr: string;
     idEmpresaUErr: string;
 }
 const errorMessage: ErrorMessage = {
     nomUsuarioErr: "",
     correoUErr: "",
-    passwordUErr: "",
     idPerfilUErr: "",
     idEmpresaUErr: "",
 };
 
 const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
-    const { usuarios, addUsuario, updateUsuario } = useUsuarioStore();
+    const { usuarios, addUsuario, updateUsuario } = useUsuarioStore(useShallow((s) => ({ usuarios: s.usuarios, addUsuario: s.addUsuario, updateUsuario: s.updateUsuario })));
 
-    const { clientesBase, getClienteBase } = useClienteBaseStore();
+    const { clientesBase, getClienteBase } = useClienteBaseStore(useShallow((s) => ({ clientesBase: s.clientesBase, getClienteBase: s.getClienteBase })));
 
     const [nomUsuario, setNomUsuario] = useState(usuarioToEdit?.nomUsuario || '');
     const [correoU, setCorreoU] = useState(usuarioToEdit?.correoU || '');
-    const [passwordU, setPasswordU] = useState(usuarioToEdit?.passwordU || '');
     const [idPerfilU, setIdPerfilU] = useState(usuarioToEdit?.idPerfilU || -1);
     const [idEmpresaU, setIdEmpresaU] = useState(usuarioToEdit?.idEmpresaU || -1);
     const [isDisabledClienteBase, setIsDisabledClienteBase] = useState(usuarioToEdit?.idPerfilU === 3 ? false : true);
     const [isDisabledCorreo, setIsDisabledCorreo] = useState(usuarioToEdit?.correoU ? true : false);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
-    const { user } = useSessionStore();
-    const { roles, getRoles } = useRolStore();
+    const user = useSessionStore((s) => s.user);
+    const { roles, getRoles } = useRolStore(useShallow((s) => ({ roles: s.roles, getRoles: s.getRoles })));
 
     useEffect(() => {
         getRoles(false);
     }, [getRoles]);
 
-    //CUMPLE LA REGLA DE CONTRASEÑA (MAYUSCULA, NUMERO Y CARACTER ESPECIAL)
-    const generarPassword = () => {
-        setPasswordU(generarPasswordSegura())
-    }
-
     const handlePerfil = (valor: number) => {
         setIdPerfilU(valor);
         if (valor == 3) {
             setIsDisabledClienteBase(false);
-            generarPassword()
         } else {
             setIsDisabledClienteBase(true);
-            setPasswordU('')
         }
     }
 
@@ -96,19 +84,12 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
 
     };
 
-    const handleChangeContrasena = (valor: string) => {
-        // Reemplaza todos los espacios en blanco (\s) de forma global (g)
-        const result = valor.replace(/\s/g, '');
-        setPasswordU(result);
-    };
-
     const handleSubmit = async (e: { preventDefault: () => void }) => {
         e.preventDefault();
 
         const error: ErrorMessage = {
             nomUsuarioErr: "",
             correoUErr: "",
-            passwordUErr: "",
             idPerfilUErr: "",
             idEmpresaUErr: "",
         };
@@ -122,10 +103,6 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
         } else if (verificarCorreoUsuario(correoU)) {
             error.correoUErr = "El correo ya se asigno a otro usuario";
             setErrorMessages(error);
-        } else if (!usuarioToEdit?.idUsuario && validarPassword(passwordU)) {
-            //AL EDITAR LA CONTRASEÑA NO SE MODIFICA (CAMPO DESHABILITADO)
-            error.passwordUErr = validarPassword(passwordU) ?? "";
-            setErrorMessages(error);
         } else if (idPerfilU == -1) {
             error.idPerfilUErr = "Campo obligatorio";
             setErrorMessages(error);
@@ -134,7 +111,6 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
             const sinError: ErrorMessage = {
                 nomUsuarioErr: "",
                 correoUErr: "",
-                passwordUErr: "",
                 idPerfilUErr: "",
                 idEmpresaUErr: "",
             };
@@ -147,7 +123,8 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
 
                 result = await updateUsuario(usuarioToEdit.idUsuario, formUsuario);
             } else {
-                formUsuario = { nomUsuario, correoU, passwordU, idPerfilU, idEmpresaU }
+                //SEG-17: LA CONTRASEÑA LA DEFINE EL USUARIO CON EL ENLACE QUE LE LLEGA POR CORREO
+                formUsuario = { nomUsuario, correoU, idPerfilU, idEmpresaU }
 
                 result = await addUsuario(formUsuario);
             }
@@ -157,7 +134,7 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
     };
 
     //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
-    useEnfocarError(errorMessages, { nomUsuarioErr: "nombreUsuario", correoUErr: "correoUsuario", passwordUErr: "passwordUsuario", idPerfilUErr: "idPerfilUsuario", idEmpresaUErr: "idEmpresaUsuario" });
+    useEnfocarError(errorMessages, { nomUsuarioErr: "nombreUsuario", correoUErr: "correoUsuario", idPerfilUErr: "idPerfilUsuario", idEmpresaUErr: "idEmpresaUsuario" });
 
     useEffect(() => {
         /* CARGAMOS LA LISTA DE REGISTROS */
@@ -243,33 +220,8 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
                                 </span>
                             </div>
 
-                            {/* Contraseña */}
-                            <div className="col-span-12 md:col-span-6">
-                                <label
-                                    htmlFor="passwordUsuario"
-                                    className="mb-2 block text-sm font-medium text-gray-700"
-                                >
-                                    <span className="text-red-500">*</span> Contraseña:
-                                </label>
-
-                                <PasswordInput
-                                    name="passwordUsuario"
-                                    className="form-control"
-                                    onChange={(e) => handleChangeContrasena(e.target.value)}
-                                    value={passwordU}
-                                    maxLength={LONGITUD_MAXIMA_PASSWORD}
-                                    disabled={usuarioToEdit?.idUsuario ? true : false}
-                                />
-
-                                {!usuarioToEdit?.idUsuario && <RequisitosPassword password={passwordU} />}
-
-                                <span className="mt-1 block text-xs text-red-500">
-                                    {errorMessages.passwordUErr}
-                                </span>
-                            </div>
-
                             {/* Perfil */}
-                            <div className="col-span-12 md:col-span-6">
+                            <div className="col-span-12">
                                 <label
                                     htmlFor="idPerfilUsuario"
                                     className="mb-2 block text-sm font-medium text-gray-700"
@@ -336,6 +288,14 @@ const FormUsuario: React.FC<UsuarioFormProp> = ({ onClose, usuarioToEdit }) => {
                                     {errorMessages.idEmpresaUErr}
                                 </span>
                             </div>
+
+                            {/* SEG-17: AVISO DE COMO RECIBE SU CONTRASEÑA EL USUARIO NUEVO */}
+                            {!usuarioToEdit?.idUsuario && (
+                                <div className="col-span-12 flex items-start gap-2 rounded-lg bg-lightprimary px-4 py-3 text-sm text-gray-700">
+                                    <Icon icon="solar:letter-outline" className="mt-0.5 shrink-0 text-primary" width={18} />
+                                    <span>Al guardar, el usuario recibirá un correo con un enlace para definir su contraseña. El enlace vence en 72 horas; si no lo usa a tiempo, puedes reenviarlo desde la lista de usuarios.</span>
+                                </div>
+                            )}
                         </div>
                     </div>
 

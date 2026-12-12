@@ -2,7 +2,7 @@
 
 import { tipoDataSeguro } from "../type/type-seguro";
 import { formatearComoPesos, formatToDate } from "@/app/api/globalFetcher";
-import { Icon } from '@iconify/react';
+import { Icon } from "@/lib/iconos";
 
 interface Props {
     seguroDetalle: Omit<tipoDataSeguro, "acciones"> | null;

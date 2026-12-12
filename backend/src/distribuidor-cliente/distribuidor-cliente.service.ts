@@ -40,7 +40,7 @@ export class DistribuidorClienteService {
   }
 
   findAll(idClienteDC:number) {
-    return this.distribuidorClienteRepository.query(`SELECT *,nomDistribuidor,cuotaAsignadaD FROM distribuidor_cliente LEFT JOIN distribuidores ON distribuidor_cliente.idDistribuidorDC=distribuidores.idDistribuidor WHERE idClienteDC=${idClienteDC}`);
+    return this.distribuidorClienteRepository.query(`SELECT *,nomDistribuidor,cuotaAsignadaD FROM distribuidor_cliente LEFT JOIN distribuidores ON distribuidor_cliente.idDistribuidorDC=distribuidores.idDistribuidor WHERE idClienteDC=?`, [idClienteDC]);
   }
 
   async remove(id: number,idUsuarioReq:number) {
@@ -50,7 +50,7 @@ export class DistribuidorClienteService {
       throw new HttpException('El distribuidor no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const distribuidorClienteSave= await this.distribuidorClienteRepository.query(`DELETE FROM distribuidor_cliente WHERE idDistribuidorCliente=${id}`);
+    const distribuidorClienteSave= await this.distribuidorClienteRepository.query(`DELETE FROM distribuidor_cliente WHERE idDistribuidorCliente=?`, [id]);
 
     if(!distribuidorClienteSave){
       throw new HttpException('Error al eliminar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

@@ -6,7 +6,7 @@ import {
 } from "flowbite-react";
 import PasswordInput from "@/app/components/password-input/password-input";
 import { useContrasenasStore } from "../context"; 
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useSessionStore } from "@/app/auth/context";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
 import { useEnfocarError } from "@/hooks/useEnfocarError";
@@ -24,11 +24,11 @@ const errorMessage: ErrorMessage = {
 
 const FormContrasenaSac:React.FC<ContrasenaSafeFormProp> = ({onClose}) => {
     const [contrasenaSafeLinkU,setContrasenaSafeLinkU]=useState('');
-    const {updateContrasenaSafe}=useContrasenasStore();
+    const updateContrasenaSafe = useContrasenasStore((s) => s.updateContrasenaSafe);
     const [errorMessages, setErrorMessages] = useState(errorMessage);
     //AL HABER UN ERROR SE ENFOCA EL CAMPO PARA CORREGIRLO
     useEnfocarError(errorMessages);
-    const {user}=useSessionStore();
+    const user = useSessionStore((s) => s.user);
 
     const handleChangeContrasena = (valor:string) => {
         // Reemplaza todos los espacios en blanco (\s) de forma global (g)

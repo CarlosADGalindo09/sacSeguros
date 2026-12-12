@@ -1,5 +1,5 @@
 import { Button, Modal } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 
 interface ModalFooterActionsProps {
     onClose: () => void;

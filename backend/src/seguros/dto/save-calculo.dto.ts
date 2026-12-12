@@ -1,33 +1,40 @@
-import { IsOptional, IsBoolean } from "class-validator";
+import { IsInt, IsNumber, IsOptional, Min } from "class-validator";
 
+//SOLO SE RECIBE LO QUE CAPTURA EL PERSONAL. LOS IMPORTES, LA CUOTA MINIMA, EL IVA Y EL ESTATUS LOS DETERMINA EL SERVIDOR
 export class SaveCalculoDto {
-    
-    @IsOptional()  
-    cuotaAsignadaClienteSeg!:number; 
 
-    @IsBoolean()  
-    isCuotaMinimaSeg!:boolean 
+    //CARGA: CUOTA Y PRIMA NETA CAPTURADAS (LA PRIMA NETA TIENE PRIORIDAD)
+    @IsOptional()
+    @IsNumber()
+    @Min(0)
+    cuotaCapturada?:number;
 
-    @IsOptional() 
-    ivaAsignadoSeg!:number; 
-    
-    @IsOptional() 
-    subtotalClienteSeg!:number; 
+    @IsOptional()
+    @IsNumber()
+    @Min(0)
+    primaNetaCapturada?:number;
 
-    @IsOptional() 
-    ivaTotalClienteSeg!:number; 
+    //CONTENEDOR: COSTO CAPTURADO Y SU MONEDA
+    @IsOptional()
+    @IsNumber()
+    @Min(0)
+    costoContenedorCapturado?:number;
 
-    @IsOptional() 
+    @IsOptional()
+    @IsInt()
+    idMonedaCapturada?:number;
+
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    idCotizacionSeg?:number;
+
+    //LO QUE SE MOSTRO EN PANTALLA: SOLO SE COMPARA, NO SE GUARDA. SI CAMBIO ALGUN COSTO SE PIDE VOLVER A CALCULAR
+    @IsNumber()
     totalClienteSeg!:number;
 
     @IsOptional()
-    idCotizacionSeg!:number
-
-    @IsOptional()
-    idEstatusSeg!:number
-
-    //COSTO DEL MONITOREO SATELITAL (SIN IVA) INCLUIDO EN subtotalClienteSeg
-    @IsOptional()
-    costoMonitoreoSatelitalSeg?:number
+    @IsNumber()
+    costoMonitoreoSatelitalSeg?:number;
 
 }

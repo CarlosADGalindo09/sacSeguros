@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import { Button, Modal } from "flowbite-react";
 import {
@@ -7,7 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { useHomeStore } from "../../home/context";
 import FormPdf from "./components/form-pdf";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalHeader from "@/app/components/modal-header/modal-header";
@@ -15,7 +16,7 @@ import SectionCard from "@/app/components/section-card-page/section-card";
 import FloatingActionButton from "@/app/components/floating-action-button/floating-action-button";
 
 function page() {
-  const { pdfs, loading, getPdf, deletePdf } = useHomeStore();
+  const { pdfs, loading, getPdf, deletePdf } = useHomeStore(useShallow((s) => ({ pdfs: s.pdfs, loading: s.loading, getPdf: s.getPdf, deletePdf: s.deletePdf })));
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [pdfToDelete, setPdfToDelete] = useState<number | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);

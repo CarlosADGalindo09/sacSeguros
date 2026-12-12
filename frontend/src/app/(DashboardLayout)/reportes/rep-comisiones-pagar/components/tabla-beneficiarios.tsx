@@ -8,7 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
 import { formatearComoPesos } from "@/app/api/globalFetcher";
 import { EtiquetaTipoBeneficiario } from "./combo-beneficiarios";

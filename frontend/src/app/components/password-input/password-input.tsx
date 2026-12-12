@@ -1,7 +1,7 @@
 "use client";
 import React, { forwardRef, useState } from "react";
 import { TextInput, TextInputProps } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 
 //CAMPO DE CONTRASEÑA CON EL ICONO DEL OJO PARA MOSTRAR U OCULTAR LO QUE SE ESTA ESCRIBIENDO.
 //RECIBE LAS MISMAS PROPIEDADES QUE EL TextInput DE FLOWBITE (EXCEPTO type).

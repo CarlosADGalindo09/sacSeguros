@@ -1,5 +1,10 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Index, Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
+//BD-10: INDICES RESPALDADOS POR CONSULTAS REALES (06_AUDITORIA_BASE_DE_DATOS.md). synchronize: false = INDICE MANUAL: TYPEORM NO LO CREA NI LO
+//BORRA AL ARRANCAR. SE CREA CON backend/sql/fase3/02_indices.sql (AHI ESTAN SUS COLUMNAS) DESPUES DE REVISAR EXPLAIN CON VOLUMEN REAL.
+//SIN DECLARARLOS AQUI, UN INDICE CREADO A MANO SE BORRARIA EN EL SIGUIENTE ARRANQUE.
+//BD-12: UN FOLIO NO SE PUEDE REPETIR. ANTES DE CREARLO HAY QUE CONFIRMAR QUE NO HAY FOLIOS DUPLICADOS (01_diagnostico.sql)
+@Index('UQ_cotizaciones_folio', { synchronize: false }) //unique: true, COLUMNAS: 'folioCot'
 @Entity()
 export class Cotizaciones {
     @PrimaryGeneratedColumn()

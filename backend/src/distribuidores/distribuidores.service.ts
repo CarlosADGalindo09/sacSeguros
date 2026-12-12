@@ -80,7 +80,7 @@ export class DistribuidoresService {
       throw new HttpException('El distribuidor no existe', HttpStatus.NOT_FOUND);//codigo 404
     }
 
-    const distribuidorSave= await this.distribuidorRepository.query(`UPDATE distribuidores SET idEstatusD=0 WHERE idDistribuidor=${id}`);
+    const distribuidorSave= await this.distribuidorRepository.query(`UPDATE distribuidores SET idEstatusD=0 WHERE idDistribuidor=?`, [id]);
 
     if(!distribuidorSave){
       throw new HttpException('Error al eliminar el distribuidor', HttpStatus.SERVICE_UNAVAILABLE);//codigo 503

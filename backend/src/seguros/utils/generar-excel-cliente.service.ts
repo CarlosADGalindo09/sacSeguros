@@ -1,3 +1,4 @@
+import { ErrorParaUsuario } from '../../utils/error-para-usuario';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as ExcelJS from 'exceljs';
@@ -25,7 +26,7 @@ export class ExcelSolicitudClienteService {
     const sheet = workbook.getWorksheet('hoja'); // o usa el nombre: workbook.getWorksheet('Hoja1')
 
     if (!sheet) {
-      throw new Error('No se encontró ninguna hoja en el archivo Excel');
+      throw new ErrorParaUsuario('No se encontró ninguna hoja en el archivo Excel');
     }
 
     //VERIFICAMOS QUE TIPO DE SOLICITUD ES PARA AGREGAR LOS DATOS CORRECTO

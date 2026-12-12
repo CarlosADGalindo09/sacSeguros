@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import SectionCard from "@/app/components/section-card-page/section-card";
@@ -20,8 +21,8 @@ const formatearEje = (valor: number) =>
   valor >= 1000000 ? `$${(valor / 1000000).toFixed(1)} M` : `$${(valor / 1000).toFixed(0)} mil`;
 
 function FacturacionAnualPage() {
-  const { reporte, getFacturacionAnual } = useFacturacionAnualStore();
-  const { loading } = useHomeStore();
+  const { reporte, getFacturacionAnual } = useFacturacionAnualStore(useShallow((s) => ({ reporte: s.reporte, getFacturacionAnual: s.getFacturacionAnual })));
+  const loading = useHomeStore((s) => s.loading);
 
   const [anio, setAnio] = useState(() => new Date().getFullYear());
   const [iva, setIva] = useState<tipoIva>("con");

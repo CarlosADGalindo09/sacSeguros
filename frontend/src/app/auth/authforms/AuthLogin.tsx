@@ -4,7 +4,7 @@ import PasswordInput from "@/app/components/password-input/password-input";
 import Link from "next/link";
 import React,{ useEffect, useState } from "react";
 import axios from "axios";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useSessionStore } from "../context"; 
 import { host } from '@/app/(DashboardLayout)/host.constants';
 import { getErrorMessage } from "@/lib/http";
@@ -41,7 +41,7 @@ const AuthLogin = () => {
   useEnfocarError(errorMessages);
   const [isLoading, setIsLoading] = useState(false);
   
-  const {login}=useSessionStore();
+  const login = useSessionStore((s) => s.login);
 
   const [avisoSesion, setAvisoSesion] = useState(false);
   const [recordarme, setRecordarme] = useState(false);

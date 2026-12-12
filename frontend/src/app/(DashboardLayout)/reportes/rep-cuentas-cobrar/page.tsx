@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -8,7 +9,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { Badge, Modal } from "flowbite-react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import SectionCard from "@/app/components/section-card-page/section-card";
 import { BusquedaRapidaSac, ColumnaFiltro, FiltrosSac, coincideBusqueda } from "@/app/components/tabla-sac/filtro-sac";
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
@@ -25,8 +26,8 @@ import FormEnviarEstadoCuenta from "./components/form-enviar-estado-cuenta";
 const columnasCuentas = createColumnHelper<tipoDataCuentaCobrar>();
 
 function CuentasCobrarPage() {
-  const { cuentas, facturasCliente, getCuentas, getFacturasCliente } = useCuentaCobrarStore();
-  const { loading } = useHomeStore();
+  const { cuentas, facturasCliente, getCuentas, getFacturasCliente } = useCuentaCobrarStore(useShallow((s) => ({ cuentas: s.cuentas, facturasCliente: s.facturasCliente, getCuentas: s.getCuentas, getFacturasCliente: s.getFacturasCliente })));
+  const loading = useHomeStore((s) => s.loading);
 
   const [busquedaRapida, setBusquedaRapida] = useState("");
   const [cuentaFacturas, setCuentaFacturas] = useState<tipoDataCuentaCobrar | null>(null);

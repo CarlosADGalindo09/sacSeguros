@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useEmpaqueStore } from "./context";
 import {tipoDataEmpaque} from './type/type-empaque'
 import FormTraslado from "./components/form-empaque";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
@@ -41,9 +42,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {empaques,getEmpaque,deleteEmpaque}=useEmpaqueStore();
+  const { empaques, getEmpaque, deleteEmpaque } = useEmpaqueStore(useShallow((s) => ({ empaques: s.empaques, getEmpaque: s.getEmpaque, deleteEmpaque: s.deleteEmpaque })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingEmpaque,setEditingEmpaque]=useState<tipoDataEmpaque | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);

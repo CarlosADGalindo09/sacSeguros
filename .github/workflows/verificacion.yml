@@ -1,0 +1,83 @@
+# INF-03: VERIFICACION AUTOMATICA DE CADA CAMBIO. SE EJECUTA EN CADA PULL REQUEST HACIA main Y EN CADA PUSH A main.
+# SI ALGO NO COMPILA O UNA PRUEBA FALLA, EL CAMBIO QUEDA MARCADO EN ROJO. PARA QUE main SOLO RECIBA CAMBIOS VERIFICADOS
+# HAY QUE ACTIVAR EN GITHUB: Settings > Branches > regla para main > "Require status checks to pass" (backend y frontend).
+# NO USA SECRETOS NI SE CONECTA A PRODUCCION: LAS PRUEBAS CORREN CONTRA UNA BASE MariaDB TEMPORAL Y SIMULAN SAFELINK,
+# SICOFI Y EL CORREO. LA CONTRASEÑA DE ESA BASE SOLO EXISTE DENTRO DEL CONTENEDOR DE LA VERIFICACION.
+name: Verificación
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: verificacion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: verificacion
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      HOST_PRUEBAS: 127.0.0.1
+      USERNAME_DB_PRUEBAS: root
+      PASSWORD_DB_PRUEBAS: verificacion
+      DATABASE_PRUEBAS: sac_pruebas
+      TIPO_DB: mariadb
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Compilación de tipos
+        run: npx tsc --noEmit -p tsconfig.json
+      - name: Pruebas unitarias
+        run: npx jest
+      - name: Pruebas completas (API con base temporal)
+        run: npx jest --config test/jest-e2e.json --runInBand
+      - name: Build de producción
+        run: npm run build
+      - name: Dependencias de producción sin vulnerabilidades críticas
+        run: npm audit --omit=dev --audit-level=critical
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Compilación de tipos
+        run: npx tsc --noEmit
+      - name: Build de producción
+        run: npm run build
+      - name: Dependencias de producción sin vulnerabilidades críticas
+        run: npm audit --omit=dev --audit-level=critical

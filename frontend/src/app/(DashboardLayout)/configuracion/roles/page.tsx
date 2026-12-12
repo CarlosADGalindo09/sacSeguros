@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -9,7 +10,7 @@ import {
 } from "@tanstack/react-table";
 import { Badge, Button, Modal } from "flowbite-react";
 import { IconInfoCircle, IconPlus } from "@tabler/icons-react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import SectionCard from "@/app/components/section-card-page/section-card";
 import { ColumnaFiltro, FiltroSac, FiltrosSac } from "@/app/components/tabla-sac/filtro-sac";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
@@ -25,8 +26,8 @@ import FormRol from "./components/form-rol";
 const columnasRoles = createColumnHelper<tipoDataRol>();
 
 function RolesPage() {
-  const { roles, modulos, getRoles, getModulos, deleteRol } = useRolStore();
-  const { loading } = useHomeStore();
+  const { roles, modulos, getRoles, getModulos, deleteRol } = useRolStore(useShallow((s) => ({ roles: s.roles, modulos: s.modulos, getRoles: s.getRoles, getModulos: s.getModulos, deleteRol: s.deleteRol })));
+  const loading = useHomeStore((s) => s.loading);
 
   const [rolEditando, setRolEditando] = useState<tipoDataRol | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);

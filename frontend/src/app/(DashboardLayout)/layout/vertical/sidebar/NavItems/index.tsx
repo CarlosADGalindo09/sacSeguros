@@ -2,7 +2,7 @@
 import React, { useContext } from "react";
 import { ChildItem } from "../Sidebaritems";
 import { Sidebar } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from 'react-i18next';

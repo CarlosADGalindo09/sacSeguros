@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createColumnHelper,
@@ -16,7 +17,7 @@ import {
 import { useVehiculoStore } from "./context";
 import {tipoDataTipoVehiculo} from './type/type-vehiculo'
 import FormVehiculo from "./components/form-vehiculo";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import LoadingModal from "@/app/components/modal-loading/modal-loading";
 import GlobalAlert from "@/hooks/globalAlert";
 import { useHomeStore } from "../../home/context";
@@ -41,9 +42,9 @@ const statusColorMapping: { [key: number]: string } = {
 };
 
 function page() {
-  const {vehiculos,getVehiculo,deleteVehiculo}=useVehiculoStore();
+  const { vehiculos, getVehiculo, deleteVehiculo } = useVehiculoStore(useShallow((s) => ({ vehiculos: s.vehiculos, getVehiculo: s.getVehiculo, deleteVehiculo: s.deleteVehiculo })));
 
-  const { loading } = useHomeStore();
+  const loading = useHomeStore((s) => s.loading);
 
   const [editingVehiculo,setEditingVehiculo]=useState<tipoDataTipoVehiculo | null>(null);
   const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);

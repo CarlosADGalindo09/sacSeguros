@@ -1,18 +1,12 @@
 "use client";
-import React, { useEffect, useMemo, useState } from 'react'
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { useShallow } from 'zustand/react/shallow';
+import React, { useEffect, useState } from 'react'
+import { Icon } from "@/lib/iconos";
 import { Badge, Button, Modal, TextInput } from 'flowbite-react';
-import {
-  createColumnHelper,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { createColumnHelper } from "@tanstack/react-table";
 import { tipoDataCotizacion } from './type/type-cotizacion';
 import { formatearComoPesos, formatToDate } from '@/app/api/globalFetcher';
-import { useCotizacionStore } from './context';
+import { useCotizacionStore, useListadoCotizaciones } from './context';
 import { useSessionStore } from '@/app/auth/context';
 import { IconInfoCircle, IconPlus } from '@tabler/icons-react';
 import FormCotizacion from './components/form-cotizacion';
@@ -23,6 +17,7 @@ import ModalHeader from '@/app/components/modal-header/modal-header';
 import { PaginacionSac, TablaSac } from "@/app/components/tabla-sac/tabla-sac";
 import SectionCard from "@/app/components/section-card-page/section-card";
 import { ColumnaFiltro, FiltroSac, FiltrosSac } from "@/app/components/tabla-sac/filtro-sac";
+import { useBusquedaServidor, useTablaServidor } from "@/app/components/tabla-sac/use-tabla-servidor";
 const columnasCotizaciones = createColumnHelper<tipoDataCotizacion>();
 
 const statusOptions:{ [key: number]: string } = {
@@ -41,7 +36,10 @@ const statusColorMapping: { [key: number]: string } = {
 
 
 function List() {
-    const {cotizaciones,getCotizacion,getMisCotizaciones,deleteCotizacion,sendMailCotizacion,downloadPdf,previewPdf}=useCotizacionStore();
+    const { resumenEstatus, getResumenEstatus, deleteCotizacion, sendMailCotizacion, downloadPdf, previewPdf } = useCotizacionStore(useShallow((s) => ({ resumenEstatus: s.resumenEstatus, getResumenEstatus: s.getResumenEstatus, deleteCotizacion: s.deleteCotizacion, sendMailCotizacion: s.sendMailCotizacion, downloadPdf: s.downloadPdf, previewPdf: s.previewPdf })));
+    //REN-02: SOLO LA PAGINA VISIBLE; EL SERVIDOR FILTRA, PAGINA Y APLICA EL ALCANCE DEL PERFIL
+    const listado = useListadoCotizaciones();
+    const cotizaciones = listado.filas;
 
     //VISTA PREVIA DEL PDF SIN DESCARGARLO (URL TEMPORAL DEL NAVEGADOR)
     const [vistaPrevia,setVistaPrevia]=useState<{ url:string; idCotizacion:number; folio:string } | null>(null);
@@ -57,18 +55,19 @@ function List() {
         setVistaPrevia(null);
     };
 
-    const { loading } = useHomeStore();
+    const loading = useHomeStore((s) => s.loading);
     
-    const {user}=useSessionStore();
+    const user = useSessionStore((s) => s.user);
 
     const [editingCotizacion,setEditingCotizacion]=useState<tipoDataCotizacion | null>(null);
     const [isDeleteModalOpen,setIsDeleteModalOpen]=useState(false);
     const [cotizacionToDelete,setCotizacionToDelete]=useState<number | null>(null);
     const [isModalOpen,setIsModalOpen]=useState(false);
     const [tipoPregunta,setTipoPregunta]=useState(1);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [activeTab, setActiveTab] = useState(-1);
-    const [columnFilters, setColumnFilters] = React.useState([]);
+    //BUSQUEDA EN FOLIO, CLIENTE, CONTACTO, CORREO, MERCANCIA Y USUARIO (EN EL SERVIDOR)
+    const [searchTerm, setSearchTerm] = useBusquedaServidor(listado.consultar);
+    //TARJETA SELECCIONADA = FILTRO DE ESTATUS (-1 TODAS)
+    const activeTab = Number(listado.consulta.estatus ?? -1);
 
     /* DEFINIMOS LAS COLUMNAS CON DATOS Y CABECERAS */
     const columns = [
@@ -190,61 +189,18 @@ function List() {
     }),
     ]; 
 
-    //FILTROS PARA BUSCAR DATOS EN TABLA
-    const filteredData = useMemo(() => {
-        return cotizaciones.filter(item => {
-
-            // BUSQUEDA GENERAL EN TODOS LOS CAMPOS
-            const searchValue = searchTerm.toLowerCase();
-
-            const coincideBusqueda = Object.values(item).some(value =>
-                String(value ?? '')
-                    .toLowerCase()
-                    .includes(searchValue)
-            );
-
-            // FILTRO POR ESTATUS
-            const coincideEstatus = activeTab !==-1
-                ? item.idEstatusCot === activeTab
-                : cotizaciones;
-
-            return coincideBusqueda && coincideEstatus;
-        });
-    }, [cotizaciones, searchTerm, activeTab]);
-
-    /* DEFINIMOS DATOS DE LA TABLA */
-    const table = useReactTable({
-      data:filteredData,
-      columns,
-      filterFns: {},
-      state: {
-        columnFilters,
-      },
-      onColumnFiltersChange: (filters: any) => setColumnFilters(filters),
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
-      getSortedRowModel: getSortedRowModel(),
-      getPaginationRowModel: getPaginationRowModel(),
-      /* debugTable: true,
-      debugHeaders: true,
-      debugColumns: false, */
-    });
+    /* DEFINIMOS DATOS DE LA TABLA (PAGINADA EN EL SERVIDOR) */
+    const table = useTablaServidor(listado, columns);
 
     const handleTabClick = (tabName: number) => {
-        setActiveTab(tabName);
+        listado.consultar({ estatus: tabName });
     };
 
-    // Calculate the counts for different statuses
-    const totalCotizaciones = cotizaciones.length;
-    const cotizacionesPendientes = cotizaciones.filter(
-        (item) => item.idEstatusCot === 1
-    ).length;
-    const cotizacionesEnviadas = cotizaciones.filter(
-        (item) => item.idEstatusCot === 2
-    ).length; 
-    const cotizacionesProcesadas = cotizaciones.filter(
-        (item) => item.idEstatusCot === 3
-    ).length; 
+    //TOTALES POR ESTATUS DE TODAS LAS COTIZACIONES DEL USUARIO (NO SOLO DE LA PAGINA)
+    const totalCotizaciones = resumenEstatus.total;
+    const cotizacionesPendientes = resumenEstatus.pendientes;
+    const cotizacionesEnviadas = resumenEstatus.enviadas;
+    const cotizacionesProcesadas = resumenEstatus.procesadas;
 
 
     /* CERRAMOS LA VENTANA MODAL DE ADD */
@@ -299,11 +255,12 @@ function List() {
 
         if (!user) return;
 
-        /* CARGAMOS LA LISTA DE REGISTROS */
-        user.idPerfilU===1
-         ? getCotizacion()
-         : getMisCotizaciones(Number(user.idUsuario));
-    },[user]);
+        /* CARGAMOS LA PRIMERA PAGINA SIN FILTROS Y LOS TOTALES DE LAS TARJETAS */
+        listado.reiniciar();
+        listado.consultar({});
+        getResumenEstatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[user?.idUsuario]);
 
     if (!user) return null;
 
@@ -385,7 +342,7 @@ function List() {
                         </ColumnaFiltro>
                     </FiltrosSac>
 
-                    <TablaSac table={table} />
+                    <TablaSac table={table} cargando={listado.cargando} mensajeVacio={listado.cargado ? undefined : "Cargando..."} />
                     <PaginacionSac table={table} />
                 </div>
             </SectionCard>

@@ -12,6 +12,13 @@ import axios from 'axios';
 import { usePathname, useRouter } from "next/navigation";
 import { tienePermiso, useSessionStore } from "./index";
 import { host } from "@/app/(DashboardLayout)/host.constants";
+import { useHomeStore } from "@/app/(DashboardLayout)/home/context";
+
+//ARQ-06: AL TERMINAR LA SESION NO QUEDA NADA GUARDADO EN EL NAVEGADOR (NI SESION NI CATALOGOS)
+const limpiarAlmacenamiento = () => {
+  useSessionStore.persist.clearStorage();
+  useHomeStore.persist.clearStorage();
+};
 
 interface SessionContextType {
   loadingSession: boolean;
@@ -42,7 +49,7 @@ export const cerrarSesion = async () => {
   } finally {
     //SOLO SE BORRA EL ALMACENAMIENTO PERSISTIDO; EL ESTADO EN MEMORIA SE CONSERVA PARA QUE LA UI (Y EL MODAL)
     //NO SE DESMONTE MIENTRAS NAVEGA. LA NAVEGACION COMPLETA DESCARTA LA MEMORIA Y EL LOGIN VUELVE A LIMPIAR EL STORE
-    useSessionStore.persist.clearStorage();
+    limpiarAlmacenamiento();
     window.location.replace(RUTA_LOGIN);
   }
 };
@@ -68,6 +75,7 @@ export default function SessionProvider({
 
         if (axios.isAxiosError(error) && error.response?.status === 401 && !esPeticionDeAuth(error.config?.url) && !enLogin) {
           useSessionStore.getState().logout();
+          limpiarAlmacenamiento();
           //EL LOGIN MUESTRA EL MOTIVO (SESION EXPIRADA O USUARIO DESACTIVADO)
           window.location.replace(`${RUTA_LOGIN}?sesion=finalizada`);
         }
@@ -100,6 +108,7 @@ export default function SessionProvider({
 
         //TOKEN INVALIDO O USUARIO DESACTIVADO: SE MANDA AL LOGIN (EL MIDDLEWARE SOLO VALIDA LA FIRMA DEL TOKEN)
         if (axios.isAxiosError(error) && error.response?.status === 401) {
+          limpiarAlmacenamiento();
           window.location.replace(`${RUTA_LOGIN}?sesion=finalizada`);
           return;
         }

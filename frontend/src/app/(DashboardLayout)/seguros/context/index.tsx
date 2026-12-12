@@ -13,21 +13,29 @@ import { tipoDataPuerto } from '../../types/puertos/type-puertos';
 import { tipoDataSumasAseguradasContenedor } from '../../types/sumas-aseguradas-contenedor/sumas-aseguradas-contenedor';
 import { tipoDataCotizacion } from '../../cotizaciones/type/type-cotizacion';
 
-import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '../../home/context';
 import { tipoDataContenedor } from '../../types/contenedor/type-contenedor';
-import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
+import { crearPeticionCancelable, descargarArchivo, esCancelacion, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
+import { crearListadoPaginado } from '@/lib/listado-paginado';
+
+//REN-02: LA TABLA DE SEGUROS PIDE AL SERVIDOR SOLO LA PAGINA QUE MUESTRA (GET /seguros/listado), CON LAS COLUMNAS DE LA TABLA.
+//PARA EDITAR, VISTA PREVIA, CORREO O CERTIFICAR SE PIDE EL REGISTRO COMPLETO CON obtenerSeguroCompleto
+export const useListadoSeguros = crearListadoPaginado<tipoDataSeguro>('seguros');
+
+//MEM-02: SOLO EL DETALLE QUE SE ESTA VIENDO; EL ANTERIOR SE CANCELA
+const peticionDetalle = crearPeticionCancelable();
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type SeguroStore = {
     //SOLICITUD DE CARGA QUE NECESITA MONITOREO ESPECIALIZADO (SE MUESTRA EL AVISO EN UN MODAL)
     seguroMonitoreoEspecializado: tipoDataSeguro | null;
     setSeguroMonitoreoEspecializado: (seguro: tipoDataSeguro | null) => void;
-    seguros: tipoDataSeguro[];//ya
     seguroDetalle: tipoDataSeguro | null;
     getSeguroDetalle: (idSeguro: number) => Promise<void>;//ya
-    getSeguro: () => Promise<void>;//ya
-    getMisSeguro: (id: number) => Promise<void>;//ya
+    //MEM-02: CANCELA LA CONSULTA DEL DETALLE AL SALIR DE LA PANTALLA
+    cancelarSeguroDetalle: () => void;
+    //REGISTRO COMPLETO DE UN SEGURO (LA FILA DEL LISTADO SOLO TRAE LAS COLUMNAS DE LA TABLA). null SI FALLO
+    obtenerSeguroCompleto: (idSeguro: number) => Promise<tipoDataSeguro | null>;
     addSeguroCarga: (formSeguro: Omit<tipoDataSeguro, 'acciones'>) => Promise<boolean>;//ya
     addSeguroContenedor: (inputs: any, formSeguro: Omit<tipoDataSeguro, 'acciones'>) => Promise<boolean>;//ya
     updateSeguro: (idSeguro: number, formSeguro: Omit<tipoDataSeguro, 'acciones'>) => Promise<boolean>;//ya
@@ -40,6 +48,7 @@ export type SeguroStore = {
     descargarCertificadoPdfSafelink: (idSeguro: number) => Promise<void>;//ya
     //REGRESA true SI SE ENVIO
     enviarCertificadoPdfMailSafelink: (seguro: tipoDataSeguro, emails: string[]) => Promise<boolean>;
+    updateDatosComplementarios: (idSeguro: number, datos: Record<string, string>) => Promise<boolean>;
     searchCommoditySafelink: (mercancia:string) => Promise<number>;//ya
 
     //CERTIFICADO
@@ -117,15 +126,18 @@ export type SeguroStore = {
 export const useSeguroStore = create<SeguroStore>((set, get) => ({
     seguroMonitoreoEspecializado: null,
     setSeguroMonitoreoEspecializado: (seguro) => set({ seguroMonitoreoEspecializado: seguro }),
-    seguros: [],
     seguroDetalle: null,
+    cancelarSeguroDetalle: () => peticionDetalle.cancelar(),
     getSeguroDetalle: async (idSeguro) => {
         useHomeStore.setState({
             loading:true,
         });
 
+        //AL ENTRAR A OTRO SEGURO NO SE MUESTRA EL ANTERIOR MIENTRAS LLEGA (AL RECARGAR EL MISMO SE CONSERVA)
+        if (Number(get().seguroDetalle?.idSeguro) !== Number(idSeguro)) set({ seguroDetalle: null });
+
         try {
-            const response = await axios.get<tipoDataSeguro>(`${host.secret}/seguros/detalles/${idSeguro}`, { withCredentials: true });
+            const response = await axios.get<tipoDataSeguro>(`${host.secret}/seguros/detalles/${idSeguro}`, { withCredentials: true, signal: peticionDetalle.nueva() });
 
             set({
                 seguroDetalle: response.data,
@@ -135,6 +147,11 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 loading:false,
             });
         } catch (error: any) {
+            //MEM-02: SE CANCELO PORQUE SE PIDIO OTRO DETALLE O SE SALIO DE LA PANTALLA: NO ES UN ERROR
+            if (esCancelacion(error)) {
+                useHomeStore.setState({ loading:false });
+                return;
+            }
             useHomeStore.setState({
                 loading:false,
                 alert:{
@@ -145,22 +162,19 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
             });
         }
     },
-    getSeguro: async () => {
-
+    obtenerSeguroCompleto: async (idSeguro) => {
         useHomeStore.setState({
             loading:true,
         });
 
         try {
-            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/seguros`, { withCredentials: true });
-
-            set({
-                seguros: response.data,
-            });
+            const response = await axios.get<tipoDataSeguro>(`${host.secret}/seguros/detalles/${idSeguro}`, { withCredentials: true });
 
             useHomeStore.setState({
                 loading:false,
             });
+
+            return response.data ?? null;
         } catch (error: any) {
             useHomeStore.setState({
                 loading:false,
@@ -170,32 +184,8 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                     message:getErrorMessage(error)
                 }
             });
-        }
-    },
-    getMisSeguro: async (id: number) => {
-        useHomeStore.setState({
-            loading:true,
-        });
 
-        try {
-            const response = await axios.get<tipoDataSeguro[]>(`${host.secret}/seguros/${id}`, { withCredentials: true });
-
-            set({
-                seguros: response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-        } catch (error: any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
+            return null;
         }
     },
     addSeguroCarga: async (formSeguro) => {
@@ -289,12 +279,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro agregado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
             return false;
 
@@ -376,12 +363,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:`${seguros.length} registro(s) agregado(s) con éxito`}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
             return false;
 
@@ -540,12 +524,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro actualizado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
             
                 return false;
 
@@ -575,12 +556,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Registro eliminado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
             return false;
 
@@ -643,12 +621,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud certificado con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
             return false;
 
@@ -672,19 +647,16 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
 
         try {
 
-            await axios.get(`${host.secret}/seguros/send-safelink/${idSeguro}`, { withCredentials: true });
+            await axios.post(`${host.secret}/seguros/send-safelink/${idSeguro}`, null, { withCredentials: true });
 
             useHomeStore.setState({
                 loading:false,
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud procesada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
         } catch (error: any) {
             useHomeStore.setState({
@@ -761,6 +733,37 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
             return false;
         }
     },
+    //CORRIGE LOS DATOS QUE NO AFECTAN LA POLIZA NI EL CALCULO (VEHICULO, CHOFER Y SEGUNDO BENEFICIARIO), AUN CON EL SEGURO CERTIFICADO
+    updateDatosComplementarios: async (idSeguro, datos) => {
+        useHomeStore.setState({
+            loading:true,
+        });
+
+        try {
+            await axios.patch(`${host.secret}/seguros/datos-complementarios/${idSeguro}`, datos, { withCredentials: true });
+
+            useHomeStore.setState({
+                loading:false,
+                alert:{icon:'solar:verified-check-bold',type:'success',message:'Datos actualizados con exito!'}
+            });
+
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
+
+            return true;
+        } catch (error: any) {
+            useHomeStore.setState({
+                loading:false,
+                alert:{
+                    icon:'ic:baseline-cancel',
+                    type:'failure',
+                    message:getErrorMessage(error)
+                }
+            });
+
+            return false;
+        }
+    },
     searchCommoditySafelink: async (mercancia) => {
         useHomeStore.setState({
             loading:true,
@@ -814,27 +817,23 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
             //CARGA SAFELINK
             if (tipoSolicitud == 1) {
 
+                //EL SERVIDOR CALCULA LOS IMPORTES; SE MANDA LO CAPTURADO Y EL TOTAL MOSTRADO PARA COMPARARLO
                 addCertificadoSeguro = {
-                    subtotalClienteSeg: formCertificadoSeguro.subtotalClienteCalculo,
-                    ivaTotalClienteSeg: formCertificadoSeguro.ivaTotalClienteCalculo,
-                    totalClienteSeg: formCertificadoSeguro.totalClienteCalculo,
-                    cuotaAsignadaClienteSeg: formCertificadoSeguro.cuotaAplicadaClienteCS,
+                    cuotaCapturada: formCertificadoSeguro.cuotaCapturada,
+                    primaNetaCapturada: formCertificadoSeguro.primaNetaCapturada,
                     idCotizacionSeg: formCertificadoSeguro.cotizacionCS,
-                    isCuotaMinimaSeg: Boolean(formCertificadoSeguro.isCuotaMinimaSeg),
                     costoMonitoreoSatelitalSeg: Number(formCertificadoSeguro.costoMonitoreoSatelitalCS ?? 0),
-                    idEstatusSeg: 3
+                    totalClienteSeg: formCertificadoSeguro.totalClienteCalculo,
                 };
 
                 //CONTENEDOR SAFELINK
             } else if (tipoSolicitud == 2) {
 
                 addCertificadoSeguro = {
-                    subtotalClienteSeg: formCertificadoSeguro.subtotalClienteCalculo,
-                    ivaTotalClienteSeg: formCertificadoSeguro.ivaTotalClienteCalculo,
-                    totalClienteSeg: formCertificadoSeguro.totalClienteCalculo,
+                    costoContenedorCapturado: formCertificadoSeguro.costoContenedorCapturado,
+                    idMonedaCapturada: formCertificadoSeguro.idMonedaCapturada,
                     idCotizacionSeg: formCertificadoSeguro.cotizacionCS,
-                    isCuotaMinimaSeg: false,
-                    idEstatusSeg: 3
+                    totalClienteSeg: formCertificadoSeguro.totalClienteCalculo,
                 };
 
             }
@@ -911,12 +910,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'factura generada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
             return false;
 
@@ -939,7 +935,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
         });
 
         try {
-            const response = await axios.get(`${host.secret}/facturas/solicitar-factura`,
+            const response = await axios.post(`${host.secret}/facturas/solicitar-factura`, null,
                 {
                     params: {
                         ids: selectedIds
@@ -955,12 +951,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario)
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
         } catch (error: any) {
             useHomeStore.setState({
@@ -1010,7 +1003,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
 
         try {
 
-            const response = await axios.get(`${host.secret}/seguros/fijar/${idSeguro}`, { withCredentials: true });
+            const response = await axios.patch(`${host.secret}/seguros/fijar/${idSeguro}`, null, { withCredentials: true });
 
             if (response.data == 0) {
                 useHomeStore.setState({
@@ -1024,12 +1017,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 });
             }
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario)
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
         } catch (error: any) {
             useHomeStore.setState({
@@ -1052,7 +1042,7 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
 
         try {
 
-            const response = await axios.get(`${host.secret}/seguros/monitoreo-satelital/${idSeguro}`, { withCredentials: true });
+            const response = await axios.patch(`${host.secret}/seguros/monitoreo-satelital/${idSeguro}`, null, { withCredentials: true });
 
             if (response.data == 0) {
                 useHomeStore.setState({
@@ -1066,12 +1056,9 @@ export const useSeguroStore = create<SeguroStore>((set, get) => ({
                 });
             }
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU != 3
-                ? await get().getSeguro()
-                : await get().getMisSeguro(currentUser?.idUsuario)
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoSeguros.getState().recargar();
 
         } catch (error: any) {
             useHomeStore.setState({

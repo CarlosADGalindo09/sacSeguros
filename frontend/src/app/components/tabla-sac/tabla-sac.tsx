@@ -3,7 +3,7 @@
 import React from "react";
 import { flexRender, Table } from "@tanstack/react-table";
 import { Button } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import {
   IconChevronDown,
   IconChevronLeft,
@@ -28,6 +28,8 @@ interface TablaSacProps<T> {
    * USAR false SI LAS CABECERAS YA DIBUJAN SUS PROPIAS FLECHAS.
    */
   mostrarIconosOrden?: boolean;
+  /** REN-02: HAY UNA CONSULTA AL SERVIDOR EN CURSO; LA TABLA SE ATENUA SIN TAPAR LOS FILTROS */
+  cargando?: boolean;
 }
 
 /**
@@ -36,13 +38,16 @@ interface TablaSacProps<T> {
  * - CON MUCHAS COLUMNAS O CONTENIDO LARGO APARECE SCROLL HORIZONTAL (min-w-max) Y LA COLUMNA
  *   DE ACCIONES QUEDA FIJA A LA DERECHA.
  */
-export function TablaSac<T>({ table, columnaAcciones, mensajeVacio = "No se encontraron registros.", mostrarIconosOrden = true }: TablaSacProps<T>) {
+export function TablaSac<T>({ table, columnaAcciones, mensajeVacio = "No se encontraron registros.", mostrarIconosOrden = true, cargando = false }: TablaSacProps<T>) {
   const columnas = table.getVisibleLeafColumns();
   const idColumnaFija = columnaAcciones === undefined ? columnas[columnas.length - 1]?.id : columnaAcciones;
   const filas = table.getRowModel().rows;
 
   return (
-    <div className="relative w-full max-w-full overflow-hidden rounded-xl border border-gray-200 shadow-sm">
+    <div
+      aria-busy={cargando}
+      className={`relative w-full max-w-full overflow-hidden rounded-xl border border-gray-200 shadow-sm transition-opacity ${cargando ? "opacity-60" : ""}`}
+    >
       <div className="w-full overflow-x-auto">
         <table className="min-w-max w-full table-auto border-collapse">
           <thead>
@@ -152,8 +157,9 @@ export function PaginacionSac<T>({ table, onRefresh, tamanosPagina = [10, 15, 20
 
         <div className="flex flex-col">
           <span className="text-[10px] uppercase tracking-wide text-gray-400">Registros</span>
+          {/* getRowCount: EN TABLAS PAGINADAS EN EL SERVIDOR ES EL TOTAL (rowCount); EN LAS DEMAS, LAS FILAS FILTRADAS */}
           <h1 className="text-sm font-semibold text-gray-700">
-            {table.getPrePaginationRowModel().rows.length} Filas
+            {table.getRowCount()} Filas
           </h1>
         </div>
       </div>

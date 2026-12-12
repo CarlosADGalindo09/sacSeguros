@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   TextInput,
@@ -8,7 +9,7 @@ import {
 import { useCotizacionStore } from "../context";
 import { tipoDataAgenteCotizacion, tipoDataCotizacion } from "../type/type-cotizacion";
 import { ComboAgente, InfoClienteAgente } from "./combo-agente";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import { useHomeStore } from "../../home/context";
 import GlobalAlert from "@/hooks/globalAlert";
 import ModalFooterActions from "@/app/components/modal-footer-button/modal-footer-button";
@@ -68,9 +69,11 @@ const errorMessage: ErrorMessage = {
 };
 
 const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit}) => {
-    const {addCotizacion,updateCotizacion,agentes,getAgentes}=useCotizacionStore();
+    const { addCotizacion, updateCotizacion, agentes, getAgentes } = useCotizacionStore(useShallow((s) => ({ addCotizacion: s.addCotizacion, updateCotizacion: s.updateCotizacion, agentes: s.agentes, getAgentes: s.getAgentes })));
 
-    const { empresa } = useHomeStore();
+    const empresa = useHomeStore((s) => s.empresa);
+    //IVA CONFIGURADO DE LA EMPRESA (EL SERVIDOR LO VUELVE A CALCULAR AL GUARDAR). 16 % SOLO MIENTRAS CARGA LA EMPRESA
+    const porcentajeIva = Number(empresa?.cuotaIvaE ?? 16) / 100;
 
     const [idTipoCotizacionCot,setIdTipoCotizacionCot]=useState(cotizacionToEdit?.idTipoCotizacionCot || -1)
     const [nomClienteCot,setNomClienteCot]=useState(cotizacionToEdit?.nomClienteCot || '')
@@ -210,14 +213,14 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
         if(valor>0 && Number(cuotaSeguroCot)>0){
             const costoSeguroVar = (Number(valor)*(Number(cuotaSeguroCot)/100)).toFixed(2)
             setCostoSeguroCot(Number(costoSeguroVar))
-            const ivaSeguroVar = (Number(costoSeguroVar)*.16).toFixed(2)
+            const ivaSeguroVar = (Number(costoSeguroVar)*porcentajeIva).toFixed(2)
             setIvaSeguroCot(Number(ivaSeguroVar))
             const costoTotalSeguroVar = (Number(ivaSeguroVar)+Number(costoSeguroVar)).toFixed(2)
             setCostoTotalSeguroCot(Number(costoTotalSeguroVar))
         }else if(valor>0 && Number(costoSeguroCot)>0){
             const cuotaSeguroVar = ((Number(costoSeguroCot)/Number(valor))*100).toFixed(2)
             setCuotaSeguroCot(Number(cuotaSeguroVar))
-            const ivaSeguroVar = (Number(costoSeguroCot)*.16).toFixed(2)
+            const ivaSeguroVar = (Number(costoSeguroCot)*porcentajeIva).toFixed(2)
             setIvaSeguroCot(Number(ivaSeguroVar))
             const costoTotalSeguroVar = (Number(ivaSeguroVar)+Number(costoSeguroCot)).toFixed(2)
             setCostoTotalSeguroCot(Number(costoTotalSeguroVar))
@@ -229,7 +232,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
         if(valor>0 && valor<1 && Number(sumaAseguradaCot)>0){
             const costoSeguroVar = (Number(sumaAseguradaCot)*(valor/100)).toFixed(2)
             setCostoSeguroCot(Number(costoSeguroVar))
-            const ivaSeguroVar = (Number(costoSeguroVar)*.16).toFixed(2)
+            const ivaSeguroVar = (Number(costoSeguroVar)*porcentajeIva).toFixed(2)
             setIvaSeguroCot(Number(ivaSeguroVar))
             const costoTotalSeguroVar = (Number(ivaSeguroVar)+Number(costoSeguroVar)).toFixed(2)
             setCostoTotalSeguroCot(Number(costoTotalSeguroVar))
@@ -241,7 +244,7 @@ const FormCotizacion:React.FC<CotizacionFormProp> = ({onClose,cotizacionToEdit})
         if(valor>0 && Number(sumaAseguradaCot)>0){
             const cuotaSeguroVar = ((Number(valor)/Number(sumaAseguradaCot))*100).toFixed(2)
             setCuotaSeguroCot(Number(cuotaSeguroVar))
-            const ivaSeguroVar = (Number(valor)*.16).toFixed(2)
+            const ivaSeguroVar = (Number(valor)*porcentajeIva).toFixed(2)
             setIvaSeguroCot(Number(ivaSeguroVar))
             const costoTotalSeguroVar = (Number(ivaSeguroVar)+Number(valor)).toFixed(2)
             setCostoTotalSeguroCot(Number(costoTotalSeguroVar))

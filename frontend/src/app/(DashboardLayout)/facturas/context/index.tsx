@@ -4,11 +4,17 @@ import axios from 'axios';
 import qs from 'qs';
 import { host } from '@/app/(DashboardLayout)/host.constants';
 
-import { useSessionStore } from '@/app/auth/context';
 import { useHomeStore } from '../../home/context';
 import { tipoDataCliente } from '../../catalogos/clientes/type/type-cliente';
 import { tipoDataFacturaPagos } from '../../types/factura-pagos/type-factura-pagos';
-import { descargarArchivo, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
+import { crearPeticionCancelable, descargarArchivo, esCancelacion, getBlobErrorMessage, getErrorMessage } from '@/lib/http';
+import { crearListadoPaginado } from '@/lib/listado-paginado';
+
+//REN-02: LA TABLA DE FACTURAS PIDE AL SERVIDOR SOLO LA PAGINA QUE MUESTRA (GET /facturas/listado)
+export const useListadoFacturas = crearListadoPaginado<tipoDataFactura>('facturas');
+
+//MEM-02: SOLO EL DETALLE QUE SE ESTA VIENDO; EL ANTERIOR SE CANCELA
+const peticionDetalle = crearPeticionCancelable();
 
 interface Factura {
     idFactura:number;
@@ -27,10 +33,9 @@ interface Factura {
 
 // DEFINIMOS EL TIPO DE CONTEXTO
 export type FacturaStore = {
-    facturas: tipoDataFactura[];
     facturaDetalles: tipoDataFactura | null;
-    getFactura:() => Promise<void>;//ya
-    getMisFactura:(idUsuario:number) => Promise<void>;//ya
+    //MEM-02: CANCELA LA CONSULTA DEL DETALLE AL SALIR DE LA PANTALLA
+    cancelarFacturaDetalles: () => void;
     getFacturaDetalles:(idFactura: number) => Promise<void>;//ya
     deleteSolicitudFactura:(idFactura:number) => Promise<boolean>;//ya
     cancelFactura:(formFactura:any) => Promise<boolean>;//ya
@@ -59,7 +64,6 @@ export type FacturaStore = {
 
 //CREAMOS EL STORE CON ZUSTAND
 export const useFacturaStore=create<FacturaStore>((set,get)=>({
-    facturas:[],
     facturaDetalles:null,
     conceptosFactura:[],
     guardarSolicitudLibre:async(solicitud,idFactura)=>{
@@ -79,11 +83,8 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:idFactura ? 'Solicitud actualizada con exito!' : 'Solicitud de factura creada con exito!'}
             });
 
-            const currentUser = useSessionStore.getState().user;
-
-            currentUser?.idPerfilU!=3
-                ? await get().getFactura()
-                : await get().getMisFactura(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoFacturas.getState().recargar();
 
             return true;
         } catch (error) {
@@ -115,67 +116,17 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
             });
         }
     },
-    getFactura:async()=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataFactura[]>(`${host.secret}/facturas`,{withCredentials:true});
-
-            set({
-                facturas:response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
-        }
-    },
-    getMisFactura:async(idUsuario)=>{
-        useHomeStore.setState({
-            loading:true,
-        });
-
-        try {
-            const response = await axios.get<tipoDataFactura[]>(`${host.secret}/facturas/${idUsuario}`,{withCredentials:true});
-
-            set({
-                facturas:response.data,
-            });
-
-            useHomeStore.setState({
-                loading:false,
-            });
-
-        } catch (error:any) {
-            useHomeStore.setState({
-                loading:false,
-                alert:{
-                    icon:'ic:baseline-cancel',
-                    type:'failure',
-                    message:getErrorMessage(error)
-                }
-            });
-        }
-    },
+    cancelarFacturaDetalles: () => peticionDetalle.cancelar(),
     getFacturaDetalles:async(idFactura)=>{
         useHomeStore.setState({
             loading:true,
         });
 
+        //AL ENTRAR A OTRA FACTURA NO SE MUESTRA LA ANTERIOR MIENTRAS LLEGA (AL RECARGAR LA MISMA SE CONSERVA)
+        if (Number(get().facturaDetalles?.idFactura) !== Number(idFactura)) set({ facturaDetalles: null });
+
         try {
-            const response = await axios.get<tipoDataFactura>(`${host.secret}/facturas/detalles/${idFactura}`,{withCredentials:true});
+            const response = await axios.get<tipoDataFactura>(`${host.secret}/facturas/detalles/${idFactura}`,{withCredentials:true, signal: peticionDetalle.nueva()});
 
             set({
                 facturaDetalles:response.data,
@@ -185,7 +136,12 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 loading:false,
             });
 
-        } catch (error:any) {
+        } catch (error: any) {
+            //MEM-02: SE CANCELO PORQUE SE PIDIO OTRO DETALLE O SE SALIO DE LA PANTALLA: NO ES UN ERROR
+            if (esCancelacion(error)) {
+                useHomeStore.setState({ loading:false });
+                return;
+            }
             useHomeStore.setState({
                 loading:false,
                 alert:{
@@ -209,12 +165,9 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud eliminada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getFactura()
-                : await get().getMisFactura(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoFacturas.getState().recargar();
 
             return false;
         } catch (error:any) {
@@ -248,12 +201,9 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura cancelada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getFactura()
-                : await get().getMisFactura(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoFacturas.getState().recargar();
 
             return false;
         } catch (error:any) {
@@ -324,12 +274,9 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Factura generada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getFactura()
-                : await get().getMisFactura(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoFacturas.getState().recargar();
 
             return false;
         } catch (error:any) {
@@ -351,7 +298,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
         });
 
         try {
-            const response = await axios.get(`${host.secret}/facturas/procesar-facturas-pue`,
+            const response = await axios.post(`${host.secret}/facturas/procesar-facturas-pue`, null,
                 {
                     params: {
                         ids:selectedIds
@@ -367,12 +314,9 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getFactura()
-                : await get().getMisFactura(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoFacturas.getState().recargar();
 
         } catch (error:any) {
             useHomeStore.setState({
@@ -404,12 +348,9 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 alert:{icon:'solar:verified-check-bold',type:'success',message:'Solicitud enviada con exito!'}
             });
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getFactura()
-                : await get().getMisFactura(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoFacturas.getState().recargar();
 
             return false;
         } catch (error:any) {
@@ -529,7 +470,7 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
 
         try {
             
-            const response = await axios.get(`${host.secret}/facturas/fijar/${idFactura}`,{withCredentials:true});
+            const response = await axios.patch(`${host.secret}/facturas/fijar/${idFactura}`, null,{withCredentials:true});
 
             if(response.data==0){
                 
@@ -545,12 +486,9 @@ export const useFacturaStore=create<FacturaStore>((set,get)=>({
                 });
             }
 
-            // obtenemos los datos del sessionStore
-            const currentUser = useSessionStore.getState().user;
 
-            currentUser?.idPerfilU!=3
-                ? await get().getFactura()
-                : await get().getMisFactura(currentUser.idUsuario);
+            //REN-02: SE VUELVE A PEDIR LA PAGINA ACTUAL DEL LISTADO
+            await useListadoFacturas.getState().recargar();
             
         } catch (error:any) {
             useHomeStore.setState({

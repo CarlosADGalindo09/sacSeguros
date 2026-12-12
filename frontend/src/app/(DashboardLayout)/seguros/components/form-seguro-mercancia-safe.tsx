@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
@@ -12,7 +13,7 @@ import {
 } from "flowbite-react";
 import { useSeguroStore } from "../context"; 
 import { tipoDataSeguro } from "../type/type-seguro";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@/lib/iconos";
 import {
     Card,
     CardContent,
@@ -243,27 +244,25 @@ const sinTransportista:tipoDataTransportista[] = [{
 
 const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToEdit,idTipoSolicitud}) => {
     
-    const {user}=useSessionStore();
+    const user = useSessionStore((s) => s.user);
 
-    const { beneficiarios, getBeneficiario,getMisBeneficiario } = useBeneficiarioStore();
+    const { beneficiarios, getBeneficiario, getMisBeneficiario } = useBeneficiarioStore(useShallow((s) => ({ beneficiarios: s.beneficiarios, getBeneficiario: s.getBeneficiario, getMisBeneficiario: s.getMisBeneficiario })));
 
-    const {getClientesClienteBase,clientes,mensajeClienteBloqueado,getUbicacionesBienes,ubicacionesBienes,getBuques,buques,getPuertos,puertos,getComodities,comodities,searchCommoditySafelink,getEstados,estadosOrigen,estadosDestino,estadosRedondo,getContenedores,arrayContenedores,getSumasAseguradasContenedores,arraySumasAseguradasContenedor,verifyNumContenedor,verifyGuiaExiste,addSeguroCarga,updateSeguro}=useSeguroStore();
+    const { getClientesClienteBase, clientes, mensajeClienteBloqueado, getUbicacionesBienes, ubicacionesBienes, getBuques, buques, getPuertos, puertos, getComodities, comodities, searchCommoditySafelink, getEstados, estadosOrigen, estadosDestino, estadosRedondo, getContenedores, arrayContenedores, getSumasAseguradasContenedores, arraySumasAseguradasContenedor, verifyNumContenedor, verifyGuiaExiste, addSeguroCarga, updateSeguro } = useSeguroStore(useShallow((s) => ({ getClientesClienteBase: s.getClientesClienteBase, clientes: s.clientes, mensajeClienteBloqueado: s.mensajeClienteBloqueado, getUbicacionesBienes: s.getUbicacionesBienes, ubicacionesBienes: s.ubicacionesBienes, getBuques: s.getBuques, buques: s.buques, getPuertos: s.getPuertos, puertos: s.puertos, getComodities: s.getComodities, comodities: s.comodities, searchCommoditySafelink: s.searchCommoditySafelink, getEstados: s.getEstados, estadosOrigen: s.estadosOrigen, estadosDestino: s.estadosDestino, estadosRedondo: s.estadosRedondo, getContenedores: s.getContenedores, arrayContenedores: s.arrayContenedores, getSumasAseguradasContenedores: s.getSumasAseguradasContenedores, arraySumasAseguradasContenedor: s.arraySumasAseguradasContenedor, verifyNumContenedor: s.verifyNumContenedor, verifyGuiaExiste: s.verifyGuiaExiste, addSeguroCarga: s.addSeguroCarga, updateSeguro: s.updateSeguro })));
 
-    const { domiciliosClientes, getDomicilioClienteC } = useClienteStore();
+    const { domiciliosClientes, getDomicilioClienteC } = useClienteStore(useShallow((s) => ({ domiciliosClientes: s.domiciliosClientes, getDomicilioClienteC: s.getDomicilioClienteC })));
 
-    const { lineasTransporte,getLineaTransporte } = useLineaTransporteStore();
+    const { lineasTransporte, getLineaTransporte } = useLineaTransporteStore(useShallow((s) => ({ lineasTransporte: s.lineasTransporte, getLineaTransporte: s.getLineaTransporte })));
 
-    const { vehiculos,getVehiculo } = useVehiculoStore();
+    const { vehiculos, getVehiculo } = useVehiculoStore(useShallow((s) => ({ vehiculos: s.vehiculos, getVehiculo: s.getVehiculo })));
 
-    const { transportistas,getTransportista } = useTransportistaStore();
+    const { transportistas, getTransportista } = useTransportistaStore(useShallow((s) => ({ transportistas: s.transportistas, getTransportista: s.getTransportista })));
 
-    const { traslados,getTraslado } = useTrasladoStore();
+    const { traslados, getTraslado } = useTrasladoStore(useShallow((s) => ({ traslados: s.traslados, getTraslado: s.getTraslado })));
 
-    const { empaques,getEmpaque } = useEmpaqueStore();
+    const { empaques, getEmpaque } = useEmpaqueStore(useShallow((s) => ({ empaques: s.empaques, getEmpaque: s.getEmpaque })));
 
-    const {loading,paises,monedas,transportes,embarques,carreteras} = useHomeStore()
-
-    //VARIABLES DE SOLICITUD DE CARGA    
+    const { loading, paises, monedas, transportes, embarques, carreteras } = useHomeStore(useShallow((s) => ({ loading: s.loading, paises: s.paises, monedas: s.monedas, transportes: s.transportes, embarques: s.embarques, carreteras: s.carreteras })));//VARIABLES DE SOLICITUD DE CARGA    
     const idTipoSolicitudSeg=Number(seguroMerToEdit?.idTipoSolicitudSeg || idTipoSolicitud); 
     const [idClienteBaseSeg,setIdClienteBaseSeg]=useState(seguroMerToEdit?.idClienteBaseSeg || null);
     const [idBeneficiarioSeg,setIdBeneficiarioSeg]=useState(seguroMerToEdit?.idBeneficiarioSeg || null);
@@ -300,7 +299,7 @@ const FormSeguroMerSafe:React.FC<SeguroMerSafeFormProp> = ({onClose,seguroMerToE
     const [idEstadoDestinoCoberturaSeg,setIdEstadoDestinoCoberturaSeg]=useState(seguroMerToEdit?.idEstadoDestinoCoberturaSeg || null);
     const [municipioDestinoCoberturaSeg,setMunicipioDestinoCoberturaSeg]=useState(seguroMerToEdit?.municipioDestinoCoberturaSeg || '');  
     const [idPaisDestinoRedondoSeg,setIdPaisDestinoRedondoSeg]=useState(seguroMerToEdit?.idPaisDestinoRedondoSeg || null); 
-    const [isRedondoSeg,setIsRedondoSeg]=useState(seguroMerToEdit?.isRedondoSeg || true);
+    const [isRedondoSeg,setIsRedondoSeg]=useState(seguroMerToEdit ? Boolean(Number(seguroMerToEdit.isRedondoSeg)) : true); //AL EDITAR TOMA EL VALOR GUARDADO (ANTES SIEMPRE QUEDABA ACTIVADO)
     const [idEstadoDestinoRedondoSeg,setIdEstadoDestinoRedondoSeg]=useState(seguroMerToEdit?.idEstadoDestinoRedondoSeg || null);
     const [municipioDestinoRedondoSeg,setmunicipioDestinoRedondoSeg]=useState(seguroMerToEdit?.municipioDestinoRedondoSeg || '');
     const [rutaViajeSeg,setRutaViajeSeg]=useState(seguroMerToEdit?.rutaViajeSeg || ''); const [idUbicacionBienesSeg,setIdUbicacionBienesSeg]=useState(seguroMerToEdit?.idUbicacionBienesSeg || -1);  

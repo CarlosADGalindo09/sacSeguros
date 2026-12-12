@@ -1,7 +1,8 @@
 "use client";
+import { useShallow } from 'zustand/react/shallow';
 import React, { useEffect, useState } from "react";
 import { Button } from "flowbite-react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/iconos";
 import SectionCard from "@/app/components/section-card-page/section-card";
 import { ColumnaFiltro, FiltrosSac } from "@/app/components/tabla-sac/filtro-sac";
 import { RangoFechasSac } from "@/app/components/tabla-sac/rango-fechas-sac";
@@ -19,8 +20,8 @@ const aTextoFecha = (fecha: Date) =>
   `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
 
 function ComisionesPagadasPage() {
-  const { beneficiarios, reporte, getBeneficiarios, consultarPagos, limpiarReporte } = useComisionesPagadasStore();
-  const { loading } = useHomeStore();
+  const { beneficiarios, reporte, getBeneficiarios, consultarPagos, limpiarReporte } = useComisionesPagadasStore(useShallow((s) => ({ beneficiarios: s.beneficiarios, reporte: s.reporte, getBeneficiarios: s.getBeneficiarios, consultarPagos: s.consultarPagos, limpiarReporte: s.limpiarReporte })));
+  const loading = useHomeStore((s) => s.loading);
 
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const [fechaDesde, setFechaDesde] = useState<Date | null>(null);
